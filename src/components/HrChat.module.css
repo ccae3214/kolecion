@@ -46,12 +46,12 @@
 .messageMeta strong{font-size:12.5px;font-weight:800;color:#176b54}
 .messageMeta span{color:#8a998f;font-size:11px}
 .message p{margin:6px 0 0;color:#14231d;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
-.composer{display:flex;align-items:flex-end;gap:10px;padding:12px 14px;border-top:1px solid #e8eeea;background:#fff}
+.composer{position:relative;display:flex;align-items:flex-end;gap:10px;padding:12px 14px;border-top:1px solid #e8eeea;background:#fff}
 .composer textarea{flex:1;resize:vertical;min-height:46px;max-height:140px;padding:11px 13px;border:1px solid #d3dfd8;border-radius:13px;background:#fbfdfc;font:inherit;font-size:14px;outline:none;transition:border-color .16s,box-shadow .16s}
 .composer textarea:focus{border-color:#1f8366;background:#fff;box-shadow:0 0 0 3px rgba(31,131,102,.2)}
-.composer button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 18px;border:0;border-radius:13px;background:linear-gradient(135deg,#176b54,#1f8366);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 5px 14px rgba(23,107,84,.26);transition:transform .16s,box-shadow .16s}
-.composer button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 9px 20px rgba(23,107,84,.3)}
-.composer button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.composer button[type=submit]{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 18px;border:0;border-radius:13px;background:linear-gradient(135deg,#176b54,#1f8366);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 5px 14px rgba(23,107,84,.26);transition:transform .16s,box-shadow .16s}
+.composer button[type=submit]:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 9px 20px rgba(23,107,84,.3)}
+.composer button[type=submit]:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 .empty{padding:34px 25px;text-align:center;color:#72837a;font-size:14px;line-height:1.75}
 .error{margin:0 0 12px;padding:11px 14px;border:1px solid #f4c7c2;background:#fdecea;border-radius:12px;color:#b42318;font-size:13.5px;font-weight:600}
 .backButton{display:none}
@@ -91,7 +91,7 @@
 .composer{flex:none;gap:8px;padding:8px 10px}
 /* 16px 以上，iPhone 點進輸入框才不會自動放大畫面 */
 .composer textarea{min-height:44px;max-height:96px;padding:10px 12px;font-size:16px;resize:none}
-.composer button{justify-content:center;flex:none;width:46px;min-height:46px;padding:0;border-radius:50%}
+.composer button[type=submit]{justify-content:center;flex:none;width:46px;min-height:46px;padding:0;border-radius:50%}
 .sendLabel{display:none}
 }
-@media(prefers-reduced-motion:reduce){.refresh,.composer button{transition:none}}
+@media(prefers-reduced-motion:reduce){.refresh,.composer button[type=submit]{transition:none}}

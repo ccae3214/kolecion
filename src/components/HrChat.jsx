@@ -10,6 +10,7 @@ import { readJson } from '@/lib/hr-read-json';
 import { pickLang } from '@/lib/language';
 import { localeFor, mapLeaves, tlText } from '@/lib/language';
 import HrCallNotify from '@/components/HrCallNotify';
+import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { chatRoomFromUrl, stripChatLinkParams } from '@/lib/hr-chat-link';
 
 export default function HrChat() {
@@ -28,6 +29,7 @@ export default function HrChat() {
   // 手機版：先看聊天室清單，點進去才開啟對話（桌機版兩欄並排，不受影響）。
   const [mobileChat,setMobileChat]=useState(false);
   const [draft,setDraft]=useState('');
+  const draftRef=useRef(null);
   const [loading,setLoading]=useState(true);
   const [sending,setSending]=useState(false);
   const [error,setError]=useState('');
@@ -116,7 +118,7 @@ export default function HrChat() {
           <div className={styles.conversationHeader}><button type="button" className={styles.backButton} onClick={()=>{setShowMembers(false);setMobileChat(false);}} aria-label={text.back}><ChevronLeft size={22}/></button><div className={styles.headerText}><strong>{selectedRoom&&displayRoomTitle(selectedRoom)}</strong><small>{selectedRoom&&(selectedRoom.roomType==='agency'?text.agencySubtitle:selectedRoom.roomType==='direct'?text.direct:selectedRoom.roomType==='training_center'?text.trainingCenterSubtitle:text.caseSubtitle)}<span className={styles.recentNote}> · {text.recent}</span></small></div>{selectedRoom&&<div className={`hr-call-actions ${styles.headerActions}`}><button type="button" className="hr-call-start" onClick={()=>startCall(false)} aria-label={callText.voice} title={callText.voice}><Phone size={16}/><span className={styles.actionLabel}>{callText.voice}</span></button><button type="button" className="hr-call-start" onClick={()=>startCall(true)} aria-label={callText.video} title={callText.video}><Video size={16}/><span className={styles.actionLabel}>{callText.video}</span></button>{selectedRoom.roomType!=='direct'&&<button type="button" className={styles.memberToggle} onClick={()=>setShowMembers(value=>!value)} aria-label={text.members} title={text.members}><Users size={16}/><span className={styles.actionLabel}>{text.members}</span> <span>({members.length})</span></button>}</div>}</div>
           {showMembers&&selectedRoom?.roomType!=='direct'&&<div className={styles.memberList}><strong>{text.members}</strong>{members.length?members.map(member=><div className={styles.member} key={member.id}><span><b>{member.name}</b><small>{member.role==='agency'?(member.agencyName||'仲介'):member.role==='worker'?'工作者':member.role==='employer'?'雇主':member.role==='training_center'?'訓練中心':member.role||''}</small></span><button type="button" onClick={()=>void openDirectChat(member.id)}>{text.privateChat}</button></div>):<p className={styles.empty}>—</p>}</div>}
           <div className={styles.messageList} aria-live="polite" ref={messageListRef} onScroll={event=>{const panel=event.currentTarget;followLatestRef.current=panel.scrollHeight-panel.scrollTop-panel.clientHeight<80;}}>{messages.length?messages.map(message=><article className={styles.message} key={message.id}><div className={styles.messageMeta}><strong>{message.sender_name}</strong><span>{new Date(message.created_at).toLocaleString(localeFor(lang),{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><p>{localizeMessage(message.body)}</p></article>):<div className={styles.empty}>{text.empty}</div>}</div>
-          <form className={styles.composer} onSubmit={send}><textarea aria-label={text.placeholder} value={draft} onChange={event=>setDraft(event.target.value)} maxLength={3000} rows={2} placeholder={text.placeholder}/><button type="submit" disabled={sending||!draft.trim()} aria-label={text.send}><Send size={16}/><span className={styles.sendLabel}>{sending?text.sending:text.send}</span></button></form>
+          <form className={styles.composer} onSubmit={send}><HrEmojiPicker lang={lang} onPick={emoji=>pickInto(draftRef,draft,setDraft,emoji)} disabled={sending}/><textarea ref={draftRef} aria-label={text.placeholder} value={draft} onChange={event=>setDraft(event.target.value)} maxLength={3000} rows={2} placeholder={text.placeholder}/><button type="submit" disabled={sending||!draft.trim()} aria-label={text.send}><Send size={16}/><span className={styles.sendLabel}>{sending?text.sending:text.send}</span></button></form>
         </div>
       </div>}
   </section>;

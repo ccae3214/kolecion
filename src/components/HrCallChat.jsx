@@ -6,6 +6,7 @@ import { readJson } from '@/lib/hr-read-json';
 import { translateHrText } from '@/lib/hr-translations';
 import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
 import { localeFor } from '@/lib/language';
+import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { CALL_CHAT_POLL_MS, countUnread, latestMessageId, mergeMessages, shouldSendOnKey } from '@/lib/hr-call-chat';
 
 // 通話視窗裡的文字聊天。用的是這個聊天室本身的訊息，所以：
@@ -118,6 +119,7 @@ export default function HrCallChat({ roomId, open, lang, copy, onClose, onUnread
     </div>
     {error && <p className="hr-call-chat-error" role="alert">{error}</p>}
     <form className="hr-call-chat-composer" onSubmit={send}>
+      <HrEmojiPicker lang={lang} onPick={emoji => pickInto(inputRef, draft, setDraft, emoji)} disabled={sending} />
       <textarea ref={inputRef} rows={1} maxLength={3000} value={draft} placeholder={copy.chatPlaceholder} aria-label={copy.chatPlaceholder}
         onChange={event => setDraft(event.target.value)}
         onKeyDown={event => { if (shouldSendOnKey(event)) { event.preventDefault(); void send(); } }} />

@@ -1,0 +1,32 @@
+/* 聊天室 emoji 面板（聊天室輸入框與通話裡的文字聊天共用）。class 都以 hr-emoji- 開頭。 */
+.hr-emoji-root { position: relative; flex: none; display: flex; align-items: center; }
+.hr-emoji-toggle {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: #5d7a70; font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.hr-emoji-toggle:hover, .hr-emoji-toggle[aria-expanded="true"] { background: #e8f3ee; color: #176b54; }
+.hr-emoji-toggle:focus-visible, .hr-emoji-tab:focus-visible, .hr-emoji-item:focus-visible { outline: 3px solid #7cc8ad; outline-offset: 1px; }
+.hr-emoji-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
+.hr-emoji-popover {
+  position: absolute; z-index: 20; bottom: calc(100% + 8px); left: 0; display: flex; flex-direction: column; box-sizing: border-box;
+  width: min(300px, calc(100vw - 24px)); border: 1px solid #d3dfd8; border-radius: 14px; background: #fff; color: #17312a;
+  box-shadow: 0 12px 32px rgba(16, 40, 31, 0.22);
+}
+.hr-emoji-tabs { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid #e3eee8; }
+.hr-emoji-tab {
+  display: grid; place-items: center; flex: 1; height: 36px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0;
+  background: transparent; font: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.hr-emoji-tab:hover { background: #f0f6f3; }
+.hr-emoji-tab[aria-selected="true"] { border-bottom-color: #1f8f6b; background: #f0f6f3; }
+.hr-emoji-label { margin: 0; padding: 8px 12px 2px; font-size: 12px; font-weight: 700; color: #5d7a70; }
+.hr-emoji-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; max-height: 188px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.hr-emoji-item {
+  display: grid; place-items: center; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.hr-emoji-item:hover { background: #e8f3ee; }
+@media (max-width: 720px) {
+  .hr-emoji-toggle { width: 44px; height: 44px; }
+  .hr-emoji-item { height: 42px; }
+}

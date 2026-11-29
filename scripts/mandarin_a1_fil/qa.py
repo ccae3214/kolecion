@@ -1,0 +1,368 @@
+"""Automatic checks for every generated clip (run before the next clip is generated).
+
+1. Signal integrity: finite samples, not silent, no clipping, no long dropouts, not noise,
+   plausible duration for the text.
+2. Content: local Whisper (openai/whisper-small) transcribes the clip and it is compared with the
+   expected text (Filipino words, or toneless Pinyin syllables for Mandarin).
+3. Tone: for single-syllable Mandarin items in tones 1-4 the F0 contour must match the tone.
+"""
+import difflib
+import os
+import re
+import unicodedata
+
+import numpy as np
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+ASR_RATE = 16_000
+_asr = None
+
+
+def syllable_nuclei(audio, rate):
+    """Number of loudness peaks; an isolated syllable must have exactly one
+    (two peaks = the model said the syllable twice, e.g. "ma...ma")."""
+    import librosa
+    from scipy.signal import find_peaks
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    rms = librosa.feature.rms(y=audio, frame_length=512, hop_length=int(rate * 0.01))[0]
+    rms = np.convolve(rms, np.ones(3) / 3, mode="same")
+    peaks, _ = find_peaks(rms, prominence=0.3 * rms.max(), height=0.25 * rms.max(), distance=8)
+    return int(len(peaks))
+
+
+def speaker_baseline(audio, rate):
+    f0 = f0_track(audio, rate)
+    return float(np.nanmedian(f0))
+
+
+def _get_asr():
+    global _asr
+    if _asr is None:
+        from transformers import pipeline
+        _asr = pipeline("automatic-speech-recognition", model="openai/whisper-small", device="cpu")
+    return _asr
+
+
+def _to_16k(audio, rate):
+    import librosa
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    return audio if rate == ASR_RATE else librosa.resample(audio, orig_sr=rate, target_sr=ASR_RATE)
+
+
+def transcribe(audio, rate, language):
+    out = _get_asr()({"raw": _to_16k(audio, rate), "sampling_rate": ASR_RATE},
+                     generate_kwargs={"language": language, "task": "transcribe"})
+    return out["text"].strip()
+
+
+def signal_problems(audio, rate, min_dur, max_dur, max_gap):
+    problems = []
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if audio.size == 0:
+        return ["empty audio"]
+    if not np.isfinite(audio).all():
+        return ["NaN/Inf samples"]
+    dur = audio.size / rate
+    if not (min_dur <= dur <= max_dur):
+        problems.append(f"duration {dur:.2f}s outside {min_dur:.2f}-{max_dur:.2f}s")
+    peak = float(np.max(np.abs(audio)))
+    if peak < 0.05:
+        problems.append(f"almost silent (peak {peak:.3f})")
+    clipped = float(np.mean(np.abs(audio) >= 0.999))
+    if clipped > 0.001:
+        problems.append(f"clipping {clipped:.2%}")
+    frame = int(rate * 0.02)
+    frames = audio[: audio.size // frame * frame].reshape(-1, frame)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1))
+    voiced = rms > max(0.01, 0.06 * float(rms.max()))
+    idx = np.flatnonzero(voiced)
+    if idx.size == 0:
+        problems.append("no speech energy")
+        return problems
+    inner = voiced[idx[0]: idx[-1] + 1]
+    longest, run = 0, 0
+    for v in inner:
+        run = 0 if v else run + 1
+        longest = max(longest, run)
+    if longest * 0.02 > max_gap:
+        problems.append(f"internal silence {longest * 0.02:.2f}s (dropout?)")
+    import librosa
+    flat = float(np.median(librosa.feature.spectral_flatness(y=audio[idx[0] * frame:(idx[-1] + 1) * frame])))
+    if flat > 0.3:
+        problems.append(f"noise-like spectrum (flatness {flat:.2f})")
+    return problems
+
+
+DIGIT_WORDS = "zero one two three four five six seven eight nine".split()
+
+
+def _norm_words(text):
+    # Whisper may write numbers as digits: compare them as spoken English digits
+    text = re.sub(r"\d", lambda m: f" {DIGIT_WORDS[int(m.group(0))]} ", text)
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = text.replace("-", " ")
+    return re.findall(r"[a-z0-9]+", text)
+
+
+def filipino_score(expected, heard):
+    """max(word-level, character-level) similarity; the character level forgives ASR word splits
+    such as 'uparin' for 'u pa rin'."""
+    a, b = _norm_words(expected), _norm_words(heard)
+    words = difflib.SequenceMatcher(None, a, b).ratio()
+    chars = difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio()
+    return max(words, chars - 0.1)
+
+
+ZH_DIGITS = "零一二三四五六七八九"
+
+
+def _arabic_to_chinese(match):
+    """Whisper writes numbers as digits: '30' -> 三十; phone-like numbers digit by digit."""
+    digits = match.group(0)
+    if digits.startswith("0") or len(digits) > 4:
+        return "".join(ZH_DIGITS[int(d)] for d in digits)
+    n = int(digits)
+    if n == 0:
+        return "零"
+    out, zero_gap = "", False
+    for value, unit in ((1000, "千"), (100, "百"), (10, "十"), (1, "")):
+        d = n // value % 10
+        if d:
+            if zero_gap and out:
+                out += "零"
+            out += ("" if (unit == "十" and d == 1 and not out) else ZH_DIGITS[d]) + unit
+            zero_gap = False
+        elif out:
+            zero_gap = True
+    return out
+
+
+def _digit_by_digit(match):
+    return "".join(ZH_DIGITS[int(d)] for d in match.group(0))
+
+
+# Whisper sometimes writes an isolated syllable as the English letter that sounds like it ("E" for yī)
+LETTER_PINYIN = {"e": "yi", "b": "bi", "d": "di", "t": "ti", "p": "pi", "r": "er", "o": "ou", "u": "you",
+                 "a": "ei", "y": "wai", "g": "ji", "j": "jie"}
+
+
+# ...or as an English word that sounds the same ("bye" for bǎi)
+ENGLISH_PINYIN = {"bye": "bai", "by": "bai", "buy": "bai", "my": "mai", "high": "hai", "hi": "hai", "tie": "tai",
+                  "thai": "tai", "die": "dai", "lie": "lai", "guy": "gai", "why": "wai", "shy": "shai", "how": "hao",
+                  "now": "nao", "wow": "wao", "me": "mi", "tea": "ti", "see": "xi", "she": "xi", "bee": "bi", "knee": "ni",
+                  "key": "ji", "way": "wei", "say": "sei", "may": "mei", "pay": "pei", "bay": "bei", "hey": "hei",
+                  "lay": "lei", "so": "sou", "go": "gou", "no": "nou", "low": "lou", "toe": "tou", "show": "shou",
+                  "ma": "ma", "pa": "pa", "ha": "ha", "la": "la", "ba": "ba", "da": "da", "yeah": "ye", "woo": "wu",
+                  "who": "hu", "two": "tu", "do": "du", "shoe": "shu", "lou": "lou", "joe": "zhou", "chi": "chi",
+                  "she's": "xi", "yo": "you", "you": "you", "ye": "ye", "sun": "san", "son": "san", "one": "wan",
+                  "fun": "fan", "man": "man", "ban": "ban", "pan": "pan", "can": "kan", "turn": "ten", "ten": "ten"}
+
+
+def _syllables_from_transcript(text, numbers="value"):
+    from pypinyin import Style, lazy_pinyin
+    bare = re.sub(r"[^A-Za-z]", "", text)
+    if len(bare) == 1 and not re.search(r"[㐀-鿿]", text):
+        return [LETTER_PINYIN.get(bare.lower(), bare.lower())]
+    words = re.findall(r"[A-Za-z]+", text)
+    if len(words) == 1 and not re.search(r"[㐀-鿿]", text) and words[0].lower() in ENGLISH_PINYIN:
+        return [ENGLISH_PINYIN[words[0].lower()]]
+    text = re.sub(r"\d+", _arabic_to_chinese if numbers == "value" else _digit_by_digit, text)
+    sylls = []
+    for token in lazy_pinyin(text, style=Style.NORMAL, errors=lambda s: _norm_words(s)):
+        if isinstance(token, list):
+            sylls.extend(token)
+        else:
+            sylls.extend(_norm_words(token) if not re.fullmatch(r"[a-zü]+", token) else [token])
+    return [s.replace("ü", "v") for s in sylls if s]
+
+
+def expected_syllables(tts):
+    return [re.sub(r"[1-5]$", "", s) for s in tts.replace("|", " ").split()]
+
+
+def mandarin_score(tts, heard):
+    exp = expected_syllables(tts)
+    canon = lambda syls: [x.replace("v", "u") for x in syls]
+    best = (-1.0, [])
+    # numbers written as digits can be read as a value (三十) or digit by digit (一九五五)
+    for numbers in ("value", "digits"):
+        got = _syllables_from_transcript(heard, numbers)
+        score = difflib.SequenceMatcher(None, canon(exp), canon(got)).ratio()
+        if score > best[0]:
+            best = (score, got)
+    return best
+
+
+def f0_track(audio, rate):
+    """Energy-gated F0 (Hz) every 5 ms; unvoiced / quiet frames are NaN."""
+    import librosa
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    hop = int(rate * 0.005)
+    f0, voiced, _ = librosa.pyin(audio, fmin=60, fmax=450, sr=rate, frame_length=2048, hop_length=hop)
+    rms = librosa.feature.rms(y=audio, frame_length=2048, hop_length=hop)[0][: f0.size]
+    keep = voiced & np.isfinite(f0) & (rms > 0.04 * rms.max())
+    return np.where(keep, f0, np.nan)
+
+
+def tone_contour(audio, rate, baseline_hz):
+    f0 = f0_track(audio, rate)
+    f0 = f0[np.isfinite(f0)]
+    if f0.size < 12:
+        return None
+    st = 12 * np.log2(f0 / baseline_hz)
+    # octave errors are sudden jumps between neighbouring frames; real tone movement is gradual
+    for i in range(1, st.size):
+        jump = st[i] - st[i - 1]
+        if abs(jump) > 8:
+            st[i:] -= 12 * round(jump / 12)
+    st += float(np.median(12 * np.log2(f0 / baseline_hz))) - float(np.median(st))
+    trim = max(1, st.size // 20)
+    st = st[trim:-trim]
+    st = np.convolve(st, np.ones(5) / 5, mode="valid") if st.size >= 9 else st
+    k = max(2, st.size // 5)
+    return {"start": round(float(np.median(st[:k])), 2), "end": round(float(np.median(st[-k:])), 2),
+            "low": round(float(np.min(st)), 2), "high": round(float(np.max(st)), 2),
+            "median": round(float(np.median(st)), 2), "frames": int(st.size)}
+
+
+def tone_problem(tone, c):
+    if c is None:
+        return "pitch track too short to verify the tone"
+    rise = c["end"] - c["start"]
+    span = c["high"] - c["low"]
+    dip = c["start"] - c["low"]
+    ok = {
+        1: abs(rise) <= 2.5 and span <= 4.5 and c["median"] >= -3,
+        2: rise >= 2.5 and c["end"] >= c["high"] - 1.5,
+        3: (c["median"] <= -4 and rise > -6) or (dip >= 1.0 and c["end"] - c["low"] >= 1.5),
+        4: -rise >= 4 and c["start"] >= -2,
+    }[tone]
+    return None if ok else f"tone {tone} contour mismatch {c}"
+
+
+INTERJECTIONS = set("嗯呃喔哦啊欸誒哼呦嘿唉耶噢喲咦嗨呀哇啦嘛吧呢嗎")
+_rep_chars = None
+
+
+def _representative_chars():
+    """toneless syllable -> a frequent single-token character (lowest Whisper token id), interjections excluded"""
+    global _rep_chars
+    if _rep_chars is None:
+        from pypinyin import Style, lazy_pinyin
+        tok = _get_asr().tokenizer
+        reps = {}
+        for token_id in range(tok.vocab_size):
+            text = tok.decode([token_id])
+            if len(text) == 1 and "一" <= text <= "鿿" and text not in INTERJECTIONS:
+                syl = lazy_pinyin(text, style=Style.NORMAL)[0].replace("ü", "v")
+                reps.setdefault(syl, text)
+        _rep_chars = reps
+    return _rep_chars
+
+
+def _edit_distance(a, b):
+    d = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, d[0] = d[0], i
+        for j, cb in enumerate(b, 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (ca != cb))
+    return d[-1]
+
+
+def forced_choice(audio, rate, expected_char, expected_syl):
+    """Score the expected character against characters of similar-sounding syllables.
+    Returns (passed, best_other_char, margin_in_nats)."""
+    import torch
+    from pinyin_tts import valid_syllables
+    asr = _get_asr()
+    model, tok = asr.model, asr.tokenizer
+    feats = asr.feature_extractor(_to_16k(audio, rate), sampling_rate=ASR_RATE, return_tensors="pt").input_features
+    feats = feats.to(model.dtype)
+    prefix = tok.convert_tokens_to_ids(["<|startoftranscript|>", "<|zh|>", "<|transcribe|>", "<|notimestamps|>"])
+    reps = _representative_chars()
+    exp = expected_syl.replace("ü", "v")
+    rivals = {reps[s]: s for s in valid_syllables() if s != exp and s in reps and _edit_distance(s, exp) <= 2}
+    with torch.no_grad():
+        enc = model.model.encoder(feats).last_hidden_state
+
+        def score(text):
+            ids = prefix + tok.encode(text, add_special_tokens=False) + [tok.eos_token_id]
+            logits = model(encoder_outputs=(enc,), decoder_input_ids=torch.tensor([ids[:-1]])).logits[0]
+            logp = torch.log_softmax(logits.float(), dim=-1)
+            return float(sum(logp[i, ids[i + 1]] for i in range(len(prefix) - 1, len(ids) - 1)))
+
+        mine = score(expected_char)
+        best_char, best = max(((c, score(c)) for c in rivals), key=lambda x: x[1])
+    return mine >= best, best_char, round(mine - best, 2)
+
+
+def _same_word(heard, zh_text):
+    """Whisper wrote exactly the expected word (compared by dictionary reading, so simplified = traditional)."""
+    from pypinyin import Style, lazy_pinyin
+    h = "".join(c for c in heard if "㐀" <= c <= "鿿")
+    z = "".join(c for c in (zh_text or "") if "㐀" <= c <= "鿿")
+    return bool(h) and bool(z) and lazy_pinyin(h, style=Style.TONE3) == lazy_pinyin(z, style=Style.TONE3)
+
+
+def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
+    sylls = expected_syllables(tts)
+    pauses = tts.count("|")
+    n = len(sylls)
+    problems = signal_problems(audio, rate, min_dur=0.22 * n, max_dur=0.9 * n + 0.45 * pauses + 1.0,
+                               max_gap=0.8)
+    heard = transcribe(audio, rate, "chinese")
+    score, got = mandarin_score(tts, heard)
+    need = 1.0 if n == 1 else (0.66 if n == 2 else 0.7)
+    if n == 1 and score < need and got:
+        # isolated syllables: accept a close spelling (e.g. "maw" for "ma"); the tone is checked by F0 below
+        exp_s, got_s = sylls[0].replace("v", "u"), got[0].replace("v", "u")
+        initial = lambda x: re.match(r"(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw]?)", x).group(1)
+        letters = difflib.SequenceMatcher(None, exp_s, got_s).ratio()
+        # never forgive a different initial (chi/shi) or nasal ending (man/ma, tang/ta)
+        nasal = lambda x: "ng" if x.endswith("ng") else ("n" if x.endswith("n") else "")
+        if initial(exp_s) == initial(got_s) and nasal(exp_s) == nasal(got_s) and letters >= 0.66:
+            score = 1.0
+    if score < need:
+        problems.append(f"ASR mismatch: heard {heard!r} -> {got}, expected {sylls} (score {score:.2f})")
+    if n == 1:
+        nuclei = syllable_nuclei(audio, rate)
+        if nuclei != 1:
+            problems.append(f"{nuclei} loudness peaks for one syllable (repeated/linked sound)")
+        if audio.size / rate > 0.8:
+            problems.append(f"single syllable too long ({audio.size / rate:.2f}s, drawn-out)")
+    contour = None
+    if n == 1 and tts[-1] in "1234":
+        contour = tone_contour(audio, rate, baseline_hz)
+        tp = tone_problem(int(tts[-1]), contour)
+        if tp:
+            problems.append(tp)
+    word_match = False
+    if any(p.startswith("ASR mismatch") for p in problems) and _same_word(heard, zh_text):
+        # e.g. 垃圾 with the Taiwan reading lèsè: Whisper writes the right word, but its dictionary says lājī
+        problems = [p for p in problems if not p.startswith("ASR mismatch")]
+        word_match = True
+    asr_problems = [p for p in problems if p.startswith("ASR mismatch")]
+    fallback = None
+    if n == 1 and zh_char and asr_problems and len(asr_problems) == len(problems):
+        # Whisper often cannot spell an isolated vowel-like syllable (五 -> 嗯); everything else passed,
+        # so check that the expected character beats every similar-sounding syllable instead
+        ok, rival, margin = forced_choice(audio, rate, zh_char, sylls[0])
+        fallback = {"rival": rival, "margin": margin, "passed": ok}
+        if ok:
+            problems = []
+        else:
+            problems.append(f"forced choice: {zh_char} loses to {rival} by {-margin} nats")
+    return problems, {"heard": heard, "score": round(score, 3), "contour": contour, "forced_choice": fallback,
+                      "word_match": word_match}
+
+
+def check_filipino(audio, rate, text):
+    words = len(_norm_words(text))
+    problems = signal_problems(audio, rate, min_dur=0.18 * words, max_dur=0.75 * words + 2.0, max_gap=1.3)
+    heard = transcribe(audio, rate, "tagalog")
+    score = filipino_score(text, heard)
+    if score < 0.72:
+        problems.append(f"ASR mismatch (score {score:.2f}): heard {heard!r}")
+    return problems, {"heard": heard, "score": round(score, 3)}

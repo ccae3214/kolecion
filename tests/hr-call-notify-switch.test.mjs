@@ -4,16 +4,16 @@ import test from 'node:test';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
-// 來電通知的對話框要有真正的「開關」：看得出目前是開或關，點一下就切換。
-test('來電通知用開關（role="switch"）切換開啟與關閉', async () => {
+// 支援推播的裝置直接切換；互動與錯誤復原另由 scripts/test-hr-chat-ui.mjs 實測。
+test('聊天室通知按鈕直接切換，不開設定對話框', async () => {
   const source = await read('../src/components/HrCallNotify.jsx');
-  assert.ok(source.includes('role="switch" aria-checked={subscribed}'));
-  assert.ok(source.includes('onClick={subscribed ? disable : enable}'), '開著時點一下關閉，關著時點一下開啟');
-  assert.ok(source.includes('{busy ? t.working : subscribed ? t.stateOn : t.stateOff}'));
-  assert.ok(source.includes('disabled={busy}'), '只有處理中才停用');
+  assert.ok(source.includes("role={available ? 'switch' : undefined}"));
+  assert.ok(source.includes('aria-checked={available ? subscribed : undefined}'));
+  assert.ok(source.includes('onClick={touchToggle}') && source.includes("subscribed ? run('disable', disable) : run('enable', enable)"));
+  assert.ok(source.includes('disabled={checking || !!busy}'), '只在確認狀態或操作期間暫停切換');
   assert.ok(!source.includes('!subscribed && !config'), '讀不到伺服器設定時不能默默停用開關（Safari／Firefox 會變成點不動）');
-  assert.ok(source.includes('onClick={sendTest}'), '開啟後仍可傳送測試通知');
-  assert.ok(!source.includes('{t.disable}'), '不再用獨立的「關閉來電通知」按鈕');
+  assert.ok(source.includes("run('test', sendTest)"), '開啟後仍可傳送測試通知');
+  assert.ok(!source.includes('role="dialog"') && !source.includes('{t.disable}'));
 });
 
 test('開關狀態文字有中文、英文、Filipino', async () => {
@@ -24,9 +24,9 @@ test('開關狀態文字有中文、英文、Filipino', async () => {
   assert.equal((core.match(/stateOn:/g) || []).length, 3);
 });
 
-test('開關樣式：開著是綠底、旋鈕在右；有鍵盤焦點與停用樣式', async () => {
+test('開關樣式：關閉是空心，開啟是實心綠燈；有鍵盤焦點與停用樣式', async () => {
   const css = await read('../src/components/HrCallNotify.module.css');
-  for (const rule of ['.switchRow{', '.switch{', '.switch.switchOn{', '.knob{', '.switch:focus-visible{', '.switch:disabled{']) assert.ok(css.includes(rule), rule);
+  for (const rule of ['.switch{', '.dot{', '.switch[aria-checked="true"] .dot{', '.switch:focus-visible', '.switch:disabled', 'min-height:44px']) assert.ok(css.includes(rule), rule);
 });
 
 test('Safari／Firefox：先要權限再讀設定、有逾時、錯誤會顯示出來', async () => {

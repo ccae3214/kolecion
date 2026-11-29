@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { NOTIFY_COPY, detectNotifyEnvironment, normalizeVapidPublicKey, urlBase64ToUint8Array } from '@/lib/hr-call-notify-client-core';
 import { copyFor, isSupportedLanguage } from '@/lib/language';
 import styles from './HrCallNotify.module.css';
 
-// 「來電通知」：讓這台裝置在網站沒開著（甚至鎖屏）時也能收到來電通知（Web Push）。
+// 只切換這台裝置的網頁推播，不改 LINE 備援。
 // 伺服器端沒有設定推播金鑰時整個按鈕不顯示；沒開網頁通知但綁定 LINE 的人，離線來電會改收 LINE 通知（伺服器端處理）。
 const SW_URL = '/hr-push-sw.js';
 const SW_SCOPE = '/hr-push/'; // 推播不需要控制頁面，放在沒有頁面的範圍，不影響網站既有的 Service Worker
@@ -34,10 +33,14 @@ async function registerWorker() {
 }
 
 // 等太久就放棄（例如 Firefox 的權限詢問被收在網址列、Safari 的 Service Worker 卡住），不要讓開關一直停在「處理中」。
-const withTimeout = (promise, ms, code) => Promise.race([
-  promise,
-  new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error(code), { name: code })), ms)),
-]);
+async function withTimeout(promise, ms, code) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error(code), { name: code })), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
 
 // 舊版 Safari 的 requestPermission 只支援 callback、不回傳 Promise，兩種都要能用。
 function askPermission() {
@@ -53,20 +56,22 @@ const sameKey = (buffer, bytes) => {
   return a.length === bytes.length && a.every((value, index) => value === bytes[index]);
 };
 
-export default function HrCallNotify() {
+export default function HrCallNotify({ children }) {
   const { lang } = useLanguage();
   const language = isSupportedLanguage(lang) ? lang : 'zh';
   const t = copyFor(NOTIFY_COPY, language);
   const [config, setConfig] = useState(null);
+  const [configError, setConfigError] = useState(null);
   const [environment, setEnvironment] = useState(null);
-  const [subscribed, setSubscribed] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [subscriptionState, setSubscriptionState] = useState(null);
+  const [showHelp, setShowHelp] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const action = useRef(false);
   const [message, setMessage] = useState(null);
 
   const detect = useCallback(() => {
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    setEnvironment(detectNotifyEnvironment({
+    const current = detectNotifyEnvironment({
       userAgent: window.navigator.userAgent,
       maxTouchPoints: window.navigator.maxTouchPoints,
       standalone,
@@ -75,17 +80,18 @@ export default function HrCallNotify() {
       hasPushManager: 'PushManager' in window,
       hasNotification: 'Notification' in window,
       permission: 'Notification' in window ? Notification.permission : 'default',
-    }));
+    });
+    setEnvironment(current);
+    return current;
   }, []);
 
   useEffect(() => { detect(); }, [detect]);
 
   // 讀取伺服器的推播設定。失敗時不再默默把開關停用（以前會變成「關閉」而且點不動），
   // 而是記下原因，按開關時重新讀取一次，還是失敗就顯示錯誤。
-  const [configError, setConfigError] = useState(null);
   const loadConfig = useCallback(async () => {
     try {
-      const result = await callApi('GET');
+      const result = await withTimeout(callApi('GET'), 15000, 'ConfigTimeout');
       if (result.ok) { setConfig(result.data); setConfigError(null); return { data: result.data, error: null }; }
       setConfigError(result.data || {});
       return { data: null, error: result.data || {} };
@@ -94,30 +100,31 @@ export default function HrCallNotify() {
 
   useEffect(() => { loadConfig(); }, [loadConfig]);
 
-  // 已經開啟過的裝置：確認訂閱還在，並把目前的語言與訂閱同步給伺服器（瀏覽器換了訂閱網址也會在這裡補登記）
+  // 確認本機訂閱與公鑰都仍有效，並在伺服器接受後才亮燈。
+  const confirmed = subscriptionState?.config === config && subscriptionState?.language === language;
+  const subscribed = environment === 'available' && confirmed && subscriptionState.on;
+  const canCheck = environment === 'available' && config?.enabled && Notification.permission === 'granted';
+  const checking = (!config && !configError) || (canCheck && !confirmed && !busy);
   useEffect(() => {
-    if (!config?.enabled || environment !== 'available' || Notification.permission !== 'granted') return undefined;
+    if (!canCheck || action.current || confirmed) return undefined;
     let active = true;
     (async () => {
+      let on = false;
       try {
-        const registration = await registerWorker();
-        const existing = await registration.pushManager.getSubscription();
+        const key = normalizeVapidPublicKey(config.publicKey);
+        const registration = await withTimeout(registerWorker(), 20000, 'ServiceWorkerTimeout');
+        const existing = await withTimeout(registration.pushManager.getSubscription(), 15000, 'SubscriptionTimeout');
         if (!active) return;
-        setSubscribed(!!existing);
-        if (existing) await callApi('POST', { type: 'subscribe', subscription: existing.toJSON(), lang: language });
+        if (existing && key && sameKey(existing.options?.applicationServerKey, urlBase64ToUint8Array(key))) {
+          on = (await withTimeout(callApi('POST', { type: 'subscribe', subscription: existing.toJSON(), lang: language }), 15000, 'SubscriptionTimeout')).ok;
+        }
       } catch { /* 沒辦法確認時維持關閉狀態，使用者可以手動重新開啟 */ }
+      if (active) setSubscriptionState({ config, language, on });
     })();
     return () => { active = false; };
-  }, [config, environment, language]);
+  }, [config, language, canCheck, confirmed, busy]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = event => { if (event.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  if (!environment || (config && !config.enabled)) return null;
+  const visible = environment && (!config || config.enabled);
 
   // 錯誤訊息後面附上瀏覽器的錯誤代碼（例如 NotAllowedError），回報問題時比較好查。
   const fail = (text, data, error) => {
@@ -126,14 +133,15 @@ export default function HrCallNotify() {
   };
 
   const enable = async () => {
-    setBusy(true); setMessage(null);
+    let current = config;
+    let on = false;
     try {
       // 一定要先要權限：Safari／Firefox 只接受「使用者按下去當下」發出的權限詢問，前面不能先等網路。
       const permission = await withTimeout(askPermission(), 60000, 'PermissionTimeout');
       detect();
       if (permission !== 'granted') { fail(t.errors.permission); return; }
       const loaded = config?.publicKey ? { data: config, error: null } : await loadConfig();
-      const current = loaded.data;
+      current = loaded.data;
       const publicKey = normalizeVapidPublicKey(current?.publicKey);
       if (!current?.enabled || !publicKey) { fail(current?.enabled ? t.errors.badKey : t.errors.config, loaded.error || configError); return; }
       const key = urlBase64ToUint8Array(publicKey);
@@ -141,70 +149,76 @@ export default function HrCallNotify() {
       let subscription = await registration.pushManager.getSubscription();
       // 推播金鑰換過時，舊訂閱不能再用，要重新訂閱
       if (subscription && !sameKey(subscription.options?.applicationServerKey, key)) { await subscription.unsubscribe(); subscription = null; }
-      if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const created = !subscription;
+      if (created) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       const result = await callApi('POST', { type: 'subscribe', subscription: subscription.toJSON(), lang: language });
-      if (!result.ok) { await subscription.unsubscribe().catch(() => {}); fail(t.errors.server, result.data); return; }
-      setSubscribed(true);
+      if (!result.ok) { if (created) await subscription.unsubscribe().catch(() => {}); fail(t.errors.server, result.data); return; }
+      on = true;
     } catch (error) {
       if (error?.name === 'PermissionTimeout') fail(t.errors.permissionTimeout, null, error);
       else fail(t.errors.subscribe, null, error);
-    } finally { setBusy(false); }
+    } finally { setSubscriptionState({ config: current, language, on }); }
   };
 
   const disable = async () => {
-    setBusy(true); setMessage(null);
     try {
       const registration = await withTimeout(registerWorker(), 20000, 'ServiceWorkerTimeout');
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) {
-        await callApi('POST', { type: 'unsubscribe', endpoint: subscription.endpoint });
-        await subscription.unsubscribe();
+        const result = await callApi('POST', { type: 'unsubscribe', endpoint: subscription.endpoint });
+        if (!result.ok) { fail(t.errors.disable, result.data); return; }
+        const removed = await subscription.unsubscribe();
+        if (!removed && await registration.pushManager.getSubscription()) { fail(t.errors.disable); return; }
       }
-      setSubscribed(false);
-    } catch (error) { fail(t.errors.server, null, error); } finally { setBusy(false); }
+      setSubscriptionState({ config, language, on: false });
+    } catch (error) { fail(t.errors.disable, null, error); }
   };
 
   const sendTest = async () => {
-    setBusy(true); setMessage(null);
     try {
       const result = await callApi('POST', { type: 'test', lang: language });
       if (result.ok) setMessage({ error: false, text: t.testSent }); else fail(t.errors.test, result.data);
-    } catch { fail(t.errors.test); } finally { setBusy(false); }
+    } catch { fail(t.errors.test); }
+  };
+
+  const run = async (kind, handler) => {
+    if (action.current) return;
+    action.current = true;
+    setBusy(kind);
+    setMessage(null);
+    try { await handler(); }
+    finally { action.current = false; setBusy(null); }
   };
 
   const guide = environment === 'ios-install' ? t.iosInstall : environment === 'denied' ? t.denied : null;
   const plain = { insecure: t.insecure, inapp: t.inapp, unsupported: t.unsupported }[environment];
 
+  const available = environment === 'available';
+  const touchToggle = () => {
+    const current = detect();
+    if (current !== 'available') { setShowHelp(value => !value); return; }
+    setShowHelp(false);
+    void (subscribed ? run('disable', disable) : run('enable', enable));
+  };
+
   return <>
-    <button type="button" className={styles.button} onClick={() => { setMessage(null); setOpen(true); if (!config) loadConfig(); }} aria-label={t.button} title={t.button}>
-      <Bell size={16} aria-hidden="true" /><span className={styles.label}>{t.button}</span>
-      {subscribed && <i className={styles.dot} aria-hidden="true" />}
-    </button>
-    {open && <div className={styles.overlay} role="presentation" onClick={() => setOpen(false)}>
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="hr-call-notify-title" onClick={event => event.stopPropagation()}>
-        <div className={styles.head}>
-          <h2 id="hr-call-notify-title">{guide ? guide.title : t.title}</h2>
-          <button type="button" className={styles.close} aria-label={t.close} onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></button>
-        </div>
-        {message && <p className={`${styles.message} ${message.error ? styles.isError : ''}`} role="status">{message.text}</p>}
-        {plain && <p className={styles.text}>{plain}</p>}
-        {guide && <><ol className={styles.steps}>{guide.steps.map(step => <li key={step}>{step}</li>)}</ol>{guide.note && <p className={styles.note}>{guide.note}</p>}</>}
-        {environment === 'available' && <>
-          <p className={styles.text}>{t.intro}</p>
-          {/* 開關：開著＝這台裝置會收到來電通知；點一下就能開或關 */}
-          <div className={styles.switchRow}>
-            <span id="hr-call-notify-switch-label" className={styles.switchLabel}>{t.title}</span>
-            <button type="button" role="switch" aria-checked={subscribed} aria-labelledby="hr-call-notify-switch-label" className={`${styles.switch} ${subscribed ? styles.switchOn : ''}`} disabled={busy} onClick={subscribed ? disable : enable}>
-              <span className={styles.switchState}>{busy ? t.working : subscribed ? t.stateOn : t.stateOff}</span>
-              <span className={styles.knob} aria-hidden="true" />
-            </button>
-          </div>
-          {busy && !subscribed && <p className={styles.note}>{t.permissionHint}</p>}
-          {subscribed && <p className={styles.status}>{t.on}</p>}
-          {subscribed && <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy} onClick={sendTest}>{busy ? t.working : t.test}</button></div>}
-        </>}
-        <p className={styles.note}>{t.lineNote}</p>
-      </div>
+    {visible && <button type="button" className={styles.switch} role={available ? 'switch' : undefined}
+      aria-checked={available ? subscribed : undefined} aria-expanded={!available ? showHelp : undefined}
+      aria-controls={!available && showHelp ? 'hr-call-notify-help' : undefined} aria-busy={checking || !!busy}
+      disabled={checking || !!busy} onClick={touchToggle}
+      title={`${t.button}：${checking || busy ? t.working : subscribed ? t.stateOn : t.stateOff}`}>
+      {t.button}<span className={styles.dot} aria-hidden="true" />
+    </button>}
+    {children}
+    {visible && (subscribed || message || busy === 'enable' || (!available && showHelp)) && <div className={styles.feedback}>
+      {busy === 'enable' && <p role="status">{t.working} {t.permissionHint}</p>}
+      {message && <p className={`${styles.message} ${message.error ? styles.isError : ''}`} role="status">{message.text}</p>}
+      {!available && showHelp && <div id="hr-call-notify-help">
+        {guide && <><strong>{guide.title}</strong><ol className={styles.steps}>{guide.steps.map(step => <li key={step}>{step}</li>)}</ol>{guide.note && <p>{guide.note}</p>}</>}
+        {plain && <p>{plain}</p>}
+        <p>{t.lineNote}</p>
+      </div>}
+      {subscribed && <button type="button" className={styles.test} disabled={!!busy} onClick={() => void run('test', sendTest)}>{busy === 'test' ? t.working : t.test}</button>}
     </div>}
   </>;
 }

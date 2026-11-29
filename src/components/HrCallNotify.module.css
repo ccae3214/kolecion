@@ -1,29 +1,13 @@
-.button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:40px;padding:0 12px;border:1px solid #e1e9e4;border-radius:12px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s,border-color .16s}
-.button:hover{background:#f2f9f5;border-color:#cfe8dc}
-.button:focus-visible{outline:3px solid #7cc8ad;outline-offset:2px}
-.dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#1fa971;box-shadow:0 0 0 2px #fff}
-.overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(15,35,27,.45)}
-.dialog{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border-radius:18px;background:#fff;color:#14231d;box-shadow:0 20px 50px rgba(15,45,33,.25)}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
-.head h2{margin:0;font-size:18px;line-height:1.35}
-.close{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border:0;border-radius:10px;background:#f2f9f5;color:inherit;cursor:pointer}
-.text{margin:0 0 12px;font-size:14.5px;line-height:1.65}
-.steps{display:grid;gap:10px;margin:0 0 12px;padding-left:22px;font-size:14.5px;line-height:1.6}
-.note{margin:0 0 12px;color:#72837a;font-size:13px;line-height:1.6}
-.status{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#ecf8f2;color:#176b54;font-size:14px;font-weight:700}
-.actions{display:grid;gap:8px;margin-top:4px}
-.primary,.secondary{width:100%;min-height:46px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.primary{border:0;background:#176b54;color:#fff}
-.secondary{border:1px solid #cfe3d8;background:#fff;color:#176b54}
-.primary:disabled,.secondary:disabled{opacity:.55;cursor:not-allowed}
-.message{margin:0 0 12px;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.55;background:#ecf8f2;color:#176b54}
-.message.isError{background:#fdecea;color:#b42318}
-.switchRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 12px;border:1px solid #e1e9e4;border-radius:14px;background:#f7fbf9}
-.switchLabel{font-size:15px;font-weight:700;line-height:1.4}
-.switch{display:inline-flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:8px;flex:none;min-width:92px;min-height:40px;padding:0 12px 0 6px;border:0;border-radius:999px;background:#cfd9d4;color:#42524a;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s,color .16s}
-.switch.switchOn{flex-direction:row;padding:0 6px 0 12px;background:#176b54;color:#fff}
-.knob{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.switch:focus-visible{outline:3px solid #7cc8ad;outline-offset:2px}
-.switch:disabled{opacity:.6;cursor:not-allowed}
-@media (max-width:680px){.label{display:none}.button{width:40px;padding:0}}
-@media (min-width:681px){.overlay{align-items:center}}
+/* 聊天室標題列：固定留給通知與重新整理，標題可換行。 */
+.switch{grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 9px;border:1px solid #d3dfd8;border-radius:12px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.switch:hover:not(:disabled),.test:hover:not(:disabled){background:#f2f9f5;border-color:#a9cbbd}
+.switch:focus-visible,.test:focus-visible{outline:2px solid #176b54;outline-offset:2px}
+.switch:disabled,.test:disabled{opacity:.65;cursor:wait}
+.dot{box-sizing:border-box;flex:none;width:10px;height:10px;border:2px solid #63756c;border-radius:50%}
+.switch[aria-checked="true"] .dot{border-color:#176b54;background:#176b54}
+.feedback{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;color:#425449;font-size:13px;line-height:1.6}
+
+.steps{margin:4px 0;padding-inline-start:22px}
+.test{display:block;margin-inline-start:auto;min-height:44px;padding:0 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#176b54;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.feedback .message{margin:0;padding:8px 10px;border-radius:10px;background:#ecf8f2;color:#176b54}
+.feedback .isError{background:#fdecea;color:#b42318}

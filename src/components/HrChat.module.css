@@ -1,10 +1,10 @@
 .chatCard{width:100%;max-width:none;margin:0;padding:24px;background:#fff;border:1px solid #e1e9e4;border-radius:18px;box-shadow:0 1px 2px rgba(15,45,33,.05),0 3px 10px rgba(15,45,33,.05);color:#14231d}
-.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
-.heading span{display:flex;align-items:center;gap:7px;color:#1f8366;font-size:12px;font-weight:800;letter-spacing:.12em}
+.heading{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;gap:8px;margin-bottom:18px}
+.headingText{min-width:0;overflow-wrap:anywhere}
+.headingText>span{display:flex;align-items:center;gap:7px;color:#1f8366;font-size:12px;font-weight:800;letter-spacing:.12em}
 .heading h2{margin:7px 0 5px;font-size:21px;font-weight:800;color:#14231d}
 .heading p{margin:0;color:#6b7c73;font-size:13.5px;line-height:1.65}
-.headingActions{display:flex;align-items:center;gap:8px;flex:none}
-.refresh{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #e1e9e4;border-radius:12px;background:#fff;color:#176b54;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.refresh{grid-column:3;grid-row:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid #e1e9e4;border-radius:12px;background:#fff;color:#176b54;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
 .refresh:hover{background:#f2f9f5;border-color:#cfe8dc;transform:rotate(30deg)}
 .layout{display:grid;grid-template-columns:minmax(210px,30%) 1fr;min-height:460px;border:1px solid #e1e9e4;border-radius:16px;overflow:hidden;background:#fff}
 .roomList{background:#f6faf7;border-right:1px solid #e1e9e4;overflow:auto;max-height:600px}
@@ -59,7 +59,7 @@
 .chatCard{padding:12px;border-radius:16px}
 .heading{margin-bottom:12px}
 .heading h2{margin:5px 0 0;font-size:18px}
-.heading p{display:none}
+.headingText>p{display:none}
 /* 進入對話後收起標題，把畫面留給訊息 */
 .chatOpen .heading{display:none}
 .layout{display:block;min-height:0;border-radius:14px}

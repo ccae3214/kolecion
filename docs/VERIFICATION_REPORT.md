@@ -1,5 +1,14 @@
 # VERIFICATION_REPORT｜目前本機候選與歷史實證
 
+## 本輪：聊天室通知與訊息切換
+
+- 基底 main `0388610`。先保留舊聊天室讀取邏輯，Chromium 重現切到聊天室 2 後，延遲的聊天室 1 回應覆蓋目前訊息（10 通過／1 失敗）。修復後重跑同一案例，並增加重新整理及送出後重讀的檢查。
+- 【WSL】`npm exec --yes --package=node@20 -- npm run test:hr`：Node 20.20.2，820 通過／0 失敗／0 跳過。第一輪曾有 1 筆整合測試綁定自閉合 JSX；新版改為有子按鈕的元件，測試同步驗證新接線，其餘 API 契約斷言保留。
+- 【WSL】`node scripts/test-hr-chat-ui.mjs`：Chromium 12 通過／0 失敗。
+- 【容器 mcr.microsoft.com/playwright:v1.65.0-noble】`node scripts/test-hr-chat-ui.mjs --webkit`：WebKit 12 通過／0 失敗，使用無外網的容器及唯讀程式碼。涵蓋繁中、英文、Filipino、320–390px 手機、橫向、桌機、鍵盤、失敗重試與切換聊天室。
+- 【WSL】`npm exec --yes --package=node@20 -- npm run build`：成功（exit 0）；依既有設定跳過 lint 與型別驗證。
+- 只測元件與受控瀏覽器／HTTP，不是完整登入或正式推播。未驗實機、LINE、鎖屏通知或正式環境；不改 schema、認證或 secrets。
+
 本輪修復複驗：37 通過／0 失敗／3 受阻，尚待真人與實機驗收。見[報告](HR_ACCEPTANCE_REPORT.md)。逐筆證據：`docs/review/hr-acceptance-recheck.json`。
 
 

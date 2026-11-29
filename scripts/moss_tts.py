@@ -17,7 +17,7 @@ CODEC_ID = "OpenMOSS-Team/MOSS-Audio-Tokenizer"
 
 
 class MossTTS:
-    def __init__(self, voice_reference: Path):
+    def __init__(self, voice_reference: Path, model_id: str = MODEL_ID, device: str | None = None):
         os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "0"
         os.environ["HF_HUB_OFFLINE"] = "1"
         if not voice_reference.is_file():
@@ -26,7 +26,7 @@ class MossTTS:
         cache_dir = Path.home() / ".cache" / "huggingface" / "hub"
         model_dir = Path(
             snapshot_download(
-                repo_id=MODEL_ID,
+                repo_id=model_id,
                 cache_dir=str(cache_dir),
                 allow_patterns=[
                     "*.json",
@@ -47,9 +47,16 @@ class MossTTS:
         )
 
         torch.set_num_threads(min(8, max(2, os.cpu_count() or 4)))
-        self.device = torch.device("cpu")
-        dtype = torch.bfloat16
-        print(f"Loading local MOSS-TTS in {dtype} on CPU...", flush=True)
+        if device is None:
+            device = os.environ.get("MOSS_DEVICE", "cpu")  # CPU by default
+        self.device = torch.device(device)
+        if self.device.type == "cuda":
+            # Turing GPUs (e.g. RTX 2060) have fast fp16 but only emulated bf16
+            major, _ = torch.cuda.get_device_capability(self.device)
+            dtype = torch.bfloat16 if major >= 8 else torch.float16
+        else:
+            dtype = torch.bfloat16
+        print(f"Loading local MOSS-TTS in {dtype} on {self.device}...", flush=True)
 
         model_config = AutoConfig.from_pretrained(str(model_dir), trust_remote_code=True)
         # This checkpoint predates Transformers 5's nested text-config interface.
@@ -61,7 +68,7 @@ class MossTTS:
         audio_tokenizer = AutoModel.from_pretrained(
             str(codec_dir),
             trust_remote_code=True,
-        ).to(device=self.device)
+        ).to(device="cpu")  # codec always on CPU (7 GB fp32)
         processor_class = get_class_from_dynamic_module(
             "processing_moss_tts.MossTTSDelayProcessor",
             str(model_dir),
@@ -93,7 +100,8 @@ class MossTTS:
             dtype=dtype,
         ).to(self.device)
         self.model.eval()
-        mask_builder_globals = self.model.local_transformer.forward.__globals__
+        mask_owner = getattr(self.model, "local_transformer", None) or getattr(self.model, "language_model", self.model)
+        mask_builder_globals = mask_owner.forward.__globals__
         original_mask_builder = mask_builder_globals.get("create_causal_mask")
         if original_mask_builder is not None:
             accepted_mask_kwargs = set(inspect.signature(original_mask_builder).parameters)
@@ -133,12 +141,20 @@ class MossTTS:
         self.sample_rate = int(self.processor.model_config.sampling_rate)
         torch.manual_seed(20261127)
 
-    def synthesize(self, text: str, seed: int | None = None) -> np.ndarray:
+    def synthesize(
+        self,
+        text: str,
+        seed: int | None = None,
+        audio_temperature: float = 1.0,
+        tokens: int | None = None,
+        language: str | None = None,
+        use_reference: bool = True,
+    ) -> np.ndarray:
         text = text.strip()
         hanzi_count = sum("\u3400" <= character <= "\u9fff" for character in text)
-        syllables = text.split()
+        syllables = re.sub(r"[，。！？、,.!?]", " ", text).split()
         is_tone_numbered_pinyin = bool(syllables) and all(
-            re.fullmatch(r"[a-z]+[1-5]", syllable) for syllable in syllables
+            re.fullmatch(r"[a-z]+[1-4]?", syllable) for syllable in syllables
         )
         if not hanzi_count and not is_tone_numbered_pinyin:
             raise ValueError(
@@ -149,7 +165,9 @@ class MossTTS:
 
         message = self.processor.build_user_message(
             text=text,
-            reference=[self.reference_codes],
+            reference=[self.reference_codes] if use_reference else None,
+            tokens=tokens,
+            language=language,
         )
         batch = self.processor([[message]], mode="generation")
         input_ids = batch["input_ids"].to(self.device)
@@ -165,7 +183,7 @@ class MossTTS:
                     attention_mask=attention_mask,
                     max_new_tokens=max_new_tokens,
                     text_temperature=0.0,
-                    audio_temperature=1.0,
+                    audio_temperature=audio_temperature,
                     audio_top_p=0.95,
                     audio_top_k=50,
                     audio_repetition_penalty=1.1,

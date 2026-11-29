@@ -1,0 +1,56 @@
+# Mandarin A1（Kolecion）菲律賓語講解影片產生流程
+
+把 `scripts/mandarin-a1/*.mjs` 的課程內容做成每個單元的菲律賓語講解 PPT 與影片：
+講解者用菲律賓語說明，中文練習「唸一次 → 停 1 秒 → 再唸一次」，講到哪裡就在投影片上框出哪個文字框。
+
+## 一鍵跑一個或多個單元
+
+```bash
+bash scripts/mandarin_a1_fil/run_units.sh 3 20   # 依序做第 3–20 單元，一個單元完整做完才做下一個
+```
+
+每個單元依序執行：
+
+| 步驟 | 腳本 | 產出 |
+|---|---|---|
+| 1. 投影片 | `build_deck.py --unit N` | `deliverables/mandarin-a1-unitN-fil/*.pptx`、`slides/*.png`、元素座標 |
+| 2. 語音 | `generate_voice.py --unit N --only zh` 與 `--only fil`（平行） | `tmp/unitN_fil/voice/`，每個音檔通過檢查才產生下一個 |
+| 3. 影片 | `render_video.py --unit N` | `.mp4`（含內嵌字幕）、`.srt`、`.vtt`、時間軸 JSON |
+| 4. 報告 | `write_report.py --unit N` | `QA-report.md`（每個音檔的嘗試次數、辨識結果、建議人工試聽項目） |
+
+某個音檔一直不通過時會整輪重試（失敗的音檔每輪換新 seed），4 輪仍失敗就停在該單元，不會跳過。
+
+網站讀取 `public/videos/mandarin-a1-unit-{N}-fil.mp4|mp3|vtt`；MP3 以 `ffmpeg -i <mp4> -vn -c:a libmp3lame -q:a 2` 從影片抽出。
+
+## 本機模型（都在 CPU 上跑）
+
+- 菲律賓語講解：VoxCPM2（`openbmb/VoxCPM2`），20 個單元共用第一單元產生的同一位老師聲音。
+- 中文：MOSS-TTS-Local-Transformer（`scripts/moss_tts.py`），**只輸入拼音＋聲調數字**，不輸入漢字。
+- 檢查：whisper-small（語音辨識）。
+
+## 拼音（`pinyin_tts.py`）
+
+課程拼音（聲調符號）自動轉成 MOSS 官方的 pypinyin TONE3 格式：一到四聲加數字、輕聲不加數字（`xie4 xie`）、ü 寫成 v。
+音節切分限定「一個漢字一個音節」，並遵守 a/o/e 開頭的音節前須有隔音符號的規則（`kěnéng` → `ke3 neng2`）。
+送給模型的是實際唸法：三聲連讀變調自動處理（`nǐ hǎo` → `ni2 hao3`），不／一 的變調依課程標注。
+
+## 每個音檔的檢查（`qa.py`）
+
+1. 訊號：非空、不靜音、削波 < 0.1%、無異常中斷、非雜訊、長度合理。
+2. 單音節：只能有一個音量峰（防重複／連音）、≤ 0.8 秒（防拖音），第 1–4 聲用音高曲線檢查聲調。
+3. 內容：whisper 辨識後比對拼音（聲母與鼻音韻尾必須相同）。
+   - whisper 寫成英文字母或同音英文字（E→yi、Bye→bai）時換回對應拼音；阿拉伯數字換成中文數字。
+   - 寫不出單字時，改在發音相近的真實字之間打分，正確字必須最高（限定選擇，報告標「建議人工聽」）。
+   - 寫出正確的詞但分不出台灣讀音（垃圾 lèsè）時通過並標記。
+4. 單字試完仍唸不清楚時，改練含該字的短詞（數字＋個、課程詞彙或 `PHRASE_CARRIERS`），單字卡不變、字幕顯示實際唸的短詞。
+
+## 單元內容
+
+- 第 1、2 單元：`content.py`、`content_unit2.py`（手寫講稿與版面）。
+- 第 3–20 單元：`content_auto.py` 由課程資料（`export_units.mjs` 匯出）自動排版，搭配 `units_notes.py` 的各單元菲律賓語說明（目標、句型與發音、對話情境、文化提醒）。
+- `unit.py` 依 `--unit N` 選擇單元內容與輸出路徑。
+
+## 需求
+
+Python 3.10+：`voxcpm`、`transformers`、`torch`、`soundfile`、`librosa`、`pypinyin`、`python-pptx`、`Pillow`；`ffmpeg`；Windows 字型 Microsoft JhengHei／YaHei。
+`tmp/`、`deliverables/` 不進版控。

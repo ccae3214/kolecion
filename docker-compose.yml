@@ -1,3 +1,6 @@
+# 固定 Docker 專案名稱：資料夾改名（TK_SAAS_SALES_DEMO → Kolecion）後仍沿用原本的容器與 postgres 資料卷 tk_saas_sales_demo_*。
+name: tk_saas_sales_demo
+
 
 services:
   postgres:

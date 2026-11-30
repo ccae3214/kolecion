@@ -52,3 +52,18 @@ test('卡片列表（手機、平板）：外層面板不再有邊框，避免�
   assert.ok(css.includes('.mobileRecordCard{min-width:0;padding:14px;border:1px solid var(--line)'));
 });
 
+
+// 網站縮圖：favicon 是「克」字圖示（不是 Vite 預設的閃電），分享預覽圖 1200x630 並在 layout 設定。
+test('網站縮圖：favicon 與分享預覽圖存在，layout 有設定 og:image 與 twitter 卡片', async () => {
+  const favicon = await read('../public/favicon.svg');
+  assert.ok(!favicon.includes('#863bff'), 'favicon 不能是 Vite 預設的紫色閃電');
+  assert.ok(favicon.includes('#ffffff') && favicon.includes('<path'));
+  const { readFile: rf } = await import('node:fs/promises');
+  const png = await rf(new URL('../public/og-image.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+  const layout = await read('../src/app/layout.jsx');
+  assert.ok(layout.includes('"/og-image.png"'));
+  assert.ok(layout.includes('summary_large_image'));
+  assert.ok(/Kolecion/.test(layout.slice(layout.indexOf('siteTitle'))), '縮圖標題含英文');
+});

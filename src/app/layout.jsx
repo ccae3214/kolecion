@@ -6,10 +6,39 @@ import { headers } from "next/headers";
 
 export const viewport = { viewportFit: "cover" };
 
+// 分享預覽圖（og:image）要用絕對網址：有設 APP_ORIGIN 就用它，沒設或格式不對就不設 metadataBase。
+const siteOrigin = (() => {
+  try {
+    return process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN) : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+
+// 網站縮圖（分頁圖示與 LINE／FB 等分享預覽）。<head> 在伺服器端產生、不隨語言切換，所以中英文並列。
+const siteTitle = "克雷迅人力仲介管理系統 Kolecion HR";
+const siteDescription = "克雷迅人力仲介管理與工作者服務平台 / Kolecion HR management and worker service platform";
+
 export const metadata = {
+  ...(siteOrigin ? { metadataBase: siteOrigin } : {}),
   title: "克雷迅人力仲介管理系統",
   description: "克雷迅人力仲介管理與工作者服務平台",
   manifest: "/manifest.json",
+  openGraph: {
+    type: "website",
+    siteName: "克雷迅 Kolecion",
+    title: siteTitle,
+    description: siteDescription,
+    locale: "zh_TW",
+    alternateLocale: ["en_US"],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "克雷迅 Kolecion HR" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/og-image.png"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

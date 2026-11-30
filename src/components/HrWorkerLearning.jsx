@@ -9,6 +9,7 @@ import { useLessonSpeech } from '@/lib/use-lesson-speech';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrLessonVocabulary from '@/components/HrLessonVocabulary';
 import HrUnitQuiz from '@/components/HrUnitQuiz';
+import HrToneQuiz from '@/components/HrToneQuiz';
 import styles from './HrWorkerLearning.module.css';
 import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
@@ -184,6 +185,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
         </div>)}
       </div></div>}
       {!topics && !vocabulary.length && !examples.length && !dialogue.length && <p className={styles.muted}>這個單元還沒有學習內容。</p>}
+      <HrToneQuiz key={`tone-${unit.id}`} vocabulary={unit.vocabulary} />
       <HrUnitQuiz key={unit.id} vocabulary={unit.vocabulary} poolText={units.map(item => item.vocabulary).join('\n')} onResult={data.readOnly ? undefined : result => recordQuiz(unit, result)} />
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.actions}>

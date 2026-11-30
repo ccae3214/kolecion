@@ -181,6 +181,12 @@
 .panelHeader h2,.drawerSection h3,.drawerSectionHeader h3{letter-spacing:0}
 
 .desktopRecordTable{min-width:0}
+/* 系統管理的列表（會員帳號、雇主、工作者、已刪除帳號）：欄位多、「操作」按鈕多時表格會比畫面寬，操作欄不能被擠到看不到的右邊。
+   最後一欄固定貼在右側（和需求單列表一樣），按鈕太多時在欄內換行，不再撐寬表格。 */
+.desktopRecordTable th:last-child,.desktopRecordTable td:last-child{position:sticky;right:0;z-index:1;background:#fff;box-shadow:-6px 0 10px rgba(15,45,33,.07)}
+.desktopRecordTable th:last-child{z-index:3;background:#f6faf7}
+.desktopRecordTable tbody tr:hover td:last-child{background:#f6faf8}
+.desktopRecordTable .rowActions{flex-wrap:wrap;justify-content:flex-end;max-width:300px}
 .mobileRecords{display:none}
 .mobileRecordItem{min-width:0;list-style:none}
 .mobileRecordCard{min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#fbfdfc)}

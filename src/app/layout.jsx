@@ -13,7 +13,7 @@ export const metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "克雷迅",
+    title: "克雷迅 Kolecion",
   },
 };
 
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }) {
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <meta name="theme-color" content="#2563eb" />
+        <meta name="theme-color" content="#176f5b" />
         <script nonce={nonce}>
           {`
             window.addEventListener('error', (event) => {

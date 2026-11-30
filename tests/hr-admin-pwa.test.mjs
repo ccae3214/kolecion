@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+
+// 系統管理列表的 PWA 檢視：安裝成 App 後的方向、狀態列顏色、名稱、平板與瀏海。
+test('manifest 不鎖直向：平板與橫放才看得到欄位多的管理列表', async () => {
+  const manifest = JSON.parse(await read('../public/manifest.json'));
+  assert.equal(manifest.orientation, undefined);
+});
+
+test('狀態列顏色和管理介面的綠色一致（manifest 與 layout 相同）', async () => {
+  const manifest = JSON.parse(await read('../public/manifest.json'));
+  const layout = await read('../src/app/layout.jsx');
+  assert.equal(manifest.theme_color, '#176f5b');
+  assert.ok(layout.includes('<meta name="theme-color" content="#176f5b" />'));
+});
+
+test('App 名稱含中英文（manifest 不能隨語言切換，所以兩種都放）', async () => {
+  const manifest = JSON.parse(await read('../public/manifest.json'));
+  const layout = await read('../src/app/layout.jsx');
+  for (const name of [manifest.name, manifest.short_name]) assert.ok(/[\u4e00-\u9fff]/.test(name) && /Kolecion/.test(name), name);
+  assert.ok(layout.includes('title: "克雷迅 Kolecion"'), 'iPhone 桌面圖示名稱');
+});
+
+test('平板寬度（721–1024px）系統管理的列表改用卡片，不用寬表格', async () => {
+  const css = await read('../src/components/HrManagement.module.css');
+  const block = css.slice(css.indexOf('@media(min-width:721px) and (max-width:1024px)'));
+  assert.ok(block.startsWith('@media(min-width:721px) and (max-width:1024px)'));
+  assert.ok(block.slice(0, 400).includes('.desktopRecordTable{display:none}'));
+  assert.ok(block.slice(0, 400).includes('.mobileRecords{display:grid;'));
+});
+
+test('橫放時左右安全區：底部選單、頁首、桌機側邊欄都留出瀏海', async () => {
+  const css = await read('../src/components/hr-admin-mobile-nav.css');
+  assert.ok(css.includes('padding-left: max(8px, env(safe-area-inset-left, 0px))'));
+  assert.ok(css.includes('padding-right: max(8px, env(safe-area-inset-right, 0px))'));
+  assert.ok(css.includes('right: max(12px, env(safe-area-inset-right, 0px))'));
+  assert.ok(css.includes('margin-left: calc(248px + env(safe-area-inset-left, 0px))'), '桌機版主內容要跟著側邊欄一起讓出左邊安全區');
+});

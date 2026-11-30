@@ -19,7 +19,7 @@ export const MANDARIN_A1_TL = {
   "to lie down": "humiga",
   "very hot to the touch": "napakainit kapag hinawakan",
   "book": "libro",
-  "cooked": "luto na",
+  "cooked (Taiwan reading; mainland shú)": "luto na (bigkas sa Taiwan; sa mainland ay shú)",
   "water": "tubig",
   "to sleep": "matulog",
   "you": "ikaw",

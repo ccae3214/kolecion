@@ -23,7 +23,7 @@ export default [
 躺 | tǎng | to lie down | humiga
 燙 | tàng | very hot to the touch | napakainit kapag hinawakan
 書 | shū | book | libro
-熟 | shú | cooked | luto na
+熟 | shóu | cooked (Taiwan reading; mainland shú) | luto na (bigkas sa Taiwan; sa mainland ay shú)
 水 | shuǐ | water | tubig
 睡 | shuì | to sleep | matulog
 你 | nǐ | you | ikaw

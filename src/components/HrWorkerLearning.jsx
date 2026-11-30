@@ -14,20 +14,12 @@ import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { useLessonTl } from '@/lib/use-lesson-tl';
 
-const LEGACY_UNIT_MEDIA = {
-  1: { video: '/videos/mandarin-a1-unit-1.mp4', audio: '/videos/mandarin-a1-unit-1.mp3' },
-  2: { video: '/videos/mandarin-a1-unit-2.mp4', audio: '/videos/mandarin-a1-unit-2.mp3' },
-  3: { video: '/videos/mandarin-a1-unit-3.mp4', audio: '/videos/mandarin-a1-unit-3.mp3' },
-};
+// 只提供菲律賓語講解影片；中文配音影片已從網站移除（public/videos 內的檔案仍保留）。
 const filipinoUnitMediaUrls = position => ({
   video: `/videos/mandarin-a1-unit-${position}-fil.mp4`,
   audio: `/videos/mandarin-a1-unit-${position}-fil.mp3`,
   captions: `/videos/mandarin-a1-unit-${position}-fil.vtt`,
 });
-const unitMediaUrls = position => LEGACY_UNIT_MEDIA[position] || {
-  video: `/videos/mandarin-a1-unit-${position}.mp4`,
-  audio: `/videos/mandarin-a1-unit-${position}.mp3`,
-};
 
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
@@ -44,7 +36,6 @@ export default function HrWorkerLearning({ courseId, onClose }) {
   const [includeEnglish, setIncludeEnglish] = useState(true);
   const [slow, setSlow] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
-  const [unitVideoLanguage, setUnitVideoLanguage] = useState('zh');
   const speechText = copyFor(SPEECH_TEXT, lang);
   const lessonTl = useLessonTl(lang);
 
@@ -68,7 +59,6 @@ export default function HrWorkerLearning({ courseId, onClose }) {
   useEffect(() => { stopSpeech(); }, [unitId, stopSpeech]);
   useEffect(() => {
     setShowVideo(false);
-    setUnitVideoLanguage('zh');
   }, [unitId]);
 
   const pick = (zh, en) => lang !== 'zh' && en ? (lang === 'tl' ? lessonTl(en) || tlText(en) : en) : zh;
@@ -116,16 +106,10 @@ export default function HrWorkerLearning({ courseId, onClose }) {
     const dialogue = parseLessonLines(unit.dialogue, { speaker: true });
     const topics = pick(unit.topics, unit.topics_en);
 
-    const isUnit1 = Number(unit.position) === 1 || String(unit.name).includes('發音') || String(unit.name_en || '').toLowerCase().includes('pronunciation');
-    const isUnit2 = Number(unit.position) === 2 || String(unit.name).includes('問候') || String(unit.name_en || '').toLowerCase().includes('greetings');
-    const isUnit3 = Number(unit.position) === 3 || String(unit.name).includes('數字') || String(unit.name_en || '').toLowerCase().includes('numbers');
     const unitPosition = Number(unit.position);
     const isAvailableA1Video = isMandarinA1Course && Number.isInteger(unitPosition) && unitPosition >= 1 && unitPosition <= 20;
-    const videoUnitPosition = isAvailableA1Video ? unitPosition : isUnit1 ? 1 : isUnit2 ? 2 : isUnit3 ? 3 : null;
-    const isFilipinoMedia = isAvailableA1Video && unitVideoLanguage === 'fil';
-    const unitMedia = isFilipinoMedia
-      ? filipinoUnitMediaUrls(videoUnitPosition)
-      : videoUnitPosition ? unitMediaUrls(videoUnitPosition) : null;
+    const videoUnitPosition = isAvailableA1Video ? unitPosition : null;
+    const unitMedia = videoUnitPosition ? filipinoUnitMediaUrls(videoUnitPosition) : null;
     const unitVideoUrl = unitMedia?.video || null;
     const unitAudioUrl = unitMedia?.audio || null;
 
@@ -153,25 +137,19 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       <h3>{pick(unit.name, unit.name_en)}</h3>
       {unitVideoUrl && <div style={{ margin: '12px 0 8px' }}>
         <button type="button" className={`${styles.button} ${showVideo ? styles.buttonPrimary : ''}`} onClick={() => setShowVideo(v => !v)}>
-          🎬 {showVideo ? (pickLang(lang, '收合單元教學影片', 'Hide lesson video')) : (isFilipinoMedia ? 'Watch lesson video (Filipino)' : pickLang(lang, '觀看單元教學影片（Kokoro 配音）', 'Watch lesson video (Kokoro)'))}
+          🎬 {showVideo ? (pickLang(lang, '收合單元教學影片', 'Hide lesson video')) : pickLang(lang, '觀看單元教學影片（菲律賓語講解）', 'Watch lesson video (Filipino)', 'Panoorin ang video ng aralin (paliwanag sa Filipino)')}
         </button>
       </div>}
       {unitVideoUrl && showVideo && <div className={styles.videoCard}>
         <div className={styles.videoHeader}>
-          <h4>🎬 {isFilipinoMedia
-            ? `Mandarin A1 Unit ${videoUnitPosition} - Filipino explanations with Mandarin examples`
-            : pickLang(lang, `華語 A1 第 ${unit.position} 單元教學影片（Kokoro 本地語音合成）`, `Mandarin A1 Unit ${unit.position} - Lesson Video (Kokoro AI Voiceover)`)}</h4>
+          <h4>🎬 {pickLang(lang, `華語 A1 第 ${videoUnitPosition} 單元教學影片（菲律賓語講解＋華語例句）`, `Mandarin A1 Unit ${videoUnitPosition} - Filipino explanations with Mandarin examples`, `Mandarin A1 Yunit ${videoUnitPosition} - Paliwanag sa Filipino na may halimbawang Mandarin`)}</h4>
           <button type="button" className={styles.button} style={{ padding: '4px 10px', fontSize: 13 }} onClick={() => setShowVideo(false)}>✕ {pickLang(lang, '關閉', 'Close')}</button>
         </div>
-        {isAvailableA1Video && <div role="group" aria-label="Lesson video language" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '0 0 10px' }}>
-          <button type="button" aria-pressed={!isFilipinoMedia} className={`${styles.button} ${!isFilipinoMedia ? styles.buttonPrimary : ''}`} onClick={() => setUnitVideoLanguage('zh')}>中文旁白</button>
-          <button type="button" aria-pressed={isFilipinoMedia} className={`${styles.button} ${isFilipinoMedia ? styles.buttonPrimary : ''}`} onClick={() => setUnitVideoLanguage('fil')}>Filipino na paliwanag</button>
-        </div>}
         <video key={unitVideoUrl} src={unitVideoUrl} controls autoPlay playsInline className={styles.videoPlayer}>
-          {isFilipinoMedia && <track kind="captions" src={unitMedia.captions} srcLang="fil" label="Filipino" default />}
+          <track kind="captions" src={unitMedia.captions} srcLang="fil" label="Filipino" default />
         </video>
         <p style={{ margin: '10px 0 4px', fontSize: 13, color: '#93c5fd' }}>
-          {isFilipinoMedia ? 'Filipino narration and Mandarin examples (MP3):' : pickLang(lang, '單元音訊串流 (MP3)：', 'MP3 Audio Stream:')}
+          {pickLang(lang, '菲律賓語講解＋華語例句音訊 (MP3)：', 'Filipino narration and Mandarin examples (MP3):', 'Audio ng paliwanag sa Filipino at halimbawang Mandarin (MP3):')}
         </p>
         <audio key={unitAudioUrl} src={unitAudioUrl} controls className={styles.videoAudio} />
       </div>}
@@ -232,9 +210,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
         {group.items.map(({ unit: item, index: i }) => {
           const isDone = completed.includes(Number(item.id));
           const itemPosition = Number(item.position);
-          const hasVideo = (isMandarinA1Course && Number.isInteger(itemPosition) && itemPosition >= 1 && itemPosition <= 20)
-            || [1, 2, 3].includes(itemPosition)
-            || ['發音', '問候', '數字'].some(term => String(item.name).includes(term));
+          const hasVideo = isMandarinA1Course && Number.isInteger(itemPosition) && itemPosition >= 1 && itemPosition <= 20;
           return <li key={item.id} className={`${styles.unitRow} ${isDone ? styles.unitDone : ''}`}>
             <span className={styles.unitNo}>{i + 1}</span>
             <span className={styles.unitTitle}><strong>{pick(item.name, item.name_en)}</strong>{item.hours ? <small>{`${item.hours} 小時`}</small> : null}{parseVocabularyEntries(item.vocabulary).length ? <small>{`${parseVocabularyEntries(item.vocabulary).length} 個詞彙`}</small> : null}{hasVideo ? <span className={styles.unitBadgeVideo}>🎬 {pickLang(lang, '教學影音', 'Video')}</span> : null}</span>

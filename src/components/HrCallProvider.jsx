@@ -9,7 +9,7 @@ import { CallClient } from '@/lib/hr-call-client';
 import HrCallChat from '@/components/HrCallChat';
 import { canDragCallWindow, clampCallPosition, keyboardOffset } from '@/lib/hr-call-drag';
 import { copyStylesTo, pickPipVideo, pictureInPictureMode, pipWindowSize } from '@/lib/hr-call-pip';
-import { pickLang, copyFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
 
 // 通話功能的畫面：來電提示、通話視窗。整個 /hr 頁面掛一個（見 app/hr/page.jsx），
 // 聊天室的「語音／視訊通話」按鈕只要發出 hr:start-call 事件，就會在這裡撥號。

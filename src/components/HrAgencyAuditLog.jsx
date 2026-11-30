@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { AGENCY_AUDIT_ACTIONS } from '@/lib/hr-agency-audit-core';
 import styles from './HrAgencyAuditLog.module.css';
 import HrAuditChanges from './HrAuditChanges';
-import { pickLang, localeFor, copyFor } from '@/lib/language';
+import { localeFor, copyFor } from '@/lib/language';
 
 // 仲介機構的操作紀錄（只有該機構的仲介管理者看得到；後端另外驗證，這裡只是不顯示入口）。
 const COPY = {

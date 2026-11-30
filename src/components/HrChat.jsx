@@ -7,7 +7,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
 import { readJson } from '@/lib/hr-read-json';
-import { pickLang } from '@/lib/language';
 import { localeFor, mapLeaves, tlText } from '@/lib/language';
 import HrCallNotify from '@/components/HrCallNotify';
 import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';

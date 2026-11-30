@@ -68,7 +68,7 @@ export async function GET(request, { params }) {
       } });
       manifestItems.push({ entryName, name: file.name, version: file.version_number, originalFilename: file.original_filename, sha256: file.sha256 });
     }
-    const manifest = Buffer.from(`﻿${documentsManifest(worker.name, manifestItems)}`, 'utf8');
+    const manifest = Buffer.from(`\uFEFF${documentsManifest(worker.name, manifestItems)}`, 'utf8');
     entries.unshift({ name: '00_文件清單_Document-list.txt', size: manifest.length, load: async () => manifest });
 
     // 第一份文件先解密驗證：金鑰錯誤時還能回 500 的錯誤訊息，而不是給一個下載到一半就中斷的檔案。

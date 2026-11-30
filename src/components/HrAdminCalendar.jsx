@@ -6,7 +6,7 @@ import styles from './HrAdminCalendar.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { buildCalendarEvents, groupEventsByDate, monthGrid, shiftMonth, toDateKey } from '@/lib/hr-admin-calendar';
 import { taipeiToday } from '@/lib/hr-training-auto-status';
-import { pickLang, localeFor } from '@/lib/language';
+import { localeFor } from '@/lib/language';
 
 const KIND_LABELS = { step: '案件進度', task: '待辦到期', order: '需求單預計開始' };
 const PHASE_LABELS = { start: '開始', done: '完成' };

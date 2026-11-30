@@ -224,7 +224,7 @@ export function createPinyinChecker(readingsJson) {
     const zh = String(zhText || '').replace(/^[A-Za-z]\s*[：:]\s*/, '');
     let pinyin = String(pinyinText || '').normalize('NFC');
     // 中文欄裡的英文字母／數字（7-11、ATM、Wi-Fi）在拼音欄照抄，不算音節。
-    for (const token of zh.match(/[A-Za-z0-9][A-Za-z0-9.\-]*/g) || []) pinyin = pinyin.replace(token, ' ');
+    for (const token of zh.match(/[A-Za-z0-9][A-Za-z0-9.-]*/g) || []) pinyin = pinyin.replace(token, ' ');
     const hanzi = [...zh].filter(ch => HANZI.test(ch));
     const syls = parseLine(pinyin, issues, vowelStart);
     if (syls.length !== hanzi.length) {

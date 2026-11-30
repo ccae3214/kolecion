@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { AUTH_CHECKED_SOURCES } from '@/lib/hr-agency-auth-sources';
 import { AUTH_GUIDE_CHECKED_ON, AUTH_ITEMS, AUTH_ROUTES, estimateAuthentication, otherSideOf, pendingItems, progressOf } from '@/lib/hr-agency-auth-guide';
 import styles from './HrAgencyAuthProgress.module.css';
-import { pickLang, localeFor, copyFor } from '@/lib/language';
+import { localeFor, copyFor } from '@/lib/language';
 
 // 相互認證的「文件驗證辦理進度」：雙方各自把自己的文件送到對方國家的代表處驗證，這裡讓雙方看到彼此走到哪一關，
 // 並顯示每一關的預估規費與時間。只有自己這一邊的仲介管理者可以更新自己的進度。

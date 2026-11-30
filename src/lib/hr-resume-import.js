@@ -222,7 +222,7 @@ export async function parseResumePdf(file) {
       if(parsed.gender)parsed.gender=/female|\bf\b|女性|女/i.test(parsed.gender)?'female':/male|\bm\b|男性|男/i.test(parsed.gender)?'male':parsed.gender;
       if(parsed.religion){const religion=parsed.religion.trim();parsed.religion=/catholic|天主教/i.test(religion)?'天主教':/christian|基督教|基督徒/i.test(religion)?'基督教':`其他：${religion}`;}
       for(const field of WORKER_RESUME_YES_NO){const value=parsed[field];if(value){if(/^(yes|y|true)$/i.test(value))parsed[field]='是';else if(/^(no|n|false)$/i.test(value))parsed[field]='否';}}
-      if(parsed.birthDate&&/^\d{4}-\d{2}-\d{2}$/.test(parsed.birthDate)){}else if(parsed.birthDate){const date=new Date(parsed.birthDate);if(!Number.isNaN(date.getTime()))parsed.birthDate=date.toISOString().slice(0,10);}
+      if(parsed.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.birthDate)){const date=new Date(parsed.birthDate);if(!Number.isNaN(date.getTime()))parsed.birthDate=date.toISOString().slice(0,10);}
     return {topLevel,parsed,importedPhoto};
   }finally{try{await pdfDocument?.destroy();}catch{}worker?.terminate();}
 }

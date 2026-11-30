@@ -5,7 +5,7 @@ import { signOut } from 'next-auth/react';
 import { LogOut } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { HrLanguageToggle } from '@/lib/hr-translations';
-import { pickLang, copyFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
 
 // 系統管理員頁面手機版：功能菜單固定在畫面最底部（樣式在 hr-admin-mobile-nav.css）。
 // 原本放在側邊欄的「中英文切換」與「登出」在手機版移到頁首右側，由這個元件提供。

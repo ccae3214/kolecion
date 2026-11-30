@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { introVideoText } from '@/lib/hr-intro-video';
 import { HR_INLINE_HELP_ROLES, HR_TOUR_START_EVENT, HR_VIDEO_OPEN_EVENT } from '@/lib/hr-help-events';
 import styles from './HrJourney.module.css';
-import { pickLang, copyFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
 
 const COPY = {
   zh: { group: '使用說明', tour: '使用導覽' },

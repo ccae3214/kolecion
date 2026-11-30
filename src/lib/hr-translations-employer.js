@@ -52,7 +52,7 @@ export const EMPLOYER_PROFILE_EN = {
   '被照顧人': 'Care recipient',
   '為保護隱私，不需填寫被照顧人的全名或病歷資料；這些資訊會提供給負責的仲介作為配工參考。': 'To protect privacy, do not enter the care recipient’s full name or medical records. This information is shared with the responsible agencies to help match a suitable worker.',
   '被照顧人與雇主的關係': 'Care recipient’s relationship to the employer',
-  '被照顧人年紀': 'Care recipient’s age', '被照顧人性別': 'Care recipient’s gender',
+  '被照顧人年紀': 'Care recipient’s age', '被照顧人月份（選填）': 'Care recipient’s age in months (optional)', '未滿 1 歲請填 0 歲，並選擇月份': 'For a child under 1 year old, enter 0 years and choose the months', '被照顧人性別': 'Care recipient’s gender',
   '被照顧人身體狀況（可複選）': 'Care recipient’s health condition (select all that apply)',
   '診斷或身體狀況補充說明': 'Diagnosis or additional health details',
 

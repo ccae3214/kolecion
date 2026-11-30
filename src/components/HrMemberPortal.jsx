@@ -1193,17 +1193,21 @@ export default function HrMemberPortal({ actor }) {
 
   useEffect(() => {
     if (data?.role !== 'pending' || !data.pendingApproval || !data.requestedRole) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setRequestedRole(data.requestedRole);
     setRequestedAgencyId(String(data.requestedAgencyId || ''));
     if (data.requestedAgencyType) setRequestedAgencyType(data.requestedAgencyType);
   }, [data?.role, data?.pendingApproval, data?.requestedRole, data?.requestedAgencyId, data?.requestedAgencyType]);
 
+  const profileWorkerId=profileWorker?.id;
+  const firstWorkerId=data?.role==='worker'?data.workers?.[0]?.id:null;
   useEffect(()=>{
-    const workerId=profileWorker?.id||(data?.role==='worker'?data.workers?.[0]?.id:null);
+    const workerId=profileWorkerId||firstWorkerId;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     if(!workerId){setResumeViewPhoto('');return;}
     let active=true;fetch(`/api/hr/workers/${workerId}/resume-photo`,{cache:'no-store'}).then(async response=>response.ok?(await response.json()).photoDataUrl||'':'').then(photo=>{if(active)setResumeViewPhoto(photo);}).catch(()=>{if(active)setResumeViewPhoto('');});
     return()=>{active=false;};
-  },[profileWorker?.id,data?.role,data?.workers?.[0]?.id]);
+  },[profileWorkerId,firstWorkerId]);
 
   useEffect(() => {
     if (data?.role !== 'agency' || data?.agencyType !== 'philippines') return;

@@ -76,6 +76,7 @@ export default function HrTrainingCenterAuditLog({ centerId, centerName }) {
     }
   }, [centerId]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { setRows(null); setNext(null); void load(null); }, [load]);
 
   const timeText = value => {

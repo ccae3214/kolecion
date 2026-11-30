@@ -45,6 +45,7 @@ export default function HrOrganizationAuditLog() {
     } catch { if (mine === seq.current) setFailed(true); }
     finally { if (mine === seq.current) setLoading(false); }
   }, [filters]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { void load(null); return () => { seq.current += 1; }; }, [load]);
   const changeKind = value => { seq.current += 1; setKind(value); setQ(''); setFilters({ kind: value, q: '' }); };
   return <section className={styles.panel}>

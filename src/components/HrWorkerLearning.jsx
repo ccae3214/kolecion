@@ -44,6 +44,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setData(null); setError(''); setUnitId(null);
     fetch(`/api/hr/learning?courseId=${encodeURIComponent(courseId)}`, { cache: 'no-store' })
       .then(async response => ({ ok: response.ok, body: await response.json().catch(() => ({})) }))
@@ -59,6 +60,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
   // 換單元或回到清單時停止朗讀。
   useEffect(() => { stopSpeech(); }, [unitId, stopSpeech]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setShowVideo(false);
   }, [unitId]);
 

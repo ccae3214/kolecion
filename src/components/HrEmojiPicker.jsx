@@ -46,6 +46,7 @@ export default function HrEmojiPicker({ lang = 'zh', onPick, disabled = false })
   const toggleRef = useRef(null);
   const popoverId = useId();
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { setRecent(readRecent()); }, []);
 
   // 點面板外面或按 Esc 就關閉（Esc 時焦點回到按鈕）

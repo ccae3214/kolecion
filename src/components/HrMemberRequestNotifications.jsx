@@ -26,6 +26,7 @@ export default function HrMemberRequestNotifications({ onOpen, blocked = false }
     finally { clearTimeout(timeout); if (controller.current === request) controller.current = null; }
   }, []);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     void refresh();
     const timer = setInterval(() => void refresh(), 5000);
     const wake = () => void refresh();

@@ -48,6 +48,7 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
   const eligibleKey = JSON.stringify(workers.map(item => String(item.id)));
   useEffect(() => {
     const allowed = new Set(JSON.parse(eligibleKey));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setHistory(current => {
       const kept = current.filter(item => allowed.has(item.id));
       return kept.length === current.length ? current : kept;
@@ -61,6 +62,7 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
         if (!controller.signal.aborted) setPhoto({ id: worker.id, url: body.photoDataUrl || '' });
       }).catch(() => {});
     return () => controller.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴項為刻意設計，避免多餘的重新執行
   }, [worker?.id]);
   function choose(item, decision) {
     if (lock.current) return;

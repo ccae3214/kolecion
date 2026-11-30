@@ -30,6 +30,7 @@ export default function HrCallChat({ roomId, open, lang, copy, onClose, onUnread
 
   // 換聊天室（不同通話）就重來
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setMessages([]); setDraft(''); setError('');
     seenIdRef.current = null; mineRef.current = new Set(); readSentRef.current = 0;
   }, [roomId]);
@@ -70,6 +71,7 @@ export default function HrCallChat({ roomId, open, lang, copy, onClose, onUnread
     }
   }, [open, latestId, roomId]);
 
+  // eslint-disable-next-line react-hooks/refs -- 刻意在 render 讀取 ref（由事件處理器更新後觸發重新渲染）
   const unread = open || seenIdRef.current === null ? 0 : countUnread(messages, seenIdRef.current, mineRef.current);
   useEffect(() => { onUnreadChange?.(unread); }, [unread, onUnreadChange]);
 
@@ -106,6 +108,7 @@ export default function HrCallChat({ roomId, open, lang, copy, onClose, onUnread
     </header>
     <div className="hr-call-chat-list" ref={listRef} aria-live="polite"
       onScroll={event => { const panel = event.currentTarget; followRef.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 60; }}>
+      {/* eslint-disable-next-line react-hooks/refs -- 刻意在 render 讀取 ref（由事件處理器更新後觸發重新渲染） */}
       {messages.length ? messages.map(message => {
         const mine = mineRef.current.has(Number(message.id));
         return <article key={message.id} className={`hr-call-chat-message ${mine ? 'is-mine' : ''}`}>

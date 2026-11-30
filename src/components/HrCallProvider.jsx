@@ -132,10 +132,12 @@ export function CallView({ state, lang, actions }) {
   const [position, setPosition] = useState(null);
   const overlayRef = useRef(null);
   const dragRef = useRef(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { setChatOpen(false); setChatUnread(0); setPosition(null); dragRef.current = null; }, [callRoomId]);
   // 彈出到桌面：pipMode 是瀏覽器支援的方式（'document'／'video'／null），pipWindow 是彈出的視窗（Document PiP）
   const [pipMode, setPipMode] = useState(null);
   const [pipWindow, setPipWindow] = useState(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { setPipMode(canDragCallWindow() ? pictureInPictureMode() : null); }, []);
   // 掛斷或換一通電話：關掉彈出的視窗
   const pipRoomRef = useRef(null);

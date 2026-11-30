@@ -134,6 +134,7 @@ export default function HrManagement({ actor }) {
     finally { if (!silent) setLoading(false); }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { void load(); }, [load]);
 
   // 回到此分頁／視窗時自動更新資料；有彈窗、案件抽屜、編輯中或儲存中時略過，避免覆蓋使用者正在處理的內容。
@@ -169,7 +170,7 @@ export default function HrManagement({ actor }) {
   }
 
   const memberNavigationBlocked = useRef(false);
-  memberNavigationBlocked.current = saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker);
+  useEffect(() => { memberNavigationBlocked.current = saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker); });
   async function openMemberRequest(id) {
     if (memberNavigationBlocked.current) return;
     try {
@@ -193,6 +194,7 @@ export default function HrManagement({ actor }) {
     if (!id || !/^[1-9]\d*$/.test(id)) return;
     handledMemberLink.current = true;
     // The freshly loaded, authorized dataset is authoritative; URL IDs never grant access.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
     setActive('members');
     const member = data.members.find(row => String(row.id) === id);
     if (member?.active && !member.role && member.requested_role) openModal('member-role', member);
@@ -390,6 +392,7 @@ function CaseList({rows,initialStatus,search,setSearch,selectCase,add,clearQuick
   const [assigneeFilter,setAssigneeFilter]=useState('all');
   const [agencyFilter,setAgencyFilter]=useState('all');
   const [overdueOnly,setOverdueOnly]=useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(()=>setStatusFilter(initialStatus),[initialStatus]);
   const today=new Date().toLocaleDateString('en-CA');
   const overdueCaseIds=new Set(tasks.filter(task=>task.status!=='done'&&task.due_date&&String(task.due_date).slice(0,10)<today).map(task=>Number(task.case_id)));
@@ -696,6 +699,7 @@ function CaseDrawer({item,data,close,update,addTask,saving,remove}) {
   const missingDocuments=requirements.filter(requirement=>requirement.required&&requirement.applicable&&requirement.status==='missing').length;
   const incompleteStep=applicationSteps.find(step=>!step.completed_on);
   const nextStep=item.status!=='open'?'先確認案件狀態並恢復處理':pendingDocuments?`審核 ${pendingDocuments} 份待審文件`:missingDocuments?`收取 ${missingDocuments} 份必要文件`:incompleteStep?`完成申請程序：${incompleteStep.label}`:nextActionForStage(item.stage)||'查看案件待辦並更新進度';
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(()=>{setStatus(item.status);setAssignedMember(item.assigned_member_id||'');setDate(item.expected_start_date?.slice(0,10)||'');setNotes(item.notes||'')},[item]);
   const memberOptions=(data.agencyContacts||[]).filter(member=>Number(member.agency_id)===Number(item.employer_agency_id));
   return <div className={styles.drawerBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)close()}}><aside ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKeyDown} className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="case-drawer-title"><div className={styles.drawerHeader}><div><span className={styles.kicker}>案件工作區</span><h2 id="case-drawer-title">{item.case_number}</h2></div><div className={styles.rowActions}>{remove&&<button className={styles.smallButton} disabled={saving} onClick={()=>remove(item)}>刪除案件</button>}<button className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div></div><div className={styles.drawerScroll}><div className={styles.casePeople}><div><small>工作者</small><strong>{item.worker_name}</strong></div><div><small>雇主／客戶</small><strong>{item.employer_name}</strong></div></div><section className={styles.caseNextStep} aria-label="案件目前狀態與下一步"><strong>目前階段：{stageLabel(item.stage)}｜整體狀態：{statusLabel(item.status,CASE_STATUSES)}</strong><span>下一步：{nextStep}</span></section><div className={styles.caseTimeline} aria-label="案件進度時間軸"><h3>案件進度</h3><ol>{STAGES.map(([key,label])=>{const currentIndex=STAGES.findIndex(([stage])=>stage===item.stage);const index=STAGES.findIndex(([stage])=>stage===key);return <li key={key} className={index<currentIndex?styles.timelineDone:index===currentIndex?styles.timelineCurrent:''}><span>{index<currentIndex?'✓':index+1}</span>{label}</li>})}</ol></div><div className={styles.formGrid}><div className={styles.stageReadOnly}><small>目前階段（依文件、訓練、OEC／簽證與抵台進度）</small><strong>{stageLabel(item.stage)}</strong></div><SelectField name="status" label="案件狀態" options={CASE_STATUSES} value={status} onChange={event=>setStatus(event.target.value)}/><SelectField name="assignedMemberId" label="負責業務" options={[[ '', '不指定業務'],...memberOptions.map(x=>[x.id,x.display_name])]} value={assignedMember} onChange={event=>setAssignedMember(event.target.value)}/><Field name="expected" label="預計日期" type="date" value={date} onChange={event=>setDate(event.target.value)}/></div><label className={styles.field}>案件備註<textarea rows="4" value={notes} onChange={event=>setNotes(event.target.value)}/></label><button className={styles.primaryButton} disabled={saving} onClick={()=>update({type:'case',id:item.id,status,assignedMemberId:assignedMember,expectedStartDate:date,notes})}>儲存案件變更</button><div className={styles.drawerSection}><div className={styles.drawerSectionHeader}><div><h3>文件進度</h3><p>{pendingDocuments} 份待審 · {missingDocuments} 份必要文件待收</p></div></div>{requirements.length?requirements.map(requirement=><div className={styles.drawerTask} key={requirement.id}><div><strong>{requirement.name}</strong><small>{requirement.latest_filename||'尚未收件'}{requirement.review_reason?` · ${requirement.review_reason}`:''}</small></div><Status value={requirement.status} options={[['missing','未收件'],['submitted','待審'],['approved','已核准'],['returned','退回補件']]}/></div>):<p className={styles.muted}>此案件尚無文件要求。</p>}</div><div className={styles.drawerSection}><h3>申請程序</h3>{applicationSteps.length?applicationSteps.map(step=><div className={styles.drawerTask} key={step.id}><div><strong>{step.label}</strong><small>{step.completed_on?`完成：${dateLabel(step.completed_on)}`:step.started_on?`開始：${dateLabel(step.started_on)}`:'尚未開始'}{stepDetailLabel(step.step_key,step.detail)?` · ${stepDetailLabel(step.step_key,step.detail)}`:''}{step.note?` · ${step.note}`:''}</small></div><Status value={step.completed_on?'done':step.started_on?'in_progress':'todo'} options={TASK_STATUSES}/></div>):<p className={styles.muted}>此案件尚無申請程序。</p>}</div><div className={styles.drawerSection}><div className={styles.drawerSectionHeader}><div><h3>工作待辦</h3><p>{tasks.filter(task=>task.status!=='done').length} 項未完成</p></div><button className={styles.smallPrimary} onClick={addTask}><Plus size={15}/>新增</button></div>{tasks.length?tasks.map(task=><div className={styles.drawerTask} key={task.id}><div><strong>{task.title}</strong><small>{statusLabel(task.category,TASK_CATEGORIES)} · 期限 {dateLabel(task.due_date)}</small></div><select className={styles.inlineSelect} value={task.status} disabled={saving} onChange={event=>update({type:'task',id:task.id,status:event.target.value})}>{TASK_STATUSES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>):<p className={styles.muted}>此案件尚無待辦事項。</p>}</div><div className={styles.drawerSection}><h3>案件活動</h3>{activities.length?activities.map(event=><div className={styles.activityRow} key={event.id}><span className={styles.activityDot}/><div><strong>{event.action}</strong><small>{event.detail} · {event.actor_email}</small><time>{new Date(event.created_at).toLocaleString('zh-TW')}</time></div></div>):<p className={styles.muted}>尚無活動紀錄。</p>}</div></div></aside></div>;

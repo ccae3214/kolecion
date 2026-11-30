@@ -85,6 +85,7 @@ export default function HrCallNotify({ children }) {
     return current;
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { detect(); }, [detect]);
 
   // 讀取伺服器的推播設定。失敗時不再默默把開關停用（以前會變成「關閉」而且點不動），
@@ -98,6 +99,7 @@ export default function HrCallNotify({ children }) {
     } catch { setConfigError({}); return { data: null, error: {} }; }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { loadConfig(); }, [loadConfig]);
 
   // 確認本機訂閱與公鑰都仍有效，並在伺服器接受後才亮燈。

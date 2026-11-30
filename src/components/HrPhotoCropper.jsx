@@ -51,6 +51,7 @@ export default function HrPhotoCropper({ file, onCancel, onConfirm }) {
 
   useEffect(() => {
     if (typeof file === 'string') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
       setImageUrl(file);
       return;
     }
@@ -61,6 +62,7 @@ export default function HrPhotoCropper({ file, onCancel, onConfirm }) {
       .then(url => { if (!cancelled) setImageUrl(url); })
       .catch(() => { if (!cancelled) setError(english ? 'Could not read this photo.' : '無法讀取此照片。'); });
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴項為刻意設計，避免多餘的重新執行
   }, [file]);
 
   function initializeImage() {

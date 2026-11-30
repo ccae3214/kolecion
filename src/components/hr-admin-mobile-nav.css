@@ -165,3 +165,30 @@
 
   .hr-admin-mobile-signout { width: 40px; height: 40px; border-radius: 10px; }
 }
+
+/*
+ * 安裝成 App 後可以橫向：有瀏海／圓角的手機橫放時，左右兩側不能被切到。
+ * env(safe-area-inset-*) 在直向或沒有瀏海的裝置是 0，不影響原本的樣子。
+ */
+@media (max-width: 720px) {
+  div[data-hr-translatable-root] > aside > nav {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+  }
+  div[data-hr-translatable-root] > main > header {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: calc(118px + env(safe-area-inset-right, 0px));
+  }
+  .hr-admin-mobile-actions { right: max(12px, env(safe-area-inset-right, 0px)); }
+}
+@media (min-width: 721px) {
+  div[data-hr-translatable-root] > aside {
+    width: calc(248px + env(safe-area-inset-left, 0px));
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  }
+  div[data-hr-translatable-root] > main {
+    margin-left: calc(248px + env(safe-area-inset-left, 0px));
+    width: calc(100% - 248px - env(safe-area-inset-left, 0px));
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}

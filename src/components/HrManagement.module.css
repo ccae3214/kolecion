@@ -210,6 +210,11 @@
   .desktopRecordTable{display:none}
   .mobileRecords{display:grid;gap:10px;margin:0;padding:12px;list-style:none}
 }
+/* 平板（直向約 768px）：左邊 248px 的側邊欄佔掉空間，欄位多的表格放不下，改用和手機一樣的卡片列表 */
+@media(min-width:721px) and (max-width:1024px){
+  .desktopRecordTable{display:none}
+  .mobileRecords{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:14px;list-style:none}
+}
 
 /* Resume field controls shared with the worker portal (HrResumeFieldControl) */
 .resumeChoiceField,.resumeRadioField{min-width:0;margin:0 0 13px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}

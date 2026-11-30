@@ -127,7 +127,7 @@ export function stageOfStep(key) { return stepStage.get(key) || FALLBACK_STAGE; 
 export const WORKER_STAGE_EN = {
   '簽約前': 'Before signing', '備齊個人文件': 'Prepare personal documents', '契約與簽證': 'Contract & visa', '出境前': 'Before departure',
   '抵台 3 日內': 'Within 3 days of arrival', '在台期間': 'While in Taiwan', '期滿': 'End of contract',
-  '約 1–2 週': 'About 1–2 weeks', '約 2–6 週（主要看預約等候）': 'About 2–6 weeks (mostly appointment waiting time)',
+  '約 2–6 週（主要看預約等候）': 'About 2–6 weeks (mostly appointment waiting time)',
   '約 2–4 週（多由仲介辦理，你要審閱並簽名）': 'About 2–4 weeks (usually handled by the agency; you review and sign)',
   '確認仲介合法、完成線上 PEOS、看懂契約。': 'Confirm the agency is legitimate, complete the online PEOS, and understand the contract.',
   '護照、PSA、NBI、體檢等個人文件，未列在其他階段的文件也放在這裡。': 'Personal documents such as passport, PSA, NBI and medical exam. Documents not listed in other stages are also placed here.',

@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 "use client";
 import React, { useState, createContext, useContext, useEffect, useCallback, useMemo } from 'react';
 import { translations as baseTranslations } from '../data/translations.js';

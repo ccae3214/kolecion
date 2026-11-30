@@ -5,7 +5,7 @@ import { Smartphone, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { INSTALL_COPY, detectInstallEnvironment, installGuideKey, shouldShowInstallButton } from '@/lib/hr-install-app-core';
 import styles from './HrInstallApp.module.css';
-import { pickLang, copyFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
 
 // 「加到手機桌面」按鈕。
 //   Android Chrome 等支援一鍵安裝的瀏覽器：按下去直接跳出安裝視窗。

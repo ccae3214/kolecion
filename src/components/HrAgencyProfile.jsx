@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import HrFilePicker from '@/components/HrFilePicker';
 import { AGENCY_CERTIFICATE_TYPES, isCertificateExpired } from '@/lib/hr-agency-profile';
 import styles from './HrAgencyProfile.module.css';
-import { pickLang, localeFor, copyFor } from '@/lib/language';
+import { localeFor, copyFor } from '@/lib/language';
 
 // 仲介機構自己的基本資料與仲介證書。仲介管理者可以編輯與上傳；一般仲介成員只能查看。
 // 版面沿用會員頁的卡片（hr-member-card），按鈕與輸入框樣式由 .hr-member-shell 提供。

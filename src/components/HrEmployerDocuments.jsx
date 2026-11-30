@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import HrFilePicker from '@/components/HrFilePicker';
 import { APPROVAL_MESSAGES, APPROVAL_NUMBER_MAX, validateApprovalFields } from '@/lib/hr-employer-approval';
 import styles from './HrEmployerDocuments.module.css';
-import { pickLang, localeFor, copyFor } from '@/lib/language';
+import { localeFor, copyFor } from '@/lib/language';
 
 // 雇主文件（核准函）：雇主本人、雇主所屬的台灣仲介與系統管理者可以上傳、下載與刪除。
 const COPY = {

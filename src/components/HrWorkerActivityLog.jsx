@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { WORKER_LOG_ACTIONS, WORKER_LOG_ACTOR_ROLES } from '@/lib/hr-worker-log-core';
 import styles from './HrWorkerActivityLog.module.css';
-import { pickLang, localeFor, copyFor } from '@/lib/language';
+import { localeFor, copyFor } from '@/lib/language';
 
 // 工人會員的活動紀錄。
 //   self（工人本人）：只看得到自己的紀錄。

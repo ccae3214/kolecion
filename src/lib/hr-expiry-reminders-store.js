@@ -1,4 +1,3 @@
-/* global process */
 // 到期提醒的資料層：讀出工人的體檢過期日／核准函發函日、畫面提醒清單、LINE 推播（含防重複）與背景排程。
 // 規則與訊息文字在 hr-expiry-reminders.js（純函式）。
 import { query } from '@/lib/db';

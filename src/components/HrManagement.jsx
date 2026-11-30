@@ -35,7 +35,7 @@ import HrWorkflowProgress from '@/components/HrWorkflowProgress';
 import HrOrganizationAuditLog from '@/components/HrOrganizationAuditLog';
 import HrAuditChanges from '@/components/HrAuditChanges';
 import { PortalStyles } from '@/components/HrMemberPortal';
-import { pickLang } from '@/lib/language';
+import { pickLang, localeFor } from '@/lib/language';
 
 const NAV = [
   { id: 'overview', label: '總覽', icon: LayoutDashboard },
@@ -297,7 +297,6 @@ export default function HrManagement({ actor }) {
   const filteredWorkers = useMemo(() => (data?.workers || []).filter(item => [item.name,item.nationality,item.phone,item.email,item.job_preference].some(value => String(value || '').toLowerCase().includes(search.toLowerCase()))), [data,search]);
   const filteredTasks = useMemo(() => (data?.tasks || []).filter(item => [item.title,item.case_number,item.worker_name,item.notes].some(value => String(value || '').toLowerCase().includes(search.toLowerCase()))), [data,search]);
   const filteredMembers = useMemo(() => active !== 'members' ? [] : (data?.members || []).filter(item => matchesSearch([item.display_name, item.email || 'LINE 登入', MEMBER_ROLE_NAMES[item.requested_role], memberTypeLabel(item), memberUnitLabel(item), memberStatusLabel(item), ...memberSearchValues(item)], search)), [data,search,active]);
-  const filteredAgencies = useMemo(() => active !== 'agencies' ? [] : (data?.agencies || []).filter(item => matchesSearch([item.name, item.country, item.agency_type === 'taiwan' ? '台灣仲介' : '菲律賓仲介', item.active ? '啟用' : '停用'], search)), [data,search,active]);
   const filteredWorkflow = useMemo(() => active !== 'workflow' ? [] : (data?.cases || []).filter(item => matchesSearch([item.case_number, item.worker_name, item.employer_name, stageLabel(item.stage), statusLabel(item.medical_status || 'not_scheduled', MEDICAL_STATUSES), statusLabel(item.training_status || 'not_scheduled', TRAINING_STATUSES)], search)), [data,search,active]);
   const activeLabel = NAV.find(item => item.id === active)?.label || '總覽';
   // 頁首鈴鐺裡的提醒點選後要前往的頁面。
@@ -363,7 +362,6 @@ function OverviewStatCards({counts,open}) {
 }
 
 function Overview({data,open,selectCase,addCase}) {
-  const counts=data.counts;
   const now=new Date();
   const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const attention=data.tasks.filter(task=>task.status!=='done'&&(task.status==='blocked'||(task.due_date&&String(task.due_date).slice(0,10)<=today)))
@@ -424,10 +422,8 @@ function OrderMatchingControls({order,assignments,routes,agencies,agencyContacts
   const [brokerId,setBrokerId]=useState(String(assignments.find(item=>Number(item.taiwan_agency_id)===Number(order.employer_agency_id))?.broker_id||''));
   const [saving,setSaving]=useState(false);
   const activeTaiwan=agencies.filter(item=>item.active&&item.agency_type==='taiwan'&&Number(item.id)===Number(order.employer_agency_id));
-  const activePhilippines=agencies.filter(item=>item.active&&item.agency_type==='philippines');
   const brokers=agencyContacts.filter(item=>Number(item.agency_id)===Number(taiwanAgencyId));
   async function addAgency(event){event.preventDefault();if(!taiwanAgencyId)return;setSaving(true);try{await submit({type:'job-order-admin-assignment',jobOrderId:order.id,taiwanAgencyId,brokerMemberId:brokerId||null});}finally{setSaving(false);}}
-  async function addPhilippines(event,dispatch){event.preventDefault();const ids=[...new FormData(event.currentTarget).getAll('philippinesAgencyIds')];setSaving(true);try{await submit({type:'job-order-admin-philippines-assignment',orderAgencyId:dispatch.id,philippinesAgencyIds:ids});}finally{setSaving(false);}}
   return <div className={styles.matchingControls}>
     <form className={styles.matchingForm} onSubmit={addAgency}><strong>指派雇主所屬仲介／業務</strong><select required value={taiwanAgencyId} disabled><option value="">雇主尚未指派台灣仲介</option>{activeTaiwan.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><select value={brokerId} onChange={event=>setBrokerId(event.target.value)} disabled={!taiwanAgencyId}><option value="">不指定業務</option>{brokers.map(item=><option key={item.id} value={item.id}>{item.display_name}</option>)}</select><button className={styles.smallButton} disabled={saving||!taiwanAgencyId}>儲存指派</button><small className={styles.cellNote}>業務僅能選擇雇主所屬仲介的有效會員。</small></form>
   </div>;
@@ -694,7 +690,6 @@ function CaseDrawer({item,data,close,update,addTask,saving,remove}) {
   const [status,setStatus]=useState(item.status),[assignedMember,setAssignedMember]=useState(item.assigned_member_id||''),[date,setDate]=useState(item.expected_start_date?.slice(0,10)||''),[notes,setNotes]=useState(item.notes||'');
   const tasks=data.tasks.filter(task=>Number(task.case_id)===Number(item.id));
   const requirements=(data.requirements||[]).filter(requirement=>Number(requirement.worker_id)===Number(item.worker_id));
-  const certifications=(data.certifications||[]).filter(cert=>Number(cert.case_id)===Number(item.id));
   const applicationSteps=(data.applicationSteps||[]).filter(step=>Number(step.case_id)===Number(item.id));
   const activities=data.activity.filter(event=>Number(event.case_id)===Number(item.id)).slice(0,12);
   const pendingDocuments=requirements.filter(requirement=>requirement.status==='submitted').length;

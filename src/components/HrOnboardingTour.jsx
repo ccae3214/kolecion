@@ -8,7 +8,7 @@ import { useHrDialog } from '@/lib/use-hr-dialog';
 import { ONBOARDING_VERSION, TOURS } from '@/lib/hr-onboarding';
 import { HR_INLINE_HELP_ROLES, HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import styles from './HrOnboardingTour.module.css';
-import { pickLang, copyFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
 
 // 新手導覽：第一次進入時自動開始，之後可按「使用導覽」重看。
 // 工作者／雇主／仲介的按鈕在工作起點裡、訓練中心的按鈕在總覽裡；其他角色（管理員等）維持左下角浮動按鈕。

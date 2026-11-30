@@ -193,3 +193,10 @@ html body .hr-member-shell:not(.hr-embedded) .card-title h2::before { display: n
   }
   html body .hr-member-shell:not(.hr-embedded) .hr-member-card h2 { font-size: 14px; }
 }
+
+/* 標題列「基本資料」小圖示：目前所在頁時顯示選取狀態（同 hover 的綠色） */
+html body .hr-member-shell:not(.hr-embedded) > .hr-member-header .hr-member-header-actions button.hr-header-icon-active {
+  background: #f2f9f5;
+  border-color: #9fd4bd;
+  color: #176b54;
+}

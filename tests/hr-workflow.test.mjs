@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { MATCH_STEPS, agencySnapshot, membershipState, orderJourney, workspaceTasks } from '../src/lib/hr-workflow.js';
+import { MATCH_STEPS, orderTitle, agencySnapshot, membershipState, orderJourney, workspaceTasks } from '../src/lib/hr-workflow.js';
 const order = { id: 1, status: 'open', headcount: 1 };
 const assignments = [{ id: 2, job_order_id: '1', taiwan_agency_id: 3 }];
 const routes = [{ id: 4, order_agency_id: '2', job_order_id: 1, philippines_agency_id: 5 }];
@@ -10,6 +10,13 @@ test('member without request chooses a role even with stale pendingApproval', ()
 test('requested role, not pending flag, indicates submitted review', () => assert.equal(membershipState({ role: 'pending', requestedRole: 'worker', pendingApproval: false }), 'waiting'));
 test('approved member enters workspace', () => assert.equal(membershipState({ role: 'worker', requestedRole: 'worker' }), 'ready'));
 test('unknown requested role never renders a confirmed application', () => assert.equal(membershipState({ role: 'pending', requestedRole: 'admin' }), 'choose'));
+test('order title: employer name, plus hired worker names', () => {
+  const o = { id: 7, employer_name: '王大明' };
+  assert.equal(orderTitle(o, []), '王大明');
+  assert.equal(orderTitle(o, [{ job_order_id: 7, status: 'scheduled', worker_name: 'Maria' }]), '王大明');
+  assert.equal(orderTitle(o, [{ job_order_id: 7, status: 'passed', worker_name: 'Maria' }, { job_order_id: 8, status: 'passed', worker_name: 'Ana' }]), '王大明 · Maria');
+  assert.equal(orderTitle(o, [{ job_order_id: 7, status: 'passed', worker_name: 'Maria' }, { job_order_id: 7, status: 'passed', worker_name: 'Rose' }]), '王大明 · Maria、Rose');
+});
 test('unassigned demand starts at establishment', () => assert.equal(orderJourney(order).step, 0));
 test('Taiwan assignment no longer adds a step; the employer can pick certified workers right after the order is created', () => { const flow=orderJourney(order, assignments); assert.equal(flow.step,0); assert.match(flow.next,/已認證的菲律賓仲介/); assert.doesNotMatch(flow.next,/台灣仲介.*轉交/); });
 test('match steps no longer include agency assignment', () => assert.deepEqual(MATCH_STEPS,['需求建立','挑選／推薦人選','面試確認','錄用辦件']));

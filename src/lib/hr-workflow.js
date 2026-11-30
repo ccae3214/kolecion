@@ -21,6 +21,15 @@ export function orderJourney(order, assignments = [], routes = [], candidates = 
     : '雇主可從所屬台灣仲介已認證的菲律賓仲介中，挑選符合工作類型的工作者。';
   return { step, actionable, hired, dispatches, routes: forwarded, candidates: people, next };
 }
+// 需求單標題：雇主姓名；已有錄用工人（status === 'passed'）時接上工人姓名，多人以「、」分隔。
+export function orderTitle(order, candidates = []) {
+  const employer = String(order?.employer_name || '').trim();
+  const hired = candidates
+    .filter(row => sameId(row.job_order_id, order?.id) && row.status === 'passed' && row.worker_name)
+    .map(row => String(row.worker_name).trim());
+  const workers = [...new Set(hired)].join('、');
+  return [employer, workers].filter(Boolean).join(' · ') || `需求單 #${order?.id}`;
+}
 // 雇主「需求與配對」需求單列表的進度篩選。選項對應需求單卡片上的四個進度（MATCH_STEPS），另加「已取消」與「全部」。
 export const ORDER_PROGRESS_FILTERS = [
   ['all', '全部'],

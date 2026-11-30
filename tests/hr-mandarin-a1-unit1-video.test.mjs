@@ -40,13 +40,13 @@ test('Mandarin A1 第 1 單元影音檔完整存在且格式合規', async () =>
   assert.equal(aStream.codec_name, 'aac', '音訊編碼應為 aac');
 });
 
-test('學習頁面已整合單元教學影片與純音訊串流', async () => {
+test('學習頁面已整合單元教學影片與純音訊串流（僅菲律賓語講解版）', async () => {
   const component = await read('../src/components/HrWorkerLearning.jsx');
-  assert.match(component, /\/videos\/mandarin-a1-unit-1\.mp4/);
-  assert.match(component, /\/videos\/mandarin-a1-unit-1\.mp3/);
   assert.match(component, /<video key=\{unitVideoUrl\} src=\{unitVideoUrl\}/);
   assert.match(component, /<audio key=\{unitAudioUrl\} src=\{unitAudioUrl\}/);
-  assert.match(component, /Kokoro/);
+  // 中文旁白（Kokoro）影片不再顯示於網站，但檔案保留。
+  assert.doesNotMatch(component, /\/videos\/mandarin-a1-unit-1\.mp4/);
+  assert.doesNotMatch(component, /Kokoro/);
 });
 
 test('影音生成腳本已納入版本控制並採用 Kokoro 雙角色語音', async () => {

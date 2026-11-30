@@ -75,7 +75,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
     topics: '目標：會叫長輩起床、扶他坐起來、刷牙洗臉；會餵飯、提醒吃藥；會問長輩舒不舒服。句型：我扶您＋動作、慢慢＋動作（慢慢吃）、飯前／飯後吃藥、您要不要……？。發音：「要不要」唸 yào bú yào；「不舒服」唸 bù shūfu；「女兒」要寫隔音符號 nǚ\'ér。文化：台灣長輩喜歡被尊稱「阿公」「阿嬤」，對長輩說話用「您」；吃藥的時間和份量要照藥袋上寫的，不要自己加減；長輩吞東西慢，要讓他坐好、慢慢吃，避免嗆到；有任何不一樣都要告訴家屬。',
     topics_en: 'Goals: wake an older person, help them sit up, brush their teeth and wash their face, feed them, remind them to take medicine, and ask whether they feel well. Patterns: 我扶您 + action, 慢慢 + action (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Pronunciation: 要不要 is yào bú yào; 不舒服 is bù shūfu; write the apostrophe in nǚ\'ér. Culture: older people in Taiwan like to be called 阿公 and 阿嬤, so use 您 when you speak to them. Give medicine at the times and doses printed on the medicine bag, never more or less. Older people swallow slowly, so help them sit upright and eat slowly so they do not choke. Tell the family about any change.',
     topics_tl: 'Layunin: gisingin ang matanda, tulungan siyang umupo, magsipilyo at maghilamos, pakainin siya, paalalahanan sa pag-inom ng gamot, at tanungin kung maayos ang pakiramdam niya. Pattern: 我扶您 + gawain, 慢慢 + gawain (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Bigkas: ang 要不要 ay yào bú yào; ang 不舒服 ay bù shūfu; isulat ang kudlit sa nǚ\'ér. Kultura: gusto ng matatanda sa Taiwan na tawagin silang 阿公 at 阿嬤, kaya gamitin ang 您 kapag kinakausap sila. Ibigay ang gamot ayon sa oras at dami na nakasulat sa lalagyan, huwag dagdagan o bawasan. Mabagal lumunok ang matatanda, kaya paupuin sila nang maayos at pakainin nang dahan-dahan para hindi mabulunan. Sabihin sa pamilya ang anumang pagbabago.',
-    examples: `阿嬤，早安！我們起床了。 | Āmà, zǎo\'ān! Wǒmen qǐchuáng le. | Good morning, Grandma! Time to get up. | Magandang umaga po, Lola! Gising na po tayo.
+    examples: `阿嬤，早安！我們起床了。 | Ámà, zǎo\'ān! Wǒmen qǐchuáng le. | Good morning, Grandma! Time to get up. | Magandang umaga po, Lola! Gising na po tayo.
 飯後要吃藥。 | Fànhòu yào chīyào. | Take the medicine after meals. | Inumin ang gamot pagkatapos kumain.
 阿公，慢慢吃。 | Āgōng, mànmàn chī. | Grandpa, eat slowly. | Lolo, dahan-dahan po sa pagkain.
 您哪裡不舒服？ | Nín nǎlǐ bù shūfu? | Where do you feel unwell? | Saan po masama ang pakiramdam ninyo?
@@ -127,7 +127,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 孫子 | sūnzi | grandchild | apo
 包 | bāo | pack (measure word for medicine) | pakete (para sa gamot)
 溫 | wēn | lukewarm | maligamgam`,
-    dialogue: `A：阿嬤，早安！睡得好嗎？ | Āmà, zǎo\'ān! Shuì de hǎo ma? | Good morning, Grandma! Did you sleep well? | Magandang umaga po, Lola! Maganda po ba ang tulog ninyo?
+    dialogue: `A：阿嬤，早安！睡得好嗎？ | Ámà, zǎo\'ān! Shuì de hǎo ma? | Good morning, Grandma! Did you sleep well? | Magandang umaga po, Lola! Maganda po ba ang tulog ninyo?
 B：還好。我想起來。 | Hái hǎo. Wǒ xiǎng qǐlái. | Not bad. I want to get up. | Ayos lang. Gusto ko nang bumangon.
 A：好，我扶您。慢慢坐起來。 | Hǎo, wǒ fú nín. Mànmàn zuò qǐlái. | Okay, I will help you. Sit up slowly. | Sige po, aalalayan ko kayo. Dahan-dahan po sa pag-upo.
 B：我要先刷牙。 | Wǒ yào xiān shuāyá. | I want to brush my teeth first. | Gusto ko munang magsipilyo.
@@ -146,7 +146,7 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
     topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, magbanyo, ibaling at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Ibaling ang nakaratay mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119.',
     examples: `阿公，我幫您翻身。 | Āgōng, wǒ bāng nín fānshēn. | Grandpa, I will help you turn over. | Lolo, tutulungan ko po kayong bumaling.
 水溫可以嗎？ | Shuǐwēn kěyǐ ma? | Is the water temperature okay? | Ayos lang po ba ang init ng tubig?
-阿嬤的血壓一百四十，有點高。 | Āmà de xiěyā yìbǎi sìshí, yǒudiǎn gāo. | Grandma\'s blood pressure is 140, a bit high. | 140 ang blood pressure ni Lola, medyo mataas.
+阿嬤的血壓一百四十，有點高。 | Ámà de xiěyā yìbǎi sìshí, yǒudiǎn gāo. | Grandma\'s blood pressure is 140, a bit high. | 140 ang blood pressure ni Lola, medyo mataas.
 要上廁所嗎？ | Yào shàng cèsuǒ ma? | Do you need to use the toilet? | Kailangan po ba ninyong mag-CR?
 阿公今天沒有大便，我要跟家屬說。 | Āgōng jīntiān méiyǒu dàbiàn, wǒ yào gēn jiāshǔ shuō. | Grandpa has not had a bowel movement today; I must tell the family. | Hindi pa dumudumi si Lolo ngayon, sasabihin ko sa pamilya.`,
     vocabulary: `洗頭 | xǐtóu | to wash hair | maghugas ng buhok; mag-shampoo
@@ -195,7 +195,7 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 回報 | huíbào | to report back | mag-report pabalik
 褥瘡 | rùchuāng | bedsore | bedsore
 隱私 | yǐnsī | privacy | privacy`,
-    dialogue: `A：陳小姐，阿嬤今天體溫三十八度。 | Chén xiǎojiě, āmà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, Grandma\'s temperature is 38 degrees today. | Ms. Chen, 38 degrees po ang temperatura ni Lola ngayon.
+    dialogue: `A：陳小姐，阿嬤今天體溫三十八度。 | Chén xiǎojiě, ámà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, Grandma\'s temperature is 38 degrees today. | Ms. Chen, 38 degrees po ang temperatura ni Lola ngayon.
 B：發燒了？她有咳嗽嗎？ | Fāshāo le? Tā yǒu késòu ma? | She has a fever? Is she coughing? | May lagnat siya? Inuubo ba siya?
 A：有一點咳嗽，痰很多。我幫她拍背了。 | Yǒu yìdiǎn késòu, tán hěn duō. Wǒ bāng tā pāibèi le. | A little cough, with a lot of phlegm. I patted her back. | Medyo inuubo po, maraming plema. Tinapik ko na po ang likod niya.
 B：血壓呢？ | Xiěyā ne? | What about her blood pressure? | Ang blood pressure niya?

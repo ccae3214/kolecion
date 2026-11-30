@@ -275,14 +275,14 @@ B：好，謝謝！拜託快一點！ | Hǎo, xièxie! Bàituō kuài yìdiǎn! 
     examples: `「危險」是什麼意思？ | "Wéixiǎn" shì shénme yìsi? | What does 危險 mean? | Ano ang ibig sabihin ng 危險?
 請用中文說：你的名字、國籍和工作。 | Qǐng yòng Zhōngwén shuō: nǐ de míngzi, guójí hàn gōngzuò. | Say your name, nationality and job in Chinese. | Sabihin sa Chinese ang iyong pangalan, nasyonalidad at trabaho.
 看到「禁止吸菸」，你可以抽菸嗎？ | Kàndào "jìnzhǐ xīyān", nǐ kěyǐ chōuyān ma? | When you see 禁止吸菸, can you smoke? | Kapag nakita mo ang 禁止吸菸, puwede ka bang manigarilyo?
-阿嬤發燒了，你要跟誰說？ | Āmà fāshāo le, nǐ yào gēn shéi shuō? | Grandma has a fever. Who should you tell? | May lagnat si Lola. Kanino mo ito sasabihin?
+阿嬤發燒了，你要跟誰說？ | Ámà fāshāo le, nǐ yào gēn shéi shuō? | Grandma has a fever. Who should you tell? | May lagnat si Lola. Kanino mo ito sasabihin?
 垃圾車幾點來？ | Lèsèchē jǐ diǎn lái? | What time does the garbage truck come? | Anong oras dumarating ang trak ng basura?`,
     reviewWords: ['你好', '謝謝', '對不起', '不好意思', '請問', '再見', '多少', '幾點', '星期', '護照', '居留證', '仲介', '垃圾', '垃圾車', '資源回收', '便當', '微波', '捷運', '悠遊卡', '哪裡', '多少錢', '匯款', '上班', '打卡', '等一下', '聽懂', '危險', '小心', '禁止', '出口', '安全帽', '加班費', '請假', '吃藥', '翻身', '血壓', '打掃', '洗衣服', '不良品', '澆水', '中暑', '掛號', '健保卡', '過敏', '充電', '颱風', '報警', '救護車', '一九五五', '拜託'],
     dialogue: `A：你好，請自我介紹。 | Nǐ hǎo, qǐng zìwǒ jièshào. | Hello, please introduce yourself. | Kumusta, pakipakilala ang sarili mo.
 B：老師好！我叫安娜，我是菲律賓人，我是看護。 | Lǎoshī hǎo! Wǒ jiào Ānnà, wǒ shì Fēilǜbīnrén, wǒ shì kānhù. | Hello, teacher! My name is Anna. I am Filipino and I am a caregiver. | Magandang araw po, titser! Ako po si Anna, Pilipino po ako at caregiver po ako.
 A：你每天幾點上班？ | Nǐ měitiān jǐ diǎn shàngbān? | What time do you start work every day? | Anong oras ka pumapasok sa trabaho araw-araw?
 B：我早上七點起床，八點上班。 | Wǒ zǎoshang qī diǎn qǐchuáng, bā diǎn shàngbān. | I get up at seven and start work at eight. | Gumigising po ako nang alas siyete at pumapasok nang alas otso.
-A：如果阿嬤跌倒了，你要做什麼？ | Rúguǒ āmà diédǎo le, nǐ yào zuò shénme? | If Grandma falls, what will you do? | Kung matumba si Lola, ano ang gagawin mo?
+A：如果阿嬤跌倒了，你要做什麼？ | Rúguǒ ámà diédǎo le, nǐ yào zuò shénme? | If Grandma falls, what will you do? | Kung matumba si Lola, ano ang gagawin mo?
 B：我先看她有沒有受傷，再打一一九。 | Wǒ xiān kàn tā yǒu méiyǒu shòushāng, zài dǎ yī yī jiǔ. | First I check whether she is hurt, then I call 119. | Titingnan ko po muna kung nasaktan siya, saka ako tatawag sa 119.
 A：很好。你的加班費不對，你要怎麼說？ | Hěn hǎo. Nǐ de jiābānfèi bú duì, nǐ yào zěnme shuō? | Very good. If your overtime pay is wrong, what do you say? | Magaling. Kung mali ang overtime pay mo, ano ang sasabihin mo?
 B：老闆，不好意思，我的加班費好像少了。 | Lǎobǎn, bù hǎoyìsi, wǒ de jiābānfèi hǎoxiàng shǎo le. | Boss, excuse me, my overtime pay seems short. | Boss, pasensya na po, parang kulang po ang overtime pay ko.

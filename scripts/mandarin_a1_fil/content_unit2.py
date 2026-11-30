@@ -176,7 +176,7 @@ family = [("f_xiansheng", "先生", "xiānshēng", "Sir; Ginoo", "xian1 sheng1")
           ("f_xiaojie", "小姐", "xiǎojiě", "Miss; Binibini", "xiao2 jie3"),
           ("f_taitai", "太太", "tàitai", "Ma'am; Ginang", "tai4 tai"),
           ("f_agong", "阿公", "āgōng", "lolo", "a1 gong1"),
-          ("f_ama", "阿嬤", "āmà", "lola", "a1 ma4"),
+          ("f_ama", "阿嬤", "ámà", "lola", "a2 ma4"),
           ("f_laoban", "老闆", "lǎobǎn", "amo; boss", "lao2 ban3"),
           ("f_guzhu", "雇主", "gùzhǔ", "employer", "gu4 zhu3")]
 SLIDES.append({
@@ -259,10 +259,10 @@ dialogue = [
      "wo3 xing4 chen2 | ni3 jiao4 wo3 chen2 tai4 tai"),
     ("A", "陳太太好！很高興認識您。", "Chén tàitai hǎo! Hěn gāoxìng rènshi nín.", "Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.",
      "chen2 tai4 tai hao3 | hen3 gao1 xing4 ren4 shi nin2"),
-    ("B", "我也很高興認識你。這是阿嬤。", "Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì āmà.", "Ikinagagalak din kitang makilala. Ito si Lola.",
-     "wo2 ye2 hen3 gao1 xing4 ren4 shi ni3 | zhe4 shi4 a1 ma4"),
-    ("A", "阿嬤好！我是您的看護。", "Āmà hǎo! Wǒ shì nín de kānhù.", "Magandang araw po, Lola! Ako po ang inyong caregiver.",
-     "a1 ma4 hao3 | wo3 shi4 nin2 de kan1 hu4"),
+    ("B", "我也很高興認識你。這是阿嬤。", "Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà.", "Ikinagagalak din kitang makilala. Ito si Lola.",
+     "wo2 ye2 hen3 gao1 xing4 ren4 shi ni3 | zhe4 shi4 a2 ma4"),
+    ("A", "阿嬤好！我是您的看護。", "Ámà hǎo! Wǒ shì nín de kānhù.", "Magandang araw po, Lola! Ako po ang inyong caregiver.",
+     "a2 ma4 hao3 | wo3 shi4 nin2 de kan1 hu4"),
     ("B", "好，好。你幾歲？", "Hǎo, hǎo. Nǐ jǐ suì?", "Sige, sige. Ilang taon ka na?", "hao3 | hao3 | ni2 ji3 sui4"),
     ("A", "我三十歲。", "Wǒ sānshí suì.", "Tatlumpung taong gulang po ako.", "wo3 san1 shi2 sui4"),
 ]

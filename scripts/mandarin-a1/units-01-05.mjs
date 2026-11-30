@@ -112,7 +112,7 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
 小姐 | xiǎojiě | Miss; Ms. | Binibini; Miss
 太太 | tàitai | Mrs.; madam | Ginang; Ma'am
 阿公 | āgōng | grandpa | lolo
-阿嬤 | āmà | grandma | lola
+阿嬤 | ámà | grandma | lola
 老闆 | lǎobǎn | boss | amo; boss
 雇主 | gùzhǔ | employer | employer; amo
 很 | hěn | very | napaka-
@@ -129,8 +129,8 @@ B：你好！歡迎你來台灣。 | Nǐ hǎo! Huānyíng nǐ lái Táiwān. | H
 A：謝謝！請問您貴姓？ | Xièxie! Qǐngwèn nín guìxìng? | Thank you! May I ask your surname? | Salamat po! Ano po ang apelyido ninyo?
 B：我姓陳。你叫我陳太太。 | Wǒ xìng Chén. Nǐ jiào wǒ Chén tàitai. | My surname is Chen. Call me Mrs. Chen. | Chen ang apelyido ko. Tawagin mo akong Mrs. Chen.
 A：陳太太好！很高興認識您。 | Chén tàitai hǎo! Hěn gāoxìng rènshi nín. | Hello, Mrs. Chen! Nice to meet you. | Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.
-B：我也很高興認識你。這是阿嬤。 | Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì āmà. | Nice to meet you too. This is Grandma. | Ikinagagalak din kitang makilala. Ito si Lola.
-A：阿嬤好！我是您的看護。 | Āmà hǎo! Wǒ shì nín de kānhù. | Hello, Grandma! I am your caregiver. | Magandang araw po, Lola! Ako po ang inyong caregiver.
+B：我也很高興認識你。這是阿嬤。 | Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà. | Nice to meet you too. This is Grandma. | Ikinagagalak din kitang makilala. Ito si Lola.
+A：阿嬤好！我是您的看護。 | Ámà hǎo! Wǒ shì nín de kānhù. | Hello, Grandma! I am your caregiver. | Magandang araw po, Lola! Ako po ang inyong caregiver.
 B：好，好。你幾歲？ | Hǎo, hǎo. Nǐ jǐ suì? | Good, good. How old are you? | Sige, sige. Ilang taon ka na?
 A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung taong gulang po ako.`,
   },
@@ -271,7 +271,7 @@ B：是，我是安娜。李先生好！ | Shì, wǒ shì Ānnà. Lǐ xiānshēn
 A：歡迎來台灣！你的護照呢？ | Huānyíng lái Táiwān! Nǐ de hùzhào ne? | Welcome to Taiwan! Where is your passport? | Maligayang pagdating sa Taiwan! Nasaan ang pasaporte mo?
 B：在這裡。 | Zài zhèlǐ. | It is here. | Nandito po.
 A：好。我們先去體檢，再去宿舍。 | Hǎo. Wǒmen xiān qù tǐjiǎn, zài qù sùshè. | Okay. First we go for the health checkup, then to the dormitory. | Sige. Magpapa-medical muna tayo, saka pupunta sa dormitoryo.
-B：請問，宿舍的地址是什麼？ | Qǐngwèn, sùshè de dìzhǐ shì shénme? | Excuse me, what is the dormitory address? | Mawalang-galang na po, ano po ang address ng dormitoryo?
+B：請問，宿舍的地址在哪裡？ | Qǐngwèn, sùshè de dìzhǐ zài nǎlǐ? | Excuse me, where can I find the dormitory address? | Mawalang-galang na po, saan po makikita ang address ng dormitoryo?
 A：我等一下給你。有問題就打電話給我。 | Wǒ děng yíxià gěi nǐ. Yǒu wèntí jiù dǎ diànhuà gěi wǒ. | I will give it to you in a moment. Call me if you have a problem. | Ibibigay ko mamaya. Kapag may problema, tawagan mo ako.
 B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you, Mr. Li! | Sige po, salamat po, Mr. Li!`,
   },

@@ -208,9 +208,12 @@ def f0_track(audio, rate):
 
 
 def tone_contour(audio, rate, baseline_hz):
-    f0 = f0_track(audio, rate)
+    return contour_from_f0(f0_track(audio, rate), baseline_hz)
+
+
+def contour_from_f0(f0, baseline_hz, min_frames=12):
     f0 = f0[np.isfinite(f0)]
-    if f0.size < 12:
+    if f0.size < min_frames:
         return None
     st = 12 * np.log2(f0 / baseline_hz)
     # octave errors are sudden jumps between neighbouring frames; real tone movement is gradual
@@ -312,6 +315,14 @@ def _same_word(heard, zh_text):
 def tail_problems(audio, rate):
     """Noise or a crack at the very end of the speech: Mandarin syllables end in a vowel or nasal, so the
     last ~150 ms should be voiced and darkening; hiss / harsh energy there is a TTS artefact."""
+    m = tail_metrics(audio, rate)
+    if m and m["flat"] > 0.1 and m["hf"] > 0.15 and m["cent"] > 0.9 * m["body_cent"]:
+        return [f"noise/crack at the end (flatness {m['flat']:.2f}, HF {m['hf']:.2f}, "
+                f"centroid {m['cent']:.0f}/{m['body_cent']:.0f} Hz)"]
+    return []
+
+
+def tail_metrics(audio, rate):
     import librosa
     audio = np.asarray(audio, dtype=np.float32).reshape(-1)
     hop, n_fft = int(rate * 0.01), 1024
@@ -327,12 +338,78 @@ def tail_problems(audio, rate):
     flat = librosa.feature.spectral_flatness(S=S)[0]
     hf = S[freqs > 4000].sum(0) / (S.sum(0) + 1e-9)
     cent = (S * freqs[:, None]).sum(0) / (S.sum(0) + 1e-9)
-    t_flat, t_hf = float(flat[tail].max()), float(hf[tail].mean())
-    t_cent, b_cent = float(cent[tail].mean()), float(cent[body].mean())
-    if t_flat > 0.1 and t_hf > 0.15 and t_cent > 0.9 * b_cent:
-        return [f"noise/crack at the end (flatness {t_flat:.2f}, HF {t_hf:.2f}, centroid {t_cent:.0f}/{b_cent:.0f} Hz)"]
-    return []
+    return {"flat": float(flat[tail].max()), "hf": float(hf[tail].mean()),
+            "cent": float(cent[tail].mean()), "body_cent": float(cent[body].mean())}
 
+
+def tone_fit(tone, c):
+    """0 = textbook contour for this tone; larger = further away (used to rank candidates, not to fail)."""
+    if c is None:
+        return 3.0
+    rise, span, dip = c["end"] - c["start"], c["high"] - c["low"], c["start"] - c["low"]
+    if tone == 1:
+        return abs(rise) * 0.5 + max(0.0, span - 2) * 0.5 + max(0.0, -2 - c["median"]) * 0.5
+    if tone == 2:
+        return max(0.0, 4 - rise) + max(0.0, c["high"] - 1.5 - c["end"])
+    if tone == 3:
+        return min(max(0.0, c["median"] + 4), max(0.0, 2 - dip) + max(0.0, 2 - (c["end"] - c["low"])))
+    if tone == 4:
+        return max(0.0, 5 + rise) + max(0.0, -2 - c["start"]) * 0.5
+    return abs(rise) * 0.3 + max(0.0, span - 4) * 0.3  # neutral: short and level, no big fall or rise
+
+
+def _energy_spans(audio, rate, n):
+    """Split the speech into n syllables at the n-1 deepest loudness dips (at least 70 ms apart)."""
+    import librosa
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    rms = librosa.feature.rms(y=audio, frame_length=512, hop_length=int(rate * 0.01))[0]
+    rms = np.convolve(rms, np.ones(5) / 5, mode="same")
+    on = np.flatnonzero(rms > 0.06 * rms.max())
+    if on.size == 0:
+        return None
+    a, b = int(on[0]), int(on[-1]) + 1
+    if n == 1:
+        return [(a * 0.01, b * 0.01)]
+    mins = [i for i in range(a + 4, b - 4) if rms[i] <= rms[i - 1] and rms[i] <= rms[i + 1]]
+    cuts = []
+    for i in sorted(mins, key=lambda i: rms[i]):
+        if all(abs(i - c) >= 7 for c in cuts) and i - a >= 5 and b - i >= 5:
+            cuts.append(i)
+        if len(cuts) == n - 1:
+            break
+    if len(cuts) < n - 1:
+        step = (b - a) / n
+        cuts = [int(a + step * (k + 1)) for k in range(n - 1)]
+    edges = [a] + sorted(cuts) + [b]
+    return [(edges[k] * 0.01, edges[k + 1] * 0.01) for k in range(n)]
+
+
+def char_spans(audio, rate, n):
+    """(start, end) seconds of each of the n syllables: Whisper word timestamps when it gives one chunk
+    per character, else the loudness dips between syllables."""
+    try:
+        out = _get_asr()({"raw": _to_16k(audio, rate), "sampling_rate": ASR_RATE}, return_timestamps="word",
+                         generate_kwargs={"language": "chinese", "task": "transcribe"})
+        chunks = [c for c in out.get("chunks", []) if c["text"].strip()]
+        if len(chunks) == n and all(len(c["text"].strip()) == 1 and None not in c["timestamp"] for c in chunks):
+            return [tuple(c["timestamp"]) for c in chunks]
+    except Exception:
+        pass
+    return _energy_spans(audio, rate, n)
+
+
+def syllable_contour(audio, rate, baseline_hz, span):
+    """Pitch contour of one syllable inside a longer clip (F0 tracked on the whole clip, then cut)."""
+    import librosa
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    hop = int(rate * 0.005)
+    f0 = librosa.yin(audio, fmin=60, fmax=450, sr=rate, frame_length=1024, hop_length=hop)
+    rms = librosa.feature.rms(y=audio, frame_length=1024, hop_length=hop)[0][: f0.size]
+    f0 = np.where(rms > 0.08 * rms.max(), f0, np.nan)
+    a, b = span
+    pad = (b - a) * 0.12
+    seg = f0[int((a + pad) / 0.005):int((b - pad) / 0.005)]
+    return contour_from_f0(seg, baseline_hz, min_frames=8)
 
 def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
     sylls = expected_syllables(tts)

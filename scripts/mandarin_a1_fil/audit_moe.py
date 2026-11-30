@@ -17,8 +17,8 @@ sys.path.insert(0, __file__.rsplit("\\", 1)[0].rsplit("/", 1)[0])
 from pinyin_tts import syllabify, is_hanzi  # noqa: E402
 
 # Taiwan readings the user decided to keep even if MOE differs
-KEEP = {"阿嬤": "a1 ma4"}
-KEEP_CHARS = {"嬤": "ma4"}
+KEEP = {"阿嬤": "a2 ma4"}
+KEEP_CHARS = {"嬤": "ma4", "阿": "a2"}
 # MOE's standard form of 台 (Taiwan) is 臺 tái; look characters/words up under the standard form
 VARIANTS = {"台": "臺"}
 TONE = {1: "̄", 2: "́", 3: "̌", 4: "̀"}
@@ -111,7 +111,7 @@ def main():
                     rows.append((u["position"], field, r["zh"], " ".join(course), "; ".join(bad)))
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("# 課程拼音與教育部《重編國語辭典修訂本》對照\n\n")
-        f.write(f"檢查 {checked} 條（詞彙、例句、對話）。一／不 的變調已換回原調再比對；「阿嬤 āmà」依你的決定保留。\n\n")
+        f.write(f"檢查 {checked} 條（詞彙、例句、對話）。一／不 的變調已換回原調再比對；「阿嬤 ámà」依台灣口語保留。\n\n")
         f.write(f"不一致：{len(rows)} 條\n\n| 單元 | 類別 | 中文 | 課程拼音 | 教育部 |\n|---|---|---|---|---|\n")
         for row in rows:
             f.write("| " + " | ".join(str(x) for x in row) + " |\n")

@@ -96,6 +96,12 @@ export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES }) {
     <div style={ROW_STYLE}>
       <SelectInput cls={cls} label="被照顧人與雇主的關係" value={care.relation} options={CARE_RELATION_OPTIONS} required onChange={relation => set({ relation })} />
       <TextInput cls={cls} label="被照顧人年紀" type="number" min="0" max="120" inputMode="numeric" required value={care.age} onChange={age => set({ age })} />
+      <label className={cls.field || undefined}>被照顧人月份（選填）
+        <select value={care.ageMonths} onChange={event => set({ ageMonths: event.target.value })}>
+          <option value="">--</option>{Array.from({ length: 12 }, (_, index) => <option key={index} value={String(index)}>{index}</option>)}
+        </select>
+        <small>未滿 1 歲請填 0 歲，並選擇月份</small>
+      </label>
       <SelectInput cls={cls} label="被照顧人性別" value={care.gender} options={GENDER_OPTIONS} required onChange={gender => set({ gender })} />
     </div>
     <fieldset style={{ ...FIELDSET_STYLE, gridColumn: 'auto' }}>
@@ -117,6 +123,7 @@ export function CareRecipientSummary({ value }) {
     <p style={{ margin: '4px 0' }}>
       {care.relation && <span>{labelOf(CARE_RELATION_OPTIONS, care.relation)}</span>}
       {hasAge && <span> · {care.age} 歲</span>}
+      {hasAge && care.ageMonths !== '' && <span> {care.ageMonths} 個月</span>}
       {care.gender && <span> · {labelOf(GENDER_OPTIONS, care.gender)}</span>}
     </p>
     {conditions.length > 0 && <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{conditions.map(key => <li key={key}>{labelOf(HEALTH_CONDITION_OPTIONS, key)}</li>)}</ul>}

@@ -123,7 +123,7 @@ export function employerMissingLabels(employer) {
   return missing;
 }
 
-export const EMPTY_CARE_RECIPIENT = { relation: '', age: '', gender: '', conditions: [], diagnosis: '' };
+export const EMPTY_CARE_RECIPIENT = { relation: '', age: '', ageMonths: '', gender: '', conditions: [], diagnosis: '' };
 
 export function cleanCareRecipient(value) {
   const source = isObject(value) ? value : {};
@@ -140,6 +140,8 @@ export function cleanCareRecipient(value) {
   return {
     relation: optionKey(source.relation, CARE_RELATION_OPTIONS),
     age: intInRange(source.age, 0, 120),
+    // 月份（選填，0–11）：新生兒等未滿 1 歲者，年紀填 0 歲再補月份。
+    ageMonths: intInRange(source.ageMonths, 0, 11),
     gender: optionKey(source.gender, GENDER_OPTIONS),
     conditions: normalizedConditions,
     diagnosis: text(source.diagnosis, 500),

@@ -79,6 +79,9 @@ test('care recipient', () => {
   for (const bad of [{}, {relation:'self',age:'30',gender:'male'}, {relation:'self',age:'200',gender:'male',conditions:['healthy']}, {relation:'zzz',age:'30',gender:'male',conditions:['healthy']}, {relation:'self',age:'30',gender:'male',conditions:['nope']}, null]) {
     assert.equal(m.careRecipientError(bad), m.MESSAGES.care);
   }
+  assert.equal(m.cleanCareRecipient({relation:'child',age:'0',ageMonths:'3',gender:'male',conditions:['healthy']}).ageMonths, '3');
+  assert.equal(m.cleanCareRecipient({relation:'child',age:'0',ageMonths:'12',gender:'male',conditions:['healthy']}).ageMonths, '');
+  assert.equal(m.careRecipientError({relation:'child',age:'0',ageMonths:'0',gender:'male',conditions:['healthy']}), '');
   assert.deepEqual(m.cleanCareRecipient({relation:'self',age:'30',gender:'male',conditions:['healthy','dementia','dementia']}).conditions, ['dementia']);
   assert.equal(m.cleanCareRecipient({diagnosis:'x'.repeat(900)}).diagnosis.length, 500);
 });

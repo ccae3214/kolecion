@@ -19,6 +19,7 @@
     "test:crap": "node scripts/crap-report.mjs"
   },
   "dependencies": {
+    "@chiron-fonts/zev-hei-tc-webfont-truetype": "^0.0.8",
     "express": "^5.2.1",
     "framer-motion": "^12.37.0",
     "livekit-client": "2.25.0",

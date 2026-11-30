@@ -1,5 +1,5 @@
 .backdrop{position:fixed;inset:0;z-index:9995;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:rgba(8,24,18,.72)}
-.dialog{position:relative;width:min(760px,100%);max-height:100%;overflow:auto;border-radius:18px;background:#fff;color:#14231d;box-shadow:0 24px 70px rgba(8,24,18,.45);font-family:Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;outline:none}
+.dialog{position:relative;width:min(760px,100%);max-height:100%;overflow:auto;border-radius:18px;background:#fff;color:#14231d;box-shadow:0 24px 70px rgba(8,24,18,.45);font-family:Inter, "ZevHeiTC-F Web","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;outline:none}
 .close{position:absolute;top:10px;right:10px;z-index:3;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#14231d;cursor:pointer;box-shadow:0 2px 8px rgba(8,24,18,.2)}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#e8f5ef,#cfe9de)}
 .loading{margin:0;font-size:14px;color:#43584f}

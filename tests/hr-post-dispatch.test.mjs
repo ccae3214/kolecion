@@ -27,6 +27,7 @@ async function loadHandlers() {
 
 const expected = {
   'job-order': { employer: ['createJobOrder'] },
+  'job-order-admin-create': { admin: ['adminCreateJobOrder'] },
   'job-order-admin-assignment': { admin: ['assignTaiwanAgency'] },
   'job-order-admin-philippines-assignment': { admin: ['assignPhilippinesAgencies'] },
   'job-order-candidate': { philippinesAgency: ['recommendCandidate'] },
@@ -42,7 +43,7 @@ const expected = {
 
 test('每種 POST type 只有指定角色的 handler 會接手，其餘角色不會誤入別人的邏輯', async () => {
   const handlers = await loadHandlers();
-  assert.equal(handlers.length, 12);
+  assert.equal(handlers.length, 13);
   for (const [type, perRole] of Object.entries(expected)) {
     for (const [roleName, principal] of Object.entries(roles)) {
       const matched = handlers.filter(item => item.types.includes(type) && item.allow(principal)).map(item => item.name);

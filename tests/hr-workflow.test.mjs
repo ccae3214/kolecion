@@ -37,3 +37,14 @@ test('agency projection never associates null identities', () => { const s=agenc
 test('agency relationship joins assigned members and unassigned open demands', () => { const s=agencySnapshot({id:3},{members:[{id:1,agency_id:'3'},{id:2,agency_id:7}],orderAgencies:assignments,orderRoutes:routes,jobOrders:[order]});assert.equal(s.members.length,1);assert.equal(s.orders.length,1);assert.equal(s.unassigned,1); });
 test('Philippines agency sees its route relationship, not unrelated demand', () => { const s=agencySnapshot({id:5},{orderAgencies:assignments,orderRoutes:routes,jobOrders:[order,{...order,id:9}]});assert.deepEqual(s.orders.map(row=>row.id),[1]); });
 test('API pending flag is based on an existing request, not membership row existence', async()=>{const source=await readFile(new URL('../src/app/api/hr/route.js',import.meta.url),'utf8');assert.match(source,/pendingApproval: !!principal\.requested_role/);});
+
+test('admin order CRUD: translations, audit entries and shared validation exist', async () => {
+  const { describeAdminOperation } = await import('../src/lib/hr-admin-audit-core.js');
+  const { translateAdminOrderPattern, ADMIN_ORDER_EN } = await import('../src/lib/hr-translations-admin-orders.js');
+  assert.equal(describeAdminOperation('POST', 'job-order-admin-create', {}, '', null, { name: '王大明的家庭看護' }).action, '新增');
+  assert.equal(describeAdminOperation('PATCH', 'job-order-admin-update', { id: 3 }, '王大明的家庭看護').action, '編輯');
+  assert.equal(describeAdminOperation('DELETE', 'job-order', {}, '王大明的家庭看護').action, '刪除');
+  assert.equal(ADMIN_ORDER_EN['新增需求單'], 'New job order');
+  assert.equal(translateAdminOrderPattern('編輯需求單 #5'), 'Edit job order #5');
+  assert.equal(translateAdminOrderPattern('已刪除需求單 #5'), 'Deleted job order #5');
+});

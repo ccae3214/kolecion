@@ -148,18 +148,18 @@ SLIDES.append({"elements": els, "segments": segs})
 # ---------------------------------------------------------------- 4 Tone drills
 row1 = [("tang1", "湯", "tāng", "sabaw", "tang1"), ("tang2", "糖", "táng", "asukal", "tang2"),
         ("tang3", "躺", "tǎng", "humiga", "tang3"), ("tang4", "燙", "tàng", "napakainit", "tang4")]
-row2 = [("shu1", "書", "shū", "libro", "shu1"), ("shu2", "熟", "shú", "luto na", "shu2"),
+row2 = [("shu1", "書", "shū", "libro", "shu1"), ("shou2", "熟", "shóu", "luto na", "shou2"),
         ("shui3", "水", "shuǐ", "tubig", "shui3"), ("shui4", "睡", "shuì", "matulog", "shui4")]
 els = header("Pagsasanay sa Tono", "聲調練習")
 els.append(E("row1_label", 48, 160, 200, 230, [L("Hanay 1", 26, ACCENT, True, "center"),
                                                L("tang", 30, PINYIN, False, "center")], fill=CARD_ALT))
 els.append(E("row2_label", 48, 420, 200, 230, [L("Hanay 2", 26, ACCENT, True, "center"),
-                                               L("shu / shui", 30, PINYIN, False, "center")], fill=CARD_ALT))
+                                               L("shu / shou / shui", 26, PINYIN, False, "center")], fill=CARD_ALT))
 for i, (eid, zh, py, tl, _) in enumerate(row1):
     els.append(word_card(eid, 270 + i * 245, 160, 225, 230, zh, py, tl))
 for i, (eid, zh, py, tl, _) in enumerate(row2):
     els.append(word_card(eid, 270 + i * 245, 420, 225, 230, zh, py, tl))
-segs = [N("title", "Magsanay tayo. Pareho ang tunog ng bawat hanay, pero iba-iba ang tono, kaya iba-iba rin ang kahulugan."),
+segs = [N("title", "Magsanay tayo. Halos pareho ang tunog ng bawat hanay, pero iba-iba ang tono, kaya iba-iba rin ang kahulugan."),
         N("row1_label", "Sa unang hanay: sabaw, asukal, humiga, at napakainit. Makinig at ulitin.")]
 segs += [P(M(zh, py, tts, eid)) for eid, zh, py, _, tts in row1]
 segs.append(N("row2_label", "Sa ikalawang hanay: libro, luto na, tubig, at matulog. Makinig at ulitin."))

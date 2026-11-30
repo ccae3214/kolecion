@@ -100,9 +100,17 @@ def to_tts(zh, pinyin):
     # parts by Chinese punctuation
     parts, cur = [], 0
     for seg in re.split(f"[{re.escape(PUNCT)}]+", zh):
-        k = sum(is_hanzi(c) for c in seg)
+        chars = [c for c in seg if is_hanzi(c)]
+        k = len(chars)
         if k:
-            parts.append(sylls[cur:cur + k])
+            part, start = sylls[cur:cur + k], 0
+            # two different characters with the same syllable and tone next to each other (農藥要 yao4 yao4)
+            # make MOSS stutter ("yao yao yao"): give it a short pause between them
+            for i in range(1, k):
+                if part[i] == part[i - 1] and chars[i] != chars[i - 1]:
+                    parts.append(part[start:i])
+                    start = i
+            parts.append(part[start:])
             cur += k
     out = []
     for part in parts:

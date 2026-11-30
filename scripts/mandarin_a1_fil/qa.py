@@ -168,6 +168,7 @@ def _syllables_from_transcript(text, numbers="value"):
     words = re.findall(r"[A-Za-z]+", text)
     if len(words) == 1 and not re.search(r"[㐀-鿿]", text) and words[0].lower() in ENGLISH_PINYIN:
         return [ENGLISH_PINYIN[words[0].lower()]]
+    text = re.sub(r"(\d)\.(\d)", r"\g<1>點\g<2>", text)  # "12.5" is Whisper's spelling of 十二點五 (shí'èr diǎn wǔ)
     text = re.sub(r"\d+", _arabic_to_chinese if numbers == "value" else _digit_by_digit, text)
     sylls = []
     for token in lazy_pinyin(text, style=Style.NORMAL, errors=lambda s: _norm_words(s)):
@@ -301,21 +302,52 @@ def forced_choice(audio, rate, expected_char, expected_syl):
 def _same_word(heard, zh_text):
     """Whisper wrote exactly the expected word (compared by dictionary reading, so simplified = traditional)."""
     from pypinyin import Style, lazy_pinyin
+    heard = re.sub(r"(\d)\.(\d)", r"\g<1>點\g<2>", heard)
+    heard = re.sub(r"\d+", _arabic_to_chinese, heard)  # Whisper writes 一百四十 as 140
     h = "".join(c for c in heard if "㐀" <= c <= "鿿")
     z = "".join(c for c in (zh_text or "") if "㐀" <= c <= "鿿")
     return bool(h) and bool(z) and lazy_pinyin(h, style=Style.TONE3) == lazy_pinyin(z, style=Style.TONE3)
+
+
+def tail_problems(audio, rate):
+    """Noise or a crack at the very end of the speech: Mandarin syllables end in a vowel or nasal, so the
+    last ~150 ms should be voiced and darkening; hiss / harsh energy there is a TTS artefact."""
+    import librosa
+    audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+    hop, n_fft = int(rate * 0.01), 1024
+    S = np.abs(librosa.stft(audio, n_fft=n_fft, hop_length=hop))
+    freqs = librosa.fft_frequencies(sr=rate, n_fft=n_fft)
+    rms = librosa.feature.rms(y=audio, frame_length=n_fft, hop_length=hop)[0]
+    speech = np.flatnonzero(rms > 0.06 * rms.max())
+    if speech.size < 20:
+        return []
+    last, first = speech[-1], speech[0]
+    tail = slice(max(first, last - 15), last + 1)
+    body = slice(first, max(first + 1, last - 15))
+    flat = librosa.feature.spectral_flatness(S=S)[0]
+    hf = S[freqs > 4000].sum(0) / (S.sum(0) + 1e-9)
+    cent = (S * freqs[:, None]).sum(0) / (S.sum(0) + 1e-9)
+    t_flat, t_hf = float(flat[tail].max()), float(hf[tail].mean())
+    t_cent, b_cent = float(cent[tail].mean()), float(cent[body].mean())
+    if t_flat > 0.1 and t_hf > 0.15 and t_cent > 0.9 * b_cent:
+        return [f"noise/crack at the end (flatness {t_flat:.2f}, HF {t_hf:.2f}, centroid {t_cent:.0f}/{b_cent:.0f} Hz)"]
+    return []
 
 
 def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
     sylls = expected_syllables(tts)
     pauses = tts.count("|")
     n = len(sylls)
-    problems = signal_problems(audio, rate, min_dur=0.22 * n, max_dur=0.9 * n + 0.45 * pauses + 1.0,
+    # longer sentences are naturally spoken faster (~5-6 syllables per second)
+    min_dur = 0.22 * n if n <= 3 else 0.16 * n
+    problems = signal_problems(audio, rate, min_dur=min_dur, max_dur=0.9 * n + 0.45 * pauses + 1.0,
                                max_gap=0.8)
+    problems += tail_problems(audio, rate)
     heard = transcribe(audio, rate, "chinese")
     score, got = mandarin_score(tts, heard)
-    need = 1.0 if n == 1 else (0.66 if n == 2 else 0.7)
-    if n == 1 and score < need and got:
+    # every syllable must be heard, in order, with nothing extra (catches 移工→移工过, 阿嬤→阿嬷嬷, 您→你)
+    need = 1.0
+    if n == 1 and score < need and len(got) == 1:  # one syllable expected: an extra heard syllable never passes here
         # isolated syllables: accept a close spelling (e.g. "maw" for "ma"); the tone is checked by F0 below
         exp_s, got_s = sylls[0].replace("v", "u"), got[0].replace("v", "u")
         initial = lambda x: re.match(r"(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw]?)", x).group(1)

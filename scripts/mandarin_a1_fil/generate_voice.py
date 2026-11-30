@@ -70,6 +70,40 @@ def trim(audio, rate, pad=0.06):
     return audio[a:b]
 
 
+def finish_mandarin(audio, rate, lead=0.06, tail=0.04):
+    """Trim a Mandarin clip: keep a short lead-in, cut right after the speech ends and fade out, so faint
+    hiss or a codec burst after the last syllable is not kept."""
+    frame = int(rate * 0.01)
+    rms = np.array([np.sqrt(np.mean(audio[i:i + frame] ** 2)) for i in range(0, len(audio) - frame, frame)])
+    if rms.size == 0 or rms.max() <= 0:
+        return audio
+    start = np.flatnonzero(rms > max(0.004, 0.03 * rms.max()))
+    end = np.flatnonzero(rms > 0.06 * rms.max())
+    a = max(0, start[0] * frame - int(lead * rate))
+    b = min(len(audio), (end[-1] + 1) * frame + int(tail * rate))
+    out = audio[a:b].copy()
+    fade = min(len(out), int(tail * rate))
+    out[len(out) - fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return out
+
+
+def cut_to_last_voiced(audio, rate, tail=0.04):
+    """Cut right after the last voiced (pitched) frame and fade out; None if nothing voiced is found."""
+    import librosa
+    hop = int(rate * 0.01)
+    f0, voiced, _ = librosa.pyin(audio, fmin=60, fmax=450, sr=rate, frame_length=2048, hop_length=hop)
+    idx = np.flatnonzero(voiced)
+    if idx.size == 0:
+        return None
+    end = min(len(audio), (idx[-1] + 1) * hop + int(tail * rate))
+    if end >= len(audio) - int(0.01 * rate):
+        return None  # nothing to cut
+    out = audio[:end].copy()
+    fade = min(len(out), int(tail * rate))
+    out[len(out) - fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return out
+
+
 class Manifest:
     def __init__(self, path):
         self.path = path
@@ -229,8 +263,15 @@ def synth_verified(tts, baseline, part, label, rounds, p_index, zh_char, max_att
         language = "zh" if attempt % 2 else None
         seed = 3000 + attempt * 7 + p_index + rounds * 1009
         audio = tts.synthesize(text, seed=seed, language=language)
-        audio = trim(to_sr(audio, tts.sample_rate), SR)
+        audio = finish_mandarin(to_sr(audio, tts.sample_rate), SR)
         problems, info = qa.check_mandarin(audio, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+        if problems and all(p.startswith("noise/crack at the end") for p in problems):
+            # try cutting at the last voiced frame; the full check (incl. every syllable heard) must pass again
+            repaired = cut_to_last_voiced(audio, SR)
+            if repaired is not None:
+                r_problems, r_info = qa.check_mandarin(repaired, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+                if not r_problems:
+                    audio, problems, info = repaired, [], {**r_info, "tail_repaired": True}
         history.append({"attempt": attempt, "model_input": text, "problems": problems, **info})
         log(f"{label} '{part}' attempt {attempt}: {'OK' if not problems else problems}")
         if not problems:

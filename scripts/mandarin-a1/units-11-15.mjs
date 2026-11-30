@@ -72,13 +72,13 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
     position: 12, hours: 14,
     name: '看護（一）：起床、吃飯與吃藥', name_en: 'Caregiving 1: Getting Up, Meals & Medicine', name_tl: 'Pag-aalaga 1: Paggising, Pagkain at Gamot',
     category: '看護', category_en: 'Caregiving', category_tl: 'Pag-aalaga',
-    topics: '目標：會叫長輩起床、扶他坐起來、刷牙洗臉；會餵飯、提醒吃藥；會問長輩舒不舒服。句型：我扶您＋動作、慢慢＋動作（慢慢吃）、飯前／飯後吃藥、您要不要……？。發音：「要不要」唸 yào bú yào；「不舒服」唸 bù shūfú；「女兒」要寫隔音符號 nǚ\'ér。文化：台灣長輩喜歡被尊稱「阿公」「阿嬤」，對長輩說話用「您」；吃藥的時間和份量要照藥袋上寫的，不要自己加減；長輩吞東西慢，要讓他坐好、慢慢吃，避免嗆到；有任何不一樣都要告訴家屬。',
-    topics_en: 'Goals: wake an older person, help them sit up, brush their teeth and wash their face, feed them, remind them to take medicine, and ask whether they feel well. Patterns: 我扶您 + action, 慢慢 + action (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Pronunciation: 要不要 is yào bú yào; 不舒服 is bù shūfú; write the apostrophe in nǚ\'ér. Culture: older people in Taiwan like to be called 阿公 and 阿嬤, so use 您 when you speak to them. Give medicine at the times and doses printed on the medicine bag, never more or less. Older people swallow slowly, so help them sit upright and eat slowly so they do not choke. Tell the family about any change.',
-    topics_tl: 'Layunin: gisingin ang matanda, tulungan siyang umupo, magsipilyo at maghilamos, pakainin siya, paalalahanan sa pag-inom ng gamot, at tanungin kung maayos ang pakiramdam niya. Pattern: 我扶您 + gawain, 慢慢 + gawain (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Bigkas: ang 要不要 ay yào bú yào; ang 不舒服 ay bù shūfú; isulat ang kudlit sa nǚ\'ér. Kultura: gusto ng matatanda sa Taiwan na tawagin silang 阿公 at 阿嬤, kaya gamitin ang 您 kapag kinakausap sila. Ibigay ang gamot ayon sa oras at dami na nakasulat sa lalagyan, huwag dagdagan o bawasan. Mabagal lumunok ang matatanda, kaya paupuin sila nang maayos at pakainin nang dahan-dahan para hindi mabulunan. Sabihin sa pamilya ang anumang pagbabago.',
+    topics: '目標：會叫長輩起床、扶他坐起來、刷牙洗臉；會餵飯、提醒吃藥；會問長輩舒不舒服。句型：我扶您＋動作、慢慢＋動作（慢慢吃）、飯前／飯後吃藥、您要不要……？。發音：「要不要」唸 yào bú yào；「不舒服」唸 bù shūfu；「女兒」要寫隔音符號 nǚ\'ér。文化：台灣長輩喜歡被尊稱「阿公」「阿嬤」，對長輩說話用「您」；吃藥的時間和份量要照藥袋上寫的，不要自己加減；長輩吞東西慢，要讓他坐好、慢慢吃，避免嗆到；有任何不一樣都要告訴家屬。',
+    topics_en: 'Goals: wake an older person, help them sit up, brush their teeth and wash their face, feed them, remind them to take medicine, and ask whether they feel well. Patterns: 我扶您 + action, 慢慢 + action (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Pronunciation: 要不要 is yào bú yào; 不舒服 is bù shūfu; write the apostrophe in nǚ\'ér. Culture: older people in Taiwan like to be called 阿公 and 阿嬤, so use 您 when you speak to them. Give medicine at the times and doses printed on the medicine bag, never more or less. Older people swallow slowly, so help them sit upright and eat slowly so they do not choke. Tell the family about any change.',
+    topics_tl: 'Layunin: gisingin ang matanda, tulungan siyang umupo, magsipilyo at maghilamos, pakainin siya, paalalahanan sa pag-inom ng gamot, at tanungin kung maayos ang pakiramdam niya. Pattern: 我扶您 + gawain, 慢慢 + gawain (慢慢吃), 飯前／飯後吃藥, 您要不要……？. Bigkas: ang 要不要 ay yào bú yào; ang 不舒服 ay bù shūfu; isulat ang kudlit sa nǚ\'ér. Kultura: gusto ng matatanda sa Taiwan na tawagin silang 阿公 at 阿嬤, kaya gamitin ang 您 kapag kinakausap sila. Ibigay ang gamot ayon sa oras at dami na nakasulat sa lalagyan, huwag dagdagan o bawasan. Mabagal lumunok ang matatanda, kaya paupuin sila nang maayos at pakainin nang dahan-dahan para hindi mabulunan. Sabihin sa pamilya ang anumang pagbabago.',
     examples: `阿嬤，早安！我們起床了。 | Āmà, zǎo\'ān! Wǒmen qǐchuáng le. | Good morning, Grandma! Time to get up. | Magandang umaga po, Lola! Gising na po tayo.
 飯後要吃藥。 | Fànhòu yào chīyào. | Take the medicine after meals. | Inumin ang gamot pagkatapos kumain.
 阿公，慢慢吃。 | Āgōng, mànmàn chī. | Grandpa, eat slowly. | Lolo, dahan-dahan po sa pagkain.
-您哪裡不舒服？ | Nín nǎlǐ bù shūfú? | Where do you feel unwell? | Saan po masama ang pakiramdam ninyo?
+您哪裡不舒服？ | Nín nǎlǐ bù shūfu? | Where do you feel unwell? | Saan po masama ang pakiramdam ninyo?
 這個藥一天吃三次。 | Zhège yào yì tiān chī sān cì. | Take this medicine three times a day. | Inumin ang gamot na ito nang tatlong beses sa isang araw.`,
     vocabulary: `起床 | qǐchuáng | to get up | bumangon
 睡覺 | shuìjiào | to go to bed | matulog
@@ -100,7 +100,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 喝水 | hēshuǐ | to drink water | uminom ng tubig
 吸管 | xīguǎn | straw | straw
 擦 | cā | to wipe | punasan
-嘴巴 | zuǐbā | mouth | bibig
+嘴巴 | zuǐba | mouth | bibig
 牙齒 | yáchǐ | teeth | ngipin
 刷牙 | shuāyá | to brush teeth | magsipilyo
 假牙 | jiǎyá | dentures | pustiso
@@ -110,8 +110,8 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 眼鏡 | yǎnjìng | glasses | salamin sa mata
 電視 | diànshì | television | telebisyon
 遙控器 | yáokòngqì | remote control | remote control
-舒服 | shūfú | comfortable | komportable; maginhawa
-不舒服 | bù shūfú | unwell | masama ang pakiramdam
+舒服 | shūfu | comfortable | komportable; maginhawa
+不舒服 | bù shūfu | unwell | masama ang pakiramdam
 要不要 | yào bú yào | do you want (to)? | gusto mo ba?
 想 | xiǎng | to want to; to miss | gusto; nami-miss
 吞 | tūn | to swallow | lunukin
@@ -119,10 +119,10 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 軟 | ruǎn | soft | malambot
 硬 | yìng | hard | matigas
 嗆到 | qiàngdào | to choke | mabulunan
-指甲 | zhǐjiǎ | fingernails | kuko
+指甲 | zhǐjia | fingernails | kuko
 梳頭 | shūtóu | to comb hair | magsuklay
 家屬 | jiāshǔ | family members (of a patient) | pamilya ng pasyente
-兒子 | érzi | son | anak na lalaki
+兒子 | érzǐ | son | anak na lalaki
 女兒 | nǚ\'ér | daughter | anak na babae
 孫子 | sūnzi | grandchild | apo
 包 | bāo | pack (measure word for medicine) | pakete (para sa gamot)
@@ -133,7 +133,7 @@ A：好，我扶您。慢慢坐起來。 | Hǎo, wǒ fú nín. Mànmàn zuò qǐ
 B：我要先刷牙。 | Wǒ yào xiān shuāyá. | I want to brush my teeth first. | Gusto ko munang magsipilyo.
 A：好。刷完牙，我們吃稀飯。 | Hǎo. Shuāwán yá, wǒmen chī xīfàn. | Okay. After brushing, we will eat porridge. | Sige po. Pagkatapos magsipilyo, kakain tayo ng lugaw.
 B：今天的藥呢？ | Jīntiān de yào ne? | What about today\'s medicine? | Paano ang gamot ko ngayon?
-A：飯後吃。這是早上的藥，一包。 | Fànhòu chī. Zhè shì zǎoshàng de yào, yì bāo. | After the meal. This is the morning medicine, one pack. | Pagkatapos kumain po. Ito po ang gamot sa umaga, isang pakete.
+A：飯後吃。這是早上的藥，一包。 | Fànhòu chī. Zhè shì zǎoshang de yào, yì bāo. | After the meal. This is the morning medicine, one pack. | Pagkatapos kumain po. Ito po ang gamot sa umaga, isang pakete.
 B：好。水太燙了。 | Hǎo. Shuǐ tài tàng le. | Okay. The water is too hot. | Sige. Masyadong mainit ang tubig.
 A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. | Sorry, I will get you lukewarm water. | Pasensya na po, papalitan ko ng maligamgam.`,
   },
@@ -209,29 +209,29 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
     position: 14, hours: 14,
     name: '家事：打掃、洗衣、煮飯與照顧小孩', name_en: 'Housework: Cleaning, Laundry, Cooking & Childcare', name_tl: 'Gawaing-bahay: Paglilinis, Paglalaba, Pagluluto at Pag-aalaga ng Bata',
     category: '家庭幫傭', category_en: 'Domestic Work', category_tl: 'Kasambahay',
-    topics: '目標：聽懂雇主交代的家事；會說做完了什麼；會問衣服怎麼洗、晚餐煮什麼；會接送小孩。句型：先……再……、……要＋動作＋在＋地方（衣服要晾在陽台）、……好了（掃好了）、……還是……？。發音：「掃地」sǎodì、「掃把」sàobǎ 的「掃」聲調不同；「和」台灣口語常唸 hàn；「寶寶」第二個字唸輕聲。文化：台灣家庭進門要脫鞋；不同的抹布分開用（廚房、廁所不混用）；台灣常下雨，衣服常晾在陽台或用烘衣機；照顧小孩時不要讓他一個人在家，也不要給陌生人開門；用瓦斯煮飯，離開廚房前要關火。',
-    topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; the second 寶 in 寶寶 is neutral. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen.',
-    topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; neutral ang ikalawang 寶 sa 寶寶. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina.',
+    topics: '目標：聽懂雇主交代的家事；會說做完了什麼；會問衣服怎麼洗、晚餐煮什麼；會接送小孩。句型：先……再……、……要＋動作＋在＋地方（衣服要晾在陽台）、……好了（掃好了）、……還是……？。發音：「掃地」sǎodì、「掃把」sàobǎ 的「掃」聲調不同；「和」台灣口語常唸 hàn；「寶寶」bǎobǎo 是兩個三聲，第一個唸二聲。文化：台灣家庭進門要脫鞋；不同的抹布分開用（廚房、廁所不混用）；台灣常下雨，衣服常晾在陽台或用烘衣機；照顧小孩時不要讓他一個人在家，也不要給陌生人開門；用瓦斯煮飯，離開廚房前要關火。',
+    topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; 寶寶 is bǎobǎo, two 3rd tones, so the first is said as a 2nd tone. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen.',
+    topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; dalawang ika-3 tono ang 寶寶 (bǎobǎo), kaya ang una ay binibigkas na ika-2. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina.',
     examples: `太太，客廳我掃好了。 | Tàitai, kètīng wǒ sǎohǎo le. | Ma\'am, I have finished sweeping the living room. | Ma\'am, tapos ko na pong walisin ang sala.
-衣服要晾在陽台。 | Yīfú yào liàng zài yángtái. | Hang the clothes on the balcony. | Isampay ang damit sa balkonahe.
+衣服要晾在陽台。 | Yīfu yào liàng zài yángtái. | Hang the clothes on the balcony. | Isampay ang damit sa balkonahe.
 我四點去學校接小孩。 | Wǒ sì diǎn qù xuéxiào jiē xiǎohái. | I pick up the children at school at four. | Susunduin ko ang bata sa school nang alas kuwatro.
-今天晚上煮什麼？ | Jīntiān wǎnshàng zhǔ shénme? | What shall I cook tonight? | Ano po ang lulutuin ngayong gabi?
-白色的衣服要分開洗。 | Báisè de yīfú yào fēnkāi xǐ. | Wash white clothes separately. | Labhan nang hiwalay ang puting damit.`,
+今天晚上煮什麼？ | Jīntiān wǎnshang zhǔ shénme? | What shall I cook tonight? | Ano po ang lulutuin ngayong gabi?
+白色的衣服要分開洗。 | Báisè de yīfu yào fēnkāi xǐ. | Wash white clothes separately. | Labhan nang hiwalay ang puting damit.`,
     vocabulary: `打掃 | dǎsǎo | to clean | maglinis
 掃地 | sǎodì | to sweep the floor | magwalis
 拖地 | tuōdì | to mop the floor | mag-mop
 掃把 | sàobǎ | broom | walis
 拖把 | tuōbǎ | mop | mop; lampaso
-抹布 | mābù | rag | basahan
+抹布 | mǒbù | rag | basahan
 吸塵器 | xīchénqì | vacuum cleaner | vacuum cleaner
 洗碗 | xǐwǎn | to wash dishes | maghugas ng pinggan
 洗碗精 | xǐwǎnjīng | dish soap | dishwashing liquid
-洗衣服 | xǐ yīfú | to do the laundry | maglaba
+洗衣服 | xǐ yīfu | to do the laundry | maglaba
 洗衣精 | xǐyījīng | laundry detergent | sabong panlaba
-晾衣服 | liàng yīfú | to hang clothes to dry | magsampay
-收衣服 | shōu yīfú | to bring in the laundry | magligpit ng sinampay
+晾衣服 | liàng yīfu | to hang clothes to dry | magsampay
+收衣服 | shōu yīfu | to bring in the laundry | magligpit ng sinampay
 摺 | zhé | to fold | tiklupin
-燙衣服 | tàng yīfú | to iron clothes | magplantsa
+燙衣服 | tàng yīfu | to iron clothes | magplantsa
 衣架 | yījià | clothes hanger | hanger
 烘衣機 | hōngyījī | clothes dryer | dryer
 煮飯 | zhǔfàn | to cook | magluto
@@ -245,7 +245,7 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
 電鍋 | diànguō | rice cooker | rice cooker
 買菜 | mǎicài | to buy groceries | mamalengke
 小孩 | xiǎohái | child | bata
-寶寶 | bǎobao | baby | baby
+寶寶 | bǎobǎo | baby | baby
 奶瓶 | nǎipíng | baby bottle | bote ng gatas
 泡奶 | pàonǎi | to prepare milk (formula) | magtimpla ng gatas
 學校 | xuéxiào | school | paaralan
@@ -263,10 +263,10 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
 陌生人 | mòshēngrén | stranger | hindi kilala; estranghero
 脫鞋 | tuōxié | to take off shoes | maghubad ng sapatos`,
     dialogue: `A：太太，今天要做什麼？ | Tàitai, jīntiān yào zuò shénme? | Ma\'am, what should I do today? | Ma\'am, ano po ang gagawin ko ngayon?
-B：先打掃客廳，再洗衣服。 | Xiān dǎsǎo kètīng, zài xǐ yīfú. | Clean the living room first, then do the laundry. | Linisin mo muna ang sala, saka maglaba.
-A：好。白色的衣服要分開洗嗎？ | Hǎo. Báisè de yīfú yào fēnkāi xǐ ma? | Okay. Should I wash white clothes separately? | Sige po. Lalabhan ko po ba nang hiwalay ang puting damit?
-B：對，分開洗。下午會下雨，衣服晾在裡面。 | Duì, fēnkāi xǐ. Xiàwǔ huì xiàyǔ, yīfú liàng zài lǐmiàn. | Yes, separately. It will rain this afternoon, so hang the clothes inside. | Oo, hiwalay. Uulan mamayang hapon, kaya sa loob mo isampay.
-A：知道了。晚上要煮飯嗎？ | Zhīdào le. Wǎnshàng yào zhǔfàn ma? | Got it. Should I cook dinner? | Opo. Magluluto po ba ako ng hapunan?
+B：先打掃客廳，再洗衣服。 | Xiān dǎsǎo kètīng, zài xǐ yīfu. | Clean the living room first, then do the laundry. | Linisin mo muna ang sala, saka maglaba.
+A：好。白色的衣服要分開洗嗎？ | Hǎo. Báisè de yīfu yào fēnkāi xǐ ma? | Okay. Should I wash white clothes separately? | Sige po. Lalabhan ko po ba nang hiwalay ang puting damit?
+B：對，分開洗。下午會下雨，衣服晾在裡面。 | Duì, fēnkāi xǐ. Xiàwǔ huì xiàyǔ, yīfu liàng zài lǐmiàn. | Yes, separately. It will rain this afternoon, so hang the clothes inside. | Oo, hiwalay. Uulan mamayang hapon, kaya sa loob mo isampay.
+A：知道了。晚上要煮飯嗎？ | Zhīdào le. Wǎnshang yào zhǔfàn ma? | Got it. Should I cook dinner? | Opo. Magluluto po ba ako ng hapunan?
 B：要。煮青菜和魚。弟弟不吃辣。 | Yào. Zhǔ qīngcài hàn yú. Dìdi bù chī là. | Yes. Cook vegetables and fish. Our little boy does not eat spicy food. | Oo. Magluto ka ng gulay at isda. Hindi kumakain ng maanghang ang bunso.
 A：好。四點我去接弟弟。 | Hǎo. Sì diǎn wǒ qù jiē dìdi. | Okay. I will pick him up at four. | Sige po. Susunduin ko po siya nang alas kuwatro.
 B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciate your hard work. | Salamat, salamat sa pagod mo.`,

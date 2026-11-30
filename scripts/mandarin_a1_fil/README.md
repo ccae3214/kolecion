@@ -38,11 +38,21 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 20   # 依序做第 3–20 單元，
 
 1. 訊號：非空、不靜音、削波 < 0.1%、無異常中斷、非雜訊、長度合理。
 2. 單音節：只能有一個音量峰（防重複／連音）、≤ 0.8 秒（防拖音），第 1–4 聲用音高曲線檢查聲調。
-3. 內容：whisper 辨識後比對拼音（聲母與鼻音韻尾必須相同）。
+3. 尾音：語音一結束就切掉並淡出（`finish_mandarin`）；最後約 150 ms 不能有高頻雜訊／破音。只有尾音問題時，先切到最後有聲處再完整重檢一次。
+4. 內容：whisper 辨識後比對拼音，**每個音節都要聽到、不能多也不能少**（擋下「移工过」「阿嬷嬷」「認識你／您」），聲母與鼻音韻尾必須相同。
    - whisper 寫成英文字母或同音英文字（E→yi、Bye→bai）時換回對應拼音；阿拉伯數字換成中文數字。
    - 寫不出單字時，改在發音相近的真實字之間打分，正確字必須最高（限定選擇，報告標「建議人工聽」）。
    - 寫出正確的詞但分不出台灣讀音（垃圾 lèsè）時通過並標記。
-4. 單字試完仍唸不清楚時，改練含該字的短詞（數字＋個、課程詞彙或 `PHRASE_CARRIERS`），單字卡不變、字幕顯示實際唸的短詞。
+5. 單字試完仍唸不清楚時，改練含該字的短詞（數字＋個、課程詞彙或 `PHRASE_CARRIERS`），單字卡不變、字幕顯示實際唸的短詞。
+
+## 重新檢查、試聽與讀音核對
+
+- `reverify.py --unit N [--apply] [--force "字,詞"]`：用目前的規則重檢已產生的音檔（不重跑 TTS）；`--apply` 套用收尾修剪並把不合格的標成重做，`--force` 強制重做人工試聽指出的項目。同一單元不要重複 `--apply`（會重複修剪）。
+- `make_review.py`：產生 `deliverables/review/index.html` 試聽頁（每個音檔可勾「有問題」、寫備註、複製清單）；以 `python -m http.server` 在專案根目錄開啟。`--flagged` 只列 `tmp/review_flags.json` 標記的音檔，每個有 A/B/C… 版本可選。
+- 複聽標記：`tmp/review_flags.json`（`{"id", "flags": [{"unit", "zh", "note", "targets": [[字, 聲調]], "focus", "parts"}]}`）。`generate_voice.py` 會把標記的音檔重做成幾個合格版本（`ZH_CANDIDATES`，預設 3），依目標字聲調、收尾雜音排序，其他段落沿用舊錄音。
+- `polish.py [--spec 檔名]`：不重跑 TTS 的後製（規格在 `tmp/polish_round.json`）：套用選定版本、每段柔和收尾、剪掉唸完後多出的一小聲、用 Praat PSOLA 改單一字的音高（如阿嬤的 á），或把核可過的詞接到句首；原檔備份在 `zh/round1/`。
+- `trailing_sweep.py [--min-db -15] [--apply]`：找出唸完後隔一段靜音又冒出一小聲的音檔並剪掉；剪前剪後用 Whisper 比對，字沒少才剪，並加入複聽（A 剪掉、B 原本）。
+- `audit_moe.py <dict-revised.json.xz> tmp/a1_units.json <out.md>`：把課程拼音逐條對照教育部《重編國語辭典修訂本》（g0v moedict-data），列出不一致；`KEEP` 放刻意保留的台灣讀音（目前只有阿嬤 ámà）。
 
 ## 單元內容
 

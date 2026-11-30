@@ -8,17 +8,17 @@ export default [
     topics: '目標：會說農場、菜園、溫室和雞舍的工作；聽懂澆水、施肥、除草、採收的指令；會保護自己不中暑、不被農藥傷害。句型：先＋動作（早上先澆水）、……可以採了、……要戴＋防護用品、小心＋危險。發音：「草」cǎo、「採」cǎi 的 c 要送氣，像「ts」；「鋤頭」的「頭」唸輕聲 chútou；「和」台灣口語常唸 hàn。文化：台灣夏天很熱，農事最好在早上或傍晚做，中午要休息、多喝水；噴農藥一定要戴口罩、手套，噴完要洗手、換衣服，不可以在噴藥的地方吃東西；颱風前要幫忙固定溫室、收好工具。',
     topics_en: 'Goals: talk about work on farms, vegetable gardens, greenhouses and chicken coops, follow instructions for watering, fertilizing, weeding and harvesting, and protect yourself from heatstroke and pesticides. Patterns: 先 + action (早上先澆水), …… + 可以採了, …… + 要戴 + protective gear, 小心 + danger. Pronunciation: the c in cǎo and cǎi is aspirated, like "ts" with a puff of air; 頭 in 鋤頭 is neutral (chútou); 和 is often hàn in Taiwan speech. Culture: Taiwan summers are hot, so farm work is best done in the morning or late afternoon; rest at noon and drink plenty of water. Always wear a mask and gloves when spraying pesticide, wash your hands and change clothes afterwards, and never eat where you have sprayed. Before a typhoon, help secure the greenhouse and put tools away.',
     topics_tl: 'Layunin: makapagsalita tungkol sa trabaho sa bukid, taniman ng gulay, greenhouse at manukan, maintindihan ang utos sa pagdidilig, paglalagay ng pataba, pagbubunot ng damo at pag-aani, at protektahan ang sarili laban sa heatstroke at pesticide. Pattern: 先 + gawain (早上先澆水), …… + 可以採了, …… + 要戴 + protective gear, 小心 + panganib. Bigkas: ang c sa cǎo at cǎi ay may hangin, parang "ts"; neutral ang 頭 sa 鋤頭 (chútou); ang 和 ay madalas na hàn sa usapan sa Taiwan. Kultura: mainit ang tag-init sa Taiwan, kaya mas mabuting magtrabaho sa bukid sa umaga o hapon; magpahinga sa tanghali at uminom ng maraming tubig. Laging magsuot ng mask at gloves kapag nag-i-spray ng pesticide, maghugas ng kamay at magpalit ng damit pagkatapos, at huwag kumain sa lugar na na-spray-an. Bago dumating ang bagyo, tumulong na itali ang greenhouse at iligpit ang mga kagamitan.',
-    examples: `早上先澆水。 | Zǎoshàng xiān jiāoshuǐ. | Water the plants first thing in the morning. | Magdilig muna sa umaga.
+    examples: `早上先澆水。 | Zǎoshang xiān jiāoshuǐ. | Water the plants first thing in the morning. | Magdilig muna sa umaga.
 這些番茄紅了，可以採了。 | Zhèxiē fānqié hóng le, kěyǐ cǎi le. | These tomatoes are red; they can be picked. | Pula na ang mga kamatis na ito, puwede nang pitasin.
 噴農藥要戴口罩和手套。 | Pēn nóngyào yào dài kǒuzhào hàn shǒutào. | Wear a mask and gloves when spraying pesticide. | Magsuot ng mask at gloves kapag nag-i-spray ng pesticide.
 天氣很熱，要多喝水，小心中暑。 | Tiānqì hěn rè, yào duō hē shuǐ, xiǎoxīn zhòngshǔ. | It is hot. Drink plenty of water and watch out for heatstroke. | Mainit ngayon. Uminom ng maraming tubig at mag-ingat sa heatstroke.
 雞舍的蛋每天要撿。 | Jīshè de dàn měitiān yào jiǎn. | Collect the eggs in the chicken coop every day. | Kunin araw-araw ang mga itlog sa manukan.`,
-    vocabulary: `農場 | nóngchǎng | farm | bukid; farm
+    vocabulary: `農場 | nóngcháng | farm | bukid; farm
 田 | tián | field | bukid; palayan
 菜園 | càiyuán | vegetable garden | taniman ng gulay
 溫室 | wēnshì | greenhouse | greenhouse
 種 | zhòng | to plant | magtanim
-種子 | zhǒngzi | seed | buto (ng halaman)
+種子 | zhǒngzǐ | seed | buto (ng halaman)
 澆水 | jiāoshuǐ | to water (plants) | magdilig
 水管 | shuǐguǎn | hose | hose
 肥料 | féiliào | fertilizer | pataba
@@ -37,7 +37,7 @@ export default [
 葉子 | yèzi | leaf | dahon
 花 | huā | flower | bulaklak
 香蕉 | xiāngjiāo | banana | saging
-高麗菜 | gāolìcài | cabbage | repolyo
+高麗菜 | gāolícài | cabbage | repolyo
 番茄 | fānqié | tomato | kamatis
 草莓 | cǎoméi | strawberry | strawberry
 雞舍 | jīshè | chicken coop | manukan
@@ -58,8 +58,8 @@ export default [
 土 | tǔ | soil | lupa
 這些 | zhèxiē | these | ang mga ito
 那些 | nàxiē | those | ang mga iyon
-傍晚 | bàngwǎn | late afternoon; dusk | dapithapon`,
-    dialogue: `A：阿明，今天我們採高麗菜。 | Āmíng, jīntiān wǒmen cǎi gāolìcài. | Ah-Ming, today we are harvesting cabbage. | Ah-Ming, mag-aani tayo ng repolyo ngayon.
+傍晚 | bāngwǎn | late afternoon; dusk | dapithapon`,
+    dialogue: `A：阿明，今天我們採高麗菜。 | Āmíng, jīntiān wǒmen cǎi gāolícài. | Ah-Ming, today we are harvesting cabbage. | Ah-Ming, mag-aani tayo ng repolyo ngayon.
 B：好。用這把刀子嗎？ | Hǎo. Yòng zhè bǎ dāozi ma? | Okay. Should I use this knife? | Sige po. Itong kutsilyo po ba ang gagamitin?
 A：對。採好放籃子裡。 | Duì. Cǎihǎo fàng lánzi lǐ. | Yes. Put them in the basket after cutting. | Oo. Ilagay sa basket pagkatapos pitasin.
 B：老闆，那邊的菜有很多蟲。 | Lǎobǎn, nàbiān de cài yǒu hěn duō chóng. | Boss, the vegetables over there have a lot of worms. | Boss, maraming uod ang gulay doon.
@@ -96,7 +96,7 @@ B：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 肚子 | dùzi | belly | tiyan
 肚子痛 | dùzi tòng | stomachache | sakit ng tiyan
 牙痛 | yátòng | toothache | sakit ng ngipin
-喉嚨 | hóulóng | throat | lalamunan
+喉嚨 | hóulong | throat | lalamunan
 感冒 | gǎnmào | a cold; to catch a cold | sipon; magkasipon
 鼻子 | bízi | nose | ilong
 流鼻水 | liú bíshuǐ | runny nose | tumutulong sipon
@@ -125,10 +125,10 @@ B：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 掛號費 | guàhàofèi | registration fee | registration fee
 最好 | zuìhǎo | had better; best | mas mabuti kung`,
     dialogue: `A：您好，我要掛號。 | Nín hǎo, wǒ yào guàhào. | Hello, I would like to register. | Magandang araw po, gusto ko pong magpa-register.
-B：請給我健保卡。你哪裡不舒服？ | Qǐng gěi wǒ jiànbǎokǎ. Nǐ nǎlǐ bù shūfú? | Please give me your NHI card. What is wrong? | Pakibigay ang NHI card. Ano ang nararamdaman mo?
-A：我喉嚨痛，咳嗽，流鼻水。 | Wǒ hóulóng tòng, késòu, liú bíshuǐ. | I have a sore throat, a cough and a runny nose. | Masakit ang lalamunan ko, inuubo ako at may sipon.
+B：請給我健保卡。你哪裡不舒服？ | Qǐng gěi wǒ jiànbǎokǎ. Nǐ nǎlǐ bù shūfu? | Please give me your NHI card. What is wrong? | Pakibigay ang NHI card. Ano ang nararamdaman mo?
+A：我喉嚨痛，咳嗽，流鼻水。 | Wǒ hóulong tòng, késòu, liú bíshuǐ. | I have a sore throat, a cough and a runny nose. | Masakit ang lalamunan ko, inuubo ako at may sipon.
 B：有發燒嗎？ | Yǒu fāshāo ma? | Do you have a fever? | May lagnat ka ba?
-A：昨天晚上三十八度。 | Zuótiān wǎnshàng sānshíbā dù. | It was 38 degrees last night. | 38 degrees po kagabi.
+A：昨天晚上三十八度。 | Zuótiān wǎnshang sānshíbā dù. | It was 38 degrees last night. | 38 degrees po kagabi.
 B：你感冒了。我開三天的藥給你。 | Nǐ gǎnmào le. Wǒ kāi sān tiān de yào gěi nǐ. | You have a cold. I will give you three days of medicine. | May sipon ka. Bibigyan kita ng gamot para sa tatlong araw.
 A：一天吃幾次？ | Yì tiān chī jǐ cì? | How many times a day do I take it? | Ilang beses po sa isang araw iinumin?
 B：一天三次，飯後吃，睡前再吃一包。 | Yì tiān sān cì, fànhòu chī, shuìqián zài chī yì bāo. | Three times a day after meals, and one more pack before bed. | Tatlong beses sa isang araw pagkatapos kumain, at isa pang pakete bago matulog.
@@ -144,7 +144,7 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
     topics_tl: 'Layunin: makihiram ng charger at itanong ang password ng Wi-Fi, makipag-video call at mag-message sa pamilya, at maintindihan ang weather forecast at balita tungkol sa typhoon day. Pattern: 可以 + gawain + 嗎？ (可以充電嗎？), ……的密碼是什麼？, 要下雨了, 明天有颱風. Bigkas: ang 沒電了 ay méi diàn le; isulat ang nǚ\'ér na may kudlit; para sa f sa táifēng, idampi nang bahagya ang ngipin sa itaas sa ibabang labi. Bigkas sa Taiwan: ang 訊息 ay xùnxí. Kultura: madalas tamaan ng bagyo ang Taiwan mula tag-init hanggang taglagas, at nag-aanunsyo ang gobyerno ng 停班停課 (walang pasok sa trabaho at paaralan), kaya makinig sa balita at abiso sa telepono. Manatili sa loob kapag may bagyo, maghanda ng tubig, pagkain at flashlight, at i-charge ang telepono. Isipin ang oras kapag gumagamit ng internet o tumatawag sa dorm para hindi maistorbo ang mga kasama.',
     examples: `我的手機沒電了，可以充電嗎？ | Wǒ de shǒujī méi diàn le, kěyǐ chōngdiàn ma? | My phone battery is dead. Can I charge it? | Lowbat na ang cellphone ko. Puwede po bang mag-charge?
 請問無線網路的密碼是什麼？ | Qǐngwèn wúxiàn wǎnglù de mìmǎ shì shénme? | Excuse me, what is the Wi-Fi password? | Mawalang-galang na po, ano po ang password ng Wi-Fi?
-晚上我跟家人視訊。 | Wǎnshàng wǒ gēn jiārén shìxùn. | I video call my family in the evening. | Nagvi-video call kami ng pamilya ko sa gabi.
+晚上我跟家人視訊。 | Wǎnshang wǒ gēn jiārén shìxùn. | I video call my family in the evening. | Nagvi-video call kami ng pamilya ko sa gabi.
 明天有颱風，要停班停課。 | Míngtiān yǒu táifēng, yào tíngbān tíngkè. | A typhoon is coming tomorrow, so work and school are suspended. | May bagyo bukas, kaya walang pasok sa trabaho at paaralan.
 要下雨了，記得帶雨傘。 | Yào xiàyǔ le, jìde dài yǔsǎn. | It is going to rain. Remember to take an umbrella. | Uulan na. Huwag kalimutang magdala ng payong.`,
     vocabulary: `手機 | shǒujī | cell phone | cellphone
@@ -167,7 +167,7 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
 爸爸 | bàba | dad | tatay
 媽媽 | māma | mom | nanay (sa tawag)
 老公 | lǎogōng | husband | mister; asawa (lalaki)
-老婆 | lǎopó | wife | misis; asawa (babae)
+老婆 | lǎopo | wife | misis; asawa (babae)
 包裹 | bāoguǒ | parcel | pakete
 寄 | jì | to mail | ipadala sa koreo
 郵局 | yóujú | post office | post office
@@ -275,14 +275,14 @@ B：好，謝謝！拜託快一點！ | Hǎo, xièxie! Bàituō kuài yìdiǎn! 
     examples: `「危險」是什麼意思？ | "Wéixiǎn" shì shénme yìsi? | What does 危險 mean? | Ano ang ibig sabihin ng 危險?
 請用中文說：你的名字、國籍和工作。 | Qǐng yòng Zhōngwén shuō: nǐ de míngzi, guójí hàn gōngzuò. | Say your name, nationality and job in Chinese. | Sabihin sa Chinese ang iyong pangalan, nasyonalidad at trabaho.
 看到「禁止吸菸」，你可以抽菸嗎？ | Kàndào "jìnzhǐ xīyān", nǐ kěyǐ chōuyān ma? | When you see 禁止吸菸, can you smoke? | Kapag nakita mo ang 禁止吸菸, puwede ka bang manigarilyo?
-阿嬤發燒了，你要跟誰說？ | Āmà fāshāo le, nǐ yào gēn shéi shuō? | Grandma has a fever. Who should you tell? | May lagnat si Lola. Kanino mo ito sasabihin?
+阿嬤發燒了，你要跟誰說？ | Ámà fāshāo le, nǐ yào gēn shéi shuō? | Grandma has a fever. Who should you tell? | May lagnat si Lola. Kanino mo ito sasabihin?
 垃圾車幾點來？ | Lèsèchē jǐ diǎn lái? | What time does the garbage truck come? | Anong oras dumarating ang trak ng basura?`,
     reviewWords: ['你好', '謝謝', '對不起', '不好意思', '請問', '再見', '多少', '幾點', '星期', '護照', '居留證', '仲介', '垃圾', '垃圾車', '資源回收', '便當', '微波', '捷運', '悠遊卡', '哪裡', '多少錢', '匯款', '上班', '打卡', '等一下', '聽懂', '危險', '小心', '禁止', '出口', '安全帽', '加班費', '請假', '吃藥', '翻身', '血壓', '打掃', '洗衣服', '不良品', '澆水', '中暑', '掛號', '健保卡', '過敏', '充電', '颱風', '報警', '救護車', '一九五五', '拜託'],
     dialogue: `A：你好，請自我介紹。 | Nǐ hǎo, qǐng zìwǒ jièshào. | Hello, please introduce yourself. | Kumusta, pakipakilala ang sarili mo.
 B：老師好！我叫安娜，我是菲律賓人，我是看護。 | Lǎoshī hǎo! Wǒ jiào Ānnà, wǒ shì Fēilǜbīnrén, wǒ shì kānhù. | Hello, teacher! My name is Anna. I am Filipino and I am a caregiver. | Magandang araw po, titser! Ako po si Anna, Pilipino po ako at caregiver po ako.
 A：你每天幾點上班？ | Nǐ měitiān jǐ diǎn shàngbān? | What time do you start work every day? | Anong oras ka pumapasok sa trabaho araw-araw?
-B：我早上七點起床，八點上班。 | Wǒ zǎoshàng qī diǎn qǐchuáng, bā diǎn shàngbān. | I get up at seven and start work at eight. | Gumigising po ako nang alas siyete at pumapasok nang alas otso.
-A：如果阿嬤跌倒了，你要做什麼？ | Rúguǒ āmà diédǎo le, nǐ yào zuò shénme? | If Grandma falls, what will you do? | Kung matumba si Lola, ano ang gagawin mo?
+B：我早上七點起床，八點上班。 | Wǒ zǎoshang qī diǎn qǐchuáng, bā diǎn shàngbān. | I get up at seven and start work at eight. | Gumigising po ako nang alas siyete at pumapasok nang alas otso.
+A：如果阿嬤跌倒了，你要做什麼？ | Rúguǒ ámà diédǎo le, nǐ yào zuò shénme? | If Grandma falls, what will you do? | Kung matumba si Lola, ano ang gagawin mo?
 B：我先看她有沒有受傷，再打一一九。 | Wǒ xiān kàn tā yǒu méiyǒu shòushāng, zài dǎ yī yī jiǔ. | First I check whether she is hurt, then I call 119. | Titingnan ko po muna kung nasaktan siya, saka ako tatawag sa 119.
 A：很好。你的加班費不對，你要怎麼說？ | Hěn hǎo. Nǐ de jiābānfèi bú duì, nǐ yào zěnme shuō? | Very good. If your overtime pay is wrong, what do you say? | Magaling. Kung mali ang overtime pay mo, ano ang sasabihin mo?
 B：老闆，不好意思，我的加班費好像少了。 | Lǎobǎn, bù hǎoyìsi, wǒ de jiābānfèi hǎoxiàng shǎo le. | Boss, excuse me, my overtime pay seems short. | Boss, pasensya na po, parang kulang po ang overtime pay ko.

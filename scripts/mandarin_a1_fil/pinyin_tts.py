@@ -91,6 +91,9 @@ def syllabify(pinyin, count):
     return list(result)
 
 
+PRONOUNS = set("我你")
+
+
 def to_tts(zh, pinyin):
     zh = zh.replace("A：", "").replace("B：", "")
     hanzi = [c for c in zh if is_hanzi(c)]
@@ -100,12 +103,22 @@ def to_tts(zh, pinyin):
     # parts by Chinese punctuation
     parts, cur = [], 0
     for seg in re.split(f"[{re.escape(PUNCT)}]+", zh):
-        k = sum(is_hanzi(c) for c in seg)
+        chars = [c for c in seg if is_hanzi(c)]
+        k = len(chars)
         if k:
-            parts.append(sylls[cur:cur + k])
+            part, start = sylls[cur:cur + k], 0
+            # two different characters with the same syllable and tone next to each other (農藥要 yao4 yao4)
+            # make MOSS stutter ("yao yao yao"): give it a short pause between them
+            for i in range(1, k):
+                if part[i] == part[i - 1] and chars[i] != chars[i - 1]:
+                    parts.append(part[start:i])
+                    start = i
+            parts.append(part[start:])
             cur += k
-    out = []
+    out, cur = [], 0
     for part in parts:
+        chars = hanzi[cur:cur + len(part)]
+        cur += len(part)
         tones = [t for _, t in part]
         spoken = tones[:]
         i = 0
@@ -113,6 +126,14 @@ def to_tts(zh, pinyin):
             if tones[i] == 3 and i + 1 < len(tones) and tones[i + 1] == 3:
                 spoken[i] = 2
             i += 1
+        for i in range(len(tones) - 2):
+            # 我很好 = 我 + 很好: the pronoun before 很 + 3rd tone keeps its (half) 3rd tone (wo3 hen2 hao3)
+            if chars[i] in PRONOUNS and chars[i + 1] == "很" and tones[i:i + 3] == [3, 3, 3]:
+                spoken[i] = 3
+            # 補給你 = 補 + 給你: a verb before 給 + pronoun keeps its (half) 3rd tone (bu3 gei2 ni3);
+            # 請給我 stays qing2 gei2 wo3 (approved in the listening review as it is)
+            if chars[i] != "請" and chars[i + 1] == "給" and chars[i + 2] in PRONOUNS and tones[i:i + 3] == [3, 3, 3]:
+                spoken[i] = 3
         out.append(" ".join(s + (str(t) if t else "") for (s, _), t in zip(part, spoken)))
     return " | ".join(out)
 

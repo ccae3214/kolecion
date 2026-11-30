@@ -94,7 +94,7 @@ SLIDES.append({
 polite = [("p_xiexie", "謝謝", "xièxie", "salamat", "xie4 xie"),
           ("p_bukeqi", "不客氣", "bú kèqì", "walang anuman", "bu2 ke4 qi4"),
           ("p_duibuqi", "對不起", "duìbuqǐ", "pasensya na; patawad", "dui4 bu qi3"),
-          ("p_meiguanxi", "沒關係", "méi guānxì", "okay lang", "mei2 guan1 xi4"),
+          ("p_meiguanxi", "沒關係", "méi guānxi", "okay lang", "mei2 guan1 xi"),
           ("p_buhaoyisi", "不好意思", "bù hǎoyìsi", "pasensya na po sa abala", "bu4 hao3 yi4 si")]
 els = header("Pasasalamat at Paghingi ng Paumanhin", "道謝與道歉")
 for i, (eid, zh, py, tl, _) in enumerate(polite):
@@ -176,7 +176,7 @@ family = [("f_xiansheng", "先生", "xiānshēng", "Sir; Ginoo", "xian1 sheng1")
           ("f_xiaojie", "小姐", "xiǎojiě", "Miss; Binibini", "xiao2 jie3"),
           ("f_taitai", "太太", "tàitai", "Ma'am; Ginang", "tai4 tai"),
           ("f_agong", "阿公", "āgōng", "lolo", "a1 gong1"),
-          ("f_ama", "阿嬤", "āmà", "lola", "a1 ma4"),
+          ("f_ama", "阿嬤", "ámà", "lola", "a2 ma4"),
           ("f_laoban", "老闆", "lǎobǎn", "amo; boss", "lao2 ban3"),
           ("f_guzhu", "雇主", "gùzhǔ", "employer", "gu4 zhu3")]
 SLIDES.append({
@@ -192,7 +192,7 @@ SLIDES.append({
 # ---------------------------------------------------------------- 9 Useful words
 useful = [("u_hen", "很", "hěn", "napaka-", "hen3"),
           ("u_gaoxing", "高興", "gāoxìng", "masaya", "gao1 xing4"),
-          ("u_renshi", "認識", "rènshì", "makilala", "ren4 shi4"),
+          ("u_renshi", "認識", "rènshi", "makilala", "ren4 shi"),
           ("u_ye", "也", "yě", "din; rin", "ye3"),
           ("u_ne", "呢", "ne", "ikaw naman?", "ne"),
           ("u_sui", "歲", "suì", "taong gulang", "sui4"),
@@ -257,12 +257,12 @@ dialogue = [
      "xie4 xie | qing3 wen4 nin2 gui4 xing4"),
     ("B", "我姓陳。你叫我陳太太。", "Wǒ xìng Chén. Nǐ jiào wǒ Chén tàitai.", "Chen ang apelyido ko. Tawagin mo akong Mrs. Chen.",
      "wo3 xing4 chen2 | ni3 jiao4 wo3 chen2 tai4 tai"),
-    ("A", "陳太太好！很高興認識您。", "Chén tàitai hǎo! Hěn gāoxìng rènshì nín.", "Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.",
-     "chen2 tai4 tai hao3 | hen3 gao1 xing4 ren4 shi4 nin2"),
-    ("B", "我也很高興認識你。這是阿嬤。", "Wǒ yě hěn gāoxìng rènshì nǐ. Zhè shì āmà.", "Ikinagagalak din kitang makilala. Ito si Lola.",
-     "wo2 ye2 hen3 gao1 xing4 ren4 shi4 ni3 | zhe4 shi4 a1 ma4"),
-    ("A", "阿嬤好！我是您的看護。", "Āmà hǎo! Wǒ shì nín de kānhù.", "Magandang araw po, Lola! Ako po ang inyong caregiver.",
-     "a1 ma4 hao3 | wo3 shi4 nin2 de kan1 hu4"),
+    ("A", "陳太太好！很高興認識您。", "Chén tàitai hǎo! Hěn gāoxìng rènshi nín.", "Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.",
+     "chen2 tai4 tai hao3 | hen3 gao1 xing4 ren4 shi nin2"),
+    ("B", "我也很高興認識你。這是阿嬤。", "Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà.", "Ikinagagalak din kitang makilala. Ito si Lola.",
+     "wo2 ye2 hen3 gao1 xing4 ren4 shi ni3 | zhe4 shi4 a2 ma4"),
+    ("A", "阿嬤好！我是您的看護。", "Ámà hǎo! Wǒ shì nín de kānhù.", "Magandang araw po, Lola! Ako po ang inyong caregiver.",
+     "a2 ma4 hao3 | wo3 shi4 nin2 de kan1 hu4"),
     ("B", "好，好。你幾歲？", "Hǎo, hǎo. Nǐ jǐ suì?", "Sige, sige. Ilang taon ka na?", "hao3 | hao3 | ni2 ji3 sui4"),
     ("A", "我三十歲。", "Wǒ sānshí suì.", "Tatlumpung taong gulang po ako.", "wo3 san1 shi2 sui4"),
 ]

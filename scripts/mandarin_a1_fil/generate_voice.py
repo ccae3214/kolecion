@@ -70,6 +70,42 @@ def trim(audio, rate, pad=0.06):
     return audio[a:b]
 
 
+def finish_mandarin(audio, rate, lead=0.06, tail=0.04):
+    """Trim a Mandarin clip: keep a short lead-in, cut right after the speech ends and fade out, so faint
+    hiss or a codec burst after the last syllable is not kept."""
+    frame = int(rate * 0.01)
+    rms = np.array([np.sqrt(np.mean(audio[i:i + frame] ** 2)) for i in range(0, len(audio) - frame, frame)])
+    if rms.size == 0 or rms.max() <= 0:
+        return audio
+    start = np.flatnonzero(rms > max(0.004, 0.03 * rms.max()))
+    end = np.flatnonzero(rms > 0.06 * rms.max())
+    if start.size == 0 or end.size == 0:  # (near) silence: leave it for the signal check to reject
+        return audio
+    a = max(0, start[0] * frame - int(lead * rate))
+    b = min(len(audio), (end[-1] + 1) * frame + int(tail * rate))
+    out = audio[a:b].copy()
+    fade = min(len(out), int(tail * rate))
+    out[len(out) - fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return out
+
+
+def cut_to_last_voiced(audio, rate, tail=0.04):
+    """Cut right after the last voiced (pitched) frame and fade out; None if nothing voiced is found."""
+    import librosa
+    hop = int(rate * 0.01)
+    f0, voiced, _ = librosa.pyin(audio, fmin=60, fmax=450, sr=rate, frame_length=2048, hop_length=hop)
+    idx = np.flatnonzero(voiced)
+    if idx.size == 0:
+        return None
+    end = min(len(audio), (idx[-1] + 1) * hop + int(tail * rate))
+    if end >= len(audio) - int(0.01 * rate):
+        return None  # nothing to cut
+    out = audio[:end].copy()
+    fade = min(len(out), int(tail * rate))
+    out[len(out) - fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return out
+
+
 class Manifest:
     def __init__(self, path):
         self.path = path
@@ -158,7 +194,14 @@ def run_filipino(texts, work, manifest):
 
 
 def run_mandarin(items, work, manifest):
-    pending = [i for i in items if not manifest.done(key_of("zh", i["tts"]), work)]
+    flags = review_flags()
+
+    def finished(i):
+        key = key_of("zh", i["tts"])
+        spec = flags.get(i["zh"])
+        return manifest.done(key, work) and not (spec and manifest.data[key].get("review_id") != spec["id"])
+
+    pending = [i for i in items if not finished(i)]
     if not pending:
         log("Mandarin practice audio already complete.")
         return
@@ -172,7 +215,11 @@ def run_mandarin(items, work, manifest):
 
     for n, item in enumerate(items, 1):
         key = key_of("zh", item["tts"])
-        if manifest.done(key, work):
+        if finished(item):
+            continue
+        spec = flags.get(item["zh"])
+        if spec:
+            run_flagged(tts, baseline, item, spec, n, len(items), work, manifest)
             continue
         prev = manifest.data.get(key) or {}
         rounds = prev.get("rounds", 1) if prev.get("status") == "fail" else 0  # new seeds after a failed round
@@ -220,17 +267,160 @@ def run_mandarin(items, work, manifest):
                            "carrier": carrier})
 
 
+REVIEW_FLAGS = ROOT / "tmp" / "review_flags.json"
+CANDIDATES = int(os.environ.get("ZH_CANDIDATES", 3))  # passing takes collected for a clip flagged in the listening review
+CANDIDATE_ATTEMPTS = 40
+GOOD_PENALTY = 3.0
+BASELINE = [None]
+
+
+def review_flags():
+    """Clips the listening review flagged for this unit: {zh: {"id", "note", "targets": [[char, tone]], "focus"}}."""
+    from unit import NUMBER
+    if not REVIEW_FLAGS.is_file():
+        return {}
+    data = json.loads(REVIEW_FLAGS.read_text(encoding="utf-8"))
+    return {f["zh"]: {**f, "id": data["id"]} for f in data["flags"] if f["unit"] == NUMBER}
+
+
+def candidate_penalty(audio, part, zh_part, targets):
+    """Rank passing takes: target syllables closest to their tone, cleanest ending, right syllable count."""
+    sylls = part.split()
+    n = len(sylls)
+    m = qa.tail_metrics(audio, SR) or {"flat": 0, "hf": 0}
+    detail = {"tail": round(m["flat"] * m["hf"] * 20, 3)}
+    penalty = detail["tail"]
+    if n <= 4:
+        detail["nuclei"] = qa.syllable_nuclei(audio, SR)
+        penalty += abs(detail["nuclei"] - n) * 1.5
+    hanzi = [c for c in (zh_part or "") if is_hanzi(c)]
+    want = [(hanzi.index(c), t) for c, t in targets if c in hanzi] if len(hanzi) == n else []
+    if want:
+        spans = None if n == 1 else qa.char_spans(audio, SR, n)
+        for idx, tone in want:
+            if tone is None:  # the spoken tone from the model input
+                tone = int(sylls[idx][-1]) if sylls[idx][-1] in "1234" else 0
+            span = (0.0, len(audio) / SR) if n == 1 else (spans[idx] if spans else None)
+            contour = qa.syllable_contour(audio, SR, BASELINE[0], span) if span else None
+            fit = qa.tone_fit(int(tone), contour)
+            detail[f"tone {hanzi[idx]}"] = round(fit, 2)
+            penalty += 2 * fit
+    return round(penalty, 3), detail
+
+
+def synth_candidates(tts, baseline, part, label, p_index, zh_text, targets, zh_char=None):
+    """Like synth_verified, but keep going until CANDIDATES takes pass and return them best first."""
+    BASELINE[0] = baseline
+    found, history = [], []
+    for attempt in range(1, CANDIDATE_ATTEMPTS + 1):
+        language = "zh" if attempt % 2 else None
+        seed = 7000 + attempt * 13 + p_index
+        audio = finish_mandarin(to_sr(tts.synthesize(part, seed=seed, language=language), tts.sample_rate), SR)
+        problems, info = qa.check_mandarin(audio, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+        if problems and all(p.startswith("noise/crack at the end") for p in problems):
+            repaired = cut_to_last_voiced(audio, SR)
+            if repaired is not None:
+                r_problems, r_info = qa.check_mandarin(repaired, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+                if not r_problems:
+                    audio, problems, info = repaired, [], {**r_info, "tail_repaired": True}
+        history.append({"attempt": attempt, "model_input": part, "seed": seed, "problems": problems, **info})
+        if not problems:
+            penalty, detail = candidate_penalty(audio, part, zh_text, targets)
+            found.append((penalty, attempt, audio, {**info, "penalty": penalty, "rank_detail": detail}))
+            log(f"{label} '{part}' take {attempt}: pass, penalty {penalty} {detail}")
+            # enough takes, and at least one sounds right (penalty below GOOD_PENALTY); else keep looking
+            if len(found) >= CANDIDATES and min(f[0] for f in found) < GOOD_PENALTY:
+                break
+        else:
+            log(f"{label} '{part}' take {attempt}: {problems}")
+    found.sort(key=lambda f: (f[0], f[1]))
+    return found, history
+
+
+def run_flagged(tts, baseline, item, spec, n, total, work, manifest):
+    """Regenerate a clip flagged in the listening review: the flagged part(s) get several passing takes,
+    ranked automatically; the best is used and the others are kept as alternatives for re-listening."""
+    import reverify
+    key = key_of("zh", item["tts"])
+    prev = manifest.data.get(key) or {}
+    parts = [p.strip() for p in item["tts"].split("|")]
+    part_zh = [seg for seg in re.split(r"[，。！？、；：,.!?;:\s]+", re.sub(r"^[AB]：", "", item["zh"]))
+               if any(is_hanzi(c) for c in seg)]
+    if len(part_zh) != len(parts):
+        part_zh = [None] * len(parts)
+    carrier = prev.get("carrier")
+    if carrier:  # this single syllable is practised in a short phrase; keep doing that
+        parts, part_zh = [carrier["tts"]], [carrier["zh"]]
+    targets = spec.get("targets", [])
+    focus = spec.get("focus", "all")
+    redo = set()
+    for i, z in enumerate(part_zh):
+        if focus == "all" or z is None or any(c in z for c, _ in targets):
+            redo.add(i)
+    if focus == "tail":
+        redo.add(len(parts) - 1)
+    redo |= set(spec.get("parts", []))
+    old_parts = None
+    if prev.get("status") == "pass" and prev.get("file") and (work / prev["file"]).exists() and not carrier:
+        old_audio, _ = sf.read(work / prev["file"], dtype="float32")
+        old_parts = reverify.split_parts(old_audio, len(parts))
+    if old_parts is None:
+        redo = set(range(len(parts)))
+    label = f"[review {n}/{total}] {item['zh']}"
+    log(f"{label}: {spec.get('note', '')} -> regenerate part(s) {sorted(redo)}")
+    takes, part_info = [], []
+    for i, part in enumerate(parts):
+        if i not in redo:
+            takes.append([old_parts[i]])
+            part_info.append(prev["parts"][i] if i < len(prev.get("parts", [])) else {"tts": part})
+            continue
+        zh_char = part_zh[i] if part_zh[i] and len(part_zh[i]) == 1 else None
+        found, history = synth_candidates(tts, baseline, part, label, i, part_zh[i], targets, zh_char)
+        if not found:
+            manifest.put(key, {**prev, "status": "fail", "zh": item["zh"], "tts": item["tts"], "history": history})
+            raise SystemExit(f"Flagged clip found no passing take, stopping: {item['zh']} ({part})")
+        takes.append([f[2] for f in found])
+        part_info.append({"tts": part, "attempts": len(history), "qa": found[0][3],
+                          "alternatives": [f[3] for f in found[1:]], "history": history})
+    gap = np.zeros(int(PART_GAP * SR), dtype=np.float32)
+    (work / "zh" / "cand").mkdir(parents=True, exist_ok=True)
+    files = []
+    for c in range(max(len(t) for t in takes)):
+        joined = None
+        for t in takes:
+            a = t[min(c, len(t) - 1)]
+            joined = a if joined is None else np.concatenate([joined, gap, a])
+        name = f"zh/{key}.wav" if c == 0 else f"zh/cand/{key}_{c}.wav"
+        sf.write(work / name, joined, SR)
+        files.append(name)
+    joined, _ = sf.read(work / files[0], dtype="float32")
+    problems = qa.signal_problems(joined, SR, 0.2, 30, max_gap=PART_GAP + 1.0)
+    if problems:
+        raise SystemExit(f"Joined Mandarin clip failed signal QA: {item['zh']} {problems}")
+    manifest.put(key, {"status": "pass", "file": files[0], "zh": item["zh"], "tts": item["tts"],
+                       "pinyin": item["pinyin"], "duration": round(len(joined) / SR, 3), "parts": part_info,
+                       "carrier": carrier, "review_id": spec["id"], "review_note": spec.get("note", ""),
+                       "candidates": files, "redone_parts": sorted(redo)})
+
+
 def synth_verified(tts, baseline, part, label, rounds, p_index, zh_char, max_attempts, zh_text=None):
     """Generate `part` until a clip passes QA. Returns (audio, qa_info, history); audio is None if all fail."""
     history = []
     for attempt in range(1, max_attempts + 1):
-        # same voice reference every time; vary only seed / final punctuation / language tag
-        text = part + ("", "。", "！")[attempt % 3]
+        # same voice reference every time; vary only seed / language tag
+        text = part  # no punctuation: a trailing 。/！ sometimes came out as an extra sound at the end
         language = "zh" if attempt % 2 else None
         seed = 3000 + attempt * 7 + p_index + rounds * 1009
         audio = tts.synthesize(text, seed=seed, language=language)
-        audio = trim(to_sr(audio, tts.sample_rate), SR)
+        audio = finish_mandarin(to_sr(audio, tts.sample_rate), SR)
         problems, info = qa.check_mandarin(audio, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+        if problems and all(p.startswith("noise/crack at the end") for p in problems):
+            # try cutting at the last voiced frame; the full check (incl. every syllable heard) must pass again
+            repaired = cut_to_last_voiced(audio, SR)
+            if repaired is not None:
+                r_problems, r_info = qa.check_mandarin(repaired, SR, part, baseline, zh_char=zh_char, zh_text=zh_text)
+                if not r_problems:
+                    audio, problems, info = repaired, [], {**r_info, "tail_repaired": True}
         history.append({"attempt": attempt, "model_input": text, "problems": problems, **info})
         log(f"{label} '{part}' attempt {attempt}: {'OK' if not problems else problems}")
         if not problems:

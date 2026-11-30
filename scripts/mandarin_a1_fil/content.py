@@ -148,18 +148,18 @@ SLIDES.append({"elements": els, "segments": segs})
 # ---------------------------------------------------------------- 4 Tone drills
 row1 = [("tang1", "湯", "tāng", "sabaw", "tang1"), ("tang2", "糖", "táng", "asukal", "tang2"),
         ("tang3", "躺", "tǎng", "humiga", "tang3"), ("tang4", "燙", "tàng", "napakainit", "tang4")]
-row2 = [("shu1", "書", "shū", "libro", "shu1"), ("shu2", "熟", "shú", "luto na", "shu2"),
+row2 = [("shu1", "書", "shū", "libro", "shu1"), ("shou2", "熟", "shóu", "luto na", "shou2"),
         ("shui3", "水", "shuǐ", "tubig", "shui3"), ("shui4", "睡", "shuì", "matulog", "shui4")]
 els = header("Pagsasanay sa Tono", "聲調練習")
 els.append(E("row1_label", 48, 160, 200, 230, [L("Hanay 1", 26, ACCENT, True, "center"),
                                                L("tang", 30, PINYIN, False, "center")], fill=CARD_ALT))
 els.append(E("row2_label", 48, 420, 200, 230, [L("Hanay 2", 26, ACCENT, True, "center"),
-                                               L("shu / shui", 30, PINYIN, False, "center")], fill=CARD_ALT))
+                                               L("shu / shou / shui", 26, PINYIN, False, "center")], fill=CARD_ALT))
 for i, (eid, zh, py, tl, _) in enumerate(row1):
     els.append(word_card(eid, 270 + i * 245, 160, 225, 230, zh, py, tl))
 for i, (eid, zh, py, tl, _) in enumerate(row2):
     els.append(word_card(eid, 270 + i * 245, 420, 225, 230, zh, py, tl))
-segs = [N("title", "Magsanay tayo. Pareho ang tunog ng bawat hanay, pero iba-iba ang tono, kaya iba-iba rin ang kahulugan."),
+segs = [N("title", "Magsanay tayo. Halos pareho ang tunog ng bawat hanay, pero iba-iba ang tono, kaya iba-iba rin ang kahulugan."),
         N("row1_label", "Sa unang hanay: sabaw, asukal, humiga, at napakainit. Makinig at ulitin.")]
 segs += [P(M(zh, py, tts, eid)) for eid, zh, py, _, tts in row1]
 segs.append(N("row2_label", "Sa ikalawang hanay: libro, luto na, tubig, at matulog. Makinig at ulitin."))
@@ -176,7 +176,7 @@ els += [
     E("ex_nihao", 770, 160, 225, 150, [L("你好", 36, WHITE, True, "center"), L("nǐ hǎo", 22, PINYIN, False, "center"),
                                        L("→ ní hǎo", 20, ACCENT, True, "center")], fill=CARD_ALT),
     E("ex_wohenhao", 1005, 160, 225, 150, [L("我很好", 36, WHITE, True, "center"), L("wǒ hěn hǎo", 22, PINYIN, False, "center"),
-                                           L("→ wó hén hǎo", 20, ACCENT, True, "center")], fill=CARD_ALT),
+                                           L("→ wǒ hén hǎo", 20, ACCENT, True, "center")], fill=CARD_ALT),
     E("rule2", 48, 326, 700, 130,
       [L("不 bù → bú", 26, ACCENT, True),
        L("Bago ang ika-4 na tono, ang 不 ay nagiging bú.", 21, WHITE)], fill=CARD, valign="top", pad=18),
@@ -199,7 +199,8 @@ segs = [
     N("rule1", "Una: kapag magkasunod ang dalawang ikatlong tono, ang unang pantig ay binibigkas na ikalawang tono, "
                "pero sa pinyin, isinusulat pa rin ito na ikatlong tono."),
     P(M("你好", "ní hǎo", "ni2 hao3", "ex_nihao")),
-    P(M("我很好", "wó hén hǎo", "wo2 hen2 hao3", "ex_wohenhao")),
+    N("ex_wohenhao", "Sa wo hen hao, ang hen hao ang nagiging ikalawa at ikatlong tono. Ang wo ay nananatiling mababang ikatlong tono."),
+    P(M("我很好", "wǒ hén hǎo", "wo3 hen2 hao3", "ex_wohenhao")),
     N("rule2", "Ikalawa: ang bu na ibig sabihin ay hindi, ay nagiging ikalawang tono bago ang ikaapat na tono."),
     P(M("不是", "bú shì", "bu2 shi4", "ex_bushi")),
     N("rule3", "Ikatlo: ang yi na ibig sabihin ay isa. Ikalawang tono ito bago ang ikaapat na tono, "
@@ -275,8 +276,8 @@ SLIDES.append({"elements": els, "segments": segs})
 examples = [
     ("ex1", "你好。", "Nǐ hǎo.", "Kumusta.", "ni2 hao3",
      "Kumusta. Tandaan, ang unang pantig ay binibigkas na ikalawang tono."),
-    ("ex2", "我很好。", "Wǒ hěn hǎo.", "Mabuti ako.", "wo2 hen2 hao3",
-     "Mabuti ako. Tatlong magkasunod na ikatlong tono, kaya ang huli lang ang buong ikatlong tono."),
+    ("ex2", "我很好。", "Wǒ hěn hǎo.", "Mabuti ako.", "wo3 hen2 hao3",
+     "Mabuti ako. Ang hen ay ikalawang tono dahil sa hao; ang wo ay mababang ikatlong tono pa rin."),
     ("ex3", "不是。", "Bú shì.", "Hindi po.", "bu2 shi4",
      "Hindi po. Ang bu ay nagiging ikalawang tono bago ang ikaapat na tono."),
     ("ex4", "請再說一次。", "Qǐng zài shuō yí cì.", "Pakiulit po.", "qing3 zai4 shuo1 yi2 ci4",

@@ -130,7 +130,7 @@ NOTES = {
             {"title": "Pattern", "lines": ["……多少錢？  ·  太貴了，可以便宜一點嗎？", "我要匯款回菲律賓  ·  ……是多少？"],
              "narr": "Ito ang mga pattern: magkano ito, masyadong mahal, puwede bang mas mura, gusto kong magpadala ng pera "
                      "sa Pilipinas, at ano ang halaga o numero."},
-            {"title": "Bigkas", "lines": ["一千 yìqiān · 一百 yìbǎi · 一次 yí cì", "匯率 huìlǜ  ·  便宜 piányí (Taiwan)"],
+            {"title": "Bigkas", "lines": ["一千 yìqiān · 一百 yìbǎi · 一次 yí cì", "匯率 huìlǜ  ·  便宜 piányi"],
              "narr": "Pansinin: sa yi qian at yi bai, ikaapat na tono ang yi, at sa yi ci, ikalawang tono. "
                      "Sa salitang hui lü, isulat ang ü pagkatapos ng l."},
         ],
@@ -224,7 +224,7 @@ NOTES = {
             {"title": "Pattern", "lines": ["我扶您 + gawain  ·  慢慢吃", "飯前／飯後吃藥  ·  您要不要……？"],
              "narr": "Ito ang mga pattern: aalalayan ko po kayo, dahan-dahan lang po, inumin ang gamot bago o pagkatapos "
                      "kumain, at gusto po ba ninyo ng isang bagay."},
-            {"title": "Bigkas", "lines": ["要不要 yào bú yào  ·  不舒服 bù shūfú", "女兒 nǚ'ér: may kudlit"],
+            {"title": "Bigkas", "lines": ["要不要 yào bú yào  ·  不舒服 bù shūfu", "女兒 nǚ'ér: may kudlit"],
              "narr": "Pansinin: sa yao bu yao, ikalawang tono ang bu. Sa bu shu fu, ikaapat na tono ang bu."},
         ],
         "roles": "A = Anna   B = Lola",
@@ -268,7 +268,7 @@ NOTES = {
             {"title": "Pattern", "lines": ["先……再……  ·  衣服要晾在陽台", "掃好了  ·  ……還是……？"],
              "narr": "Ito ang mga pattern: gawin muna ito saka iyon, saan dapat gawin ang isang bagay, tapos na ang isang gawain, "
                      "at ito ba o iyon."},
-            {"title": "Bigkas", "lines": ["掃地 sǎodì  ·  掃把 sàobǎ", "和 hàn (usapan sa Taiwan)  ·  寶寶 bǎobao"],
+            {"title": "Bigkas", "lines": ["掃地 sǎodì  ·  掃把 sàobǎ", "和 hàn (usapan sa Taiwan)  ·  寶寶 bǎobǎo → báobǎo"],
              "narr": "Pansinin: magkaiba ang tono ng sao sa sao di at sa sao ba. Sa Taiwan, madalas bigkasin ang he na han sa usapan."},
         ],
         "roles": "A = Anna   B = Ma'am",

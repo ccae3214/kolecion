@@ -12,6 +12,8 @@ import HrCallNotify from '@/components/HrCallNotify';
 import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { chatRoomFromUrl, stripChatLinkParams } from '@/lib/hr-chat-link';
 
+const EMPTY_THREAD={messages:[],members:[]};
+
 export default function HrChat() {
   const {lang}=useLanguage();
   const localizeError=error=>lang!=='zh'?translateHrText(error.en||translateHrText(error.message,'en'),lang):error.message;
@@ -19,8 +21,8 @@ export default function HrChat() {
   const localizeMessage=body=>translateChatSystemMessage(body,lang,text=>translateHrText(text,'en'));
   const [rooms,setRooms]=useState([]);
   const [selectedRoomId,setSelectedRoomId]=useState(null);
-  const [messages,setMessages]=useState([]);
-  const [members,setMembers]=useState([]);
+  const [thread,setThread]=useState(null);
+  const {messages,members}=thread?.roomId===selectedRoomId?thread:EMPTY_THREAD;
   const [showMembers,setShowMembers]=useState(false);
   // 好友：在群組裡單獨聊天過的人會自動加入；系統管理員彼此也在名單裡。
   const [friends,setFriends]=useState([]);
@@ -35,6 +37,7 @@ export default function HrChat() {
   const messageListRef=useRef(null);
   const followLatestRef=useRef(true);
   const pendingRoomRef=useRef(null);
+  const threadLoaderRef=useRef(null);
 
   async function loadRooms() {
     const response=await fetch('/api/hr/chat',{cache:'no-store'}),body=await readJson(response);
@@ -52,12 +55,12 @@ export default function HrChat() {
       if(response.ok)setFriends(body.friends||[]);
     } catch {}
   }
-  async function loadMessages(roomId) {
-    const response=await fetch(`/api/hr/chat?roomId=${roomId}`,{cache:'no-store'}),body=await readJson(response);
+  async function loadMessages(roomId, signal) {
+    const response=await fetch(`/api/hr/chat?roomId=${roomId}`,{cache:'no-store',signal}),body=await readJson(response);
+    if(signal.aborted)return;
     if(!response.ok)throw new Error(body.error||'無法載入訊息');
     setError('');
-    setMessages(body.messages||[]);
-    setMembers(body.members||[]);
+    setThread({roomId,messages:body.messages||[],members:body.members||[]});
     setRooms(current=>current.map(room=>room.id===roomId?{...room,lastMessage:body.room?.lastMessage||room.lastMessage,lastMessageAt:body.room?.lastMessageAt||room.lastMessageAt}:room));
   }
 
@@ -73,14 +76,29 @@ export default function HrChat() {
   // 從來電通知（LINE／推播）的連結進來：/hr?chatRoom=<id> 直接打開該聊天室，打開後把網址參數拿掉
   useEffect(()=>{const roomId=chatRoomFromUrl(window.location.href);const cleaned=stripChatLinkParams(window.location.href);if(cleaned)window.history.replaceState(window.history.state,'',cleaned);if(!roomId)return;pendingRoomRef.current=roomId;setSelectedRoomId(roomId);setMobileChat(true);void markRoomRead(roomId);window.requestAnimationFrame(()=>document.getElementById('hr-chat-section')?.scrollIntoView({block:'start'}));},[]);
   useEffect(()=>{const openRoom=event=>{const roomId=Number(event.detail?.roomId);if(!Number.isSafeInteger(roomId)||roomId<1)return;pendingRoomRef.current=roomId;setSelectedRoomId(roomId);setMobileChat(true);void markRoomRead(roomId);};window.addEventListener('hr:open-chat-room',openRoom);return()=>window.removeEventListener('hr:open-chat-room',openRoom);},[]);
-  useEffect(()=>{if(!selectedRoomId)return;let active=true;const refresh=()=>loadMessages(selectedRoomId).catch(err=>{if(active)setError(localizeError(err));});refresh();const timer=setInterval(refresh,8000);return()=>{active=false;clearInterval(timer);};},[selectedRoomId,lang]);
+  useEffect(()=>{
+    if(!selectedRoomId)return;
+    let controller;
+    // 同一聊天室只採用最後一次更新；切換聊天室時取消上一個聊天室的讀取。
+    const refresh=async()=>{
+      controller?.abort();
+      const request=controller=new AbortController();
+      try{await loadMessages(selectedRoomId,request.signal);}
+      catch(err){if(!request.signal.aborted)setError(localizeError(err));}
+      finally{if(controller===request)controller=undefined;}
+    };
+    threadLoaderRef.current={roomId:selectedRoomId,refresh};
+    void refresh();
+    const timer=setInterval(()=>{if(!controller)void refresh();},8000);
+    return()=>{threadLoaderRef.current=null;controller?.abort();clearInterval(timer);};
+  },[selectedRoomId,lang]);
   useEffect(()=>{followLatestRef.current=true;},[selectedRoomId,mobileChat]);
   useEffect(()=>{const panel=messageListRef.current;if(panel&&followLatestRef.current)panel.scrollTop=panel.scrollHeight;},[messages,selectedRoomId,mobileChat]);
 
   async function send(event){
     event.preventDefault();const message=draft.trim();if(!message||!selectedRoomId||sending)return;
     setSending(true);setError('');
-    try{const response=await fetch('/api/hr/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:selectedRoomId,message})});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');setDraft('');await Promise.all([loadMessages(selectedRoomId),loadRooms()]);}
+    try{const response=await fetch('/api/hr/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:selectedRoomId,message})});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');setDraft('');const loader=threadLoaderRef.current;await Promise.all([loader?.roomId===selectedRoomId?loader.refresh():undefined,loadRooms()]);}
     catch(err){setError(localizeError(err));}finally{setSending(false);}
   }
 
@@ -108,7 +126,10 @@ export default function HrChat() {
   const friendRole=friend=>friend.role==='admin'?text.roleAdmin:friend.role==='agency'?(friend.agencyName||text.roleAgency):friend.role==='worker'?text.roleWorker:friend.role==='employer'?text.roleEmployer:friend.role==='training_center'?text.roleTrainingCenter:'';
   function displayRoomTitle(room){return room?.roomType==='agency'?`${room.agencyName} · ${text.agency}`:room?.roomType==='direct'?(room.title||text.direct):room?.roomType==='training_center'?`${room.centerName} · ${text.trainingCenter}`:room?.caseNumber?`${room.caseNumber} · ${room.workerName} / ${room.employerName}`:text.notFound;}
   return <section id="hr-chat-section" className={`${styles.chatCard} ${mobileChat?styles.chatOpen:''}`}>
-    <header className={styles.heading}><div><span><MessageCircle size={17}/> {text.label}</span><h2>{text.title}</h2><p>{text.description}</p></div><div className={styles.headingActions}><HrCallNotify/><button type="button" className={styles.refresh} onClick={()=>{setError('');loadRooms().then(()=>selectedRoomId&&loadMessages(selectedRoomId)).catch(err=>setError(localizeError(err)));}} aria-label={text.refresh}><RefreshCw size={17}/></button></div></header>
+    <header className={styles.heading}>
+      <div className={styles.headingText}><span><MessageCircle size={17} aria-hidden="true"/> {text.label}</span><h2>{text.title}</h2><p>{text.description}</p></div>
+      <HrCallNotify><button type="button" className={styles.refresh} onClick={()=>{setError('');loadRooms().then(()=>threadLoaderRef.current?.refresh()).catch(err=>setError(localizeError(err)));}} aria-label={text.refresh}><RefreshCw size={17} aria-hidden="true"/></button></HrCallNotify>
+    </header>
     {error&&<p className={styles.error} role="alert">{error}</p>}
     {loading?<div className={styles.empty}>{text.loading}</div>:rooms.length===0?<div className={styles.empty}>{text.none}</div>:
       <div className={`${styles.layout} ${mobileChat?styles.showChat:styles.showList}`}>

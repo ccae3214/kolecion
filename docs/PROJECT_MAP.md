@@ -1,5 +1,11 @@
 # PROJECT_MAP｜目前 main 整合候選的專案地圖
 
+## 聊天室通知與訊息切換
+
+- `src/components/HrCallNotify.jsx`、`HrCallNotify.module.css`：通知狀態燈、單次點按、錯誤與測試通知。
+- `src/components/HrChat.jsx`、`HrChat.module.css`：響應式標題列、聊天室資料請求與切換。
+- `scripts/test-hr-chat-ui.mjs`：用真實元件與 CSS 測 Chromium／WebKit，推播與聊天室 HTTP 為測試替身，不啟動正式 app 或資料庫。
+
 ## 手機底部選單相容性
 
 - `scripts/test-hr-mobile-nav.mjs`：在隔離站透過 credential session 測實際會員頁，Chromium／WebKit 各 20 組；涵蓋 4 角色、320–667px、橫向與三語、底欄不溢出、按鈕尺寸與尾端鍵盤可達。合計 40 通過；不是 iOS／Android 實機驗收。

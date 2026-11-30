@@ -1,3 +1,5 @@
+// 宙黑體 Zev Hei TC（SIL OFL 1.1）：依 Unicode 範圍分檔，瀏覽器只下載頁面用到的字。
+import "@chiron-fonts/zev-hei-tc-webfont-truetype/css/zevheitc_f.css";
 import "./globals.css";
 import Providers from "./providers";
 import { headers } from "next/headers";

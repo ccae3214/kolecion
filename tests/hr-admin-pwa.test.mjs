@@ -39,3 +39,16 @@ test('橫放時左右安全區：底部選單、頁首、桌機側邊欄都留�
   assert.ok(css.includes('right: max(12px, env(safe-area-inset-right, 0px))'));
   assert.ok(css.includes('margin-left: calc(248px + env(safe-area-inset-left, 0px))'), '桌機版主內容要跟著側邊欄一起讓出左邊安全區');
 });
+
+test('卡片列表（手機、平板）：外層面板不再有邊框，避免框中有框', async () => {
+  const css = await read('../src/components/HrManagement.module.css');
+  const block = css.slice(css.indexOf('@media(max-width:1024px){\n  .panel:has(.mobileRecords)'));
+  assert.ok(block.startsWith('@media(max-width:1024px){'), '找不到卡片列表的面板規則');
+  const rules = block.slice(0, block.indexOf('\n}\n'));
+  assert.ok(rules.includes('.panel:has(.mobileRecords){border:0;'));
+  assert.ok(rules.includes('box-shadow:none'));
+  assert.ok(rules.includes('.panel:has(.mobileRecords) .mobileRecords{padding:0}'));
+  // 每筆資料自己的卡片框要保留
+  assert.ok(css.includes('.mobileRecordCard{min-width:0;padding:14px;border:1px solid var(--line)'));
+});
+

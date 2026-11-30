@@ -215,6 +215,13 @@
   .desktopRecordTable{display:none}
   .mobileRecords{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:14px;list-style:none}
 }
+/* 卡片列表（手機、平板）：外層面板的邊框／陰影／留白拿掉，只留每筆資料自己的卡片框，
+   不再「框中有框」，卡片可用寬度也多出左右各約 13px。沒有資料時（沒有卡片列表）面板照舊。 */
+@media(max-width:1024px){
+  .panel:has(.mobileRecords){border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+  .panel:has(.mobileRecords) .listToolbar,.panel:has(.mobileRecords) .panelHeader{padding:0 0 10px;border-bottom:0}
+  .panel:has(.mobileRecords) .mobileRecords{padding:0}
+}
 
 /* Resume field controls shared with the worker portal (HrResumeFieldControl) */
 .resumeChoiceField,.resumeRadioField{min-width:0;margin:0 0 13px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}

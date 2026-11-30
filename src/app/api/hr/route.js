@@ -23,6 +23,7 @@ import { cleanStepDetail } from '@/lib/hr-worker-progress';
 import { collectExpiryReminders, reminderKindsForRole } from '@/lib/hr-expiry-reminders-store';
 import { LinkedRecordError, updateLinkedRecord, updateLinkedMemberProfile } from '@/lib/hr-linked-record-store';
 import { normalizePersonName } from '@/lib/person-name';
+import { parseOrderFields } from './_order-fields';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { ensureSchema } from '@/lib/hr-schema';
@@ -347,6 +348,27 @@ async function handlePatch(request) {
       const changed=await query('UPDATE hr_job_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *',[id,body.status]);
       if(!changed.length)return NextResponse.json({error:'找不到媒合需求單。'},{status:404});
       return NextResponse.json(changed[0]);
+    }
+    if(body.type==='job-order-admin-update'&&principal.role==='admin'){
+      const brokerMemberId=body.brokerMemberId?Number(body.brokerMemberId):null;
+      if(!validId(id)||(brokerMemberId!==null&&!validId(brokerMemberId))||(body.status!==undefined&&!['open','filled','cancelled'].includes(body.status)))return NextResponse.json({error:'需求單資料不正確。'},{status:400});
+      const parsed=parseOrderFields(body);
+      if(parsed.error)return NextResponse.json({error:parsed.error},{status:400});
+      const v=parsed.values;
+      const client=await pool.connect();
+      try{
+        await client.query('BEGIN');
+        const order=await client.query('SELECT o.id,o.status,e.name AS employer_name,e.agency_id FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1 FOR UPDATE OF o',[id]);
+        if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此需求單。'},{status:404});}
+        if(brokerMemberId){
+          const broker=await client.query("SELECT id FROM hr_members WHERE id=$1 AND role='agency' AND agency_id=$2 AND active=TRUE",[brokerMemberId,order.rows[0].agency_id]);
+          if(!broker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'指定業務必須是雇主所屬仲介的有效會員。'},{status:400});}
+        }
+        const updated=await client.query('UPDATE hr_job_orders SET job_type=$2,headcount=$3,description=$4,expected_start_date=$5,monthly_salary=$6,care_recipient=$7::jsonb,work_months=$8,work_days=$9,issue_date=$10,status=COALESCE($11,status),updated_at=NOW() WHERE id=$1 RETURNING *',[id,v.jobType,v.headcount,v.description,v.expectedStartDate,v.salary,JSON.stringify(v.care),v.work.months,v.work.days,v.issue,body.status??null]);
+        if(body.brokerMemberId!==undefined)await client.query('UPDATE hr_job_order_agencies SET broker_member_id=$3 WHERE job_order_id=$1 AND taiwan_agency_id=$2',[id,order.rows[0].agency_id,brokerMemberId]);
+        await client.query('COMMIT');
+        return NextResponse.json(updated.rows[0]);
+      }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     if(body.type==='job-order-update'&&principal.role==='employer'){
       const orderId=Number(body.id),jobType=clean(body.jobType,120),headcount=Number(body.headcount),brokerMemberId=body.brokerMemberId?Number(body.brokerMemberId):null;
@@ -1173,18 +1195,23 @@ async function handleDelete(request) {
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     if(url.searchParams.get('type')==='job-order'){
-      if(principal.role!=='employer')return NextResponse.json({error:'僅雇主可刪除自己的需求單。'},{status:403});
+      const orderAdmin=principal.role==='admin';
+      if(!orderAdmin&&principal.role!=='employer')return NextResponse.json({error:'僅雇主可刪除自己的需求單。'},{status:403});
       if(!validId(id))return NextResponse.json({error:'需求單編號不正確。'},{status:400});
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const order=await client.query('SELECT id,status FROM hr_job_orders WHERE id=$1 AND employer_id=$2 FOR UPDATE',[id,principal.employer_id]);
+        const order=orderAdmin?await client.query('SELECT id,status FROM hr_job_orders WHERE id=$1 FOR UPDATE',[id]):await client.query('SELECT id,status FROM hr_job_orders WHERE id=$1 AND employer_id=$2 FOR UPDATE',[id,principal.employer_id]);
         if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此需求單。'},{status:404});}
-        if(order.rows[0].status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已確認或結束，無法刪除。'},{status:409});}
+        if(orderAdmin){
+          const linked=await client.query('SELECT 1 FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND c.case_id IS NOT NULL LIMIT 1',[id]);
+          if(linked.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已有錄用工作者建立案件，無法刪除；請改將狀態設為「已取消」。'},{status:409});}
+        }
+        if(!orderAdmin&&order.rows[0].status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已確認或結束，無法刪除。'},{status:409});}
         const activity=await client.query(`SELECT
           EXISTS(SELECT 1 FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1) AS has_routes,
           EXISTS(SELECT 1 FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1) AS has_candidates`,[id]);
-        if(activity.rows[0].has_routes||activity.rows[0].has_candidates){await client.query('ROLLBACK');return NextResponse.json({error:'仲介已開始處理此需求單，無法再刪除。'},{status:409});}
+        if(!orderAdmin&&(activity.rows[0].has_routes||activity.rows[0].has_candidates)){await client.query('ROLLBACK');return NextResponse.json({error:'仲介已開始處理此需求單，無法再刪除。'},{status:409});}
         await client.query('DELETE FROM hr_job_orders WHERE id=$1',[id]);
         await client.query('COMMIT');
         return NextResponse.json({ok:true});

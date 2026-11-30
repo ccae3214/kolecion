@@ -50,7 +50,7 @@ async function lookupTarget(type, id) {
       case 'case': case 'workflow': case 'application-step': return await one('SELECT case_number AS name, status FROM hr_cases WHERE id=$1', [id]);
       case 'task': return await one('SELECT t.title AS name, c.case_number FROM hr_case_tasks t JOIN hr_cases c ON c.id=t.case_id WHERE t.id=$1', [id]);
       case 'certification': return await one('SELECT c.case_number AS name FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id WHERE k.id=$1', [id]);
-      case 'job-order-admin-status': return await one('SELECT e.name || \'的\' || o.job_type AS name, o.status FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1', [id]);
+      case 'job-order': case 'job-order-admin-update': case 'job-order-admin-status': return await one('SELECT e.name || \'的\' || o.job_type AS name, o.status FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1', [id]);
       case 'review': return await one('SELECT w.name || \'的\' || r.name AS name FROM hr_document_submissions s JOIN hr_worker_documents r ON r.id=s.requirement_id JOIN hr_workers w ON w.id=r.worker_id WHERE s.id=$1', [id]);
       case 'requirement-applicability': return await one('SELECT w.name || \'的\' || r.name AS name FROM hr_worker_documents r JOIN hr_workers w ON w.id=r.worker_id WHERE r.id=$1', [id]);
       default: return null;

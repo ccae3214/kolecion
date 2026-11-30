@@ -27,6 +27,7 @@ const CREATE = {
   case: (type, n) => entry('新增', n, `新增了案件 ${n || ''}`.trim()),
   requirement: (type, n) => entry('新增', n, `新增了${quoted(type, n)}`),
   task: (type, n) => entry('新增', n, `新增了${quoted(type, n)}`),
+  'job-order-admin-create': (type, n) => entry('新增', n, `新增了媒合需求單 ${n}`),
 };
 
 function describeCreate(type, body, name, created) {
@@ -42,6 +43,7 @@ const deleteEntity = (type, name) => entry('刪除', name, `刪除了${name}${TY
 const DELETE = {
   employer: deleteEntity, worker: deleteEntity, agency: deleteEntity,
   case: (type, name) => entry('刪除', name, `刪除了案件 ${name}`),
+  'job-order': (type, name) => entry('刪除', name, `刪除了媒合需求單 ${name}`),
   // 已核准的會員只移到「已刪除帳號」（可還原）；待審核的申請或指定永久刪除才真的刪掉。
   member: (type, name, body, before) => (before?.role && !body.purge
     ? entry('移到已刪除帳號', name, `將${name}會員帳號移到「已刪除帳號」（可還原）`)
@@ -72,6 +74,7 @@ const UPDATE = {
   'application-step': name => entry('更新', name, `更新了案件 ${name} 的申請程序`),
   'requirement-applicability': name => entry('更新', name, `調整了${name}的適用設定`),
   'worker-resume': name => entry('編輯', name, `更新了${name}工作者的履歷`),
+  'job-order-admin-update': name => entry('編輯', name, `編輯了媒合需求單 ${name} 的內容`),
   'job-order-admin-status': (name, body) => entry('更新', name, `將媒合需求單 ${name} 的狀態變更為${statusName(ORDER_STATUS_NAMES, body.status)}`),
 };
 

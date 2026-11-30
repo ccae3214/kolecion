@@ -6,6 +6,7 @@ import { WITHDRAWAL_MARKER } from '@/lib/hr-candidate-withdrawal';
 import { isAgencyPairCertified, assertPhilippinesAgenciesCertified } from '@/lib/hr-agency-certification-store';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { clean, validId, validDate } from '../_shared';
+import { parseOrderFields } from '../_order-fields';
 
 export const createJobOrder = {
   types: ["job-order"],
@@ -46,6 +47,35 @@ export const createJobOrder = {
       for(const assignment of agencyAssignments) await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)',[order.rows[0].id,assignment.agencyId,assignment.brokerMemberId]);
       await client.query('COMMIT'); return NextResponse.json(order.rows[0],{status:201});
     } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
+  },
+};
+
+// 管理者替雇主新增需求單：送交雇主目前所屬的台灣仲介，可選填指定業務。
+export const adminCreateJobOrder = {
+  types: ["job-order-admin-create"],
+  allow: principal => principal.role === 'admin',
+  async run({ body }) {
+    const employerId = Number(body.employerId), brokerMemberId = body.brokerMemberId ? Number(body.brokerMemberId) : null;
+    if (!validId(employerId) || (brokerMemberId !== null && !validId(brokerMemberId))) return NextResponse.json({ error: '請選擇雇主。' }, { status: 400 });
+    const parsed = parseOrderFields(body);
+    if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const v = parsed.values;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const employer = await client.query('SELECT id,name,agency_id,status FROM hr_employers WHERE id=$1 FOR UPDATE', [employerId]);
+      if (!employer.rowCount) { await client.query('ROLLBACK'); return NextResponse.json({ error: '找不到雇主資料。' }, { status: 404 }); }
+      if (employer.rows[0].status !== 'active') { await client.query('ROLLBACK'); return NextResponse.json({ error: '雇主資料目前已停用，請先啟用後再建立需求單。' }, { status: 409 }); }
+      if (!employer.rows[0].agency_id) { await client.query('ROLLBACK'); return NextResponse.json({ error: '雇主資料尚未指派所屬台灣仲介，請先設定。' }, { status: 400 }); }
+      if (brokerMemberId) {
+        const broker = await client.query("SELECT id FROM hr_members WHERE id=$1 AND role='agency' AND agency_id=$2 AND active=TRUE", [brokerMemberId, employer.rows[0].agency_id]);
+        if (!broker.rowCount) { await client.query('ROLLBACK'); return NextResponse.json({ error: '指定業務必須是雇主所屬仲介的有效會員。' }, { status: 400 }); }
+      }
+      const order = await client.query('INSERT INTO hr_job_orders(employer_id,job_type,headcount,description,expected_start_date,monthly_salary,care_recipient,work_months,work_days,issue_date) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING *', [employerId, v.jobType, v.headcount, v.description, v.expectedStartDate, v.salary, JSON.stringify(v.care), v.work.months, v.work.days, v.issue]);
+      await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)', [order.rows[0].id, employer.rows[0].agency_id, brokerMemberId]);
+      await client.query('COMMIT');
+      return NextResponse.json({ ...order.rows[0], name: `${employer.rows[0].name}的${v.jobType}` }, { status: 201 });
+    } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
   },
 };
 

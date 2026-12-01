@@ -346,3 +346,12 @@ test('行程提醒寄送：預設只寄 email 給沒綁 LINE 的工作者；all 
   assert.equal((await sendTodayScheduleReminders({ run: email.run, mail, env: {}, now: new Date('2026-11-30T20:00:00Z') })).skipped, 'outside_window');
   assert.equal((await sendTodayScheduleReminders({ run: email.run, env: {}, now: MORNING })).skipped, 'no_channel', '寄信服務沒設定');
 });
+
+test('未接來電收件人：管理員 email 只在「啟用中」的會員已綁 LINE 時才略過（停用的 LINE 綁定不擋 email）', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/lib/hr-call-notify-store.js', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('export async function emailTargetsFor'), source.indexOf('function sendCallEmail'));
+  const linked = /SELECT DISTINCT lower\(email\) AS email FROM hr_members\s+WHERE ([^`]+)`/.exec(body)?.[1] || '';
+  assert.match(linked, /active=TRUE/);
+  assert.match(linked, /COALESCE\(line_user_id,''\)<>''/);
+});

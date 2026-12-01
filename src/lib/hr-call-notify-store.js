@@ -99,7 +99,7 @@ export async function lineTargetsFor(keys, env = process.env) {
 
 // 沒綁 LINE、有 email 的人（Google 登入的會員與系統管理員）：
 //   member:<id>   → 會員表的 email（會員沒綁 LINE 才算）
-//   admin:<email> → 這個 email；會員表裡同一個 email 已綁 LINE 的不算（那個人走 LINE）
+//   admin:<email> → 這個 email；會員表裡同一個 email 有啟用中且已綁 LINE 的帳號就不算（那個人走 LINE）
 // 語言：工作者用英文、其他用中文。
 export async function emailTargetsFor(keys) {
   const targets = new Map();
@@ -115,8 +115,9 @@ export async function emailTargetsFor(keys) {
   const adminEmails = new Map(keys.map(key => [key, /^admin:(.+@.+)$/.exec(String(key || ''))?.[1]?.trim().toLowerCase()])
     .filter(([, email]) => isDeliverableEmail(email)));
   if (adminEmails.size) {
+    // 只算「啟用中」的 LINE 綁定：和 lineTargetsFor 一致，停用的會員收不到 LINE，就改寄 email。
     const linked = await query(`SELECT DISTINCT lower(email) AS email FROM hr_members
-      WHERE lower(email) = ANY($1::text[]) AND COALESCE(line_user_id,'')<>''`, [[...new Set(adminEmails.values())]]);
+      WHERE active=TRUE AND lower(email) = ANY($1::text[]) AND COALESCE(line_user_id,'')<>''`, [[...new Set(adminEmails.values())]]);
     const hasLine = new Set(linked.map(row => row.email));
     for (const [key, email] of adminEmails) if (!hasLine.has(email)) targets.set(key, { email, language: 'zh' });
   }

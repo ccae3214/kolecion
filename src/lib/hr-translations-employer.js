@@ -1,7 +1,7 @@
 // 雇主補充資料、家庭成員、被照顧人、月薪的英文對照。
 // 由 hr-translations.jsx 的 translateHrText 串接使用（已有的翻譯優先，這裡只補新增文字）。
 import {
-  CARE_RELATION_OPTIONS, DORM_OPTIONS, FAMILY_RELATION_OPTIONS, GENDER_OPTIONS, HEALTH_CONDITION_OPTIONS, MESSAGES,
+  CARE_RELATION_OPTIONS, DORM_OPTIONS, FAMILY_RELATION_OPTIONS, GENDER_OPTIONS, HEALTH_CONDITION_OPTIONS, MESSAGES, CARE_CONDITIONS_MESSAGE,
 } from '@/lib/hr-employer-profile';
 
 // 選項文字依 key 對照，這樣修改選項時不會漏掉翻譯（hr-employer-profile 測試會檢查每個選項都有英文）。
@@ -54,6 +54,8 @@ export const EMPLOYER_PROFILE_EN = {
   '被照顧人與雇主的關係': 'Care recipient’s relationship to the employer',
   '被照顧人年紀': 'Care recipient’s age', '被照顧人月份（選填）': 'Care recipient’s age in months (optional)', '未滿 1 歲請填 0 歲，並選擇月份': 'For a child under 1 year old, enter 0 years and choose the months', '被照顧人性別': 'Care recipient’s gender',
   '被照顧人身體狀況（可複選）': 'Care recipient’s health condition (select all that apply)',
+  '被照顧人身體狀況（可複選，至少一項）': 'Care recipient’s health condition (select at least one)',
+  '請至少勾選一項身體狀況。': 'Select at least one health condition.',
   '診斷或身體狀況補充說明': 'Diagnosis or additional health details',
 
   // 需求單工作天數與發文日
@@ -76,8 +78,10 @@ export const EMPLOYER_PROFILE_EN = {
   [MESSAGES.workPeriod]: 'The work period is not valid. Choose 0 to 36 months and 0 to 30 days, up to a maximum of 36 months + 0 days.',
   [MESSAGES.issueDate]: 'The issue date is not valid. Please select the date again.',
   [MESSAGES.salary]: 'The monthly salary is not valid. Enter a whole number from 1 to 1,000,000.',
+  [CARE_CONDITIONS_MESSAGE]: 'Select at least one health condition for the care recipient.',
 };
 
+const CARE_FIELD_EN = { 關係: 'relationship', 年紀: 'age', 性別: 'gender', 身體狀況: 'health condition' };
 const AGENCY_BLOCKERS_EN = { 成員帳號: 'member accounts', 待審申請: 'pending applications', 工作者: 'workers', 雇主: 'employers', 需求單: 'job orders' };
 
 // 提醒清單上的組合字串，例如「待補：性別、年齡」。逐項翻譯後再組回去；找不到的項目保留原文。
@@ -91,6 +95,8 @@ export function translateEmployerPattern(text, translate) {
   if (agencyConfirm) return `Delete agency “${agencyConfirm[1]}”? Its profile, certifications and agency chat room will be deleted too (an agency that still has members, workers, employers or job orders cannot be deleted). This cannot be undone.`;
   const agencyDeleted = text.match(/^已刪除仲介機構「(.+)」$/);
   if (agencyDeleted) return `Deleted agency “${agencyDeleted[1]}”`;
+  const careMissing = text.match(/^請填寫被照顧人的(.+)。$/);
+  if (careMissing) return `Please enter the care recipient’s ${careMissing[1].split('、').map(item => CARE_FIELD_EN[item] || translate(item)).join(', ')}.`;
   const missing = text.match(/^待補：(.+)$/);
   if (missing) return `Missing: ${missing[1].split('、').map(item => translate(item)).join(', ')}`;
   const employer = text.match(/^(.+) · 基本資料未完成$/);

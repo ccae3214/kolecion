@@ -349,7 +349,7 @@ body .hr-member-shell button.doc-filter b { font-size: 12.5px; }
 body .hr-member-shell .application-form-kicker,
 body .hr-member-shell .application-review-eyebrow,
 body .hr-member-shell .guide-tag,
-body .hr-member-shell .hr-member-header span,
+body .hr-member-shell .hr-member-header>div:first-child span,
 body .hr-member-shell .orders-eyebrow,
 body .hr-member-shell .progress-modal-header span,
 body .hr-member-shell.hr-member-registration .application-header span,

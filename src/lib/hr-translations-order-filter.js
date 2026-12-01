@@ -26,6 +26,7 @@ export const ORDER_FILTER_EN = {
   '安排面試失敗': 'Could not schedule the interview',
   '面試時間格式不正確。': 'The interview time is not in a valid format.',
   '錄用已取消（案件已刪除）': 'Hire cancelled (case deleted)',
+  '已挑選人選，接著可安排面試。': 'You picked the candidate. You can now schedule an interview.',
 };
 
 // 「面試時間：2027/01/05 14:00（台灣時間）」

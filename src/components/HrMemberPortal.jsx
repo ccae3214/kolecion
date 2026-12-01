@@ -246,13 +246,13 @@ function DocumentGuideMeta({ guide }) {
     {guide.agency&&<span><em>辦理單位</em>{guide.agency}</span>}
     {guide.time&&<span><em>預估時間</em>{guide.time}</span>}
     {guide.cost&&<span><em>費用</em>{guide.cost}</span>}
-    {guide.tag&&<span className={`guide-tag tag-${guide.tag}`}>{guide.tag==='estimate'?'估計':'查證'}</span>}
+    {guide.tag&&<span className={`guide-tag tag-${guide.tag}`}>{guide.tag==='estimate'?'估計值，以公告為準':'官方公告可查證'}</span>}
     {guide.note&&<p>{guide.note}</p>}
   </div>;
 }
 
 function GuideTag({ tag }) {
-  return tag?<span className={`guide-tag tag-${tag}`}>{tag==='estimate'?'估計':'查證'}</span>:null;
+  return tag?<span className={`guide-tag tag-${tag}`}>{tag==='estimate'?'估計值，以公告為準':'官方公告可查證'}</span>:null;
 }
 
 function WorkerStageDocuments({ workerName, caseItem, requirements, steps, acknowledgments, renderDocumentItem, onAcknowledge }) {
@@ -1012,6 +1012,7 @@ export function PortalStyles() {
 .hr-member-shell .document-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;color:var(--ink-2);font-size:12.5px}
 .hr-member-shell .document-meta em{margin-right:6px;color:var(--ink-3);font-style:normal;font-weight:700}
 .hr-member-shell .document-meta p{flex-basis:100%;margin:2px 0 0;color:var(--ink-3)!important;font-size:12.5px}
+.hr-member-shell .upload-hint{flex-basis:100%;color:#5c6f66;font-size:12.5px}
 .hr-member-shell .guide-tag{flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em}
 .hr-member-shell .tag-estimate{background:var(--amber-bg);color:var(--amber)}
 .hr-member-shell .tag-verified{background:var(--g-100);color:var(--g-700)}
@@ -1311,9 +1312,11 @@ export default function HrMemberPortal({ actor }) {
     event.preventDefault(); const formElement=event.currentTarget; setUploading(true); setError('');
     try {
       const form = new FormData(formElement); form.set('requirementId',String(requirement.id));
+      const picked = form.get('file');
+      if (picked && picked.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return; }
       const response = await fetch('/api/hr/documents',{method:'POST',body:form}); const body=await response.json();
       if (!response.ok) throw new Error(body.error || '文件上傳失敗');
-      formElement.reset(); setOperationMessage('文件已上傳，已送交審核。'); await refresh();
+      formElement.reset(); setOperationMessage(`「${requirement.name}」已上傳，已送交審核。`); await refresh();
     } catch(err) { setError(err.message); } finally { setUploading(false); }
   }
   async function acknowledge(caseId, key, confirmed) {
@@ -1489,7 +1492,7 @@ export default function HrMemberPortal({ actor }) {
     const response=await fetch('/api/hr',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'certification',id:certification.id,status,targetDate:certification.target_date?String(certification.target_date).slice(0,10):'',note:certification.note||''})});
     const body=await response.json(); if(!response.ok){setError(body.error||'更新取證進度失敗');return;} setOperationMessage('取證進度已更新。'); await refresh();
   }
-  const renderDocumentItem = (item, guide, compact=false) => {const history=data.submissions.filter(sub=>Number(sub.requirement_id)===Number(item.id));const historyRow=sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>;const shownHistory=compact?history.slice(0,1):history;const olderHistory=compact?history.slice(1):[];const uploadForm=item.applicable&&(data.role==='worker'||isPhilippinesOperator)&&<form className="upload-row" onSubmit={event=>uploadDocument(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/><input name="note" placeholder="補件說明（選填）"/><button disabled={uploading}>{uploading?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>;return <div className="document-item" key={item.id}><div className="document-heading"><div><strong>{item.name}</strong>{item.entry_gate&&<small>初審文件</small>}{item.applicability&&<small>{item.applicability}</small>}</div><span className={`doc-status doc-${item.applicable?item.status:'na'}`}>{!item.applicable?'不適用':({missing:'待收件',submitted:'待審核',approved:'已合格',returned:'退件待修正'}[item.status]||item.status)}</span></div>{guide&&<DocumentGuideMeta guide={guide} />}{item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}{history.length>0&&<div className="document-history">{shownHistory.map(historyRow)}{olderHistory.length>0&&<details className="document-history-older"><summary>查看舊版本</summary>{olderHistory.map(historyRow)}</details>}</div>}{compact&&uploadForm?<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}><summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>{uploadForm}</details>:uploadForm}{isPhilippinesOperator&&<div className="document-actions">{item.applicability&&<button className="table-action" onClick={()=>setApplicability(item)}>{item.applicable?'標示不適用':'確認適用'}</button>}{item.status==='submitted'&&<><button className="table-action" onClick={()=>reviewDocument(item,'approved')}>核准文件</button><button className="table-action" onClick={()=>reviewDocument(item,'returned')}>退回補件</button></>}</div>}</div>};
+  const renderDocumentItem = (item, guide, compact=false) => {const history=data.submissions.filter(sub=>Number(sub.requirement_id)===Number(item.id));const historyRow=sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>;const shownHistory=compact?history.slice(0,1):history;const olderHistory=compact?history.slice(1):[];const uploadForm=item.applicable&&(data.role==='worker'||isPhilippinesOperator)&&<form className="upload-row" onSubmit={event=>uploadDocument(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內</small><input name="note" placeholder="補件說明（選填）"/><button disabled={uploading}>{uploading?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>;return <div className="document-item" key={item.id}><div className="document-heading"><div><strong>{item.name}</strong>{item.entry_gate&&<small>初審文件：通過後才能安排訓練</small>}{item.applicability&&<small>{item.applicability}</small>}</div><span className={`doc-status doc-${item.applicable?item.status:'na'}`}>{!item.applicable?'不適用':({missing:'待收件',submitted:'待審核',approved:'已合格',returned:'退件待修正'}[item.status]||item.status)}</span></div>{guide&&<DocumentGuideMeta guide={guide} />}{item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}{history.length>0&&<div className="document-history">{shownHistory.map(historyRow)}{olderHistory.length>0&&<details className="document-history-older"><summary>查看舊版本</summary>{olderHistory.map(historyRow)}</details>}</div>}{compact&&uploadForm?<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}><summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>{uploadForm}</details>:uploadForm}{isPhilippinesOperator&&<div className="document-actions">{item.applicability&&<button className="table-action" onClick={()=>setApplicability(item)}>{item.applicable?'標示不適用':'確認適用'}</button>}{item.status==='submitted'&&<><button className="table-action" onClick={()=>reviewDocument(item,'approved')}>核准文件</button><button className="table-action" onClick={()=>reviewDocument(item,'returned')}>退回補件</button></>}</div>}</div>};
   const renderCompactDocument = item => renderDocumentItem(item, undefined, true);
   const canUpdateCertification = data.role === 'agency' || data.role === 'admin';
   const activeTaiwanAgencies=data.agencies.filter(item=>item.active&&item.agency_type==='taiwan');

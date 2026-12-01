@@ -654,7 +654,7 @@ async function handlePatch(request) {
       if (!validId(certificationId)||!CERTIFICATION_STATUSES.includes(status)||!validDate(body.targetDate)) return NextResponse.json({error:'取證進度或日期不正確。'},{status:400});
       const saved=await query(`UPDATE hr_case_certifications k SET status=$2,target_date=$3,note=$4,updated_by=$5,updated_at=NOW()
         FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
-        WHERE k.id=$1 AND c.id=k.case_id AND ($6::text='admin' OR ($6::text='agency' AND (($8::text='philippines' AND w.agency_id=$7) OR ($8::text='taiwan' AND e.agency_id=$7))))
+        WHERE k.id=$1 AND c.id=k.case_id AND ($6::text='admin' OR ($6::text='agency' AND (($8::text='philippines' AND w.agency_id=$7) OR ($8::text='taiwan' AND ${caseTaiwanAgencySql()}=$7))))
         RETURNING k.*`,[certificationId,status,body.targetDate||null,clean(body.note,1000),actor,principal.role,principal.agency_id||null,principal.agency_type||null]);
       if (!saved.length) return NextResponse.json({error:'找不到可管理的證照項目。'},{status:404});
       await recordActivity(saved[0].case_id,actor,'更新取證進度',`${saved[0].name}：${status}`);

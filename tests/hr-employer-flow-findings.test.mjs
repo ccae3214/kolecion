@@ -129,6 +129,10 @@ test('9. 案件的台灣仲介以派單仲介為準，雇主換仲介後新仲�
   assert.ok(route.includes('${caseTaiwanAgencySql()} AS case_taiwan_agency_id'));
   assert.ok(route.includes("principal.agency_type === 'taiwan' && Number(item.case_taiwan_agency_id) === Number(principal.agency_id)"));
   assert.ok(!/e\.agency_id=\$\d+ OR EXISTS\(SELECT 1 FROM hr_job_order_candidates/.test(route));
+  // 案件證照（例如 Caregiving NC2）的取證進度也一樣，不能用雇主目前所屬仲介判斷。
+  const certification = route.slice(route.indexOf("if (body.type === 'certification')"), route.indexOf("if (body.type === 'application-step')"));
+  assert.ok(certification.includes("$8::text='taiwan' AND ${caseTaiwanAgencySql()}=$7"));
+  assert.ok(!certification.includes("e.agency_id=$7"));
   assert.ok(read('../src/app/api/hr/documents/[submissionId]/route.js').includes('file.case_taiwan_agency_ids'));
   // 打包下載：舊仲介（3）可以，雇主目前的新仲介（9）不行。
   const cases = [{ employer_id: 11, employer_agency_id: 9, case_taiwan_agency_id: 3 }];

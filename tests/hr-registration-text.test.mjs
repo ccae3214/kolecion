@@ -9,6 +9,8 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 test('每一句新增的中文都真的出現在畫面原始碼裡，且有英文', async () => {
   const sources = (await Promise.all([
     '../src/app/hr/login/page.jsx', '../src/components/HrMemberPortal.jsx',
+    // 管理者審核畫面與伺服器回傳的錯誤訊息也走同一份英文對照。
+    '../src/components/HrManagement.jsx', '../src/lib/hr-member-request-info.js', '../src/app/api/hr/route.js',
   ].map(read))).join('\n');
   for (const [zh, en] of Object.entries(REGISTRATION_EN)) {
     assert.ok(sources.includes(zh), `畫面上找不到：${zh}`);

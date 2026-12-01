@@ -5,6 +5,7 @@ import pool, { query } from '@/lib/db';
 import { ensureSchema } from '@/lib/hr-schema';
 import { ensureNotificationSchema, submitMemberRequest, MemberRequestConflict, notificationAuthority, dispatchNotifications } from '@/lib/hr-notifications';
 import { requestIsSameOrigin } from '@/lib/request-origin';
+import { normalizeRequestInfo, REQUEST_INFO_ERRORS } from '@/lib/hr-member-request-info';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,8 +20,13 @@ export async function POST(request) {
     const body = await request.json();
     const requestedRole = String(body?.requestedRole || '');
     if (!HR_ROLES.has(requestedRole)) return NextResponse.json({ error: '請選擇工作者、雇主、仲介或訓練中心類型。' }, { status: 400 });
-    const requestedAgencyId = requestedRole === 'training_center' ? null : Number(body?.requestedAgencyId);
-    if (requestedRole !== 'training_center') {
+    // 仲介申請要附聯絡電話；「找不到我的公司」時 requestedAgencyId 可以空白，改附新仲介公司資料給管理者建立。
+    const info = normalizeRequestInfo(requestedRole, body?.requestedAgencyType, body?.requestedInfo);
+    if (info.error) return NextResponse.json({ error: REQUEST_INFO_ERRORS[info.error], code: info.error }, { status: 400 });
+    const requestedInfo = info.value;
+    const proposesNewAgency = !!requestedInfo?.newAgency;
+    const requestedAgencyId = requestedRole === 'training_center' || proposesNewAgency ? null : Number(body?.requestedAgencyId);
+    if (requestedRole !== 'training_center' && !proposesNewAgency) {
       if (!Number.isSafeInteger(requestedAgencyId) || requestedAgencyId <= 0) return NextResponse.json({ error: '請選擇所屬仲介。' }, { status: 400 });
       const agencyType = requestedRole === 'worker' ? 'philippines' : requestedRole === 'employer' ? 'taiwan' : null;
       const agency = agencyType
@@ -37,7 +43,7 @@ export async function POST(request) {
     if (!email && !lineUserId) return NextResponse.json({ error: '登入服務未提供可識別的帳號資料。' }, { status: 400 });
     const displayName = String(session.user.name || email?.split('@')[0] || 'LINE 會員').trim().slice(0, 160);
     const { member, notificationIds } = await submitMemberRequest(pool,
-      { email, lineUserId, displayName, requestedRole, requestedAgencyId }, notificationAuthority());
+      { email, lineUserId, displayName, requestedRole, requestedAgencyId, requestedInfo }, notificationAuthority());
     if (notificationIds.length && process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN) {
       after(async () => {
         try { await dispatchNotifications(pool, { ids: notificationIds }); }

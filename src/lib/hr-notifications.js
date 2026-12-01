@@ -79,12 +79,13 @@ async function assertRequestedAgency(client, requestedAgencyId, requestedRole) {
 }
 
 // 已有尚未核准的帳號就更新申請內容，否則新建一筆沒有角色的會員。
-function saveMemberRequest(client, previous, { email, lineUserId, displayName, requestedRole, requestedAgencyId }) {
+function saveMemberRequest(client, previous, { email, lineUserId, displayName, requestedRole, requestedAgencyId, requestedInfo = null }) {
+  const info = requestedInfo ? JSON.stringify(requestedInfo) : null;
   return previous
-    ? client.query(`UPDATE hr_members SET requested_role=$2,requested_agency_id=$3,updated_at=NOW()
-          WHERE id=$1 AND role IS NULL RETURNING id,requested_role,requested_agency_id`, [previous.id, requestedRole, requestedAgencyId])
-    : client.query(`INSERT INTO hr_members(email,line_user_id,display_name,role,requested_role,requested_agency_id,active)
-          VALUES($1,$2,$3,NULL,$4,$5,TRUE) RETURNING id,requested_role,requested_agency_id`, [email, lineUserId, displayName, requestedRole, requestedAgencyId]);
+    ? client.query(`UPDATE hr_members SET requested_role=$2,requested_agency_id=$3,requested_info=$4::jsonb,updated_at=NOW()
+          WHERE id=$1 AND role IS NULL RETURNING id,requested_role,requested_agency_id`, [previous.id, requestedRole, requestedAgencyId, info])
+    : client.query(`INSERT INTO hr_members(email,line_user_id,display_name,role,requested_role,requested_agency_id,requested_info,active)
+          VALUES($1,$2,$3,NULL,$4,$5,$6::jsonb,TRUE) RETURNING id,requested_role,requested_agency_id`, [email, lineUserId, displayName, requestedRole, requestedAgencyId, info]);
 }
 
 export async function submitMemberRequest(pool, request, authority) {

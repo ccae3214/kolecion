@@ -8,8 +8,8 @@ const T = (zh, en) => ({ zh, en });
 
 const LANGUAGE_STEP = {
   target: '[data-tour="language"]', optional: true,
-  title: T('中英文切換', 'Switch language'),
-  body: T('畫面上方的按鈕可以隨時切換中文與英文。', 'Use the button at the top of the page to switch between Chinese and English at any time.'),
+  title: T('語言切換', 'Switch language'),
+  body: T('畫面上方的按鈕可以隨時切換中文、English 與 Filipino。', 'Use the button at the top of the page to switch between Chinese, English and Filipino at any time.'),
 };
 const REPLAY_STEP = (zhTitle, enTitle) => ({
   title: T(zhTitle, enTitle),

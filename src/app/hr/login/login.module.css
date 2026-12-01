@@ -20,6 +20,8 @@
 .back:hover{color:#176b54}
 .eyebrow{margin:26px 0 8px;color:#1f8366;font-size:12px;font-weight:800;letter-spacing:.16em}
 .card h1{margin:0 0 10px;color:#14231d;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.registerHint{margin:-14px 0 22px;color:#6b7c73;font-size:14px}
+.registerHint a{margin-left:6px;color:#176b54;font-weight:700;text-decoration:underline}
 .lead{margin:0 0 26px;color:#6b7c73;font-size:14.5px;line-height:1.75}
 .steps{display:grid;gap:10px;margin:0 0 22px;padding:0;list-style:none}
 .steps li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid #e3efe8;border-radius:13px;background:#f2f9f5;color:#425449;font-size:13.5px;line-height:1.6}

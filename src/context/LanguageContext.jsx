@@ -21,9 +21,13 @@ export const LanguageProvider = ({ children }) => {
   useEffect(() => {
     // 从 localStorage 读取语言设置
     const savedLang = typeof window !== 'undefined' ? localStorage.getItem('language') : null;
-    if (isSupportedLanguage(savedLang)) {
+    // 網址帶 ?lang=（例如 LINE 機器人的註冊連結）時，優先使用，讓網頁語言和聊天室一致。
+    const linkLang = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lang') : null;
+    const nextLang = isSupportedLanguage(linkLang) ? linkLang : savedLang;
+    if (isSupportedLanguage(nextLang)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
-      setLang(savedLang);
+      setLang(nextLang);
+      if (nextLang === linkLang) { try { localStorage.setItem('language', nextLang); } catch { /* 無法儲存時只是下次不記得 */ } }
     }
     setMounted(true);
   }, []);

@@ -462,6 +462,8 @@ export function PortalStyles() {
 .hr-member-shell .application-form>label{display:grid;gap:8px;color:#43584f;font-size:12px;font-weight:800}
 .hr-member-shell .application-form select{width:100%;min-height:49px;padding:10px 13px;border:1px solid #d6e2da;border-radius:11px;background:#fbfdfb;color:#243b30;font:inherit;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
 .hr-member-shell .application-form select:focus{border-color:#258064;box-shadow:0 0 0 3px #25806420}
+.hr-member-shell .application-form-error{margin:0;color:#b3261e!important;font-size:13px;font-weight:700}
+.hr-member-shell .application-review-check{min-height:1.4em;margin:10px 0 0;color:#43584f;font-size:13px}
 .hr-member-shell .application-form-empty{margin:0;padding:11px 13px;border:1px solid #f1dfb6;border-radius:10px;background:#fff9ed;color:#8a641c!important;font-size:13px}
 .hr-member-shell .application-form-notice{display:flex;align-items:flex-start;gap:10px;margin-top:3px;padding:12px 14px;border:1px solid #e5ece7;border-radius:11px;background:#f6f9f7}
 .hr-member-shell .application-form-notice>span{display:grid;flex:0 0 19px;place-items:center;width:19px;height:19px;border-radius:50%;background:#e2eee6;color:#176b54;font-size:12px;font-weight:800}
@@ -1146,6 +1148,9 @@ export default function HrMemberPortal({ actor }) {
   const [requestedAgencyType, setRequestedAgencyType] = useState('taiwan');
   const [requesting, setRequesting] = useState(false);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
+  const [agencyMissing, setAgencyMissing] = useState(false);
+  const agencySelectRef = useRef(null);
+  const [reviewCheck, setReviewCheck] = useState({ state: 'idle', at: '' });
   const [progressWorker, setProgressWorker] = useState(null);
   const [profileWorker, setProfileWorker] = useState(null);
   const [workerToDelete, setWorkerToDelete] = useState(null);
@@ -1388,8 +1393,16 @@ export default function HrMemberPortal({ actor }) {
     )) : [];
     const agencyName = data.agencies.find(item => Number(item.id) === Number(data.requestedAgencyId))?.name || data.requestedAgencyName;
     const currentAgency = () => data.agencies.find(item => Number(item.id) === Number(requestedAgencyId));
+    async function checkReviewStatus() {
+      setReviewCheck({ state: 'checking', at: '' });
+      try {
+        await refresh();
+        setReviewCheck({ state: 'still', at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      } catch { setReviewCheck({ state: 'failed', at: '' }); }
+    }
     async function requestMembership(event) {
       event.preventDefault();
+      if (needsAgency && !requestedAgencyId) { setAgencyMissing(true); agencySelectRef.current?.focus(); return; }
       setRequesting(true);
       setError('');
       try {
@@ -1423,7 +1436,9 @@ export default function HrMemberPortal({ actor }) {
           {data.requestedRole !== 'training_center' && <div><span>所屬仲介</span><strong>{agencyTypes[data.requestedAgencyType] || ''}{agencyName ? ` · ${agencyName}` : '尚未選擇'}</strong></div>}
         </div>
         <p className="application-review-note">管理者核准並指派所屬資料後，你就能使用對應的會員工作區。</p>
-        <button type="button" disabled={requesting} onClick={() => void refresh()}>重新確認審核狀態</button>
+        <p className="application-review-note">核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。</p>
+        <button type="button" disabled={requesting||reviewCheck.state==='checking'} onClick={() => void checkReviewStatus()}>{reviewCheck.state==='checking'?'確認中…':'重新確認審核狀態'}</button>
+        <p role="status" aria-live="polite" className="application-review-check">{reviewCheck.state==='still'&&<>仍在審核中，剛剛已確認。 <span>{reviewCheck.at}</span></>}{reviewCheck.state==='failed'&&'無法確認審核狀態，請稍後再試。'}</p>
       </div> : <div className="application-form-card">
         <div className="application-form-hero">
           <span className="application-form-kicker">WELCOME TO KOLECION HR</span>
@@ -1445,11 +1460,12 @@ export default function HrMemberPortal({ actor }) {
           </label>}
           {needsAgency&&<div className="application-form-section-title application-form-agency-title"><span>02</span><div><h3>選擇所屬仲介</h3><p>你的申請將送交所選仲介確認</p></div></div>}
           {needsAgency&&<label data-tour="apply-agency">{requestedRole==='worker'?'所屬菲律賓仲介':requestedRole==='employer'?'所屬台灣仲介':'所屬仲介'}
-            <select required value={requestedAgencyId} onChange={event=>setRequestedAgencyId(event.target.value)}><option value="">請選擇仲介</option>{requestedAgencies.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+            <select ref={agencySelectRef} aria-invalid={agencyMissing||undefined} aria-describedby={agencyMissing?'agency-missing':undefined} value={requestedAgencyId} onChange={event=>{setRequestedAgencyId(event.target.value);setAgencyMissing(false);}}><option value="">請選擇仲介</option>{requestedAgencies.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
           </label>}
+          {needsAgency&&agencyMissing&&<p id="agency-missing" role="alert" className="application-form-error">請選擇所屬仲介</p>}
           {requestedAgencies.length===0&&needsAgency&&<p role="status" className="application-form-empty">目前沒有可選的啟用仲介，請聯絡管理者。</p>}
           <div className="application-form-notice"><span aria-hidden="true">i</span><p>送出申請後，管理者會審核你的身分。核准前不會開放案件或會員資料。</p></div>
-          <button data-tour="apply-submit" className="application-form-submit" disabled={requesting||(needsAgency&&!requestedAgencyId)}>{requesting ? '送出中…' : '送出審核申請'}<span aria-hidden="true">→</span></button>
+          <button data-tour="apply-submit" className="application-form-submit" disabled={requesting}>{requesting ? '送出中…' : '送出審核申請'}<span aria-hidden="true">→</span></button>
         </form>
       </div>}
       {error && <p role="alert" className="hr-request-error">{error}</p>}

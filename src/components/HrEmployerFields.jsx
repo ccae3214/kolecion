@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from 'react';
 // 雇主補充資料、家庭成員、被照顧人的共用表單欄位與唯讀摘要。
 // 會員工作區（HrMemberPortal）與管理端（HrManagement）共用；版面差異用 cls 傳入。
 // 顯示文字都是中文，英文由 hr-translations-employer.js 依文字節點自動對照。
@@ -16,7 +17,8 @@ const FIELDSET_STYLE = { ...WIDE, margin: 0, padding: 12, border: '1px solid #d8
 const ROW_STYLE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 8, alignItems: 'end' };
 const CHECK_STYLE = { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 };
 const CHECK_INPUT_STYLE = { width: 'auto', margin: 0 };
-const HINT_STYLE = { ...WIDE, margin: 0, fontSize: 12.5, opacity: 0.75 };
+const HINT_STYLE = { ...WIDE, margin: 0, fontSize: 13.5, opacity: 0.75 };
+const MEMBER_DIVIDER = { borderTop: '1px dashed #d8dee4', paddingTop: 10 };
 
 const labelOf = (options, key) => options.find(([value]) => value === key)?.[1] || '';
 
@@ -37,10 +39,10 @@ function FamilyMembersEditor({ value, set, cls }) {
   const update = (index, patch) => set({ familyMembers: members.map((member, i) => (i === index ? { ...member, ...patch } : member)) });
   return <fieldset style={FIELDSET_STYLE}>
     <legend>家庭成員</legend>
-    <p style={{ margin: 0, fontSize: 12.5, opacity: 0.75 }}>家庭看護與家庭幫傭雇主必填，請列出同住或需要照顧的家人。</p>
+    <p style={{ margin: 0, fontSize: 13.5, opacity: 0.75 }}>家庭看護與家庭幫傭雇主必填，請列出同住或需要照顧的家人。</p>
     <CheckInput label="無其他同住家人（獨居）" checked={Boolean(value.livesAlone)} onChange={livesAlone => set({ livesAlone, familyMembers: livesAlone ? [] : members })} />
     {!value.livesAlone && <>
-      {members.map((member, index) => <div style={ROW_STYLE} key={index}>
+      {members.map((member, index) => <div style={index ? { ...ROW_STYLE, ...MEMBER_DIVIDER } : ROW_STYLE} key={index}>
         <SelectInput cls={cls} label="關係" value={member.relation} options={FAMILY_RELATION_OPTIONS} required onChange={relation => update(index, { relation })} />
         <TextInput cls={cls} label="年齡" type="number" min="0" max="120" inputMode="numeric" required value={member.age} onChange={age => update(index, { age })} />
         <SelectInput cls={cls} label="性別" value={member.gender} options={GENDER_OPTIONS} required onChange={gender => update(index, { gender })} />
@@ -92,7 +94,7 @@ export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES }) {
   }
   return <fieldset style={FIELDSET_STYLE}>
     <legend>被照顧人</legend>
-    <p style={{ margin: 0, fontSize: 12.5, opacity: 0.75 }}>被照顧人的個人資訊，只供工作者了解被照顧者的身體狀況，以及所屬仲介辦理案件使用。為保護隱私，不需填寫被照顧人的全名或病歷資料。</p>
+    <p style={{ margin: 0, fontSize: 13.5, opacity: 0.75 }}>被照顧人的個人資訊，只供工作者了解被照顧者的身體狀況，以及所屬仲介辦理案件使用。為保護隱私，不需填寫被照顧人的全名或病歷資料。</p>
     <div style={ROW_STYLE}>
       <SelectInput cls={cls} label="被照顧人與雇主的關係" value={care.relation} options={CARE_RELATION_OPTIONS} required onChange={relation => set({ relation })} />
       <TextInput cls={cls} label="被照顧人年紀" type="number" min="0" max="120" inputMode="numeric" required value={care.age} onChange={age => set({ age })} />
@@ -183,4 +185,20 @@ export function EmployerProfileItems({ employer }) {
       <div><dt>是否提供宿舍</dt><dd>{profile.dormProvided ? labelOf(DORM_OPTIONS, profile.dormProvided) : dash}{profile.dormProvided === 'yes' && profile.dormAddress ? ` · ${profile.dormAddress}` : ''}</dd></div>
     </>}
   </>;
+}
+
+// 選填欄位的收合區塊：手機（寬度 700px 以下）第一次顯示時預設收起，避免表單太長；
+// 桌機、或裡面已經有資料時預設展開。放在 CSS grid 容器內使用（樣式在 HrMemberPortal 的 PortalStyles）。
+export function OptionalFields({ title, hasValue = false, children }) {
+  const box = useRef(null);
+  const decided = useRef(false);
+  useEffect(() => {
+    if (decided.current) return;
+    decided.current = true;
+    if (!hasValue && box.current && window.matchMedia('(max-width: 700px)').matches) box.current.open = false;
+  }, [hasValue]);
+  return <details ref={box} className="form-wide optional-fields" open>
+    <summary>{title}</summary>
+    <div className="optional-fields-body">{children}</div>
+  </details>;
 }

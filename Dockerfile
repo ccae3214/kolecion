@@ -45,6 +45,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/src/lib/migrate-once.js ./src/lib
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-ticket.js ./src/lib/hr-call-ticket.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./src/lib/hr-call-signaling.js
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/hr-notification-worker.mjs ./scripts/hr-notification-worker.mjs
+# 測試寄信：docker-compose exec app node scripts/send-test-email.mjs 收件信箱
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/send-test-email.mjs ./scripts/send-test-email.mjs
 
 USER nextjs
 

@@ -347,7 +347,7 @@ export default function HrManagement({ actor }) {
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
           {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/></>}<ActivityList rows={data.activity}/></>}
           </div>
-          <footer className={styles.footer}>克雷迅人力管理</footer>
+          <footer className={styles.footer}>克雷迅人力管理 · <a href="/privacy" translate="no">{pickLang(lang,'隱私權政策','Privacy Policy','Patakaran sa Privacy')}</a></footer>
         </>}
       </div>
     </main>

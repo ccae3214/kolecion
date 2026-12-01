@@ -6,7 +6,7 @@ import { getProviders, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { HrLanguageTools } from '@/lib/hr-translations';
 import { useLanguage } from '@/context/LanguageContext';
-import { copyFor } from '@/lib/language';
+import { copyFor, pickLang } from '@/lib/language';
 import { HANDOFF_COPY } from '@/lib/hr-line-handoff-copy';
 import { isMobileDevice, lineLoginMode } from '@/lib/hr-line-login-mode';
 import { AlertCircle, ClipboardCheck, FileText, MessagesSquare, MessageCircle, X } from 'lucide-react';
@@ -314,6 +314,7 @@ export default function HrLoginPage() {
           <button type="submit" disabled={busy} className={`${styles.btn} ${styles.submit}`}>{busy ? '登入中…' : '登入人力管理系統'}</button>
         </form></>}
       </section>
+      <p className={styles.legal} translate="no"><a href="/privacy">{pickLang(lang,'隱私權政策與 Cookie 說明','Privacy Policy & Cookies','Patakaran sa Privacy at Cookies')}</a></p>
       </div>
       {loginErrorOpen && <div className={styles.modalBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setLoginErrorOpen(false); }} onKeyDown={event => { if (event.key === 'Escape') setLoginErrorOpen(false); }}>
         <section className={styles.errorDialog} role="alertdialog" aria-modal="true" aria-labelledby="login-error-title" aria-describedby="login-error-description">

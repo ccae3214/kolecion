@@ -27,7 +27,7 @@ import { parseOrderFields } from './_order-fields';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
-import { ensureAgencyProfileSchema, saveAgencyProfile } from '@/lib/hr-agency-profile';
+import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
 import { ensureSchema } from '@/lib/hr-schema';
 import { dispatchPost } from './_post';
 import { EMPLOYER_TYPES, APPLICATION_STEPS, clean, cleanWorkerResumeProfile, persistWorkerPhoto, workerProfileWithReference, validId, employerProfileFromBody, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from './_shared';
@@ -301,7 +301,13 @@ export async function GET() {
     if (reminderKinds) {
       try { expiryReminders = await collectExpiryReminders(query, { workerIds: workers.map(item => Number(item.id)), kinds: reminderKinds }); } catch (error) { console.error('hr_expiry_reminders_load_failed', error?.code || 'error'); }
     }
-    return NextResponse.json({ role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions, applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: session.user.email || 'LINE 登入' } });
+    // 仲介的工作起點：新機構還沒補齊聯絡人、電話或證書時，先帶他去補機構資料。
+    let agencyProfileGaps = null;
+    if (principal.role === 'agency' && principal.agency_id) {
+      try { await ensureAgencyProfileSchema(pool); agencyProfileGaps = agencyProfileMissing(await readAgencyProfile(pool, principal.agency_id)); }
+      catch (error) { console.error('hr_agency_profile_gaps_failed', error?.code || 'error'); }
+    }
+    return NextResponse.json({ agencyProfileGaps, role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions, applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: session.user.email || 'LINE 登入' } });
   } catch (error) {
     console.error('hr_management_read_failed', error?.code || error?.name || 'Error', error?.message || '');
     return NextResponse.json({ error: '無法讀取人力仲介資料。請確認 PostgreSQL 已啟動。' }, { status: 503 });
@@ -454,7 +460,7 @@ async function handlePatch(request) {
       if (confirmed) await query(`INSERT INTO hr_case_acknowledgments(case_id,ack_key,confirmed_by) VALUES($1,$2,$3)
         ON CONFLICT(case_id,ack_key) DO UPDATE SET confirmed_by=EXCLUDED.confirmed_by,confirmed_at=NOW()`, [caseId, ackKey, actor]);
       else await query('DELETE FROM hr_case_acknowledgments WHERE case_id=$1 AND ack_key=$2', [caseId, ackKey]);
-      await recordActivity(caseId, actor, confirmed ? '工人確認事項' : '工人取消確認', ACK_TEXT.get(ackKey) || ackKey);
+      await recordActivity(caseId, actor, confirmed ? '工作者確認事項' : '工作者取消確認', ACK_TEXT.get(ackKey) || ackKey);
       return NextResponse.json({ caseId, key: ackKey, confirmed });
     }
     if (principal.role === 'worker' && body.type === 'worker') {

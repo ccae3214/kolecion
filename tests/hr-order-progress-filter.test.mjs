@@ -105,7 +105,7 @@ test('前端只在可挑選時顯示挑選區，伺服器也拒絕已進入面�
   assert.ok(ORDER_FILTER_EN[ORDER_PICK_CLOSED_MESSAGE], '缺少英文翻譯');
 });
 
-test('雇主挑選只限所屬仲介已認證的菲律賓仲介工人（前端清單與伺服器雙重把關）', async () => {
+test('雇主挑選只限所屬仲介已認證的菲律賓仲介工作者（前端清單與伺服器雙重把關）', async () => {
   const route = await read('../src/app/api/hr/route.js');
   assert.ok(route.includes('certifiedPhilippinesAgencyIds(pool, employerAgencyId)'));
   assert.ok(route.includes('certifiedPhilippinesAgencyIdSet.has(Number(item.id))') && route.includes('activePhilippinesAgencyIds.has(Number(item.agency_id))'));

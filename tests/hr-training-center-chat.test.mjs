@@ -15,7 +15,7 @@ test('資料表：聊天室可屬於訓練中心，每個訓練中心只有一�
 });
 
 for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js'], ['通話 API', '../src/app/api/hr/call/route.js']]) {
-  test(`${name}：只有管理員、該訓練中心、已報名的工人與其仲介進得去，雇主不行`, async () => {
+  test(`${name}：只有管理員、該訓練中心、已報名的工作者與其仲介進得去，雇主不行`, async () => {
     const source = await read(path);
     assert.ok(source.includes("import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';"));
     assert.ok(source.includes("OR ($2::text='training_center' AND r.room_type='training_center' AND r.center_id=$7)"));
@@ -31,8 +31,8 @@ test('聊天室 API：同步聊天室、列表、成員、私訊都支援訓練�
   const source = await read('../src/app/api/hr/chat/route.js');
   assert.ok(source.includes("INSERT INTO hr_chat_rooms(room_type,center_id) SELECT 'training_center',id FROM hr_members WHERE role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT DO NOTHING"));
   assert.ok(source.includes("OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$6)"), '列表：訓練中心');
-  assert.ok(source.includes("OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS("), '列表：已報名的工人');
-  assert.ok(source.includes("OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS("), '列表：工人所屬仲介');
+  assert.ok(source.includes("OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS("), '列表：已報名的工作者');
+  assert.ok(source.includes("OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS("), '列表：工作者所屬仲介');
   assert.ok(source.includes('LEFT JOIN hr_members cm ON cm.id=r.center_id'));
   assert.ok(source.includes("title:`${room.center_name||''} · 訓練中心群組`"));
   assert.ok(source.includes("room.room_type==='training_center'\n        ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m"), '群組會員清單');

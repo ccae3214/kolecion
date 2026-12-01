@@ -268,9 +268,9 @@ export async function POST(request) {
       const cls = await one('SELECT id, center_id, name, capacity FROM hr_tc_classes WHERE id=$1', [validId(body.classId) ? body.classId : 0]);
       if (!cls) throw new Refuse('請選擇班別。');
       scope(ctx, cls.center_id);
-      if (!validId(body.workerId)) throw new Refuse('請選擇工人。');
+      if (!validId(body.workerId)) throw new Refuse('請選擇工作者。');
       const worker = (await query(ELIGIBLE_WORKERS_SQL)).find(item => Number(item.id) === Number(body.workerId));
-      if (!worker) throw new Refuse('這位工人尚未通過初步文件審核，暫時不能報名班別。');
+      if (!worker) throw new Refuse('這位工作者尚未通過初步文件審核，暫時不能報名班別。');
       if (cls.capacity) {
         const used = await one('SELECT COUNT(*)::int AS n FROM hr_tc_enrollments WHERE class_id=$1', [cls.id]);
         if (used.n >= cls.capacity) throw new Refuse('這個班別已額滿。', 409);

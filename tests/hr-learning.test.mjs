@@ -24,17 +24,17 @@ test('學習進度：已讀單元數、百分比、時數與下一個要讀的�
   assert.equal(learningProgress([], []).percent, 0);
 });
 
-test('學習 API：工人只能讀自己報名的課程，標記進度要同源，管理者與訓練中心唯讀', async () => {
+test('學習 API：工作者只能讀自己報名的課程，標記進度要同源，管理者與訓練中心唯讀', async () => {
   const route = await read('../src/app/api/hr/learning/route.js');
   assert.match(route, /EXISTS\(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl\.id=e\.class_id WHERE e\.worker_id=\$2 AND cl\.course_id=co\.id\)/);
   assert.match(route, /co\.center_id=\$2/);
   assert.match(route, /if \(!requestIsSameOrigin\(request\)\) return fail\('Invalid origin', 403\);/);
-  assert.match(route, /if \(ctx\.role !== 'worker'\) return fail\('只有工人可以記錄學習進度。', 403\);/);
+  assert.match(route, /if \(ctx\.role !== 'worker'\) return fail\('只有工作者可以記錄學習進度。', 403\);/);
   assert.match(route, /ON CONFLICT\(worker_id, unit_id\) DO NOTHING/);
   assert.match(route, /readOnly: ctx\.role !== 'worker'/);
 });
 
-test('資料表與畫面：進度表隨單元／工人刪除、工人訓練頁有「開始學習」', async () => {
+test('資料表與畫面：進度表隨單元／工作者刪除、工作者訓練頁有「開始學習」', async () => {
   const schema = await read('../src/lib/hr-training-center.js');
   assert.match(schema, /CREATE TABLE IF NOT EXISTS hr_tc_unit_progress/);
   assert.match(schema, /unit_id BIGINT NOT NULL REFERENCES hr_tc_course_units\(id\) ON DELETE CASCADE/);
@@ -51,7 +51,7 @@ test('資料表與畫面：進度表隨單元／工人刪除、工人訓練頁�
 test('學習頁的文字與句型都有英文翻譯', () => {
   const learning = ['詞彙', '對話', '拼音', '開始學習', '繼續學習', '複習', '回到課程', '回到單元清單', '上一單元', '下一單元', '標記為已讀完',
     '取消已讀完標記', '已讀完', '未讀', '讀取中…', '這個單元還沒有學習內容。', '無法讀取學習內容，請稍後再試。', '無法記錄學習進度，請稍後再試。',
-    '找不到這門課程，或您沒有報名這門課程。', '只有工人可以記錄學習進度。'];
+    '找不到這門課程，或您沒有報名這門課程。', '只有工作者可以記錄學習進度。'];
   for (const text of learning) assert.ok(TRAINING_CENTER_EN[text], `missing English translation: ${text}`);
   assert.equal(translateTrainingCenterPattern('學習：Mandarin'), 'Learning: Mandarin');
   assert.equal(translateTrainingCenterPattern('已讀完 3 / 8 個單元'), '3 of 8 units completed');

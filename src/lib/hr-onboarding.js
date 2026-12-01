@@ -2,7 +2,7 @@
 // 找不到元素時：optional 的步驟會自動略過，其餘會以置中卡片顯示。
 // 改了導覽內容後把 ONBOARDING_VERSION 加 1，已看過舊版的使用者會再看到一次新導覽。
 export const ONBOARDING_VERSION = 1;
-export const ONBOARDING_TOURS = ['pending', 'worker', 'employer', 'agency', 'training_center', 'admin'];
+export const ONBOARDING_TOURS = ['pending', 'worker', 'employer', 'agency', 'agency_philippines', 'training_center', 'admin'];
 
 const T = (zh, en) => ({ zh, en });
 
@@ -21,9 +21,9 @@ export const TOURS = {
     { title: T('歡迎使用克雷迅人力管理', 'Welcome to Kolecion HR'),
       body: T('第一次使用只需要三個步驟：填寫會員申請、等待管理者審核、開始使用。接下來用一分鐘帶你看一遍怎麼申請。', 'Getting started takes three steps: submit your membership application, wait for the administrator to review it, then start using your workspace. This one-minute tour shows you how to apply.') },
     { target: '[data-tour="apply-role"]', title: T('先選擇你的會員類型', 'Choose your member type'),
-      body: T('工作者：想來台灣工作的人。雇主：需要聘請外籍人力的人。仲介：人力仲介公司的業務或 Staff。訓練中心：辦理證照訓練的單位。', 'Worker: someone who wants to work in Taiwan. Employer: someone who needs to hire foreign workers. Agency: sales or staff of a recruitment agency. Training center: an organization that runs certification training.') },
+      body: T('工作者：想來台灣工作的人。雇主：需要聘請外籍人力的人。菲律賓仲介 Staff：菲律賓仲介公司的員工。台灣仲介業務：台灣仲介公司的員工。訓練中心：辦理證照訓練的單位。', 'Worker: someone who wants to work in Taiwan. Employer: someone who needs to hire foreign workers. Philippine agency staff: an employee of a Philippine recruitment agency. Taiwan agency sales: an employee of a Taiwan recruitment agency. Training center: an organization that runs certification training.') },
     { target: '[data-tour="apply-agency"]', optional: true, title: T('選擇所屬仲介', 'Choose your agency'),
-      body: T('你的申請會送給你選的仲介確認。工作者請選菲律賓仲介，雇主請選台灣仲介；找不到仲介時，請聯絡管理者。', 'Your application is sent to the agency you choose. Workers choose a Philippine agency and employers choose a Taiwan agency. If you cannot find your agency, please contact the administrator.') },
+      body: T('管理者審核時會一併確認你的所屬仲介。工作者請選菲律賓仲介，雇主請選台灣仲介；仲介員工找不到自己的公司時，可以按「找不到我的公司？申請新增仲介公司」。', 'The administrator also confirms your agency during the review. Workers choose a Philippine agency and employers choose a Taiwan agency. Agency staff who cannot find their company can press "Can’t find your company? Request to add your agency".') },
     { target: '[data-tour="apply-submit"]', title: T('送出審核申請', 'Submit your application'),
       body: T('確認資料後按這裡送出。管理者審核通過前，不會開放案件或會員資料。', 'Press here to submit after checking your choices. Cases and member data stay closed until the administrator approves you.') },
     LANGUAGE_STEP,
@@ -65,22 +65,42 @@ export const TOURS = {
     REPLAY_STEP('準備好了', "You're all set"),
   ],
   agency: [
-    { title: T('歡迎來到仲介工作區', 'Welcome to the agency workspace'),
-      body: T('這裡可以處理雇主需求與人選配對、管理所屬工作者與雇主資料，並追蹤案件進度。我們用一分鐘帶你認識每個分頁。', 'Here you can handle employer orders and worker matching, manage your workers and employers, and follow case progress. This one-minute tour introduces each tab.') },
+    { title: T('歡迎來到台灣仲介工作區', 'Welcome to the Taiwan agency workspace'),
+      body: T('這裡可以處理雇主需求與人選配對、管理所屬雇主資料，並追蹤案件與來台後的進度。我們用一分鐘帶你認識每個分頁。', 'Here you can handle employer orders and worker matching, manage your employers, and follow case progress before and after arrival. This one-minute tour introduces each tab.') },
     { target: '[data-tour="tab-start"]', title: T('工作起點', 'Start here'),
       body: T('每次進來先看這裡，系統會告訴你現在最需要做的下一件事。', 'Check here first every time. It tells you the most important next thing to do.') },
     { target: '[data-tour="tab-matching"]', optional: true, title: T('需求與配對', 'Orders and matching'),
       body: T('處理雇主的需求單與人選配對。', 'Handle employer job orders and worker matching.') },
     { target: '[data-tour="tab-basic"]', optional: true, title: T('基本資料', 'Basic information'),
-      body: T('編輯仲介機構資料與仲介證書，並在這裡辦理與對方仲介的相互認證。', 'Edit your agency profile and certificates, and handle mutual certification with partner agencies here.') },
+      body: T('右上角的人像圖示是「基本資料」：編輯仲介機構資料與仲介證書，並在這裡辦理與對方仲介的相互認證。', 'The person icon at the top right opens Basic information: edit your agency profile and certificates, and handle mutual certification with partner agencies.') },
     { target: '[data-tour="tab-agencyEmployer"]', optional: true, title: T('雇主資料', 'Employer records'),
-      body: T('管理所屬工作者與雇主的資料。', 'Manage the data of your workers and employers.') },
+      body: T('管理所屬雇主的資料，並查看雇主案件與工作者的進度。', 'Manage your employers and follow the progress of employer cases and workers.') },
     { target: '[data-tour="tab-documents"]', optional: true, title: T('必要文件', 'Required documents'),
       body: T('查看工作者的文件收件狀態，協助他們補齊文件。', 'Check the document status of your workers and help them complete their documents.') },
     { target: '[data-tour="tab-process"]', optional: true, title: T('來台程序', 'Process to Taiwan'),
       body: T('追蹤案件目前進行到哪個階段。', 'Follow which stage each case is at.') },
     { target: '[data-tour="tab-chat"]', title: T('聊天室', 'Chat'),
       body: T('在這裡和工作者、雇主與管理團隊聯絡。', 'Contact workers, employers, and the management team here.') },
+    LANGUAGE_STEP,
+    REPLAY_STEP('準備好了', "You're all set"),
+  ],
+  agency_philippines: [
+    { title: T('歡迎來到菲律賓仲介工作區', 'Welcome to the Philippine agency workspace'),
+      body: T('你負責工作者從建立資料、文件審核、訓練到 OEC 與簽證的辦理。我們用一分鐘帶你認識每個分頁。', 'You handle workers from creating their records and reviewing documents to training, OEC and visa. This one-minute tour introduces each tab.') },
+    { target: '[data-tour="tab-start"]', title: T('工作起點', 'Start here'),
+      body: T('每次進來先看這裡。新機構會先帶你補齊機構資料、新增工作者，之後再提醒你處理需求。', 'Check here first every time. A new agency is guided to complete its profile and add workers first, then to handle job orders.') },
+    { target: '[data-tour="tab-basic"]', optional: true, title: T('基本資料', 'Basic information'),
+      body: T('右上角的人像圖示是「基本資料」：填寫機構聯絡人、電話並上傳仲介證書，再和台灣仲介辦理相互認證。認證後才收得到對方的需求。', 'The person icon at the top right opens Basic information: enter your contact person and phone, upload your agency license, then complete mutual certification with Taiwan agencies. You receive their job orders only after certification.') },
+    { target: '[data-tour="tab-agencyEmployer"]', optional: true, title: T('工作者資料', 'Worker records'),
+      body: T('新增你負責的工作者、編輯履歷、下載履歷 PDF 與文件壓縮檔，也可以查看每位工作者的申辦進度。', 'Add the workers you handle, edit resumes, download resume PDFs and document ZIP files, and see each worker\'s application progress.') },
+    { target: '[data-tour="tab-matching"]', optional: true, title: T('需求與配對', 'Orders and matching'),
+      body: T('查看台灣仲介轉來的雇主需求，推薦合適的工作者，並回覆預計可以提供人選的時間。', 'See employer orders forwarded by Taiwan agencies, recommend suitable workers, and reply with when you can provide candidates.') },
+    { target: '[data-tour="tab-documents"]', optional: true, title: T('必要文件', 'Required documents'),
+      body: T('這是你最重要的工作：審核工作者上傳的文件，合格就「核准文件」，有問題就「退回補件」並寫明原因；不需要的文件可以「標示不適用」。也可以代工作者上傳。', 'This is your most important job: review the documents workers upload. Approve the ones that pass, or return them with a clear reason. Mark documents that do not apply as not applicable. You can also upload on a worker\'s behalf.') },
+    { target: '[data-tour="tab-process"]', optional: true, title: T('來台程序', 'Process to Taiwan'),
+      body: T('記錄訓練、OEC、簽證、機票與出發日期。每完成一步，系統會提示下一步該和誰確認。', 'Record training, OEC, visa, flight and departure dates. After each step, the system tells you who to confirm the next step with.') },
+    { target: '[data-tour="tab-chat"]', title: T('聊天室', 'Chat'),
+      body: T('在這裡和工作者、台灣仲介與管理團隊聯絡。', 'Contact workers, Taiwan agencies and the management team here.') },
     LANGUAGE_STEP,
     REPLAY_STEP('準備好了', "You're all set"),
   ],

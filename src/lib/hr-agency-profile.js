@@ -132,6 +132,16 @@ export async function readAgencyProfile(db, agencyId) {
   return { agency, profile, certificates };
 }
 
+// 工作起點用：新機構還缺哪些基本資料（聯絡人、電話、至少一張證書）。回傳代碼陣列，空陣列代表已完整。
+export function agencyProfileMissing(record) {
+  if (!record) return [];
+  const missing = [];
+  if (!String(record.profile?.contact_person || '').trim()) missing.push('contactPerson');
+  if (!String(record.profile?.phone || '').trim()) missing.push('phone');
+  if (!(record.certificates || []).length) missing.push('certificate');
+  return missing;
+}
+
 // ---- 寫入（單一交易）----
 // 回傳 { ok:true } 或 { error: code }。名稱重複（hr_agencies 的 UNIQUE(name, agency_type)）轉成 name_taken。
 export async function saveAgencyProfile(pool, agencyId, value, actor = '') {

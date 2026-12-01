@@ -30,7 +30,7 @@ export default async function HrPage() {
     return (
       <>
         <div className={SIDE_NAV_ROLES.has(principal?.role) ? 'hr-side-nav' : undefined}>
-          <HrMemberPortal actor={{ name: session.user.name || email, email }} />
+          <HrMemberPortal actor={{ name: session.user.name || email, email, hasLine: Boolean(session.user.lineUserId) }} />
         </div>
         <HrMemberNavScroll />
         <HrCallProvider />

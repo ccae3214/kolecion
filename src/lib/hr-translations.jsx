@@ -15,6 +15,7 @@ import { ADMIN_CALENDAR_EN } from '@/lib/hr-translations-calendar';
 import { ORDER_FILTER_EN } from '@/lib/hr-translations-order-filter';
 import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translations-admin-orders';
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
+import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
 
 const EN = {
   '第一次使用？': 'First time here?', '註冊新會員': 'Register as a new member', '請選擇所屬仲介': 'Please choose your agency',
@@ -478,7 +479,7 @@ export function translateHrText(value, lang = 'zh') {
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
   let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
-  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || translateAdminOrderPattern(trimmed);
+  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || translateAdminOrderPattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);
     if (experience) translated = `${experience[1] === '海外工作' ? 'Overseas work' : 'Domestic work'} ${experience[2]}`;

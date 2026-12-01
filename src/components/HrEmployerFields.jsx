@@ -92,7 +92,7 @@ export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES }) {
   }
   return <fieldset style={FIELDSET_STYLE}>
     <legend>被照顧人</legend>
-    <p style={{ margin: 0, fontSize: 12.5, opacity: 0.75 }}>為保護隱私，不需填寫被照顧人的全名或病歷資料；這些資訊會提供給負責的仲介作為配工參考。</p>
+    <p style={{ margin: 0, fontSize: 12.5, opacity: 0.75 }}>被照顧人的個人資訊，只供工作者了解被照顧者的身體狀況，以及所屬仲介辦理案件使用。為保護隱私，不需填寫被照顧人的全名或病歷資料。</p>
     <div style={ROW_STYLE}>
       <SelectInput cls={cls} label="被照顧人與雇主的關係" value={care.relation} options={CARE_RELATION_OPTIONS} required onChange={relation => set({ relation })} />
       <TextInput cls={cls} label="被照顧人年紀" type="number" min="0" max="120" inputMode="numeric" required value={care.age} onChange={age => set({ age })} />

@@ -18,6 +18,8 @@ import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
 
 const EN = {
+  'PDF、JPG、PNG，每份 10 MB 以內': 'PDF, JPG or PNG, up to 10 MB each', '估計值，以公告為準': 'Estimate; check the official notice', '官方公告可查證': 'Verifiable from official notices',
+  '初審文件：通過後才能安排訓練': 'Initial-review document: training can be arranged once it passes',
   '第一次使用？': 'First time here?', '註冊新會員': 'Register as a new member', '請選擇所屬仲介': 'Please choose your agency',
   '核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。': 'We will notify you on LINE once you are approved. You can also come back to this page at any time to check progress.',
   '仍在審核中，剛剛已確認。': 'Still under review. Just checked.', '無法確認審核狀態，請稍後再試。': 'Could not check the review status. Please try again later.',
@@ -502,9 +504,11 @@ export function translateHrText(value, lang = 'zh') {
     const requiredMissing=trimmed.match(/^必要文件待補 (\d+) 份$/);
     const needsUpload=trimmed.match(/^有 (\d+) 份必要文件需要上傳或補件。$/);
     const versionRow=trimmed.match(/^第(\d+)版 · (.+)$/);
+    const uploadedDoc=trimmed.match(/^「(.+)」已上傳，已送交審核。$/);
     const centerMember=trimmed.match(/^訓練中心成員 · 所屬：(.+)$/);
     if(centerMember)translated=`Training center member · Center: ${centerMember[1]}`;
     else if(versionRow)translated=`Version ${versionRow[1]} · ${versionRow[2]}`;
+    else if(uploadedDoc)translated=`“${translateHrText(uploadedDoc[1],'en')}” was uploaded and sent for review.`;
     else if(removeWorkerTitle)translated=`Remove worker "${removeWorkerTitle[1]}" from this agency?`;
     else if(clearResumeConfirm)translated=`Clear the entire resume for "${clearResumeConfirm[1]}"? Worker records and case history will not be deleted.`;
     else if(orderMatch)translated=`Order #${orderMatch[1]} · ${translateHrText(orderMatch[2],'en')} · ${orderMatch[3]} position${orderMatch[3]==='1'?'':'s'}`;

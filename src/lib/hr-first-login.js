@@ -1,6 +1,7 @@
 import { query } from '@/lib/db';
+import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
 
-// 會員「審核通過後第一次登入」時，用 LINE 發一則歡迎訊息（每位會員只發一次）。
+// 會員「審核通過後第一次登入」時，用 LINE 發一則歡迎訊息（每位會員只發一次）；沒綁 LINE、有 email 的會員改寄 email。
 // 以 hr_members.welcomed_at 記錄是否已發送；失敗不影響登入。
 
 const ROLE_NAMES = {
@@ -37,6 +38,26 @@ export function buildWelcomeMessage(language, role) {
   }];
 }
 
+// 寄給沒綁 LINE 的會員（例如 Google 登入）的歡迎信：不提 LINE 官方帳號與選單指令。
+export function buildWelcomeEmailText(language, role) {
+  const lang = COPY[language] ? language : 'zh';
+  const type = ROLE_NAMES[lang][role] || ROLE_NAMES.en[role] || role;
+  return {
+    zh: `🎉 歡迎使用 Kolecion！
+你已成功登入系統。
+會員類型：${type}
+之後與你有關的重要提醒，會寄到這個信箱。`,
+    en: `🎉 Welcome to Kolecion!
+You have signed in successfully.
+Member type: ${type}
+Important reminders about your account will be sent to this email address.`,
+    tl: `🎉 Maligayang pagdating sa Kolecion!
+Matagumpay kang nakapag-sign in.
+Uri ng miyembro: ${type}
+Ipapadala sa email na ito ang mahahalagang paalala tungkol sa iyong account.`,
+  }[lang];
+}
+
 // 第一次部署時新增 welcomed_at 欄位，並把「已經有會員類型」的既有會員標記為已歡迎，
 // 避免所有現有會員在下次登入時一起收到歡迎訊息。已存在欄位時只做一次便宜的檢查。
 let columnReady = null;
@@ -62,7 +83,7 @@ async function preferredLanguage(run, lineUserId, role) {
 
 /**
  * @param {{ lineUserId?: string|null, email?: string|null }} identity 剛登入的帳號
- * @param {{ run?: Function, push?: Function }} [deps] 測試用；正式環境不需傳入
+ * @param {{ run?: Function, push?: Function, mail?: Function }} [deps] 測試用；正式環境不需傳入
  * @returns {Promise<number>} 實際發送的歡迎訊息數
  */
 export async function welcomeAfterFirstLogin({ lineUserId = null, email = null } = {}, deps = {}) {
@@ -76,11 +97,24 @@ export async function welcomeAfterFirstLogin({ lineUserId = null, email = null }
       WHERE welcomed_at IS NULL AND active = TRUE AND role IS NOT NULL
         AND role <> 'system_admin' AND COALESCE(admin_scope, 'none') <> 'system'
         AND (($1::text IS NOT NULL AND line_user_id = $1) OR ($2::text IS NOT NULL AND lower(email) = $2))
-      RETURNING id, role, line_user_id`, [lineUserId, normalizedEmail]);
+      RETURNING id, role, line_user_id, email`, [lineUserId, normalizedEmail]);
 
   let sent = 0;
   for (const row of claimed || []) {
-    if (!row.line_user_id) continue; // 沒綁 LINE 的會員無法推播，仍標記為已歡迎
+    if (!row.line_user_id) {
+      // 沒綁 LINE：有 email 且寄信服務有設定就寄歡迎信；否則只標記為已歡迎
+      const to = emailChannelFor(row);
+      const mail = deps.mail || (mailConfigured() ? (address, text, lang) => sendTextMail(address, text, { lang }) : null);
+      if (!to || !mail) continue;
+      try {
+        const language = defaultLanguageForRole(row.role);
+        await mail(to, buildWelcomeEmailText(language, row.role), language);
+        sent += 1;
+      } catch (error) {
+        console.error('hr_first_login_welcome_email_failed', error?.message || 'Error');
+      }
+      continue;
+    }
     try {
       const push = deps.push || (await import('@/lib/hr-line-bot')).pushLineMessage;
       const language = await preferredLanguage(run, row.line_user_id, row.role);

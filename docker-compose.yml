@@ -65,6 +65,13 @@ services:
       # LINE 備援：fallback（預設，網頁推播沒送到才用 LINE，省每月推播額度）／always（兩種都送）／off（不用 LINE）
       - HR_CALL_LINE_NOTIFY=${HR_CALL_LINE_NOTIFY:-fallback}
       - HR_CHAT_LINE_NOTIFY=${HR_CHAT_LINE_NOTIFY:-fallback}
+      # Email 通知（Resend）：給沒綁 LINE、有 email 的會員（例如 Google 登入）。RESEND_API_KEY 或 MAIL_FROM 沒設定時不寄信。
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - MAIL_REPLY_TO=${MAIL_REPLY_TO:-}
+      - MAIL_TRANSPORT=${MAIL_TRANSPORT:-resend}
+      - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
+      - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     depends_on:
       postgres:

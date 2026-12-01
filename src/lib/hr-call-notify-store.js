@@ -1,8 +1,9 @@
 import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import {
-  RING_WINDOW_SECONDS, adminLineLookups, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, lineModeFrom, normalizeLanguage, publicOrigin, vapidSubject,
+  RING_WINDOW_SECONDS, adminLineLookups, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, emailModeFrom, lineModeFrom, normalizeLanguage, publicOrigin, vapidSubject,
 } from './hr-call-notify-core.js';
+import { defaultLanguageForRole, emailChannelFor, isDeliverableEmail, mailConfigured, renderEmail, sendMailOrThrow } from './hr-mail.js';
 import { normalizeVapidPrivateKey, normalizeVapidPublicKey } from './vapid-key.js';
 
 // 來電通知（資料庫與實際送出的部分）。誰會被通知、文字怎麼寫在 hr-call-notify-core.js。
@@ -96,6 +97,46 @@ export async function lineTargetsFor(keys, env = process.env) {
   }]));
 }
 
+// 沒綁 LINE、有 email 的人（Google 登入的會員與系統管理員）：
+//   member:<id>   → 會員表的 email（會員沒綁 LINE 才算）
+//   admin:<email> → 這個 email；會員表裡同一個 email 已綁 LINE 的不算（那個人走 LINE）
+// 語言：工作者用英文、其他用中文。
+export async function emailTargetsFor(keys) {
+  const targets = new Map();
+  const ids = keys.map(key => /^member:(\d+)$/.exec(key)?.[1]).filter(Boolean);
+  if (ids.length) {
+    const members = await query(`SELECT id, email, line_user_id, role FROM hr_members
+      WHERE active=TRUE AND id = ANY($1::bigint[]) AND COALESCE(line_user_id,'')='' AND COALESCE(email,'')<>''`, [ids]);
+    for (const row of members) {
+      const email = emailChannelFor(row);
+      if (email) targets.set(`member:${row.id}`, { email, language: defaultLanguageForRole(row.role) });
+    }
+  }
+  const adminEmails = new Map(keys.map(key => [key, /^admin:(.+@.+)$/.exec(String(key || ''))?.[1]?.trim().toLowerCase()])
+    .filter(([, email]) => isDeliverableEmail(email)));
+  if (adminEmails.size) {
+    const linked = await query(`SELECT DISTINCT lower(email) AS email FROM hr_members
+      WHERE lower(email) = ANY($1::text[]) AND COALESCE(line_user_id,'')<>''`, [[...new Set(adminEmails.values())]]);
+    const hasLine = new Set(linked.map(row => row.email));
+    for (const [key, email] of adminEmails) if (!hasLine.has(email)) targets.set(key, { email, language: 'zh' });
+  }
+  return targets;
+}
+
+function sendCallEmail(to, { subject, body }, language, env) {
+  return sendMailOrThrow({ to, ...renderEmail({ lang: language, subject, body }) }, { env });
+}
+
+// 同一個人 10 分鐘內最多一封未接來電信（有人反覆撥號也不會洗信箱）。
+const CALL_EMAIL_COOLDOWN_MS = 10 * 60 * 1000;
+const callEmailSent = new Map();
+function callEmailAllowed(key, now = Date.now()) {
+  if (now - (callEmailSent.get(key) || 0) < CALL_EMAIL_COOLDOWN_MS) return false;
+  callEmailSent.set(key, now);
+  if (callEmailSent.size > 5000) for (const [id, time] of callEmailSent) if (now - time >= CALL_EMAIL_COOLDOWN_MS) callEmailSent.delete(id);
+  return true;
+}
+
 let webPush = null;
 export async function sendWebPush(subscription, payload, options = {}, env = process.env) {
   if (!pushConfigured(env)) throw new Error('web_push_not_configured');
@@ -115,14 +156,19 @@ async function pushLine(lineUserId, text) {
 const limiter = createRateLimiter({ windowMs: 60000, max: 3 });
 
 // call：{ roomId, callId, title, video, from, keys }（keys 是要通知的人）。
+// 沒綁 LINE 的會員（例如 Google 登入）在網頁推播沒送到時改寄 email（HR_CALL_EMAIL_NOTIFY=off 可關閉；寄信服務沒設定時不寄）。
 export async function notifyCall(call, env = process.env) {
   const pushEnabled = pushConfigured(env);
   const lineMode = env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN ? lineModeFrom(env) : 'off';
-  if (!pushEnabled && lineMode === 'off') return null;
+  const emailMode = mailConfigured(env) ? emailModeFrom(env) : 'off';
+  if (!pushEnabled && lineMode === 'off' && emailMode === 'off') return null;
   const keys = (call.keys || []).filter(key => limiter.allow(key));
   return dispatchCallNotifications({
-    keys, call, lineMode, pushEnabled, origin: publicOrigin(env),
-    deps: { subscriptionsFor, lineTargetsFor: targetKeys => lineTargetsFor(targetKeys, env), sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), pushLine, removeSubscription },
+    keys, call, lineMode, emailMode, pushEnabled, origin: publicOrigin(env),
+    deps: {
+      subscriptionsFor, lineTargetsFor: targetKeys => lineTargetsFor(targetKeys, env), sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), pushLine, removeSubscription,
+      emailTargetsFor, sendEmail: (to, notice, language) => sendCallEmail(to, notice, language, env), emailAllowed: key => callEmailAllowed(key),
+    },
   });
 }
 

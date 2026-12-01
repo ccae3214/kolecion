@@ -7,7 +7,7 @@ import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments } from '@/lib/hr-requirements';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
-import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected } from '@/lib/hr-member-notices';
+import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
 import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
@@ -612,12 +612,12 @@ async function handlePatch(request) {
       const inAgency=await query(`SELECT m.id FROM hr_members m LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_employers e ON e.id=m.employer_id
         WHERE m.id=$1 AND (m.agency_id=$2 OR w.agency_id=$2 OR e.agency_id=$2)`,[memberId,principal.agency_id]);
       if (!inAgency.length || body.role !== undefined) return NextResponse.json({error:'仲介管理者只能管理所屬機構會員的啟用狀態。'},{status:403});
-      const beforeMember=(await query('SELECT role,active,line_user_id,requested_role FROM hr_members WHERE id=$1',[memberId]))[0];
+      const beforeMember=(await query('SELECT role,active,line_user_id,email,requested_role FROM hr_members WHERE id=$1',[memberId]))[0];
       const result=await query(`UPDATE hr_members m SET active=$3,deleted_at=CASE WHEN $3 THEN NULL ELSE m.deleted_at END,updated_at=NOW()
         WHERE m.id=$1 AND (m.agency_id=$2 OR EXISTS(SELECT 1 FROM hr_workers w WHERE w.id=m.worker_id AND w.agency_id=$2)
           OR EXISTS(SELECT 1 FROM hr_employers e WHERE e.id=m.employer_id AND e.agency_id=$2))
         RETURNING m.id,m.email,m.display_name,m.role,m.active`,[memberId,principal.agency_id,body.active!==false]);
-      if (result[0] && beforeMember) notifyAccountStatusChange({ lineUserId: beforeMember.line_user_id, role: beforeMember.role, requestedRole: beforeMember.requested_role, wasActive: beforeMember.active, nowActive: result[0].active })
+      if (result[0] && beforeMember) notifyAccountStatusChange({ lineUserId: beforeMember.line_user_id, email: beforeMember.email, role: beforeMember.role, requestedRole: beforeMember.requested_role, wasActive: beforeMember.active, nowActive: result[0].active })
         .catch(error => console.error('hr_member_status_notice_failed', String(error?.message || error).slice(0, 120)));
       return NextResponse.json(result[0]);
     }
@@ -805,7 +805,7 @@ async function handlePatch(request) {
               return NextResponse.json({ error: role === 'worker' ? '工作者必須指派給菲律賓仲介。' : '雇主必須指派給台灣仲介。' }, { status: 400 });
             }
           }
-          const member = await client.query('SELECT id,role,worker_id,employer_id,last_worker_id,last_employer_id,agency_id,training_center_id,admin_scope,display_name,line_user_id FROM hr_members WHERE id=$1 FOR UPDATE', [id]);
+          const member = await client.query('SELECT id,role,worker_id,employer_id,last_worker_id,last_employer_id,agency_id,training_center_id,admin_scope,display_name,line_user_id,email FROM hr_members WHERE id=$1 FOR UPDATE', [id]);
           if (!member.rowCount) {
             await client.query('ROLLBACK');
             return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
@@ -916,6 +916,12 @@ async function handlePatch(request) {
               lineUserId: current.line_user_id, role,
               agencyType: approvedAgency?.agency_type || null, agencyName: approvedAgency?.name || '',
             }).catch(error => console.error('hr_member_approved_push_failed', String(error?.message || error).slice(0, 120)));
+          } else if (!current.role && current.email) {
+            // 沒綁 LINE 的會員（例如 Google 登入）改寄 email；寄信服務沒設定時略過。
+            notifyMemberApprovedByEmail({
+              email: current.email, role,
+              agencyType: approvedAgency?.agency_type || null, agencyName: approvedAgency?.name || '',
+            }).catch(error => console.error('hr_member_approved_email_failed', String(error?.message || error).slice(0, 120)));
           }
           return NextResponse.json(assigned.rows[0]);
         } catch (error) {
@@ -929,11 +935,11 @@ async function handlePatch(request) {
         return NextResponse.json({ error: '只有 ENV 綁定的 LINE 最高管理者可以變更其他系統管理者帳號狀態。' }, { status: 403 });
       }
       if (body.active === false) await query('UPDATE hr_job_order_agencies SET broker_member_id=NULL WHERE broker_member_id=$1',[id]);
-      const beforeMember = (await query('SELECT active,line_user_id,requested_role FROM hr_members WHERE id=$1',[id]))[0];
+      const beforeMember = (await query('SELECT active,line_user_id,email,requested_role FROM hr_members WHERE id=$1',[id]))[0];
       const result = await query('UPDATE hr_members SET active=$2,deleted_at=CASE WHEN $2 THEN NULL ELSE deleted_at END,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,role,active', [id,body.active !== false]);
       if (!result.length) return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
       // 停用／重新啟用時通知會員；待審核的申請人被停用視同申請未通過。狀態沒有改變時不會發送。
-      if (beforeMember) notifyAccountStatusChange({ lineUserId: beforeMember.line_user_id, role: target[0].role, requestedRole: beforeMember.requested_role, wasActive: beforeMember.active, nowActive: result[0].active })
+      if (beforeMember) notifyAccountStatusChange({ lineUserId: beforeMember.line_user_id, email: beforeMember.email, role: target[0].role, requestedRole: beforeMember.requested_role, wasActive: beforeMember.active, nowActive: result[0].active })
         .catch(error => console.error('hr_member_status_notice_failed', String(error?.message || error).slice(0, 120)));
       return NextResponse.json(result[0]);
     }
@@ -1165,7 +1171,7 @@ async function handleDelete(request) {
         if(target.employer_id)await client.query('DELETE FROM hr_employers WHERE id=$1',[target.employer_id]);
         await client.query('COMMIT');
         // 還在待審核、且送出過申請的會員被刪除：通知申請人未通過。
-        if(!target.role) notifyApplicationRejected({ lineUserId: target.line_user_id, requestedRole })
+        if(!target.role) notifyApplicationRejected({ lineUserId: target.line_user_id, email: target.email, requestedRole })
           .catch(error => console.error('hr_application_rejected_notice_failed', String(error?.message || error).slice(0, 120)));
         return NextResponse.json({ok:true});
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}

@@ -82,7 +82,7 @@ const sub = (endpoint, lang = 'zh') => ({ endpoint, p256dh: KEY, auth: AUTH, lan
 test('網頁推播送達：預設不再用 LINE（省 LINE 的每月額度）；推播帶 TTL 與高優先', async () => {
   const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
   const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 1, line: 0, failed: 0, removed: 0, recipients: 1 });
+  assert.deepEqual(result, { push: 1, line: 0, email: 0, failed: 0, removed: 0, recipients: 1 });
   assert.deepEqual(log.push[0].options, { TTL: RING_WINDOW_SECONDS, urgency: 'high' });
   assert.equal(log.push[0].payload.title, '📞 Incoming call from Alice', '用訂閱時的語言');
   assert.equal(log.line.length, 0);
@@ -91,7 +91,7 @@ test('網頁推播送達：預設不再用 LINE（省 LINE 的每月額度）；
 test('沒有網頁推播的人改用 LINE（用他的 LINE 語言）；沒有任何管道的人略過', async () => {
   const { deps, log } = makeDeps({ lines: { 'member:2': { lineUserId: 'U2', language: 'tl' } } });
   const result = await dispatchCallNotifications({ keys: ['member:2', 'member:3'], call, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 0, line: 1, failed: 0, removed: 0, recipients: 1 });
+  assert.deepEqual(result, { push: 0, line: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
   assert.equal(log.line[0].lineUserId, 'U2'); assert.ok(log.line[0].text.includes('May tawag mula kay Alice'));
 });
 
@@ -100,14 +100,14 @@ test('網頁推播送失敗：一般錯誤改用 LINE；訂閱失效（410／404
     subs: { 'member:1': [sub('gone'), sub('broken')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } }, failPush: { gone: 410, broken: 500 },
   });
   const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps });
-  assert.deepEqual(result, { push: 0, line: 1, failed: 1, removed: 1, recipients: 1 });
+  assert.deepEqual(result, { push: 0, line: 1, email: 0, failed: 1, removed: 1, recipients: 1 });
   assert.deepEqual(log.removed, ['gone']);
 });
 
 test('LINE 模式：always 兩種都送；off 不送 LINE；伺服器沒設定推播金鑰（pushEnabled=false）只用 LINE', async () => {
   const setup = () => makeDeps({ subs: { 'member:1': [sub('e1')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
   let { deps, log } = setup();
-  assert.deepEqual(await dispatchCallNotifications({ keys: ['member:1'], call, deps, lineMode: 'always' }), { push: 1, line: 1, failed: 0, removed: 0, recipients: 1 });
+  assert.deepEqual(await dispatchCallNotifications({ keys: ['member:1'], call, deps, lineMode: 'always' }), { push: 1, line: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
   ({ deps, log } = setup());
   assert.equal((await dispatchCallNotifications({ keys: ['member:1'], call, deps, lineMode: 'off' })).line, 0);
   ({ deps, log } = setup());

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { migrateOnce } from './migrate-once.js';
+import { emailChannelFor, mailConfigured, renderEmail, sendMail } from './hr-mail.js';
 
 // No provider calls inside business transactions. Only this new table is added.
 export function ensureNotificationSchema(pool) { return migrateOnce('notifications', () => initializeNotificationSchema(pool)); }
@@ -30,6 +31,11 @@ async function initializeNotificationSchema(pool) {
   )`);
   await db.query(`CREATE INDEX IF NOT EXISTS hr_notification_outbox_due ON hr_notification_outbox(next_attempt_at)
     WHERE status IN ('pending','retry','processing')`);
+  // Email 通道（沒綁 LINE 的管理員，例如用 Google 登入的）：channel='email'，收件信箱放 recipient_email；
+  // recipient_line_id 仍然必填且與 event_key 一起唯一，email 列存成「email:<信箱>」當作去重的 key。
+  await db.query(`ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'line'
+    CHECK (channel IN ('line','email'))`);
+  await db.query('ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS recipient_email TEXT');
   await db.query('COMMIT');
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
   finally { db.release(); }
@@ -46,7 +52,7 @@ export function isNotificationAdmin(member, authority) {
     || (member.active === true && member.admin_scope === 'system'));
 }
 
-export async function enqueueMemberRequest(client, memberId, authority) {
+export async function enqueueMemberRequest(client, memberId, authority, options = {}) {
   const rows = await client.query(`SELECT id,email,line_user_id,active,admin_scope FROM hr_members
     WHERE line_user_id IS NOT NULL AND line_user_id<>''
       AND ((active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]) OR line_user_id=ANY($2::text[]))`,
@@ -62,6 +68,33 @@ export async function enqueueMemberRequest(client, memberId, authority) {
     const saved = await client.query(`INSERT INTO hr_notification_outbox(event_key,subject_member_id,recipient_member_id,recipient_kind,recipient_line_id,delivery_key)
       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_key,recipient_line_id) DO NOTHING RETURNING id`,
     [`member-request:${memberId}`, memberId, recipient.id, recipient.kind, line, randomUUID()]);
+    ids.push(...saved.rows.map(row => row.id));
+  }
+  if (options.email ?? mailConfigured()) ids.push(...await enqueueEmailRecipients(client, memberId, authority, rows.rows));
+  return ids;
+}
+
+// 沒綁 LINE 的管理員改寄 email：資料庫裡的系統管理員，以及 ADMIN_EMAILS／HR_ADMIN_EMAILS 設定的信箱
+// （同一個信箱的會員已綁 LINE 時，上面已經用 LINE 通知，就不再寄信）。寄信服務沒設定時不排入。
+async function enqueueEmailRecipients(client, memberId, authority, lineAdmins) {
+  const covered = new Set(lineAdmins.filter(member => isNotificationAdmin(member, authority))
+    .map(member => String(member.email || '').trim().toLowerCase()).filter(Boolean));
+  const rows = await client.query(`SELECT id,email,line_user_id,active,admin_scope FROM hr_members
+    WHERE COALESCE(line_user_id,'')='' AND COALESCE(email,'')<>''
+      AND ((active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]))`, [authority.adminEmails]);
+  const recipients = new Map();
+  for (const member of rows.rows) {
+    const email = emailChannelFor(member);
+    if (email && !covered.has(email) && isNotificationAdmin(member, authority)) recipients.set(email, { kind: 'member', id: member.id });
+  }
+  for (const email of authority.adminEmails) {
+    if (!covered.has(email) && !recipients.has(email) && emailChannelFor({ email })) recipients.set(email, { kind: 'environment', id: null });
+  }
+  const ids = [];
+  for (const [email, recipient] of recipients) {
+    const saved = await client.query(`INSERT INTO hr_notification_outbox(event_key,subject_member_id,recipient_member_id,recipient_kind,recipient_line_id,delivery_key,channel,recipient_email)
+      VALUES($1,$2,$3,$4,$5,$6,'email',$7) ON CONFLICT(event_key,recipient_line_id) DO NOTHING RETURNING id`,
+    [`member-request:${memberId}`, memberId, recipient.id, recipient.kind, `email:${email}`, randomUUID(), email]);
     ids.push(...saved.rows.map(row => row.id));
   }
   return ids;
@@ -123,6 +156,20 @@ export function renderRequestNotification(baseUrl, memberId, language = 'zh') {
   return [{ type: 'text', text: `${labels[language] || labels.zh}\n${url.href}` }];
 }
 
+// 給沒綁 LINE 的管理員的通知信（只放審核頁連結，不放申請人資料）。
+export function renderRequestEmail(baseUrl, memberId, language = 'zh') {
+  const url = new URL('/hr', baseUrl);
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('notification_configuration');
+  url.searchParams.set('memberRequest', String(memberId));
+  const lang = ['zh', 'en', 'tl'].includes(language) ? language : 'zh';
+  const copy = {
+    zh: { subject: '有新的會員申請等待審核', body: '有新的會員申請等待審核。請登入 Kolecion 管理系統查看並審核。', action: '前往審核' },
+    en: { subject: 'A new membership request needs review', body: 'A new membership request needs review. Sign in to the Kolecion administration site to review it.', action: 'Review request' },
+    tl: { subject: 'May bagong aplikasyon sa membership na kailangang suriin', body: 'May bagong aplikasyon sa membership na kailangang suriin. Mag-sign in sa Kolecion administration site para suriin ito.', action: 'Suriin ang aplikasyon' },
+  }[lang];
+  return renderEmail({ lang, subject: copy.subject, body: copy.body, actionUrl: url.href, actionLabel: copy.action });
+}
+
 export function lineOutcome(status, acceptedRequestId = null) {
   if ((status >= 200 && status < 300) || (status === 409 && acceptedRequestId)) return { status: 'sent', code: null };
   if (status === 429 || status >= 500) return { status: 'retry', code: `line_http_${status}` };
@@ -142,9 +189,18 @@ export async function pushNotification(row, messages, { token, fetchImpl = fetch
 async function validateDelivery(db, row, authority) {
   const subject = await db.query('SELECT role,active,requested_role FROM hr_members WHERE id=$1', [row.subject_member_id]);
   if (!subject.rows[0]?.active || subject.rows[0].role || !subject.rows[0].requested_role) return false;
+  if (row.channel === 'email') return validateEmailRecipient(db, row, authority);
   if (row.recipient_kind === 'environment') return authority.rootLineIds.includes(row.recipient_line_id);
   const target = await db.query('SELECT email,line_user_id,active,admin_scope FROM hr_members WHERE id=$1', [row.recipient_member_id]);
   return target.rows[0]?.line_user_id === row.recipient_line_id && isNotificationAdmin(target.rows[0], authority);
+}
+
+async function validateEmailRecipient(db, row, authority) {
+  const email = String(row.recipient_email || '').trim().toLowerCase();
+  if (!email || row.recipient_line_id !== `email:${email}`) return false;
+  if (row.recipient_kind === 'environment') return authority.adminEmails.includes(email);
+  const target = await db.query('SELECT email,line_user_id,active,admin_scope FROM hr_members WHERE id=$1', [row.recipient_member_id]);
+  return String(target.rows[0]?.email || '').trim().toLowerCase() === email && isNotificationAdmin(target.rows[0], authority);
 }
 
 async function recipientLanguage(db, line) {
@@ -162,18 +218,25 @@ function dispatchOptions(options = {}) {
     baseUrl: or(options.baseUrl, () => process.env.APP_ORIGIN || process.env.NEXTAUTH_URL),
     token: or(options.token, () => process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN),
     send: or(options.send, () => null),
+    sendEmail: or(options.sendEmail, () => null),
+    mailEnabled: or(options.mailEnabled, () => mailConfigured()),
     ids: or(options.ids, () => null),
     limit: or(options.limit, () => 5),
   };
 }
 
-// Validate configuration before claiming: do not burn retries while the environment is unconfigured.
-function configurationMissing({ token, send, baseUrl }) {
-  if ((!token && !send) || !baseUrl) return true;
-  try { renderRequestNotification(baseUrl, 1); return false; } catch { return true; }
+// 這次可以送的通道：LINE（有 token 或測試用 send）、email（寄信服務有設定或測試用 sendEmail）。
+function availableChannels({ token, send, sendEmail, mailEnabled }) {
+  return [...((token || send) ? ['line'] : []), ...((sendEmail || mailEnabled) ? ['email'] : [])];
 }
 
-async function claimDueNotifications(pool, ids, batchLimit, lease) {
+// Validate configuration before claiming: do not burn retries while the environment is unconfigured.
+function configurationMissing(config) {
+  if (!availableChannels(config).length || !config.baseUrl) return true;
+  try { renderRequestNotification(config.baseUrl, 1); return false; } catch { return true; }
+}
+
+async function claimDueNotifications(pool, ids, batchLimit, lease, channels) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -181,12 +244,12 @@ async function claimDueNotifications(pool, ids, batchLimit, lease) {
       attempt_history=attempt_history || jsonb_build_array(jsonb_build_object('at',NOW(),'status','failed','code','attempts_exhausted'))
       WHERE status='processing' AND lease_until<NOW() AND attempts>=5 AND ($1::bigint[] IS NULL OR id=ANY($1::bigint[]))`, [ids]);
     const claimed = (await client.query(`WITH due AS (
-      SELECT id FROM hr_notification_outbox WHERE attempts<5 AND ($1::bigint[] IS NULL OR id=ANY($1::bigint[]))
+      SELECT id FROM hr_notification_outbox WHERE attempts<5 AND ($1::bigint[] IS NULL OR id=ANY($1::bigint[])) AND channel=ANY($5::text[])
         AND ((status IN ('pending','retry') AND next_attempt_at<=NOW()) OR (status='processing' AND lease_until<NOW()))
       ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $2
     ) UPDATE hr_notification_outbox n SET status='processing',attempts=n.attempts+1,lease_key=$3,
       lease_until=NOW()+($4::integer*INTERVAL '1 second'),updated_at=NOW() FROM due WHERE n.id=due.id RETURNING n.*`,
-    [ids, batchLimit, lease, Math.max(30, batchLimit * 10 + 5)])).rows;
+    [ids, batchLimit, lease, Math.max(30, batchLimit * 10 + 5), channels])).rows;
     await client.query('COMMIT');
     return claimed;
   } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
@@ -196,9 +259,14 @@ async function claimDueNotifications(pool, ids, batchLimit, lease) {
 const TRANSPORT_STATUSES = ['sent', 'retry', 'failed'];
 
 // 送出一筆通知，回傳 { status, code }；送出前再確認申請與收件人仍然有效。
-async function deliverNotification(pool, row, { authority, baseUrl, token, send }) {
+async function deliverNotification(pool, row, { authority, baseUrl, token, send, sendEmail }) {
   try {
     if (!(await validateDelivery(pool, row, authority))) return { status: 'cancelled', code: 'recipient_or_request_changed' };
+    if (row.channel === 'email') {
+      const mail = renderRequestEmail(baseUrl, row.subject_member_id, 'zh');
+      const outcome = sendEmail ? await sendEmail(row, mail) : await sendMail({ to: row.recipient_email, ...mail, idempotencyKey: row.delivery_key });
+      return TRANSPORT_STATUSES.includes(outcome?.status) ? outcome : { status: 'failed', code: 'invalid_transport_result' };
+    }
     const messages = renderRequestNotification(baseUrl, row.subject_member_id, await recipientLanguage(pool, row.recipient_line_id));
     const outcome = send ? await send(row, messages) : await pushNotification(row, messages, { token });
     return TRANSPORT_STATUSES.includes(outcome?.status) ? outcome : { status: 'failed', code: 'invalid_transport_result' };
@@ -206,7 +274,7 @@ async function deliverNotification(pool, row, { authority, baseUrl, token, send 
 }
 
 // Only fixed safe codes are persisted; never serialize provider exceptions or message payloads.
-const SAFE_CODE = /^(line_http_\d{3}|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
+const SAFE_CODE = /^(line_http_\d{3}|email_http_\d{3}|email_transport_error|email_not_configured|email_invalid_recipient|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
 
 async function saveNotificationOutcome(pool, row, lease, outcome) {
   const safeCode = SAFE_CODE.test(outcome.code || '') ? outcome.code : null;
@@ -226,7 +294,7 @@ export async function dispatchNotifications(pool, options) {
   if (configurationMissing(config)) { counts.configurationMissing = true; return counts; }
   const batchLimit = Math.max(1, Math.min(20, Math.floor(Number(config.limit)) || 5));
   const lease = randomUUID();
-  const claimed = await claimDueNotifications(pool, config.ids, batchLimit, lease);
+  const claimed = await claimDueNotifications(pool, config.ids, batchLimit, lease, availableChannels(config));
   counts.claimed = claimed.length;
   for (const row of claimed) {
     let outcome = await deliverNotification(pool, row, config);

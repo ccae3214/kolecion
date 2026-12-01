@@ -1,5 +1,6 @@
 // 來電通知（核心邏輯，不碰資料庫與網路）：有人撥號時，通知「不在線上」的被叫者。
-// 通知管道：1) 網頁推播（Web Push，加到桌面後鎖屏也收得到）；2) LINE 推播（沒開網頁推播、或推播失敗時的備援）。
+// 通知管道：1) 網頁推播（Web Push，加到桌面後鎖屏也收得到）；2) LINE 推播（沒開網頁推播、或推播失敗時的備援）；
+// 3) email（沒綁 LINE、有 email 的會員，例如 Google 登入；網頁推播沒送到時寄一封「未接來電」信）。
 // 這個檔案不 import '@/…'，所以 node:test 可以直接測試；資料庫與實際送出在 hr-call-notify-store.js。
 
 import { chatRoomLineUrl, chatRoomPath } from './hr-chat-link.js';
@@ -60,6 +61,11 @@ export function lineModeFrom(env = {}) {
   return ['always', 'off'].includes(value) ? value : 'fallback';
 }
 
+// HR_CALL_EMAIL_NOTIFY：fallback（預設，網頁推播沒送到時寄信給沒綁 LINE 的會員）／off（不寄信）
+export function emailModeFrom(env = {}) {
+  return String(env.HR_CALL_EMAIL_NOTIFY || 'fallback').trim().toLowerCase() === 'off' ? 'off' : 'fallback';
+}
+
 // 系統管理員（用 ADMIN_EMAILS／HR_ADMIN_EMAILS／HR_ADMIN_LINE_USER_IDS 設定、不在會員表裡的）在通話裡的 key 是
 // admin:<email> 或 admin:<LINE userId>（見 /api/hr/call 的 getReaderKey）。這裡把它拆成要用 email 查 LINE 綁定、
 // 或直接用 LINE userId 推播的兩組。LINE userId 只接受 HR_ADMIN_LINE_USER_IDS 裡有的，避免推播到不認識的帳號。
@@ -85,6 +91,10 @@ const COPY = {
     body: (kind, room) => `${kind}${room ? ` · ${room}` : ''}，點開接聽`,
     line: (title, kind, room, url) => `${title}\n${kind}${room ? ` · ${room}` : ''}\n請開啟網站接聽（響鈴約 ${RING_WINDOW_SECONDS} 秒，逾時請回撥）：\n${url}`,
     test: { title: '🔔 來電通知測試', body: '看到這則通知，代表來電時也會這樣通知你。' },
+    email: (from, kind, room, url) => ({
+      subject: from ? `📞 未接來電：${from}` : '📞 未接來電',
+      body: `${from || '有人'}剛才打${kind}給你${room ? `（${room}）` : ''}，當時你不在線上。\n請開啟網站回撥：\n${url}`,
+    }),
   },
   en: {
     title: from => (from ? `📞 Incoming call from ${from}` : '📞 Incoming call'),
@@ -92,6 +102,10 @@ const COPY = {
     body: (kind, room) => `${kind}${room ? ` · ${room}` : ''}. Tap to answer.`,
     line: (title, kind, room, url) => `${title}\n${kind}${room ? ` · ${room}` : ''}\nOpen the site to answer (it rings for about ${RING_WINDOW_SECONDS} seconds; call back if you miss it):\n${url}`,
     test: { title: '🔔 Call notification test', body: 'If you can see this, you will be notified like this when a call comes in.' },
+    email: (from, kind, room, url) => ({
+      subject: from ? `📞 Missed call from ${from}` : '📞 Missed call',
+      body: `${from || 'Someone'} just tried to reach you (${kind.toLowerCase()}${room ? ` · ${room}` : ''}) while you were offline.\nOpen the site to call back:\n${url}`,
+    }),
   },
   tl: {
     title: from => (from ? `📞 May tawag mula kay ${from}` : '📞 May tumatawag'),
@@ -99,6 +113,10 @@ const COPY = {
     body: (kind, room) => `${kind}${room ? ` · ${room}` : ''}. I-tap para sagutin.`,
     line: (title, kind, room, url) => `${title}\n${kind}${room ? ` · ${room}` : ''}\nBuksan ang site para sumagot (mga ${RING_WINDOW_SECONDS} segundo ang ring; tawagan pabalik kung hindi nasagot):\n${url}`,
     test: { title: '🔔 Pagsubok ng notification ng tawag', body: 'Kung nakikita mo ito, ganito ka rin aabisuhan kapag may tumawag.' },
+    email: (from, kind, room, url) => ({
+      subject: from ? `📞 Hindi nasagot na tawag mula kay ${from}` : '📞 Hindi nasagot na tawag',
+      body: `${from ? `Tumawag sa iyo si ${from}` : 'May tumawag sa iyo'} (${kind.toLowerCase()}${room ? ` · ${room}` : ''}) habang offline ka.\nBuksan ang site para tumawag pabalik:\n${url}`,
+    }),
   },
 };
 
@@ -114,6 +132,7 @@ export function buildCallNotice({ lang = 'zh', from = '', title = '', video = fa
   return {
     push: { title: heading, body: copy.body(kind, room), tag: `hr-call-${Number(roomId) || 0}`, url: chatRoomPath(roomId), roomId: Number(roomId) || 0, callId: String(callId || ''), ts: Date.now() },
     line: copy.line(heading, kind, room, url),
+    email: copy.email(caller, kind, room, url),
   };
 }
 
@@ -189,18 +208,24 @@ async function mapLimit(items, limit, run) {
 //   sendPush(subscription, payloadString, options)  失敗時丟出帶 statusCode 的錯誤（404／410 代表訂閱已失效）
 //   pushLine(lineUserId, text)
 //   removeSubscription(endpoint)
+//   emailTargetsFor(keys)  → Map(key → {email, language})（可省略；只會有沒綁 LINE 的人）
+//   sendEmail(email, {subject, body}, language)
+//   emailAllowed(key)      （可省略）回傳 false 時這次不寄信（同一個人短時間內不重複寄）
 // build：產生通知文字的函式（預設是來電通知；聊天訊息用 buildChatNotice）。pushOptions：Web Push 的 TTL 與優先順序。
 // deps.lineAllowed(key, call)（可省略）：回傳 false 時這個人這次不送 LINE（用來避免聊天訊息洗掉 LINE 的每月額度）。
-export async function dispatchCallNotifications({ keys, call, deps, lineMode = 'fallback', origin, pushEnabled = true, build = buildCallNotice, pushOptions = { TTL: RING_WINDOW_SECONDS, urgency: 'high' } }) {
-  const result = { push: 0, line: 0, failed: 0, removed: 0, recipients: 0 };
+// emailMode：fallback（網頁推播沒送到、也沒送 LINE 時寄信）／off。只有 build 產生 email 文字的通知才會寄（聊天訊息不寄）。
+export async function dispatchCallNotifications({ keys, call, deps, lineMode = 'fallback', emailMode = 'off', origin, pushEnabled = true, build = buildCallNotice, pushOptions = { TTL: RING_WINDOW_SECONDS, urgency: 'high' } }) {
+  const result = { push: 0, line: 0, email: 0, failed: 0, removed: 0, recipients: 0 };
   const unique = [...new Set((keys || []).filter(key => typeof key === 'string' && key))].slice(0, MAX_NOTIFY_KEYS);
   if (!unique.length) return result;
   const subscriptions = pushEnabled ? await deps.subscriptionsFor(unique) : new Map();
   const lineTargets = lineMode === 'off' ? new Map() : await deps.lineTargetsFor(unique);
+  const emailTargets = emailMode === 'off' || !deps.emailTargetsFor ? new Map() : await deps.emailTargetsFor(unique);
   await mapLimit(unique, 8, async key => {
     const subs = subscriptions.get(key) || [];
     const line = lineTargets.get(key);
-    if (!subs.length && !line) return;
+    const mail = line ? null : emailTargets.get(key);
+    if (!subs.length && !line && !mail) return;
     result.recipients += 1;
     let pushed = 0;
     for (const sub of subs) {
@@ -221,6 +246,16 @@ export async function dispatchCallNotifications({ keys, call, deps, lineMode = '
         await deps.pushLine(line.lineUserId, build({ ...call, lang: normalizeLanguage(line.language), origin }).line);
         result.line += 1;
       } catch { result.failed += 1; }
+    }
+    if (mail && pushed === 0) {
+      const language = normalizeLanguage(mail.language);
+      const notice = build({ ...call, lang: language, origin }).email;
+      if (notice && (!deps.emailAllowed || deps.emailAllowed(key, call))) {
+        try {
+          await deps.sendEmail(mail.email, notice, language);
+          result.email += 1;
+        } catch { result.failed += 1; }
+      }
     }
   });
   return result;

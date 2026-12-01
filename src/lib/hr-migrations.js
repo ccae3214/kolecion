@@ -18,6 +18,7 @@ import { ensureTrainingCenterAuditSchema } from '@/lib/hr-tc-audit';
 import { ensureWorkerLogSchema } from '@/lib/hr-worker-log';
 import { ensureLineLanguageSyncSchema } from '@/lib/hr-line-language-sync';
 import { ensureLogTable as ensureExpiryReminderLog } from '@/lib/hr-expiry-reminders-store';
+import { ensureScheduleLogTable } from '@/lib/hr-schedule-reminders-store';
 import { ensurePushSchema } from '@/lib/hr-call-notify-store';
 import { ensureLineHandoffSchema } from '@/lib/hr-line-handoff-store';
 import { ensureSchemaNormalization } from '@/lib/hr-schema-normalize';
@@ -52,6 +53,7 @@ export const MIGRATION_STEPS = [
   ['line-bot', () => ensureLineSchema()],
   ['line-language-sync', () => ensureLineLanguageSyncSchema()],
   ['expiry-reminder-log', () => ensureExpiryReminderLog()],
+  ['schedule-reminder-log', () => ensureScheduleLogTable()],
   ['push-subscriptions', () => ensurePushSchema()],
   ['line-handoff', () => ensureLineHandoffSchema()],
   // 體檢／訓練狀態與申請程序：以工作者層級為準，trigger 同步到尚未結案的案件（見 hr-worker-status-sync.js）。

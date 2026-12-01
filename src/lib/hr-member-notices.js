@@ -1,7 +1,8 @@
 import { query } from '@/lib/db';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
+import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
 
-// 會員相關的 LINE 通知。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
+// 會員相關的 LINE 通知（沒綁 LINE、有 email 的會員改寄 email，例如 Google 登入的會員）。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
 // 只在「一個完整進度完成」時通知：
 //   ・一輪文件審核完成（沒有待審文件了）→ 一則結果摘要，退件原因一次列出
 //   ・初步文件審核通過、所有必要文件完成
@@ -94,23 +95,33 @@ async function pushDefault(to, messages) {
   return pushLineMessage(to, messages);
 }
 
+async function mailDefault(to, text, language) {
+  return sendTextMail(to, text, { lang: language });
+}
+
 // 對每位收件人（依各自語言）發送一則文字訊息；單一收件人失敗不影響其他人，也不丟出錯誤。
-// seen 讓同一次通知裡，同一個 LINE 帳號最多只收到一則（先送出的優先）。
+// 有綁 LINE → LINE；沒綁 LINE、有 email → email（寄信服務沒設定時略過）。
+// seen 讓同一次通知裡，同一個 LINE 帳號／信箱最多只收到一則（先送出的優先）。
 async function sendEach(recipients, build, deps, seen = new Set()) {
   const run = deps.run || query;
   const push = deps.push || pushDefault;
+  const mail = deps.mail || (mailConfigured() ? mailDefault : null);
   let sent = 0;
   for (const r of recipients) {
-    if (!lineIdOk(r?.line_user_id) || seen.has(r.line_user_id)) continue;
-    seen.add(r.line_user_id);
+    const lineId = lineIdOk(r?.line_user_id) ? r.line_user_id : null;
+    const email = lineId ? null : emailChannelFor(r);
+    const target = lineId || (email && mail ? `email:${email}` : null);
+    if (!target || seen.has(target)) continue;
+    seen.add(target);
     try {
-      const language = await languageOf(run, r.line_user_id, r.role);
+      const language = lineId ? await languageOf(run, lineId, r.role) : defaultLanguageForRole(r.role);
       const text = build(language, r);
       if (!text) continue;
-      await push(r.line_user_id, [{ type: 'text', text: String(text).slice(0, 4900) }]);
+      if (lineId) await push(lineId, [{ type: 'text', text: String(text).slice(0, 4900) }]);
+      else await mail(email, String(text).slice(0, 4900), language);
       sent += 1;
     } catch (error) {
-      console.error('hr_member_notice_push_failed', error?.message || 'Error');
+      console.error(lineId ? 'hr_member_notice_push_failed' : 'hr_member_notice_email_failed', error?.message || 'Error');
     }
   }
   return sent;
@@ -118,7 +129,8 @@ async function sendEach(recipients, build, deps, seen = new Set()) {
 
 const isSameActor = (actor, member) => !!actor && !!member &&
   (String(member.email || '').trim().toLowerCase() === String(actor).trim().toLowerCase() || member.line_user_id === actor);
-const LINE_MEMBER = `active=TRUE AND line_user_id IS NOT NULL AND line_user_id<>''`;
+// 收得到通知的會員：有綁 LINE，或有 email（沒綁 LINE 的會員改寄 email）。
+const NOTIFIABLE_MEMBER = `active=TRUE AND (COALESCE(line_user_id,'')<>'' OR COALESCE(email,'')<>'')`;
 
 /**
  * 一次文件審核之後呼叫（資料庫交易完成後）。不會因為「單份文件」通知：
@@ -140,10 +152,10 @@ function reviewRound(docs) {
 
 // 第一方收件人：工作者本人的會員帳號，加上這份文件的上傳者（排除操作者本人）。
 async function reviewFirstParty(run, workerId, submissionId, actor) {
-  const workerMembers = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${LINE_MEMBER}`, [workerId]);
+  const workerMembers = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [workerId]);
   const submittedBy = submissionId ? (await run('SELECT submitted_by FROM hr_document_submissions WHERE id=$1', [submissionId]))?.[0]?.submitted_by : null;
   const submitters = submittedBy ? await run(`SELECT line_user_id, role, email FROM hr_members
-    WHERE ${LINE_MEMBER} AND (lower(email)=lower($1) OR line_user_id=$1)`, [submittedBy]) : [];
+    WHERE ${NOTIFIABLE_MEMBER} AND (lower(email)=lower($1) OR line_user_id=$1)`, [submittedBy]) : [];
   return [...workerMembers.map(m => ({ ...m, isWorker: true })), ...submitters].filter(m => !isSameActor(actor, m));
 }
 
@@ -180,8 +192,8 @@ function reviewSummary(worker, round, flags) {
 // 工作人員：初步審核通過 → 所屬仲介會員與所有訓練中心；所有必要文件完成 → 所屬仲介會員。
 async function reviewStaff(run, worker, { gateOpened, docsComplete }, actor) {
   const agency = worker.agency_id && (gateOpened || docsComplete)
-    ? await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${LINE_MEMBER}`, [worker.agency_id]) : [];
-  const centers = gateOpened ? await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='training_center' AND ${LINE_MEMBER}`) : [];
+    ? await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.agency_id]) : [];
+  const centers = gateOpened ? await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='training_center' AND ${NOTIFIABLE_MEMBER}`) : [];
   return [...agency, ...centers].filter(m => !isSameActor(actor, m));
 }
 
@@ -241,12 +253,12 @@ export async function notifyStageMilestone({ caseId, toStage }, deps = {}) {
   if (!claimed?.length) return 0; // 這個里程碑已經通知過
 
   const tag = (rows, audience) => (rows || []).map(m => ({ ...m, audience }));
-  const worker = tag(await run(`SELECT line_user_id, role FROM hr_members WHERE worker_id=$1 AND ${LINE_MEMBER}`, [c.worker_id]), 'worker');
-  const ph = c.worker_agency_id ? tag(await run(`SELECT line_user_id, role FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${LINE_MEMBER}`, [c.worker_agency_id]), 'ph') : [];
-  const employer = tag(await run(`SELECT line_user_id, role FROM hr_members WHERE employer_id=$1 AND ${LINE_MEMBER}`, [c.employer_id]), 'info');
+  const worker = tag(await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [c.worker_id]), 'worker');
+  const ph = c.worker_agency_id ? tag(await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [c.worker_agency_id]), 'ph') : [];
+  const employer = tag(await run(`SELECT line_user_id, role, email FROM hr_members WHERE employer_id=$1 AND ${NOTIFIABLE_MEMBER}`, [c.employer_id]), 'info');
   let tw = [];
-  if (c.assigned_member_id) tw = tag(await run(`SELECT line_user_id, role FROM hr_members WHERE id=$1 AND role='agency' AND ${LINE_MEMBER}`, [c.assigned_member_id]), 'tw');
-  if (!tw.length && c.employer_agency_id) tw = tag(await run(`SELECT line_user_id, role FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${LINE_MEMBER}`, [c.employer_agency_id]), 'tw');
+  if (c.assigned_member_id) tw = tag(await run(`SELECT line_user_id, role, email FROM hr_members WHERE id=$1 AND role='agency' AND ${NOTIFIABLE_MEMBER}`, [c.assigned_member_id]), 'tw');
+  if (!tw.length && c.employer_agency_id) tw = tag(await run(`SELECT line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [c.employer_agency_id]), 'tw');
 
   const copy = COPY.stage[toStage];
   return sendEach([...worker, ...ph, ...tw, ...employer], (language, r) => {
@@ -288,17 +300,43 @@ export function queueStageMilestoneNotice({ caseId, fromStage, toStage }, opts =
 
 // ---------------------------------------------------------------------------
 /** 會員帳號被停用／重新啟用。待審核會員（還沒有會員類型）被停用，視同申請未通過。狀態沒有改變時不發。 */
-export async function notifyAccountStatusChange({ lineUserId, role = null, requestedRole = null, wasActive, nowActive }, deps = {}) {
-  if (!lineIdOk(lineUserId) || wasActive === nowActive) return 0;
+export async function notifyAccountStatusChange({ lineUserId, email = null, role = null, requestedRole = null, wasActive, nowActive }, deps = {}) {
+  if ((!lineIdOk(lineUserId) && !emailChannelFor({ email })) || wasActive === nowActive) return 0;
   let key = null;
   if (nowActive === false) key = role ? 'accountDisabled' : (requestedRole ? 'applicationRejected' : null);
   else if (nowActive === true && role) key = 'accountEnabled';
   if (!key) return 0;
-  return sendEach([{ line_user_id: lineUserId, role }], language => COPY[key][language], deps);
+  return sendEach([{ line_user_id: lineUserId, email, role }], language => COPY[key][language], deps);
 }
 
 /** 待審核的申請被管理員刪除：通知申請人「未通過」。 */
-export async function notifyApplicationRejected({ lineUserId, requestedRole = null }, deps = {}) {
-  if (!lineIdOk(lineUserId) || !requestedRole) return 0;
-  return sendEach([{ line_user_id: lineUserId, role: null }], language => COPY.applicationRejected[language], deps);
+export async function notifyApplicationRejected({ lineUserId, email = null, requestedRole = null }, deps = {}) {
+  if ((!lineIdOk(lineUserId) && !emailChannelFor({ email })) || !requestedRole) return 0;
+  return sendEach([{ line_user_id: lineUserId, email, role: null }], language => COPY.applicationRejected[language], deps);
+}
+
+// ---------------------------------------------------------------------------
+// 會員申請核准：有綁 LINE 的會員由 hr-line-bot 的 notifyMemberApproved 發 LINE；
+// 沒綁 LINE、有 email 的會員（例如 Google 登入）用這裡寄 email。
+const MEMBER_TYPE_NAMES = {
+  zh: { system_admin: '管理者', worker: '工作者', employer: '雇主', training_center: '訓練中心', philippines: '菲律賓仲介', taiwan: '台灣仲介' },
+  en: { system_admin: 'Administrator', worker: 'Worker', employer: 'Employer', training_center: 'Training center', philippines: 'Philippines agency', taiwan: 'Taiwan agency' },
+  tl: { system_admin: 'Administrator', worker: 'Manggagawa', employer: 'Employer', training_center: 'Sentro ng pagsasanay', philippines: 'Ahensya sa Pilipinas', taiwan: 'Ahensya sa Taiwan' },
+};
+
+export function memberApprovedEmailText(language, { role, agencyType = null, agencyName = '' }) {
+  const lang = MEMBER_TYPE_NAMES[language] ? language : 'zh';
+  const names = MEMBER_TYPE_NAMES[lang];
+  const type = role === 'agency' ? names[agencyType === 'philippines' ? 'philippines' : 'taiwan'] : (names[role] || role);
+  const agency = short(agencyName, 80);
+  return {
+    zh: `🎉 恭喜你，會員申請已核准！\n申請類型：${type}${agency ? `｜所屬仲介：${agency}` : ''}\n現在可以登入 Kolecion 開始使用你的工作區。之後與你有關的重要通知，會寄到這個信箱。`,
+    en: `🎉 Congratulations! Your membership application has been approved.\nType: ${type}${agency ? ` | agency: ${agency}` : ''}\nYou can now sign in to Kolecion and start using your workspace. Important notifications about your account will be sent to this email address.`,
+    tl: `🎉 Binabati kita! Naaprubahan na ang iyong aplikasyon sa membership.\nUri: ${type}${agency ? ` | ahensya: ${agency}` : ''}\nMaaari ka nang mag-sign in sa Kolecion at simulang gamitin ang iyong workspace. Ipapadala sa email na ito ang mahahalagang abiso tungkol sa iyong account.`,
+  }[lang];
+}
+
+export async function notifyMemberApprovedByEmail({ email, role, agencyType = null, agencyName = '' }, deps = {}) {
+  if (!emailChannelFor({ email }) || !role) return 0;
+  return sendEach([{ line_user_id: null, email, role }], language => memberApprovedEmailText(language, { role, agencyType, agencyName }), deps);
 }

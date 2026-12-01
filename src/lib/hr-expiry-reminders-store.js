@@ -1,8 +1,9 @@
-// 到期提醒的資料層：讀出工人的體檢過期日／核准函發函日、畫面提醒清單、LINE 推播（含防重複）與背景排程。
+// 到期提醒的資料層：讀出工人的體檢過期日／核准函發函日、畫面提醒清單、LINE 推播／email（含防重複）與背景排程。
 // 規則與訊息文字在 hr-expiry-reminders.js（純函式）。
 import { query } from '@/lib/db';
 import { buildExpiryReminders, expiryMessage, taipeiToday } from '@/lib/hr-expiry-reminders';
 import { migrateOnce } from './migrate-once.js';
+import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
 
 const STEP_KEYS = ['medical_expiry', 'contract_issue', 'actual_entry'];
 
@@ -57,27 +58,36 @@ async function migrateLogTable() {
   )`);
 }
 
-// 收件人：體檢 → 工人本人（有綁 LINE）＋ 菲律賓仲介成員；合約核准函 → 菲律賓仲介成員。
-async function lineRecipients(reminder) {
-  const rows = await query(`SELECT DISTINCT m.line_user_id, m.role FROM hr_members m
-    WHERE m.active=TRUE AND COALESCE(m.line_user_id,'')<>''
+// 收件人：體檢 → 工人本人 ＋ 菲律賓仲介成員；合約核准函 → 菲律賓仲介成員。
+// 有綁 LINE → LINE（lineUserId）；沒綁 LINE、有 email → email（email）。
+async function reminderRecipients(reminder) {
+  const rows = await query(`SELECT DISTINCT m.line_user_id, m.email, m.role FROM hr_members m
+    WHERE m.active=TRUE AND (COALESCE(m.line_user_id,'')<>'' OR COALESCE(m.email,'')<>'')
       AND (($1::boolean AND m.role='worker' AND m.worker_id=$2) OR (m.role='agency' AND m.agency_id=$3))`,
   [reminder.kind === 'medical', reminder.workerId, reminder.agencyId]);
   if (!rows.length) return [];
+  const lineIds = rows.map(row => row.line_user_id).filter(Boolean);
   let languages = new Map();
-  try {
-    const settings = await query('SELECT line_user_id, preferred_language FROM hr_line_member_settings WHERE line_user_id = ANY($1::text[])', [rows.map(row => row.line_user_id)]);
-    languages = new Map(settings.map(row => [row.line_user_id, row.preferred_language]));
-  } catch { /* 還沒有語言設定表就用預設語言 */ }
-  return rows.map(row => ({ lineUserId: row.line_user_id, language: languages.get(row.line_user_id) || (row.role === 'worker' ? 'en' : 'zh') }));
+  if (lineIds.length) {
+    try {
+      const settings = await query('SELECT line_user_id, preferred_language FROM hr_line_member_settings WHERE line_user_id = ANY($1::text[])', [lineIds]);
+      languages = new Map(settings.map(row => [row.line_user_id, row.preferred_language]));
+    } catch { /* 還沒有語言設定表就用預設語言 */ }
+  }
+  return rows.map(row => (row.line_user_id
+    ? { lineUserId: row.line_user_id, language: languages.get(row.line_user_id) || defaultLanguageForRole(row.role) }
+    : { email: emailChannelFor(row), language: defaultLanguageForRole(row.role) })).filter(row => row.lineUserId || row.email);
 }
 
 // 每個「工人＋種類＋到期日＋階段（快到期／已過期）」只推一次；先寫入紀錄再推播，避免兩個程序同時送出。
 // 一個人都沒推成功時會刪掉紀錄，下次排程再試（例如收件人之後才綁定 LINE）。
+// LINE 與寄信服務都沒設定時整個略過。
 export async function sendDueExpiryReminders({ now = new Date() } = {}) {
-  if (!process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN) return { skipped: 'no_line_token', sent: 0 };
+  const lineEnabled = !!process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN;
+  const emailEnabled = mailConfigured();
+  if (!lineEnabled && !emailEnabled) return { skipped: 'no_channel', sent: 0 };
   await ensureLogTable();
-  const { pushLineMessage } = await import('@/lib/hr-line-bot');
+  const pushLineMessage = lineEnabled ? (await import('@/lib/hr-line-bot')).pushLineMessage : null;
   const reminders = await collectExpiryReminders(query, { today: taipeiToday(now) });
   let sent = 0;
   for (const reminder of reminders) {
@@ -86,12 +96,15 @@ export async function sendDueExpiryReminders({ now = new Date() } = {}) {
       ON CONFLICT DO NOTHING RETURNING worker_id`, [reminder.workerId, reminder.kind, reminder.dueOn, phase]);
     if (!claimed.length) continue;
     let delivered = 0;
-    for (const recipient of await lineRecipients(reminder)) {
+    for (const recipient of await reminderRecipients(reminder)) {
+      const text = expiryMessage(recipient.language, reminder);
       try {
-        await pushLineMessage(recipient.lineUserId, expiryMessage(recipient.language, reminder));
+        if (recipient.lineUserId && pushLineMessage) await pushLineMessage(recipient.lineUserId, text);
+        else if (recipient.email && emailEnabled) await sendTextMail(recipient.email, text, { lang: recipient.language });
+        else continue;
         delivered += 1;
       } catch (error) {
-        console.error('hr_expiry_reminder_push_failed', error?.message || 'error');
+        console.error(recipient.lineUserId ? 'hr_expiry_reminder_push_failed' : 'hr_expiry_reminder_email_failed', error?.message || 'error');
       }
     }
     if (!delivered) await query('DELETE FROM hr_expiry_reminder_log WHERE worker_id=$1 AND kind=$2 AND due_on=$3::date AND phase=$4', [reminder.workerId, reminder.kind, reminder.dueOn, phase]);

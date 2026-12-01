@@ -48,7 +48,7 @@ test('系統訊息的預覽會依收件人語言翻譯，使用者自己輸入�
 test('訊息推播：用訂閱時的語言、TTL 1 小時、一般優先；有網頁推播就不用 LINE', async () => {
   const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
   const result = await dispatchChatNotifications({ keys: ['member:1'], call: message, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 1, line: 0, failed: 0, removed: 0, recipients: 1 });
+  assert.deepEqual(result, { push: 1, line: 0, email: 0, failed: 0, removed: 0, recipients: 1 });
   assert.deepEqual(log.push[0].options, { TTL: CHAT_NOTICE_TTL_SECONDS, urgency: 'normal' });
   assert.equal(log.push[0].payload.title, '💬 New message from Alice');
 });

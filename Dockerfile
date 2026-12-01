@@ -39,6 +39,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/server.js ./server.js
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-notifications.js ./src/lib/hr-notifications.js
+# 通知 worker 用 node 直接載入 hr-notifications.js，它 import 的檔案也要一起複製
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-mail.js ./src/lib/hr-mail.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/migrate-once.js ./src/lib/migrate-once.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-ticket.js ./src/lib/hr-call-ticket.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./src/lib/hr-call-signaling.js
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/hr-notification-worker.mjs ./scripts/hr-notification-worker.mjs

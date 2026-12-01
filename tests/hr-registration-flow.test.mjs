@@ -15,7 +15,7 @@ test('一般登入頁有註冊入口', () => {
 
 test('申請表：沒選仲介時按送出會提示並聚焦，不停用按鈕', () => {
   const source = read('src/components/HrMemberPortal.jsx');
-  assert.match(source, /if \(needsAgency && !requestedAgencyId\) \{ setAgencyMissing\(true\); agencySelectRef\.current\?\.focus\(\); return; \}/);
+  assert.match(source, /if \(needsAgency && !proposesNew && !requestedAgencyId\) \{ setAgencyMissing\(true\); agencySelectRef\.current\?\.focus\(\); return; \}/);
   assert.match(source, /<button data-tour="apply-submit" className="application-form-submit" disabled=\{requesting\}>/);
   assert.match(source, /role="alert" className="application-form-error">請選擇所屬仲介/);
 });

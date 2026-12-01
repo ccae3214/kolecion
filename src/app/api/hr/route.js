@@ -26,6 +26,8 @@ import { normalizePersonName } from '@/lib/person-name';
 import { parseOrderFields } from './_order-fields';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
+import { readRequestInfo } from '@/lib/hr-member-request-info';
+import { ensureAgencyProfileSchema, saveAgencyProfile } from '@/lib/hr-agency-profile';
 import { ensureSchema } from '@/lib/hr-schema';
 import { dispatchPost } from './_post';
 import { EMPLOYER_TYPES, APPLICATION_STEPS, clean, cleanWorkerResumeProfile, persistWorkerPhoto, workerProfileWithReference, validId, employerProfileFromBody, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from './_shared';
@@ -54,7 +56,7 @@ export async function GET() {
     }
     if (!principal.role) {
       const agencies=await query('SELECT id,name,agency_type,country,active FROM hr_agencies WHERE active=TRUE ORDER BY agency_type,name');
-      return NextResponse.json({ role: 'pending', pendingApproval: !!principal.requested_role, requestedRole: principal.requested_role || null, requestedAgencyId: principal.requested_agency_id || null, requestedAgencyName: principal.requested_agency_name || null, requestedAgencyType: principal.requested_agency_type || null, agencies, actor: { name: principal.name || session.user.name || '會員', email: principal.email || '' } });
+      return NextResponse.json({ role: 'pending', pendingApproval: !!principal.requested_role, requestedRole: principal.requested_role || null, requestedAgencyId: principal.requested_agency_id || null, requestedAgencyName: principal.requested_agency_name || null, requestedAgencyType: principal.requested_agency_type || null, requestedInfo: principal.requested_info || null, agencies, actor: { name: principal.name || session.user.name || '會員', email: principal.email || '' } });
     }
     const isRootAdmin = isHrRootAdminSession(session);
     const [allEmployers, allWorkers, allCases, allTasks, allRequirements, allSubmissions, allActivity, agencies, members, allApplicationSteps, allJobOrders, allOrderAgencies, allRoutes, allCandidates, allAgencyContacts, allCertifications] = await Promise.all([
@@ -85,7 +87,7 @@ export async function GET() {
         ORDER BY s.created_at DESC LIMIT 200`),
       query(`SELECT a.*, c.case_number FROM hr_case_activity a JOIN hr_cases c ON c.id=a.case_id ORDER BY a.created_at DESC LIMIT 100`),
       query('SELECT * FROM hr_agencies ORDER BY agency_type,name'),
-      query(`SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
+      query(`SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
         a.name AS agency_name,a.agency_type,w.name AS worker_name,w.agency_id AS worker_agency_id,worker_agency.name AS worker_agency_name,
         e.name AS employer_name,e.agency_id AS employer_agency_id,employer_agency.name AS employer_agency_name,
         COALESCE((SELECT array_agg(DISTINCT case_taiwan_agency.name ORDER BY case_taiwan_agency.name)
@@ -757,19 +759,39 @@ async function handlePatch(request) {
     if (body.type === 'member') {
       if (!validId(body.id)) return NextResponse.json({ error: '會員編號不正確。' }, { status: 400 });
       if (body.role !== undefined) {
-        const role = clean(body.role,20), agencyId = Number(body.agencyId);
+        const role = clean(body.role,20);
+        let agencyId = Number(body.agencyId);
         const requiresAgency = !['training_center','system_admin'].includes(role);
+        // 仲介申請「找不到我的公司」：核准時依申請資料建立仲介公司並綁定（不需要先到仲介頁面手動新增）。
+        const createAgencyFromRequest = role === 'agency' && body.createAgencyFromRequest === true;
         // 變更為訓練中心時可選「加入既有訓練中心」；留空代表這位會員自己就是一個新的訓練中心。
         const hasCenterChoice = role === 'training_center' && body.trainingCenterId !== undefined && body.trainingCenterId !== null && body.trainingCenterId !== '';
         if (hasCenterChoice && !validId(Number(body.trainingCenterId))) return NextResponse.json({ error: '請選擇有效的所屬訓練中心。' }, { status: 400 });
         const trainingCenterId = hasCenterChoice ? Number(body.trainingCenterId) : null;
         if (trainingCenterId !== null) await ensureTrainingCenterSchema();
-        if (!HR_MEMBER_ROLES.has(role) || (requiresAgency && !validId(agencyId))) return NextResponse.json({ error: '請指定有效的會員類型與所屬仲介。' }, { status: 400 });
+        if (!HR_MEMBER_ROLES.has(role) || (requiresAgency && !createAgencyFromRequest && !validId(agencyId))) return NextResponse.json({ error: '請指定有效的會員類型與所屬仲介。' }, { status: 400 });
         if (role === 'system_admin' && !isRootAdmin) return NextResponse.json({ error: '只有 ENV 綁定的 LINE 最高管理者可以指派系統管理者身分。' }, { status: 403 });
         const client = await pool.connect();
         try {
            await client.query('BEGIN');
-          let approvedAgency = null;
+          let approvedAgency = null, requestInfoBeforeApproval = null;
+          if (createAgencyFromRequest) {
+            const request = (await client.query('SELECT requested_info FROM hr_members WHERE id=$1 AND role IS NULL FOR UPDATE', [id])).rows[0];
+            requestInfoBeforeApproval = request?.requested_info;
+            const wanted = readRequestInfo(request?.requested_info)?.newAgency;
+            if (!wanted?.name) {
+              await client.query('ROLLBACK');
+              return NextResponse.json({ error: '這位會員的申請沒有附新增仲介公司的資料。' }, { status: 400 });
+            }
+            const type = wanted.agencyType === 'philippines' ? 'philippines' : 'taiwan';
+            const duplicate = await client.query('SELECT id FROM hr_agencies WHERE agency_type=$1 AND lower(name)=lower($2) LIMIT 1', [type, wanted.name]);
+            if (duplicate.rowCount) {
+              await client.query('ROLLBACK');
+              return NextResponse.json({ error: '已經有同類型、同名稱的仲介機構，請改選該機構核准，或先修改名稱。' }, { status: 409 });
+            }
+            const createdAgency = await client.query('INSERT INTO hr_agencies(name,agency_type,country) VALUES($1,$2,$3) RETURNING id', [wanted.name, type, type === 'philippines' ? '菲律賓' : '台灣']);
+            agencyId = createdAgency.rows[0].id;
+          }
           if (requiresAgency) {
             const agency = await client.query('SELECT id,name,agency_type FROM hr_agencies WHERE id=$1 AND active=TRUE FOR SHARE', [agencyId]);
             if (!agency.rowCount) {
@@ -874,7 +896,17 @@ async function handlePatch(request) {
             training_center_id=CASE WHEN $2='training_center' THEN $8::bigint ELSE NULL END,
             active=TRUE,updated_at=NOW()
             WHERE id=$1 RETURNING id,email,display_name,role,admin_scope,worker_id,employer_id,agency_id,training_center_id,requested_role,active`, [id,role,workerId,employerId,memberAgencyId,leavingWorkerId,leavingEmployerId,trainingCenterId]);
+          // 新建的仲介公司：第一位申請人是它的仲介管理者（才能自己補機構資料與證書）。
+          if (createAgencyFromRequest) await client.query("UPDATE hr_members SET admin_scope='agency' WHERE id=$1", [id]);
           await client.query('COMMIT');
+          if (createAgencyFromRequest) {
+            // 申請時填的電話與許可證字號寫進機構資料（失敗不影響核准，管理者之後可在仲介機構資料補）。
+            try {
+              const wanted = readRequestInfo(requestInfoBeforeApproval);
+              await ensureAgencyProfileSchema(pool);
+              await saveAgencyProfile(pool, agencyId, { name: approvedAgency.name, country: wanted?.newAgency?.agencyType === 'philippines' ? '菲律賓' : '台灣', contact_person: clean(current.display_name,80), phone: wanted?.phone || '', email: '', address: '', license_number: wanted?.newAgency?.licenseNo || '' }, 'approval');
+            } catch (error) { console.error('hr_new_agency_profile_failed', String(error?.message || error).slice(0, 120)); }
+          }
           if (current.line_user_id) {
             syncLineRichMenu(current.line_user_id, { role: role === 'system_admin' ? 'admin' : role, agency_type: approvedAgency?.agency_type || null })
               .catch(error => console.error('hr_member_rich_menu_sync_failed', String(error?.message || error).slice(0, 120)));

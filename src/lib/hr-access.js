@@ -80,6 +80,8 @@ async function migrateHrIdentitySchema() {
   await pool.query("ALTER TABLE hr_members ADD CONSTRAINT hr_members_admin_scope_check CHECK (admin_scope IN ('none','agency','system'))");
   await pool.query('ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS requested_role TEXT');
   await pool.query('ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS requested_agency_id BIGINT REFERENCES hr_agencies(id) ON DELETE SET NULL');
+  // 仲介申請附帶的聯絡電話，以及「找不到我的公司」時要新增的仲介公司資料（見 hr-member-request-info.js）。
+  await pool.query('ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS requested_info JSONB');
   await pool.query('ALTER TABLE hr_members DROP CONSTRAINT IF EXISTS hr_members_role_check');
   await pool.query("ALTER TABLE hr_members ADD CONSTRAINT hr_members_role_check CHECK (role IS NULL OR role IN ('worker','employer','agency','training_center','system_admin'))");
   await pool.query('ALTER TABLE hr_members DROP CONSTRAINT IF EXISTS hr_members_check');
@@ -165,7 +167,7 @@ export async function getHrPrincipal(session) {
     return { role: 'admin', email: email || null, name: session.user.name || email || '管理者' };
   }
 
-  const member = await get(`SELECT m.id, m.email, m.line_user_id, m.display_name, m.role, m.requested_role, m.requested_agency_id,
+  const member = await get(`SELECT m.id, m.email, m.line_user_id, m.display_name, m.role, m.requested_role, m.requested_agency_id, m.requested_info,
       requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,
       m.worker_id, m.employer_id, m.agency_id, m.training_center_id, m.active, a.agency_type
     FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id

@@ -45,6 +45,8 @@ import { WORKER_RESUME_CHOICES, WORKER_RESUME_LANGUAGES, WORKER_RESUME_SELECTS, 
 import { pickLang } from '@/lib/language';
 import { isSupportedLanguage } from '@/lib/language';
 
+// 審核時間說明（實際處理速度由管理團隊決定，要改承諾時間改這一行）。
+const REVIEW_ETA_NOTE = '管理者通常會在 1–2 個工作天內完成審核（假日順延）。超過時間仍未收到通知，請聯絡官方 LINE@ 管理員。';
 const labels = { worker: '工作者', employer: '雇主', agency: '仲介' };
 const EMPTY_WORKER_RESUME = {
   photoDataUrl:'',referenceNo:'',birthDate:'',gender:'',birthplace:'',address:'',height:'',weight:'',skinComplexion:'',maritalStatus:'',religion:'',hobby:'',
@@ -468,6 +470,9 @@ export function PortalStyles() {
 .hr-member-shell .application-form-notice{display:flex;align-items:flex-start;gap:10px;margin-top:3px;padding:12px 14px;border:1px solid #e5ece7;border-radius:11px;background:#f6f9f7}
 .hr-member-shell .application-form-notice>span{display:grid;flex:0 0 19px;place-items:center;width:19px;height:19px;border-radius:50%;background:#e2eee6;color:#176b54;font-size:12px;font-weight:800}
 .hr-member-shell .application-form-notice p{margin:0;color:#63756b;font-size:12px;line-height:1.65}
+.hr-member-shell .application-form-link{align-self:flex-start;min-height:44px;padding:4px 0;border:0;background:none;color:#176b54;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+.hr-member-shell .application-supplement{margin-top:12px;padding:0 14px 12px;border:1px solid #e5ece7;border-radius:11px;background:#fff}
+.hr-member-shell .application-supplement summary{display:flex;align-items:center;min-height:44px;color:#176b54;font-weight:700;cursor:pointer}
 .hr-member-shell .application-form .application-form-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-height:49px;margin-top:3px;border-radius:11px;background:linear-gradient(100deg,#176b54,#27866b);box-shadow:0 7px 16px #176b5426;color:#fff;font-size:14px;transition:transform .18s,box-shadow .18s}
 .hr-member-shell .application-form .application-form-submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 20px #176b5433}
 .hr-member-shell .application-form .application-form-submit:disabled{background:#a6b8ad;box-shadow:none;cursor:not-allowed}
@@ -1146,6 +1151,22 @@ export default function HrMemberPortal({ actor }) {
   const [requestedRole, setRequestedRole] = useState('worker');
   const [requestedAgencyId, setRequestedAgencyId] = useState('');
   const [requestedAgencyType, setRequestedAgencyType] = useState('taiwan');
+  // 仲介申請附的資料：聯絡電話，以及「找不到我的公司」時要新增的仲介公司資料。
+  const [applyPhone, setApplyPhone] = useState('');
+  const [newAgencyMode, setNewAgencyMode] = useState(false);
+  const [newAgencyName, setNewAgencyName] = useState('');
+  const [newAgencyBizId, setNewAgencyBizId] = useState('');
+  const [newAgencyLicense, setNewAgencyLicense] = useState('');
+  const [supplementSaving, setSupplementSaving] = useState(false);
+  const [supplementDone, setSupplementDone] = useState(false);
+  useEffect(() => {
+    const info = data?.requestedInfo;
+    if (!info) return;
+    setApplyPhone(info.phone || '');
+    setNewAgencyName(info.newAgency?.name || '');
+    setNewAgencyBizId(info.newAgency?.businessId || '');
+    setNewAgencyLicense(info.newAgency?.licenseNo || '');
+  }, [data?.requestedInfo]);
   const [requesting, setRequesting] = useState(false);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
   const [agencyMissing, setAgencyMissing] = useState(false);
@@ -1400,17 +1421,36 @@ export default function HrMemberPortal({ actor }) {
         setReviewCheck({ state: 'still', at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
       } catch { setReviewCheck({ state: 'failed', at: '' }); }
     }
+    const newAgencyReq = data.requestedInfo?.newAgency || null;
+    async function supplementInfo(event) {
+      event.preventDefault();
+      setSupplementSaving(true); setSupplementDone(false); setError('');
+      try {
+        const response = await fetch('/api/hr/member-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          requestedRole: data.requestedRole, requestedAgencyType: newAgencyReq ? newAgencyReq.agencyType : data.requestedAgencyType,
+          requestedAgencyId: newAgencyReq ? null : data.requestedAgencyId,
+          requestedInfo: { phone: applyPhone, newAgency: newAgencyReq ? { name: newAgencyName, businessId: newAgencyBizId, licenseNo: newAgencyLicense } : null },
+        }) });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || '補充資料儲存失敗');
+        setData(current => ({ ...current, requestedInfo: { phone: applyPhone.trim(), newAgency: newAgencyReq ? { ...newAgencyReq, name: newAgencyName.trim(), businessId: newAgencyBizId.trim(), licenseNo: newAgencyLicense.trim() } : null } }));
+        setSupplementDone(true);
+      } catch (err) { setError(err.message); }
+      finally { setSupplementSaving(false); }
+    }
     async function requestMembership(event) {
       event.preventDefault();
-      if (needsAgency && !requestedAgencyId) { setAgencyMissing(true); agencySelectRef.current?.focus(); return; }
+      const proposesNew = requestedRole === 'agency' && newAgencyMode;
+      if (needsAgency && !proposesNew && !requestedAgencyId) { setAgencyMissing(true); agencySelectRef.current?.focus(); return; }
       setRequesting(true);
       setError('');
       try {
-        const response = await fetch('/api/hr/member-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestedRole, requestedAgencyId: needsAgency ? requestedAgencyId : null }) });
+        const requestedInfo = requestedRole === 'agency' ? { phone: applyPhone, newAgency: proposesNew ? { name: newAgencyName, businessId: newAgencyBizId, licenseNo: newAgencyLicense } : null } : null;
+        const response = await fetch('/api/hr/member-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestedRole, requestedAgencyType, requestedAgencyId: needsAgency && !proposesNew ? requestedAgencyId : null, requestedInfo }) });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || '申請送出失敗');
         const selectedAgency=currentAgency();
-        setData(current => ({ ...current, pendingApproval: true, requestedRole: body.requestedRole, requestedAgencyId: body.requestedAgencyId, requestedAgencyName: selectedAgency?.name || null, requestedAgencyType: selectedAgency?.agency_type || null }));
+        setData(current => ({ ...current, pendingApproval: true, requestedRole: body.requestedRole, requestedAgencyId: body.requestedAgencyId, requestedAgencyName: selectedAgency?.name || null, requestedAgencyType: selectedAgency?.agency_type || (proposesNew ? requestedAgencyType : null), requestedInfo: requestedInfo ? { phone: applyPhone.trim(), newAgency: proposesNew ? { name: newAgencyName.trim(), agencyType: requestedAgencyType, businessId: newAgencyBizId.trim(), licenseNo: newAgencyLicense.trim() } : null } : null }));
         // 送出成功的明確回饋：顯示提示條，並把畫面捲回最上面（手機上否則看不到畫面已經換成審核進度）。
         setRequestSubmitted(true);
         if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1433,10 +1473,25 @@ export default function HrMemberPortal({ actor }) {
         </ol>
         <div className="application-review-details">
           <div><span>申請類型</span><strong>{roles[data.requestedRole] || '尚未選擇'}</strong></div>
-          {data.requestedRole !== 'training_center' && <div><span>所屬仲介</span><strong>{agencyTypes[data.requestedAgencyType] || ''}{agencyName ? ` · ${agencyName}` : '尚未選擇'}</strong></div>}
+          {data.requestedRole !== 'training_center' && <div><span>所屬仲介</span><strong>{agencyTypes[newAgencyReq ? newAgencyReq.agencyType : data.requestedAgencyType] || ''}{newAgencyReq ? ` · ${newAgencyReq.name}` : (agencyName ? ` · ${agencyName}` : '尚未選擇')}{newAgencyReq && <small>（新增仲介公司申請）</small>}</strong></div>}
+          {data.requestedInfo?.phone && <div><span>聯絡電話</span><strong>{data.requestedInfo.phone}</strong></div>}
         </div>
         <p className="application-review-note">管理者核准並指派所屬資料後，你就能使用對應的會員工作區。</p>
         <p className="application-review-note">審核需要一些時間，請耐心等候，不需要重複送出申請。</p>
+        <p className="application-review-note">{REVIEW_ETA_NOTE}</p>
+        {data.requestedRole === 'agency' && <details className="application-supplement">
+          <summary>補充或修正聯絡資料</summary>
+          <form className="application-form" onSubmit={supplementInfo}>
+            <label>聯絡電話<input type="tel" inputMode="tel" required maxLength={40} autoComplete="tel" value={applyPhone} onChange={event => setApplyPhone(event.target.value)} /></label>
+            {newAgencyReq && <>
+              <label>仲介公司名稱<input required maxLength={160} value={newAgencyName} onChange={event => setNewAgencyName(event.target.value)} /></label>
+              <label>{newAgencyReq.agencyType === 'philippines' ? '公司登記編號（選填）' : '統一編號（8 碼）'}<input inputMode={newAgencyReq.agencyType === 'philippines' ? 'text' : 'numeric'} required={newAgencyReq.agencyType !== 'philippines'} maxLength={40} value={newAgencyBizId} onChange={event => setNewAgencyBizId(event.target.value)} /></label>
+              <label>仲介許可證字號<input required maxLength={80} value={newAgencyLicense} onChange={event => setNewAgencyLicense(event.target.value)} /></label>
+            </>}
+            <button type="submit" disabled={supplementSaving}>{supplementSaving ? '儲存中…' : '儲存補充資料'}</button>
+            <p role="status" aria-live="polite">{supplementDone && '已儲存，管理者審核時會看到最新資料。'}</p>
+          </form>
+        </details>}
         {actor.hasLine
           ? <p className="application-review-note">核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。</p>
           : <p className="application-review-note">你是使用 Google 註冊，核准後不會收到 LINE 通知，請稍後回到這個頁面按「重新確認審核狀態」查看進度。</p>}
@@ -1454,19 +1509,27 @@ export default function HrMemberPortal({ actor }) {
         <form className="application-form" onSubmit={requestMembership}>
           <div className="application-form-section-title"><span>01</span><div><h3>選擇會員類型</h3><p>請選擇你要申請的身分</p></div></div>
           <label data-tour="apply-role">申請類型
-            <select value={requestedRole} onChange={event => { setRequestedRole(event.target.value); setRequestedAgencyId(''); if(event.target.value==='worker')setRequestedAgencyType('philippines');else setRequestedAgencyType('taiwan'); }}>
-              <option value="worker">工作者</option><option value="employer">雇主</option><option value="agency">仲介</option><option value="training_center">訓練中心</option>
+            <select value={requestedRole==='agency'?`agency-${requestedAgencyType}`:requestedRole} onChange={event => { const choice=event.target.value; setRequestedAgencyId(''); setAgencyMissing(false); setNewAgencyMode(false); if(choice.startsWith('agency-')){setRequestedRole('agency');setRequestedAgencyType(choice.slice(7));}else{setRequestedRole(choice);setRequestedAgencyType(choice==='worker'?'philippines':'taiwan');} }}>
+              <option value="worker">工作者</option><option value="employer">雇主</option><option value="agency-taiwan">台灣仲介（業務）</option><option value="agency-philippines">菲律賓仲介（Staff）</option><option value="training_center">訓練中心</option>
             </select>
           </label>
-          {requestedRole==='agency'&&<label>仲介類型
-            <select value={requestedAgencyType} onChange={event=>{setRequestedAgencyType(event.target.value);setRequestedAgencyId('');}}><option value="taiwan">台灣仲介</option><option value="philippines">菲律賓仲介</option></select>
-          </label>}
-          {needsAgency&&<div className="application-form-section-title application-form-agency-title"><span>02</span><div><h3>選擇所屬仲介</h3><p>你的申請將送交所選仲介確認</p></div></div>}
-          {needsAgency&&<label data-tour="apply-agency">{requestedRole==='worker'?'所屬菲律賓仲介':requestedRole==='employer'?'所屬台灣仲介':'所屬仲介'}
+          {needsAgency&&<div className="application-form-section-title application-form-agency-title"><span>02</span><div><h3>{newAgencyMode?'新增仲介公司':'選擇所屬仲介'}</h3><p>{newAgencyMode?'公司資料會交給管理者核對，核准後建立公司並綁定你的帳號':'你的申請將送交所選仲介確認'}</p></div></div>}
+          {needsAgency&&!newAgencyMode&&<label data-tour="apply-agency">{requestedRole==='worker'?'所屬菲律賓仲介':requestedRole==='employer'?'所屬台灣仲介':'所屬仲介'}
             <select ref={agencySelectRef} aria-invalid={agencyMissing||undefined} aria-describedby={agencyMissing?'agency-missing':undefined} value={requestedAgencyId} onChange={event=>{setRequestedAgencyId(event.target.value);setAgencyMissing(false);}}><option value="">請選擇仲介</option>{requestedAgencies.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
           </label>}
           {needsAgency&&agencyMissing&&<p id="agency-missing" role="alert" className="application-form-error">請選擇所屬仲介</p>}
-          {requestedAgencies.length===0&&needsAgency&&<p role="status" className="application-form-empty">目前沒有可選的啟用仲介，請聯絡管理者。</p>}
+          {requestedAgencies.length===0&&needsAgency&&!newAgencyMode&&<p role="status" className="application-form-empty">{requestedRole==='agency'?'目前沒有可選的啟用仲介。你的公司還沒加入的話，請按下方「找不到我的公司」申請新增。':'目前沒有可選的啟用仲介，請聯絡管理者。'}</p>}
+          {requestedRole==='agency'&&!newAgencyMode&&<button type="button" className="application-form-link" onClick={() => { setNewAgencyMode(true); setRequestedAgencyId(''); setAgencyMissing(false); }}>找不到我的公司？申請新增仲介公司</button>}
+          {requestedRole==='agency'&&<>
+            <div className="application-form-section-title"><span>03</span><div><h3>聯絡與公司資料</h3><p>管理者審核時會參考，請填寫能聯絡到你的電話</p></div></div>
+            <label>聯絡電話<input type="tel" inputMode="tel" required maxLength={40} autoComplete="tel" value={applyPhone} onChange={event => setApplyPhone(event.target.value)} /></label>
+            {newAgencyMode&&<>
+              <label>仲介公司名稱<input required maxLength={160} value={newAgencyName} onChange={event => setNewAgencyName(event.target.value)} /></label>
+              <label>{requestedAgencyType==='philippines'?'公司登記編號（選填）':'統一編號（8 碼）'}<input inputMode={requestedAgencyType==='philippines'?'text':'numeric'} required={requestedAgencyType!=='philippines'} maxLength={40} value={newAgencyBizId} onChange={event => setNewAgencyBizId(event.target.value)} /></label>
+              <label>仲介許可證字號<input required maxLength={80} value={newAgencyLicense} onChange={event => setNewAgencyLicense(event.target.value)} /></label>
+              <button type="button" className="application-form-link" onClick={() => setNewAgencyMode(false)}>改為選擇既有的仲介公司</button>
+            </>}
+          </>}
           <div className="application-form-notice"><span aria-hidden="true">i</span><p>送出申請後，管理者會審核你的身分。核准前不會開放案件或會員資料。</p></div>
           <button data-tour="apply-submit" className="application-form-submit" disabled={requesting}>{requesting ? '送出中…' : '送出審核申請'}<span aria-hidden="true">→</span></button>
         </form>
@@ -1504,9 +1567,8 @@ export default function HrMemberPortal({ actor }) {
   return <main className={`hr-member-shell${isEmployerSubPage?' hr-order-create-route':''}`} data-hr-translatable-root data-hr-language-profile={isPhilippinesOperator ? 'philippines-agency' : undefined}><PortalStyles />{['worker','employer','agency'].includes(data.role)&&<HrOnboardingTour tourId={data.role} />}
     <header className={`hr-member-header${['employer','agency'].includes(data.role)?' hr-member-header-with-reminders':''}`}><div className="hr-member-header-main"><span className="hr-member-avatar" aria-hidden="true">{String(actor.name||'?').trim().charAt(0)||'?'}</span><div><span>克雷迅人力管理</span><h1>{data.role==='agency'?(data.agencyType==='taiwan'?'業務':'Staff'):(labels[data.role] || data.roleName)}工作區</h1><p>{actor.name}</p></div></div><div className="hr-member-header-actions">{/* 基本資料：標題列的小圖示（同系統管理頁右上角的圖示按鈕），不再佔用分頁列 */}<button type="button" data-tour="tab-basic" className={`${remindersStyles.bellButton} hr-header-icon-button${activeWorkspaceTab==='basic'?' hr-header-icon-active':''}`} aria-label="基本資料" title="基本資料" aria-current={activeWorkspaceTab==='basic'?'page':undefined} onClick={()=>navigateWorkspaceTab('basic')}><UserRound size={17} aria-hidden="true" /></button>{['employer','agency'].includes(data.role)&&<HrReminders variant="bell" onOpenTraining={()=>setActiveWorkspaceTab('training')} onOpenChat={roomId=>{setActiveWorkspaceTab('chat');window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} onOpenProgress={workerId=>{const worker=data.workers.find(item=>Number(item.id)===Number(workerId));if(worker)setProgressWorker(worker);}} onOpenProfile={item=>{if(item.type==='worker'){const worker=data.workers.find(row=>Number(row.id)===item.entityId);if(worker&&(data.role==='worker'||Number(worker.agency_id)===Number(data.agencyId)))void beginWorkerEdit(worker);}else if(item.type==='employer'){const employer=data.employers.find(row=>Number(row.id)===item.entityId);if(employer&&(data.role==='employer'||Number(employer.agency_id)===Number(data.agencyId)))beginEmployerEdit(employer);}else if(item.type==='agency'){setActiveWorkspaceTab('basic');}}} />}<HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}><LogOut size={16} aria-hidden="true" />登出</button></div></header>
     {data.role==='worker'&&<HrReminders onOpenTraining={()=>setActiveWorkspaceTab('training')} onOpenChat={roomId=>{setActiveWorkspaceTab('chat');window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} onOpenProgress={workerId=>{const worker=data.workers.find(item=>Number(item.id)===Number(workerId));if(worker)setProgressWorker(worker);}} onOpenProfile={item=>{if(item.type==='worker'){const worker=data.workers.find(row=>Number(row.id)===item.entityId);if(worker&&(data.role==='worker'||Number(worker.agency_id)===Number(data.agencyId)))void beginWorkerEdit(worker);}else if(item.type==='employer'){const employer=data.employers.find(row=>Number(row.id)===item.entityId);if(employer&&(data.role==='employer'||Number(employer.agency_id)===Number(data.agencyId)))beginEmployerEdit(employer);}else if(item.type==='agency'){setActiveWorkspaceTab('basic');}}} />}
-    {!isEmployerSubPage&&<nav className="workspace-tabs" aria-label="工作區分頁">{[['start','工作起點',LayoutDashboard],['home','工作摘要',LayoutDashboard],...(['agency','employer'].includes(data.role)?[['matching','需求與配對',Building2]]:[]),['agencyEmployer',data.role==='agency'?'雇主資料':'仲介／雇主資料',Building2],['documents','必要文件',FileText],['process','來台程序',Route],...(data.role==='worker'?[['training','訓練課程',GraduationCap]]:[]),['chat','聊天室',MessagesSquare],...(data.role==='agency'&&data.isAgencyAdmin?[['auditLog','操作紀錄',History]]:[]),...(data.role==='worker'?[['activityLog','活動紀錄',History]]:[])].map(([tab,label,Icon])=><button key={tab} type="button" data-tour={`tab-${tab}`} className={activeWorkspaceTab===tab?'active':''} aria-current={activeWorkspaceTab===tab?'page':undefined} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}</nav>}
-    {activeWorkspaceTab==='start'&&<WorkspaceStart data={data} onNavigate={navigateWorkspaceTab}/>}
-    {activeWorkspaceTab==='home'&&<MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements} openTab={setActiveWorkspaceTab}/>}
+    {!isEmployerSubPage&&<nav className="workspace-tabs" aria-label="工作區分頁">{[['start','工作起點',LayoutDashboard],...(['agency','employer'].includes(data.role)?[['matching','需求與配對',Building2]]:[]),['agencyEmployer',data.role==='agency'?'雇主資料':'仲介／雇主資料',Building2],['documents','必要文件',FileText],['process','來台程序',Route],...(data.role==='worker'?[['training','訓練課程',GraduationCap]]:[]),['chat','聊天室',MessagesSquare],...(data.role==='agency'&&data.isAgencyAdmin?[['auditLog','操作紀錄',History]]:[]),...(data.role==='worker'?[['activityLog','活動紀錄',History]]:[])].map(([tab,label,Icon])=><button key={tab} type="button" data-tour={`tab-${tab}`} className={activeWorkspaceTab===tab?'active':''} aria-current={activeWorkspaceTab===tab?'page':undefined} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}</nav>}
+    {activeWorkspaceTab==='start'&&<><MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements} openTab={setActiveWorkspaceTab}/><WorkspaceStart data={data} onNavigate={navigateWorkspaceTab}/></>}
     {activeWorkspaceTab==='basic'&&data.role!=='worker'&&<section className="hr-member-card"><h2>基本資料</h2><dl className="workspace-basic-fields"><div><dt>姓名</dt><dd>{data.actor?.name||actor.name||'—'}</dd></div><div><dt>Email</dt><dd>{data.actor?.email||actor.email||'—'}</dd></div><div><dt>會員類型</dt><dd>{data.role==='agency'?(data.agencyType==='taiwan'?'台灣仲介業務':'菲律賓仲介 Staff'):data.roleName||'會員'}</dd></div>{data.role==='employer'&&data.employers[0]&&<div><dt>雇主／客戶</dt><dd>{data.employers[0].name}</dd></div>}{data.role==='employer'&&data.employers[0]&&<EmployerProfileItems employer={data.employers[0]}/>}{data.role==='agency'&&<><div><dt>所屬仲介</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.name||'—'}</dd></div><div><dt>國家／地區</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.country||'尚未填寫，請由仲介管理者在下方「仲介機構資料」補上'}</dd></div></>}</dl>{data.role==='employer'&&data.employers[0]&&<div className="candidate-actions" style={{marginTop:12}}><button type="button" onClick={()=>beginEmployerEdit(data.employers[0])}>編輯雇主資料</button></div>}</section>}
     {activeWorkspaceTab==='basic'&&data.role==='agency'&&<HrAgencyProfile onSaved={refresh}/>}
     {activeWorkspaceTab==='auditLog'&&data.role==='agency'&&data.isAgencyAdmin&&<HrAgencyAuditLog/>}

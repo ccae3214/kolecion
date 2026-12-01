@@ -5,6 +5,8 @@
 
 聊天室通知改為直接點「通知」開關；手機提示燈與操作步驟見[聊天室通知設定](docs/call-notifications.md)。本輪本機驗證看[驗證報告](docs/VERIFICATION_REPORT.md#本輪聊天室通知與訊息切換)。
 
+沒綁 LINE 的會員（例如 Google 登入）改用 email 收通知；Resend、Gmail／Workspace SMTP 與自架郵件伺服器（mailcow）的設定步驟見[Email 通知與郵件伺服器設定](docs/email-notifications.md)。
+
 本輪修復複驗：37 通過／0 失敗／3 受阻，尚待真人與實機驗收。見[報告](docs/HR_ACCEPTANCE_REPORT.md)。逐筆證據：`docs/review/hr-acceptance-recheck.json`。
 
 

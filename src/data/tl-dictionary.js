@@ -2331,4 +2331,12 @@ export const TL_DICTIONARY = {
   "Use the button at the top of the page to switch between Chinese, English and Filipino at any time.": "Gamitin ang button sa itaas ng pahina para magpalit sa pagitan ng Chinese, English at Filipino anumang oras.",
   "Order details": "Mga detalye ng order",
   "Agencies & recommended candidates": "Mga ahensya at inirerekomendang kandidato",
+  "Open job orders are handled by the agencies currently assigned; filled or cancelled orders are kept as records only.": "Ang mga bukas na job order ay inaasikaso ng mga ahensyang kasalukuyang nakatalaga; ang mga puno na o kinanselang order ay itinatago lamang bilang tala.",
+  "Interview time (Taiwan time)": "Oras ng interview (oras sa Taiwan)",
+  "Change interview time": "Palitan ang oras ng interview",
+  "The interview time has been scheduled.": "Naitakda na ang oras ng interview.",
+  "Please choose a valid interview date and time.": "Pumili ng tamang petsa at oras ng interview.",
+  "Could not schedule the interview": "Hindi maitakda ang interview",
+  "The interview time is not in a valid format.": "Hindi tama ang format ng oras ng interview.",
+  "Hire cancelled (case deleted)": "Kinansela ang pag-hire (binura ang kaso)",
 };

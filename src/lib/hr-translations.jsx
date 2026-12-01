@@ -12,7 +12,7 @@ import { MEMBER_TRASH_EN } from '@/lib/hr-member-trash-text';
 import { DEPOSIT_EN, translateDepositPattern } from '@/lib/hr-translations-deposit';
 import { WORKER_MESSAGES_EN, translateWorkerMessagePattern } from '@/lib/hr-translations-worker-messages';
 import { ADMIN_CALENDAR_EN } from '@/lib/hr-translations-calendar';
-import { ORDER_FILTER_EN } from '@/lib/hr-translations-order-filter';
+import { ORDER_FILTER_EN, translateInterviewTimePattern } from '@/lib/hr-translations-order-filter';
 import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translations-admin-orders';
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
@@ -482,7 +482,7 @@ export function translateHrText(value, lang = 'zh') {
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
   let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
-  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || translateAdminOrderPattern(trimmed);
+  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateInterviewTimePattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);
     if (experience) translated = `${experience[1] === '海外工作' ? 'Overseas work' : 'Domestic work'} ${experience[2]}`;
@@ -512,7 +512,7 @@ export function translateHrText(value, lang = 'zh') {
     else if(uploadedDoc)translated=`“${translateHrText(uploadedDoc[1],'en')}” was uploaded and sent for review.`;
     else if(removeWorkerTitle)translated=`Remove worker "${removeWorkerTitle[1]}" from this agency?`;
     else if(clearResumeConfirm)translated=`Clear the entire resume for "${clearResumeConfirm[1]}"? Worker records and case history will not be deleted.`;
-    else if(orderMatch)translated=`Order #${orderMatch[1]} · ${translateHrText(orderMatch[2],'en')} · ${orderMatch[3]} position${orderMatch[3]==='1'?'':'s'}`;
+    else if(orderMatch)translated=`Order #${orderMatch[1]} · ${orderMatch[2].split(' · ').map(part=>translateHrText(part,'en')).join(' · ')} · ${orderMatch[3]} position${orderMatch[3]==='1'?'':'s'}`;
     else if(agencyMatch)translated=`${agencyMatch[1]} · Agency chat`;
     else if(candidateMatch)translated=`${candidateMatch[1]} (${candidateMatch[2]}) · ${translateHrText(candidateMatch[3],'en')}`;
     else if(agencyRole)translated=`${translateHrText(agencyRole[1],'en')} representative`;
@@ -707,11 +707,15 @@ export function HrLanguageTools({ inline = false }) {
     let observer;
     observer = new MutationObserver(records => {
       for (const record of records) {
-        record.addedNodes.forEach(node => pending.add(node));
+        // React 更新既有文字（例如「尚未開始」→「已完成」、「儲存中…」→「儲存」）只會改同一個文字節點，
+        // 不會新增節點，所以也要監聽 characterData，否則英文介面會殘留中文。
+        // 我們自己把文字換成譯文時也會觸發一次，但那時譯文已等於目前內容，不會再改，不會無限循環。
+        if (record.type === 'characterData') pending.add(record.target);
+        else record.addedNodes.forEach(node => pending.add(node));
       }
       if (!frame && pending.size) frame = requestAnimationFrame(translateAddedNodes);
     });
-    observer.observe(root, { subtree: true, childList: true });
+    observer.observe(root, { subtree: true, childList: true, characterData: true });
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, [lang]);
 

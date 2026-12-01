@@ -4,7 +4,8 @@ import { readFile, readdir } from 'node:fs/promises';
 
 // 不連資料庫、不載入 Next：直接讀 _post/*.js 裡每個 handler 宣告的 allow，驗證「哪個角色能打哪個 type」。
 const dir = new URL('../src/app/api/hr/_post/', import.meta.url);
-const source = async name => readFile(new URL(name, dir), 'utf8');
+// 換行一律轉成 LF：Windows 工作目錄可能是 CRLF（例如 GitHub Desktop 套用 stash 後），下面的正規表示式只認 \n。
+const source = async name => (await readFile(new URL(name, dir), 'utf8')).replace(/\r\n/g, '\n');
 
 const roles = {
   admin: { role: 'admin' },

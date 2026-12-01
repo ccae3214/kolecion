@@ -2,7 +2,7 @@
 // 每個 handler 自己宣告 allow（哪些角色能用）；沒有任何 handler 符合時由 index.js 回 403／400。
 import pool, { query } from '@/lib/db';
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'node:crypto';
+import { newCaseNumber } from '@/lib/hr-case-number';
 import { insertWorkerDocuments, insertCaseCertifications } from '@/lib/hr-requirements';
 import { assertCaseAgenciesCertified } from '@/lib/hr-agency-certification-store';
 import { TASK_CATEGORIES, APPLICATION_STEPS, clean, WORKER_JOB_PREFERENCES, validId, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from '../_shared';
@@ -31,7 +31,7 @@ export const createCase = {
         WHERE m.id=$1 AND m.role='agency' AND m.active=TRUE AND e.id=$2 AND ($3::text='admin' OR m.agency_id=$4)`,[assignedMemberId,Number(body.employerId),principal.role,principal.agency_id||null]);
       if(!validAssignee.length)return NextResponse.json({error:'請選擇該雇主所屬台灣仲介的有效會員。'},{status:400});
     }
-    const caseNumber = `HR-${new Date().toISOString().slice(0,10).replaceAll('-','')}-${randomUUID().slice(0,6).toUpperCase()}`;
+    const caseNumber = newCaseNumber();
     const result = await query(`INSERT INTO hr_cases(case_number,employer_id,worker_id,assigned_member_id,job_type,expected_start_date,notes)
       VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`, [caseNumber,Number(body.employerId),Number(body.workerId),assignedMemberId,jobType,body.expectedStartDate || null,clean(body.notes,4000)]);
     // 文件屬於工人、在工人建立時就已產生；這裡只是保險補齊。案件本身只會依職類多出必備證照（例如看護 → Caregiving NC2）。

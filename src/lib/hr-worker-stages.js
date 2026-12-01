@@ -120,6 +120,13 @@ export const DOCUMENT_STATUS_FILTERS = [
 // 不適用的文件獨立成一組，其餘直接用審核狀態。
 export const documentGroup = item => (!item.applicable ? 'na' : item.status);
 
+// 工作者本人「待上傳／補件」的文件：適用、必要、且還沒上傳或被退回。
+// 選填文件（例如合約、簽證、OEC 這類後段由仲介辦好再補的）不算，首頁、工作起點與文件頁三處都用這個，數字才會一致。
+export const workerNeedsUpload = item => Boolean(item) && item.applicable !== false && item.required !== false && ['missing', 'returned'].includes(item.status);
+
+// 工作者文件頁的篩選分組：選填且尚未上傳的文件不列入「待上傳」，仍會出現在「全部」與各階段清單。
+export const workerDocumentGroup = item => (item.applicable && item.status === 'missing' && item.required === false ? 'optional' : documentGroup(item));
+
 export function stageOfRequirement(name) { return documentStage.get(name) || FALLBACK_STAGE; }
 export function stageOfStep(key) { return stepStage.get(key) || FALLBACK_STAGE; }
 

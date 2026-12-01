@@ -1,4 +1,6 @@
 // Presentation-only projections. These helpers do not grant permissions or mutate records.
+import { workerNeedsUpload } from './hr-worker-stages.js';
+import { caseTaiwanAgencyId } from './hr-case-agency.js';
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 export function membershipState(data = {}) {
   if (data.role && data.role !== 'pending') return 'ready';
@@ -67,7 +69,7 @@ export function agencySnapshot(agency, data) {
   const dispatches = (data.orderAgencies || []).filter(row => sameId(row.taiwan_agency_id, agency.id));
   const routes = (data.orderRoutes || []).filter(row => sameId(row.philippines_agency_id, agency.id) || dispatches.some(item => sameId(item.id, row.order_agency_id)));
   const orders = (data.jobOrders || []).filter(row => dispatches.some(item => sameId(item.job_order_id, row.id)) || routes.some(item => sameId(item.job_order_id, row.id)));
-  const cases = (data.cases || []).filter(row => sameId(row.employer_agency_id, agency.id) || sameId(row.worker_agency_id, agency.id) || employers.some(item => sameId(item.id, row.employer_id)) || workers.some(item => sameId(item.id, row.worker_id)) || (data.orderCandidates || []).some(item => sameId(item.case_id, row.id) && routes.some(route => sameId(route.id, item.route_id))));
+  const cases = (data.cases || []).filter(row => sameId(caseTaiwanAgencyId(row), agency.id) || sameId(row.worker_agency_id, agency.id) || workers.some(item => sameId(item.id, row.worker_id)) || (data.orderCandidates || []).some(item => sameId(item.case_id, row.id) && routes.some(route => sameId(route.id, item.route_id))));
   return { members, employers, workers, orders, cases, unassigned: dispatches.filter(row => !row.broker_member_id && orders.some(order => sameId(order.id, row.job_order_id) && order.status === 'open')).length };
 }
 export function workspaceTasks(data) {
@@ -81,5 +83,5 @@ export function workspaceTasks(data) {
     if (data.agencyType === 'philippines' && !ownWorkers.length) return { title: '新增你負責的工作者', hint: '先建立工作者與履歷，收到台灣仲介的需求時才能推薦人選。', action: '前往工作者資料', tab: 'agencyEmployer', count: 0, countLabel: '位工作者' };
     return { title: data.agencyType === 'taiwan' ? '台灣仲介工作起點' : '菲律賓仲介工作起點', hint: data.agencyType === 'taiwan' ? '確認負責業務，追蹤雇主選工、錄用與來台進度。' : '查看收到的需求、推薦合適的工作者，再處理文件審核與申辦進度。', action: '查看需求與配對', tab: 'matching', count: openOrders.length };
   }
-  return { title: '工作者工作起點', hint: '先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。', action: '查看必要文件', tab: 'documents', count: (data.requirements || []).filter(row => row.applicable !== false && ['missing', 'returned'].includes(row.status)).length };
+  return { title: '工作者工作起點', hint: '先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。', action: '查看必要文件', tab: 'documents', count: (data.requirements || []).filter(workerNeedsUpload).length };
 }

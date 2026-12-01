@@ -27,7 +27,7 @@ export function orderGuideId(order, flow) {
 
 // ---- 案件的來台程序（配工到入境後在台文件）----
 export const CASE_GUIDES = {
-  case_started: { taiwan: [action('confirm_eta', ['philippines'])], philippines: [action('reply_eta', ['taiwan'])] },
+  case_started: { taiwan: [action('confirm_eta', ['philippines'])], philippines: [action('start_docs', ['taiwan'])] },
   match_done: { taiwan: [action('confirm_docs_date', ['philippines'])], philippines: [action('gather_docs', ['taiwan'])] },
   docs_ready: { taiwan: [action('confirm_routes_plan', ['philippines', 'employer'])], philippines: [action('run_routes', ['taiwan'])] },
   one_route_done: { taiwan: [action('confirm_missing_route', ['philippines'])], philippines: [action('finish_missing_route', ['taiwan'])] },

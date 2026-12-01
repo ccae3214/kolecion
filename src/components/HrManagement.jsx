@@ -37,6 +37,7 @@ import HrAuditChanges from '@/components/HrAuditChanges';
 import { PortalStyles } from '@/components/HrMemberPortal';
 import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
+import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
 
 const NAV = [
   { id: 'overview', label: '總覽', icon: LayoutDashboard },
@@ -53,7 +54,7 @@ const NAV = [
   { id: 'training', label: '訓練中心', icon: GraduationCap },
   { id: 'activity', label: '操作紀錄', icon: History },
 ];
-const STAGES = [['intake','需求受理'],['matching','媒合中'],['documents','文件處理'],['medical_training','訓練'],['application','OEC 與簽證'],['arrangement','抵台體檢與在台文件'],['completed','完成']];
+const STAGES = CASE_STAGES;
 const CASE_STATUSES = [['open','進行中'],['on_hold','暫停'],['closed','結案']];
 const CASE_JOB_TYPES = [['家庭幫傭','家庭幫傭'],['家庭看護','家庭看護'],['機構看護工','機構看護工'],['工廠技術工','工廠技術工'],['農工','農工']];
 const TASK_CATEGORIES = [['document','文件'],['medical','體檢'],['training','訓練'],['other','其他']];
@@ -70,7 +71,7 @@ const RESUME_GROUPS = [
 ];
 const RESUME_EXPERIENCE_FIELDS = [['overseasExperiences','海外工作經歷'],['employmentExperiences','國內工作經歷']];
 const EMPTY_RESUME = Object.fromEntries([...RESUME_GROUPS.flatMap(group=>group.fields.map(([field])=>[field,''])),...RESUME_EXPERIENCE_FIELDS.map(([field])=>[field,[]]),['overseasWorkDetails',''],['employmentHistory',''],['remarks',''],['photoDataUrl','']]);
-const stageLabel = value => STAGES.find(([key]) => key === value)?.[1] || value || '—';
+const stageLabel = caseStageLabel;
 const statusLabel = (value, options) => options.find(([key]) => key === value)?.[1] || value || '—';
 const dateLabel = value => value ? new Date(value).toLocaleDateString('zh-TW') : '未設定';
 const matchesSearch = (values, term) => { const query = String(term || '').trim().toLowerCase(); return !query || values.some(value => String(value ?? '').toLowerCase().includes(query)); };

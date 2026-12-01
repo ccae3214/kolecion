@@ -1,13 +1,14 @@
 "use client";
 
 import { canWithdrawRecommendation, isWithdrawnRecommendation, recommendationStatus } from '@/lib/hr-candidate-withdrawal';
+import { interviewTimeLabel } from '@/lib/hr-interview-time';
 
 export default function HrRecommendationHistory({ candidates, onWithdraw, busy, readOnly = false }) {
   const active = candidates.filter(candidate => candidate.status !== 'rejected');
   const history = candidates.filter(candidate => candidate.status === 'rejected');
   function row(candidate) {
     return <div key={candidate.id} role="group" aria-label={`推薦紀錄 ${candidate.id}`} style={{ padding: '10px 0', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-      <div><strong>{candidate.worker_name}</strong><p>{recommendationStatus(candidate)}</p>{isWithdrawnRecommendation(candidate) && <small>僅撤回推薦，工作者與原推薦紀錄均已保留。</small>}</div>
+      <div><strong>{candidate.worker_name}</strong><p>{recommendationStatus(candidate)}</p>{interviewTimeLabel(candidate) && <small>{interviewTimeLabel(candidate)}</small>}{isWithdrawnRecommendation(candidate) && <small>僅撤回推薦，工作者與原推薦紀錄均已保留。</small>}</div>
       {!readOnly && canWithdrawRecommendation(candidate) && <button type="button" disabled={busy != null} onClick={() => onWithdraw(candidate)}>{busy === candidate.id ? '撤回中…' : '撤回推薦'}</button>}
     </div>;
   }

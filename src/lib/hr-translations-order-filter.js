@@ -16,4 +16,20 @@ export const ORDER_FILTER_EN = {
   '全部展開': 'Expand all',
   '需求內容': 'Order details',
   '仲介與推薦人選': 'Agencies & recommended candidates',
+  '進行中需求依目前分工處理；已額滿或取消只保留紀錄。': 'Open job orders are handled by the agencies currently assigned; filled or cancelled orders are kept as records only.',
+  '需求追蹤與歷史': 'Request tracking & history',
+  '面試時間（台灣時間）': 'Interview time (Taiwan time)',
+  '確認安排': 'Confirm',
+  '更改面試時間': 'Change interview time',
+  '面試時間已安排。': 'The interview time has been scheduled.',
+  '請選擇正確的面試日期與時間。': 'Please choose a valid interview date and time.',
+  '安排面試失敗': 'Could not schedule the interview',
+  '面試時間格式不正確。': 'The interview time is not in a valid format.',
+  '錄用已取消（案件已刪除）': 'Hire cancelled (case deleted)',
 };
+
+// 「面試時間：2027/01/05 14:00（台灣時間）」
+export function translateInterviewTimePattern(text) {
+  const match = text.match(/^面試時間：(.+)（台灣時間）$/);
+  return match ? `Interview: ${match[1]} (Taiwan time)` : null;
+}

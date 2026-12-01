@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
 import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
+import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { createZipStream } from '@/lib/zip-store';
 import {
   MAX_ZIP_SOURCE_BYTES, documentEntryName, documentsManifest, safeFileName, workerDocumentsAccessError,
@@ -29,7 +30,7 @@ export async function GET(request, { params }) {
     const workerRows = (await pool.query('SELECT id,name,agency_id FROM hr_workers WHERE id=$1', [workerId])).rows;
     if (!workerRows.length) return fail('找不到工作者資料。', 404);
     const worker = workerRows[0];
-    const caseRows = (await pool.query(`SELECT c.id,c.employer_id,e.agency_id AS employer_agency_id
+    const caseRows = (await pool.query(`SELECT c.id,c.employer_id,e.agency_id AS employer_agency_id,${caseTaiwanAgencySql()} AS case_taiwan_agency_id
       FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id WHERE c.worker_id=$1`, [workerId])).rows;
     const denied = workerDocumentsAccessError(principal, worker, caseRows);
     if (denied) return fail(denied.message, denied.status);

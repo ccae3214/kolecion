@@ -2,6 +2,8 @@
 // 規則沿用單份文件下載（/api/hr/documents/[submissionId]）：系統管理者、所屬菲律賓仲介、
 // 雇主與雇主所屬的台灣仲介；差別是打包下載只開放給「已配對到雇主（已建案）」的工作者。
 
+import { caseTaiwanAgencyId } from './hr-case-agency.js';
+
 export const MAX_ZIP_SOURCE_BYTES = 150 * 1024 * 1024;
 
 // 回傳 null 代表可以下載；否則回傳 { status, message }。
@@ -13,7 +15,7 @@ export function workerDocumentsAccessError(principal, worker, cases) {
   const matched = Array.isArray(cases) ? cases : [];
   const related = principal.role === 'employer'
     ? matched.some(item => Number(item.employer_id) === Number(principal.employer_id))
-    : Number(principal.agency_id) === Number(worker?.agency_id) || matched.some(item => Number(item.employer_agency_id) === Number(principal.agency_id));
+    : Number(principal.agency_id) === Number(worker?.agency_id) || matched.some(item => Number(caseTaiwanAgencyId(item)) === Number(principal.agency_id));
   if (!related) return { status: 403, message: '此帳號無權下載這位工作者的文件。' };
   if (!matched.length) return { status: 409, message: '這位工作者尚未配對到雇主，無法打包下載文件。' };
   return null;

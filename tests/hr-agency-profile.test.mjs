@@ -8,12 +8,21 @@ const admin = { role: 'admin' };
 
 test('normalize: name is required and fields are trimmed and capped', () => {
   assert.equal(m.normalizeAgencyProfileInput({ name: '   ' }).error, 'name_required');
-  const { value } = m.normalizeAgencyProfileInput({ name: '  甲仲介 ', country: '', contactPerson: ' 王小明 ', phone: '02-2345-6789 #12', email: 'a@b.co', address: 'x'.repeat(500), licenseNumber: ' L-1 ' }, 'taiwan');
+  const { value } = m.normalizeAgencyProfileInput({ name: '  甲仲介 ', country: '', contactPerson: ' 王小明 ', phone: '02-2345-6789 #12', email: 'a@b.co', address: 'x'.repeat(500), licenseNumber: ' L-1 ', businessId: ' 12345678 ' }, 'taiwan');
   assert.equal(value.name, '甲仲介');
   assert.equal(value.country, '台灣');
   assert.equal(value.contact_person, '王小明');
   assert.equal(value.address.length, 300);
   assert.equal(value.license_number, 'L-1');
+  assert.equal(value.business_id, '12345678');
+});
+
+test('normalize: 統編可留空；台灣要 8 碼數字，菲律賓只擋怪符號', () => {
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A' }, 'taiwan').value.business_id, '');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', businessId: '1234' }, 'taiwan').error, 'business_id_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', businessId: '1234abcd' }, 'taiwan').error, 'business_id_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', businessId: 'SEC-2024-001' }, 'philippines').value.business_id, 'SEC-2024-001');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', businessId: 'a;b' }, 'philippines').error, 'business_id_invalid');
 });
 
 test('normalize: default country follows agency type and can be overridden', () => {

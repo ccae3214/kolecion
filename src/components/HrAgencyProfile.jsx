@@ -11,8 +11,8 @@ import { localeFor, copyFor } from '@/lib/language';
 // 版面沿用會員頁的卡片（hr-member-card），按鈕與輸入框樣式由 .hr-member-shell 提供。
 const COPY = {
   zh: {
-    profileTitle: '仲介機構資料', profileLead: '這些資料屬於整個仲介機構。名稱與國家／地區會顯示給合作的雇主與仲介；聯絡人、電話、Email、地址與許可字號只有貴機構成員與系統管理者看得到。',
-    name: '機構名稱', country: '國家／地區', contactPerson: '聯絡人', phone: '電話', email: 'Email', address: '地址', licenseNumber: '許可字號',
+    profileTitle: '仲介機構資料', profileLead: '這些資料屬於整個仲介機構。名稱與國家／地區會顯示給合作的雇主與仲介；聯絡人、電話、Email、地址、許可字號與統一編號只有貴機構成員與系統管理者看得到。',
+    name: '機構名稱', country: '國家／地區', contactPerson: '聯絡人', phone: '電話', email: 'Email', address: '地址', licenseNumber: '許可字號', businessId: '統一編號',
     type: '機構類型', typeTaiwan: '台灣仲介', typePhilippines: '菲律賓仲介', save: '儲存機構資料', saving: '儲存中…', saved: '機構資料已儲存。',
     viewOnly: '只有仲介管理者可以編輯機構資料與證書；您可以在這裡查看。需要修改請聯絡貴機構的仲介管理者。', loading: '讀取中…',
     certTitle: '仲介證書', certLead: '上傳仲介許可證、公司／營業登記證等文件（PDF、JPG 或 PNG，單檔 10 MB 以內）。檔案加密保存，只有貴機構成員與系統管理者可以查看與下載。',
@@ -22,15 +22,15 @@ const COPY = {
     types: { license: '仲介許可證', registration: '公司／營業登記證', other: '其他證書' },
     failRead: '無法讀取仲介機構資料。', failSave: '儲存失敗', failUpload: '上傳失敗', failDelete: '刪除失敗',
     errors: {
-      name_required: '請填寫仲介機構名稱。', phone_invalid: '電話只能包含數字、空格與 + - ( ) # . 符號。', email_invalid: 'Email 格式不正確。',
+      name_required: '請填寫仲介機構名稱。', business_id_invalid: '統一編號格式不正確（台灣仲介為 8 位數字）。', phone_invalid: '電話只能包含數字、空格與 + - ( ) # . 符號。', email_invalid: 'Email 格式不正確。',
       name_taken: '已經有同類型、同名稱的仲介機構，請換一個名稱。', forbidden: '只有仲介管理者可以編輯機構資料與證書。', not_found: '找不到仲介機構。',
       bad_expiry: '到期日格式不正確。', bad_format: '目前只接受 PDF、JPG 與 PNG 文件。', bad_size: '文件大小需介於 1 byte 到 10 MB。',
       limit: '每個仲介機構最多保存 30 份證書，請先刪除不需要的舊文件。', no_key: '文件加密尚未設定，請聯絡系統管理者。', no_file: '請先選擇要上傳的檔案。',
     },
   },
   en: {
-    profileTitle: 'Agency profile', profileLead: 'This information belongs to the whole agency. The name and country/region are shown to partner employers and agencies; the contact person, phone, email, address and license number are visible only to your agency’s members and system administrators.',
-    name: 'Agency name', country: 'Country / region', contactPerson: 'Contact person', phone: 'Phone', email: 'Email', address: 'Address', licenseNumber: 'License number',
+    profileTitle: 'Agency profile', profileLead: 'This information belongs to the whole agency. The name and country/region are shown to partner employers and agencies; the contact person, phone, email, address, license number and business ID number are visible only to your agency’s members and system administrators.',
+    name: 'Agency name', country: 'Country / region', contactPerson: 'Contact person', phone: 'Phone', email: 'Email', address: 'Address', licenseNumber: 'License number', businessId: 'Business ID number',
     type: 'Agency type', typeTaiwan: 'Taiwan agency', typePhilippines: 'Philippine agency', save: 'Save agency profile', saving: 'Saving…', saved: 'Agency profile saved.',
     viewOnly: 'Only agency administrators can edit the agency profile and certificates; you can view them here. Please ask your agency administrator to make changes.', loading: 'Loading…',
     certTitle: 'Agency certificates', certLead: 'Upload the agency license, business registration certificate and similar documents (PDF, JPG or PNG, up to 10 MB per file). Files are stored encrypted and can be viewed and downloaded only by your agency’s members and system administrators.',
@@ -40,7 +40,7 @@ const COPY = {
     types: { license: 'Agency license', registration: 'Business registration certificate', other: 'Other certificate' },
     failRead: 'Unable to load the agency profile.', failSave: 'Save failed', failUpload: 'Upload failed', failDelete: 'Delete failed',
     errors: {
-      name_required: 'Please enter the agency name.', phone_invalid: 'The phone number may only contain digits, spaces and the symbols + - ( ) # .', email_invalid: 'The email address is not valid.',
+      name_required: 'Please enter the agency name.', business_id_invalid: 'The business ID number is not valid (Taiwan agencies use 8 digits).', phone_invalid: 'The phone number may only contain digits, spaces and the symbols + - ( ) # .', email_invalid: 'The email address is not valid.',
       name_taken: 'An agency of the same type and name already exists. Please choose another name.', forbidden: 'Only agency administrators can edit the agency profile and certificates.', not_found: 'Agency not found.',
       bad_expiry: 'The expiry date is not valid.', bad_format: 'Only PDF, JPG and PNG files are accepted.', bad_size: 'The file must be between 1 byte and 10 MB.',
       limit: 'Each agency can keep up to 30 certificates. Please delete old files you no longer need.', no_key: 'File encryption is not set up yet. Please contact a system administrator.', no_file: 'Please choose a file to upload first.',
@@ -51,7 +51,7 @@ const COPY = {
 const sizeText = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 const toForm = ({ agency, profile }) => ({
   name: agency.name || '', country: agency.country || '', contactPerson: profile.contact_person || '', phone: profile.phone || '',
-  email: profile.email || '', address: profile.address || '', licenseNumber: profile.license_number || '',
+  email: profile.email || '', address: profile.address || '', licenseNumber: profile.license_number || '', businessId: profile.business_id || '',
 });
 const EMPTY_DRAFT = { certType: 'license', expiresOn: '', note: '', file: null, pickerKey: 0 };
 
@@ -145,6 +145,7 @@ export default function HrAgencyProfile({ onSaved }) {
           <label className={styles.field}><span>{t.type}</span><input type="text" value={typeText} disabled readOnly /></label>
           {field('country', t.country, { max: 80 })}
           {field('licenseNumber', t.licenseNumber, { max: 80 })}
+          {field('businessId', t.businessId, { max: 40 })}
           {field('contactPerson', t.contactPerson, { max: 80 })}
           {field('phone', t.phone, { max: 40, type: 'tel' })}
           {field('email', t.email, { max: 254, type: 'email' })}

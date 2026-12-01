@@ -904,7 +904,7 @@ async function handlePatch(request) {
             try {
               const wanted = readRequestInfo(requestInfoBeforeApproval);
               await ensureAgencyProfileSchema(pool);
-              await saveAgencyProfile(pool, agencyId, { name: approvedAgency.name, country: wanted?.newAgency?.agencyType === 'philippines' ? '菲律賓' : '台灣', contact_person: clean(current.display_name,80), phone: wanted?.phone || '', email: '', address: '', license_number: wanted?.newAgency?.licenseNo || '' }, 'approval');
+              await saveAgencyProfile(pool, agencyId, { name: approvedAgency.name, country: wanted?.newAgency?.agencyType === 'philippines' ? '菲律賓' : '台灣', contact_person: clean(current.display_name,80), phone: wanted?.phone || '', email: '', address: '', license_number: wanted?.newAgency?.licenseNo || '', business_id: wanted?.newAgency?.businessId || '' }, 'approval');
             } catch (error) { console.error('hr_new_agency_profile_failed', String(error?.message || error).slice(0, 120)); }
           }
           if (current.line_user_id) {

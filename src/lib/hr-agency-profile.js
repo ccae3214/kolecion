@@ -12,12 +12,13 @@ export const AGENCY_CERTIFICATE_TYPES = {
 export const AGENCY_CERTIFICATE_MAX_SIZE = 10 * 1024 * 1024;
 export const AGENCY_CERTIFICATE_LIMIT = 30;
 
-export const AGENCY_PROFILE_LIMITS = { name: 160, country: 80, contactPerson: 80, phone: 40, email: 254, address: 300, licenseNumber: 80 };
+export const AGENCY_PROFILE_LIMITS = { name: 160, country: 80, contactPerson: 80, phone: 40, email: 254, address: 300, licenseNumber: 80, businessId: 40 };
 
 // 錯誤用代碼回傳，畫面依目前語言顯示中文或英文；error 欄位是中文備用說明。
 export const AGENCY_PROFILE_ERRORS = {
   name_required: '請填寫仲介機構名稱。',
   phone_invalid: '電話只能包含數字、空格與 + - ( ) # . 符號。',
+  business_id_invalid: '統一編號格式不正確（台灣仲介為 8 位數字）。',
   email_invalid: 'Email 格式不正確。',
   name_taken: '已經有同類型、同名稱的仲介機構，請換一個名稱。',
   forbidden: '只有仲介管理者可以編輯機構資料與證書。',
@@ -36,6 +37,9 @@ export function normalizeAgencyProfileInput(input = {}, agencyType = 'taiwan') {
   if (!name) return { error: 'name_required' };
   const phone = text(input.phone, L.phone);
   if (phone && !/^[0-9+()\-#.\s]+$/.test(phone)) return { error: 'phone_invalid' };
+  // 統編可留空（既有仲介還沒補）；台灣仲介填了就必須是 8 位數字，菲律賓仲介的公司登記編號格式不同，只擋怪符號。
+  const businessId = text(input.businessId, L.businessId);
+  if (businessId && (agencyType === 'philippines' ? !/^[0-9A-Za-z\-\s]+$/.test(businessId) : !/^\d{8}$/.test(businessId))) return { error: 'business_id_invalid' };
   const email = text(input.email, L.email);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'email_invalid' };
   return {
@@ -47,6 +51,7 @@ export function normalizeAgencyProfileInput(input = {}, agencyType = 'taiwan') {
       email,
       address: text(input.address, L.address),
       license_number: text(input.licenseNumber, L.licenseNumber),
+      business_id: businessId,
     },
   };
 }
@@ -92,9 +97,11 @@ async function migrateAgencyProfileSchema(db) {
     email TEXT NOT NULL DEFAULT '',
     address TEXT NOT NULL DEFAULT '',
     license_number TEXT NOT NULL DEFAULT '',
+    business_id TEXT NOT NULL DEFAULT '',
     updated_by TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await db.query("ALTER TABLE hr_agency_profiles ADD COLUMN IF NOT EXISTS business_id TEXT NOT NULL DEFAULT ''");
   await db.query(`CREATE TABLE IF NOT EXISTS hr_agency_certificates (
     id BIGSERIAL PRIMARY KEY,
     agency_id BIGINT NOT NULL REFERENCES hr_agencies(id) ON DELETE CASCADE,
@@ -118,8 +125,8 @@ async function migrateAgencyProfileSchema(db) {
 export async function readAgencyProfile(db, agencyId) {
   const agency = (await db.query('SELECT id,name,agency_type,country FROM hr_agencies WHERE id=$1', [agencyId])).rows?.[0];
   if (!agency) return null;
-  const profile = (await db.query('SELECT contact_person,phone,email,address,license_number,updated_by,updated_at FROM hr_agency_profiles WHERE agency_id=$1', [agencyId])).rows?.[0]
-    || { contact_person: '', phone: '', email: '', address: '', license_number: '', updated_by: '', updated_at: null };
+  const profile = (await db.query('SELECT contact_person,phone,email,address,license_number,business_id,updated_by,updated_at FROM hr_agency_profiles WHERE agency_id=$1', [agencyId])).rows?.[0]
+    || { contact_person: '', phone: '', email: '', address: '', license_number: '', business_id: '', updated_by: '', updated_at: null };
   const certificates = (await db.query(`SELECT id,cert_type,original_filename,content_type,size_bytes,to_char(expires_on,'YYYY-MM-DD') AS expires_on,note,uploaded_by,created_at
     FROM hr_agency_certificates WHERE agency_id=$1 ORDER BY created_at DESC,id DESC`, [agencyId])).rows || [];
   return { agency, profile, certificates };
@@ -133,11 +140,11 @@ export async function saveAgencyProfile(pool, agencyId, value, actor = '') {
     await client.query('BEGIN');
     const updated = await client.query('UPDATE hr_agencies SET name=$2,country=$3,updated_at=NOW() WHERE id=$1 RETURNING id', [agencyId, value.name, value.country]);
     if (!(updated.rows?.length ?? updated.rowCount)) { await client.query('ROLLBACK'); return { error: 'not_found' }; }
-    await client.query(`INSERT INTO hr_agency_profiles(agency_id,contact_person,phone,email,address,license_number,updated_by,updated_at)
-      VALUES($1,$2,$3,$4,$5,$6,$7,NOW())
+    await client.query(`INSERT INTO hr_agency_profiles(agency_id,contact_person,phone,email,address,license_number,business_id,updated_by,updated_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,NOW())
       ON CONFLICT(agency_id) DO UPDATE SET contact_person=EXCLUDED.contact_person,phone=EXCLUDED.phone,email=EXCLUDED.email,
-        address=EXCLUDED.address,license_number=EXCLUDED.license_number,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-    [agencyId, value.contact_person, value.phone, value.email, value.address, value.license_number, String(actor || '').slice(0, 254)]);
+        address=EXCLUDED.address,license_number=EXCLUDED.license_number,business_id=EXCLUDED.business_id,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
+    [agencyId, value.contact_person, value.phone, value.email, value.address, value.license_number, value.business_id || '', String(actor || '').slice(0, 254)]);
     await client.query('COMMIT');
     return { ok: true };
   } catch (error) {

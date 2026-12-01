@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 // 仲介機構自己的基本資料（名稱、國家／地區、聯絡人、電話、Email、地址、許可字號）與證書清單。
 //   GET ?agencyId=（系統管理者才需要帶）→ { agency, profile, certificates, canManage }
-//   PUT { agencyId?, name, country, contactPerson, phone, email, address, licenseNumber }
+//   PUT { agencyId?, name, country, contactPerson, phone, email, address, licenseNumber, businessId }
 
 const fail = (code, status) => NextResponse.json({ error: AGENCY_PROFILE_ERRORS[code] || code, code }, { status });
 

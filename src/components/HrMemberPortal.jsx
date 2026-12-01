@@ -1216,15 +1216,51 @@ export default function HrMemberPortal({ actor }) {
   const handleProfileKeyDown=useHrDialog(profileDialogRef,()=>setProfileWorker(null));
   const handleProgressKeyDown=useHrDialog(progressDialogRef,()=>setProgressWorker(null));
   const handleReviewDialogKeyDown=useHrDialog(reviewDialogRef,()=>{setReturnDocument(null);setReturnError('')});
+  const lastSyncedJson = useRef('');
   useEffect(() => {
     let active = true;
     fetch('/api/hr', { cache: 'no-store' }).then(async response => {
-      const body = await response.json();
+      const text = await response.text();
+      const body = JSON.parse(text);
       if (!response.ok) throw new Error(body.error || '無法讀取會員資料');
-      if (active) setData(body);
+      if (active) { lastSyncedJson.current = text; setData(body); }
     }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
   }, []);
+
+  // 頁面開著（或手機從背景切回來）時自動同步：管理員刪除需求單、仲介更新進度後，
+  // 不必手動重新整理就會看到最新資料。只在資料真的有變才更新畫面。
+  const portalRole = data?.role;
+  useEffect(() => {
+    if (!portalRole || portalRole === 'pending') return undefined;
+    let alive = true;
+    let busy = false;
+    async function sync() {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const response = await fetch('/api/hr', { cache: 'no-store' });
+        if (!response.ok) return;
+        const text = await response.text();
+        if (!alive || text === lastSyncedJson.current) return;
+        lastSyncedJson.current = text;
+        const body = JSON.parse(text);
+        setData(body);
+        setProgressWorker(current => current ? (body.workers?.find(item => Number(item.id) === Number(current.id)) || null) : current);
+      } catch { /* 背景同步失敗就等下一次，不打擾使用者 */ }
+      finally { busy = false; }
+    }
+    void sync();
+    const timer = setInterval(sync, 60000);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('focus', sync);
+    };
+  }, [portalRole]);
 
   useEffect(() => {
     if (data?.role !== 'pending' || !data.pendingApproval || !data.requestedRole) return;

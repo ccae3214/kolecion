@@ -12,10 +12,10 @@ import { localeFor, copyFor } from '@/lib/language';
 // 誰能看由後端 /api/hr/worker-log 驗證，這裡只是決定畫面長相。
 const COPY = {
   zh: {
-    titleSelf: '我的活動紀錄', titleStaff: '工人活動紀錄',
+    titleSelf: '我的活動紀錄', titleStaff: '工作者活動紀錄',
     leadSelf: '這裡記錄你在系統中做過的事，以及仲介、管理者對你的資料所做的處理，最新的在最上面。紀錄只有你自己與系統管理者看得到，無法修改或刪除。',
-    leadStaff: '這裡記錄每一位工人會員在系統中的操作（登入、上傳文件、學習、編輯資料），以及仲介、管理者、雇主對工人所做的處理，最新的在最上面。紀錄無法修改或刪除。',
-    worker: '工人', allWorkers: '全部工人', search: '搜尋', searchPlaceholder: '輸入工人、操作人員或內容關鍵字', apply: '搜尋', clear: '清除',
+    leadStaff: '這裡記錄每一位工作者會員在系統中的操作（登入、上傳文件、學習、編輯資料），以及仲介、管理者、雇主對工作者所做的處理，最新的在最上面。紀錄無法修改或刪除。',
+    worker: '工作者', allWorkers: '全部工作者', search: '搜尋', searchPlaceholder: '輸入工作者、操作人員或內容關鍵字', apply: '搜尋', clear: '清除',
     loading: '讀取中…', empty: '目前沒有符合條件的活動紀錄。', more: '載入更多', you: '你',
     failRead: '無法讀取活動紀錄，請稍後再試。', forbidden: '你沒有權限查看這份活動紀錄。',
   },

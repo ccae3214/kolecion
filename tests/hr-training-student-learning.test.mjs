@@ -55,7 +55,7 @@ test('學員進度：課程沒有單元、或沒有學員時不出錯', () => {
   assert.equal(learningStatus({ total: 3, done: 0, quiz: { taken: 1 } }), 'learning');
 });
 
-test('API：工人送出測驗成績會記錄（同源、僅工人），訓練中心只拿到自己課程且已報名工人的進度與成績', async () => {
+test('API：工作者送出測驗成績會記錄（同源、僅工作者），訓練中心只拿到自己課程且已報名工作者的進度與成績', async () => {
   const schema = await read('../src/lib/hr-training-center.js');
   assert.match(schema, /CREATE TABLE IF NOT EXISTS hr_tc_quiz_results/);
   assert.match(schema, /worker_id BIGINT NOT NULL REFERENCES hr_workers\(id\) ON DELETE CASCADE/);
@@ -63,16 +63,16 @@ test('API：工人送出測驗成績會記錄（同源、僅工人），訓練�
   const learning = await read('../src/app/api/hr/learning/route.js');
   assert.match(learning, /body\?\.action === 'quiz'/);
   assert.match(learning, /INSERT INTO hr_tc_quiz_results\(worker_id, unit_id, correct, total, percent, passed\)/);
-  assert.ok(learning.indexOf("if (ctx.role !== 'worker')") < learning.indexOf('INSERT INTO hr_tc_quiz_results'), '非工人不能寫入成績');
+  assert.ok(learning.indexOf("if (ctx.role !== 'worker')") < learning.indexOf('INSERT INTO hr_tc_quiz_results'), '非工作者不能寫入成績');
   assert.ok(learning.indexOf('readableCourse(ctx, unit.course_id)') < learning.indexOf('INSERT INTO hr_tc_quiz_results'), '必須是已報名的課程');
   const center = await read('../src/app/api/hr/training-center/route.js');
   assert.match(center, /FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u\.id=p\.unit_id/);
   assert.match(center, /FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u\.id=q\.unit_id/);
-  assert.equal((center.match(/u\.center_id=\$1 AND \$\{enrolledInCourseSql\(/g) || []).length, 2, '兩個查詢都限制單元屬於這個訓練中心、且工人已報名該課程');
+  assert.equal((center.match(/u\.center_id=\$1 AND \$\{enrolledInCourseSql\(/g) || []).length, 2, '兩個查詢都限制單元屬於這個訓練中心、且工作者已報名該課程');
   assert.match(center, /students, progress, quizzes,/);
 });
 
-test('畫面：學習與成績分頁，工人才記錄成績，預覽（唯讀）不記錄', async () => {
+test('畫面：學習與成績分頁，工作者才記錄成績，預覽（唯讀）不記錄', async () => {
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
   assert.match(ui, /\['progress', '學習與成績'\]/);
   assert.match(ui, /tab === 'progress'/);

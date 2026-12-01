@@ -114,7 +114,7 @@ test('管理者看得到全部資料（確認假資料裡的「別人資料」�
   assert.match(JSON.stringify(body), /-private/);
 });
 
-test('工作者只看得到自己的工人資料、案件、文件、待辦與進度', async () => {
+test('工作者只看得到自己的工作者資料、案件、文件、待辦與進度', async () => {
   const body = await callGet({ role: 'worker', worker_id: 1, name: 'Worker One' });
   assert.deepEqual(ids(body.workers), [1]);
   assert.deepEqual(ids(body.cases), [1]);
@@ -135,7 +135,7 @@ test('工作者看不到雇主的年齡、性別與家庭成員資料', async ()
   for (const employer of body.employers) assert.deepEqual(employer.employer_profile, {});
 });
 
-test('雇主只看得到自己的資料與自己案件裡的工人', async () => {
+test('雇主只看得到自己的資料與自己案件裡的工作者', async () => {
   const body = await callGet({ role: 'employer', employer_id: 1, name: 'Employer One' });
   assert.deepEqual(ids(body.employers), [1]);
   assert.deepEqual(ids(body.cases), [1]);
@@ -146,7 +146,7 @@ test('雇主只看得到自己的資料與自己案件裡的工人', async () =>
   assertNoPrivateData(body);
 });
 
-test('台灣仲介只看得到自己機構相關的雇主、工人與案件', async () => {
+test('台灣仲介只看得到自己機構相關的雇主、工作者與案件', async () => {
   const body = await callGet({ role: 'agency', agency_id: 10, agency_type: 'taiwan', name: 'TW staff' });
   assert.deepEqual(ids(body.employers), [1]);
   assert.deepEqual(ids(body.cases), [1]);
@@ -155,7 +155,7 @@ test('台灣仲介只看得到自己機構相關的雇主、工人與案件', as
   assertNoPrivateData(body);
 });
 
-test('菲律賓仲介只看得到自己機構的工人與案件，且看不到雇主個人資料', async () => {
+test('菲律賓仲介只看得到自己機構的工作者與案件，且看不到雇主個人資料', async () => {
   const body = await callGet({ role: 'agency', agency_id: 20, agency_type: 'philippines', name: 'PH staff' });
   assert.deepEqual(ids(body.workers), [1]);
   assert.deepEqual(ids(body.cases), [1]);
@@ -164,7 +164,7 @@ test('菲律賓仲介只看得到自己機構的工人與案件，且看不到�
   assertNoPrivateData(body);
 });
 
-test('訓練中心看不到工人、雇主與案件的完整資料', async () => {
+test('訓練中心看不到工作者、雇主與案件的完整資料', async () => {
   const body = await callGet({ role: 'training_center', id: 200, name: 'Center' });
   assert.deepEqual(body.workers, []);
   assert.deepEqual(body.employers, []);

@@ -63,7 +63,7 @@ export default function HrAgencyCertifications({ role, onChanged }) {
   if (role === 'admin' || data.role === 'admin') {
     return <section className={styles.panel} aria-label="仲介相互認證管理">
       <h2>台灣／菲律賓仲介相互認證</h2>
-      <p className={styles.lead}>雙方確認後才算認證完成：雇主只能挑選已與其台灣仲介認證的菲律賓仲介的工人，雙方也只能互相辦件。管理者可直接認證或解除。</p>
+      <p className={styles.lead}>雙方確認後才算認證完成：雇主只能挑選已與其台灣仲介認證的菲律賓仲介的工作者，雙方也只能互相辦件。管理者可直接認證或解除。</p>
       {feedback}
       <form className={styles.form} onSubmit={event => { event.preventDefault(); void send({ action: 'certify', taiwanAgencyId: taiwanId, philippinesAgencyId: philippinesId }, '已直接完成認證。'); }}>
         <label>台灣仲介<select required value={taiwanId} onChange={event => setTaiwanId(event.target.value)}><option value="">請選擇</option>{(data.taiwanAgencies || []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -98,7 +98,7 @@ export default function HrAgencyCertifications({ role, onChanged }) {
 
   return <section className={styles.panel} aria-label="仲介相互認證">
     <h2>{otherName}相互認證</h2>
-    <p className={styles.lead}>{mySide === 'taiwan' ? '您的雇主只能挑選已與貴機構完成相互認證的菲律賓仲介的工人。' : '只有與台灣仲介完成相互認證後，才能被其雇主挑選，並與該台灣仲介互相辦件。'}雙方都確認後才會生效，任何一方都可以隨時解除。</p>
+    <p className={styles.lead}>{mySide === 'taiwan' ? '您的雇主只能挑選已與貴機構完成相互認證的菲律賓仲介的工作者。' : '只有與台灣仲介完成相互認證後，才能被其雇主挑選，並與該台灣仲介互相辦件。'}雙方都確認後才會生效，任何一方都可以隨時解除。</p>
     {!canManage && <p className={styles.notice}>提出或回應認證需由貴機構的仲介管理者操作；您可以在這裡查看目前的認證狀態。</p>}
     {feedback}
     {incoming.length > 0 && <><h3>等待您回應（{incoming.length}）</h3><ul className={styles.list}>{incoming.map(row => <li className={styles.item} key={row.id}><span className={styles.itemMain}><strong>{nameOf(row)}</strong><small>申請日期 {dateText(row.created_at)}</small></span><span className={styles.actions}>{canManage && <button type="button" className={styles.primary} disabled={busy} onClick={() => void send({ action: 'approve', id: row.id }, '已同意，雙方相互認證完成。')}>{actionLabel('approve')}</button>}{canManage && <button type="button" disabled={busy} onClick={() => void send({ action: 'reject', id: row.id }, '已拒絕這筆申請。')}>{actionLabel('reject')}</button>}</span><HrAgencyAuthProgress certification={row} mySide={mySide} canManage={canManage} /></li>)}</ul></>}

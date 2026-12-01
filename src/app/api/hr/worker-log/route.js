@@ -26,7 +26,7 @@ export async function GET(request) {
       audience = 'staff';
       scope = { workerId: filters.workerId };
     } else {
-      return NextResponse.json({ error: '只有工人本人與系統管理者可以查看工人活動紀錄。' }, { status: 403 });
+      return NextResponse.json({ error: '只有工作者本人與系統管理者可以查看工作者活動紀錄。' }, { status: 403 });
     }
     const log = await readWorkerLog({ ...scope, q: filters.q, beforeId: filters.beforeId, viewerRole: principal.role });
     const workers = audience === 'staff' ? await listLoggableWorkers() : [];

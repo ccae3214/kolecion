@@ -1,4 +1,4 @@
-// 寄一封測試信，確認 email 通知的設定（RESEND_API_KEY、MAIL_FROM）可以用。
+// 寄一封測試信，確認 email 通知的設定（MAIL_FROM，以及 Resend 或 SMTP）可以用。
 // 用法：
 //   docker-compose exec app node scripts/send-test-email.mjs 收件信箱 [zh|en|tl]
 //   本機：node --env-file=.env scripts/send-test-email.mjs 收件信箱 [zh|en|tl]
@@ -12,7 +12,7 @@ if (!to) {
 }
 const settings = mailSettings();
 if (settings.transport === 'off') {
-  console.error('寄信服務沒有設定：請在 .env 設定 RESEND_API_KEY 與 MAIL_FROM（或 MAIL_TRANSPORT=log 只做測試）。');
+  console.error('寄信方式沒有設定：請在 .env 設定 MAIL_FROM，以及 RESEND_API_KEY 或 SMTP_HOST 那一組（或 MAIL_TRANSPORT=log 只做測試）。');
   process.exit(1);
 }
 const copy = {
@@ -25,5 +25,5 @@ if (!copy) {
   process.exit(2);
 }
 const outcome = await sendMail({ to, ...renderEmail({ lang, ...copy, actionUrl: siteUrl() }) });
-console.log(JSON.stringify({ transport: settings.transport, from: settings.from, ...outcome }));
+console.log(JSON.stringify({ transport: settings.transport, from: settings.from, ...(settings.host ? { host: settings.host, port: settings.port } : {}), ...outcome }));
 process.exit(outcome.status === 'sent' ? 0 : 1);

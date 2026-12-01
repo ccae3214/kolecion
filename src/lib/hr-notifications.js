@@ -274,7 +274,7 @@ async function deliverNotification(pool, row, { authority, baseUrl, token, send,
 }
 
 // Only fixed safe codes are persisted; never serialize provider exceptions or message payloads.
-const SAFE_CODE = /^(line_http_\d{3}|email_http_\d{3}|email_transport_error|email_not_configured|email_invalid_recipient|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
+const SAFE_CODE = /^(line_http_\d{3}|email_http_\d{3}|smtp_\d{3}|smtp_auth_failed|email_transport_error|email_not_configured|email_invalid_recipient|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
 
 async function saveNotificationOutcome(pool, row, lease, outcome) {
   const safeCode = SAFE_CODE.test(outcome.code || '') ? outcome.code : null;

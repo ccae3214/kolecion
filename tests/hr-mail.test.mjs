@@ -355,3 +355,84 @@ test('未接來電收件人：管理員 email 只在「啟用中」的會員已�
   assert.match(linked, /active=TRUE/);
   assert.match(linked, /COALESCE\(line_user_id,''\)<>''/);
 });
+
+// ---------------------------------------------------------------- SMTP 通道
+const SMTP = { SMTP_HOST: 'smtp.example.invalid', SMTP_USER: 'sender@example.invalid', SMTP_PASS: 'test-only', MAIL_FROM: 'Kolecion <noreply@example.invalid>' };
+
+test('SMTP 設定：auto 優先 Resend、只有 SMTP 就用 SMTP；可用 MAIL_TRANSPORT 指定；port 與 TLS 判斷', async () => {
+  const { mailSettings: settingsOf } = await import('../src/lib/hr-mail.js');
+  assert.equal(settingsOf({ ...RESEND, ...SMTP }).transport, 'resend', '兩種都有時預設用 Resend');
+  assert.equal(settingsOf({ ...RESEND, ...SMTP, MAIL_TRANSPORT: 'smtp' }).transport, 'smtp');
+  assert.equal(settingsOf({ ...SMTP, MAIL_TRANSPORT: 'resend' }).transport, 'off', '指定 Resend 卻沒有金鑰');
+  assert.equal(settingsOf({ ...SMTP, MAIL_FROM: '' }).transport, 'off', '少了寄件人');
+  const plain = settingsOf(SMTP);
+  assert.deepEqual([plain.transport, plain.port, plain.secure, plain.requireTLS], ['smtp', 587, false, true], '預設 587、一定要 TLS');
+  const gmail = settingsOf({ ...SMTP, SMTP_PORT: '465' });
+  assert.deepEqual([gmail.secure, gmail.requireTLS], [true, false], '465 一開始就用 TLS');
+  assert.equal(settingsOf({ ...SMTP, SMTP_PORT: 'abc' }).port, 587);
+  assert.equal(settingsOf({ ...SMTP, SMTP_REQUIRE_TLS: 'false' }).requireTLS, false);
+  assert.equal(settingsOf({ ...SMTP, SMTP_PORT: '2525', SMTP_SECURE: 'true' }).secure, true);
+});
+
+test('SMTP 寄送：帳密與寄件資料、固定 Message-ID；錯誤對應成重試或失敗', async () => {
+  const { sendMail: send, smtpOutcome, messageIdFor } = await import('../src/lib/hr-mail.js');
+  const seen = [];
+  const createTransport = options => ({ sendMail: async mail => { seen.push({ options, mail }); } });
+  const outcome = await send({ to: 'a@example.invalid', subject: 's', text: 't', html: '<p>h</p>', idempotencyKey: 'f8b133be-283f' },
+    { env: { ...SMTP, SMTP_PORT: '465', MAIL_REPLY_TO: 'help@example.invalid' }, createTransport, fetchImpl: () => { throw new Error('must not use Resend'); } });
+  assert.deepEqual(outcome, { status: 'sent', code: null });
+  assert.deepEqual([seen[0].options.host, seen[0].options.port, seen[0].options.secure], ['smtp.example.invalid', 465, true]);
+  assert.deepEqual(seen[0].options.auth, { user: 'sender@example.invalid', pass: 'test-only' });
+  assert.deepEqual([seen[0].mail.from, seen[0].mail.to, seen[0].mail.replyTo, seen[0].mail.messageId],
+    ['Kolecion <noreply@example.invalid>', 'a@example.invalid', 'help@example.invalid', '<f8b133be-283f@example.invalid>']);
+  const noAuth = [];
+  await send({ to: 'a@example.invalid', subject: 's' }, { env: { ...SMTP, SMTP_USER: '' }, createTransport: options => ({ sendMail: async () => { noAuth.push(options); } }) });
+  assert.equal(noAuth[0].auth, undefined, '不需要登入的轉寄主機不送帳密');
+  for (const [error, expected] of [
+    [{ code: 'EAUTH', responseCode: 535 }, { status: 'failed', code: 'smtp_auth_failed' }],
+    [{ responseCode: 451 }, { status: 'retry', code: 'smtp_451' }],
+    [{ responseCode: 550 }, { status: 'failed', code: 'smtp_550' }],
+    [{ code: 'ECONNECTION' }, { status: 'retry', code: 'email_transport_error' }],
+  ]) assert.deepEqual(smtpOutcome(error), expected);
+  const failing = await send({ to: 'a@example.invalid', subject: 's' }, { env: SMTP, createTransport: () => ({ sendMail: async () => { throw Object.assign(new Error('x'), { responseCode: 550 }); } }) });
+  assert.deepEqual(failing, { status: 'failed', code: 'smtp_550' });
+  assert.equal(messageIdFor('a b/c', 'noreply@kolecion.cc'), '<abc@kolecion.cc>');
+  assert.equal(messageIdFor(null, 'x'), undefined);
+});
+
+test('SMTP 實際連線：用 nodemailer 寄到本機的簡易 SMTP 伺服器', async () => {
+  const net = await import('node:net');
+  const { sendMail: send, renderEmail: render } = await import('../src/lib/hr-mail.js');
+  const received = { commands: [], data: '' };
+  const server = net.createServer(socket => {
+    let buffer = '';
+    let inData = false;
+    socket.write('220 test ESMTP\r\n');
+    socket.on('data', chunk => {
+      buffer += chunk.toString('utf8');
+      let index;
+      while ((index = buffer.indexOf('\r\n')) >= 0) {
+        const line = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        if (inData) {
+          if (line === '.') { inData = false; socket.write('250 queued\r\n'); } else received.data += `${line}\n`;
+          continue;
+        }
+        received.commands.push(line.split(' ')[0].toUpperCase());
+        if (/^(EHLO|HELO)/i.test(line)) socket.write('250 test\r\n');
+        else if (/^DATA/i.test(line)) { inData = true; socket.write('354 go\r\n'); } else if (/^QUIT/i.test(line)) { socket.end('221 bye\r\n'); } else socket.write('250 ok\r\n');
+      }
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const env = { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(server.address().port), SMTP_REQUIRE_TLS: 'false', MAIL_FROM: 'Kolecion <noreply@example.invalid>' };
+  try {
+    const outcome = await send({ to: 'maria@example.invalid', ...render({ lang: 'zh', subject: '🩺 今天要去體檢', body: '今天是你的體檢日。' }), idempotencyKey: 'delivery-1' }, { env });
+    assert.deepEqual(outcome, { status: 'sent', code: null });
+  } finally { server.close(); }
+  assert.ok(received.commands.includes('MAIL') && received.commands.includes('RCPT') && received.commands.includes('DATA'));
+  assert.match(received.data, /^To: maria@example\.invalid$/m);
+  assert.match(received.data, /^Message-ID: <delivery-1@example\.invalid>$/m);
+  assert.match(received.data, /^Subject: =\?UTF-8\?/m, '中文主旨有正確編碼');
+  assert.match(received.data, /multipart\/alternative/, '同時有純文字與 HTML');
+});

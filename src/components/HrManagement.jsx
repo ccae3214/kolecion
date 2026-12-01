@@ -76,7 +76,7 @@ const dateLabel = value => value ? new Date(value).toLocaleDateString('zh-TW') :
 const matchesSearch = (values, term) => { const query = String(term || '').trim().toLowerCase(); return !query || values.some(value => String(value ?? '').toLowerCase().includes(query)); };
 const MEMBER_ROLE_NAMES = { worker: '工作者', employer: '雇主', agency: '仲介機構員工', training_center: '訓練中心', system_admin: '系統管理者' };
 const memberTypeLabel = row => row.admin_scope === 'system' || row.role === 'system_admin' ? '系統管理者' : row.admin_scope === 'agency' ? '仲介管理者' : row.role === 'agency' ? (row.agency_type === 'taiwan' ? '台灣仲介業務' : row.agency_type === 'philippines' ? '菲律賓仲介 Staff' : '仲介機構員工') : MEMBER_ROLE_NAMES[row.role] || '待管理者指派';
-const MEMBER_ROLE_SEARCH_ALIASES = { worker: 'worker 工作者 工作者 移工', employer: 'employer 雇主 客戶', agency: 'agency staff 仲介 業務', training_center: 'training center 訓練中心', system_admin: 'system admin 系統管理者' };
+const MEMBER_ROLE_SEARCH_ALIASES = { worker: 'worker 工人 工作者 移工', employer: 'employer 雇主 客戶', agency: 'agency staff 仲介 業務', training_center: 'training center 訓練中心', system_admin: 'system admin 系統管理者' };
 // 會員搜尋用的字串：包含中文標籤、英文別名與原始角色代碼，讓 worker／employer 等英文關鍵字也找得到（含待審核、角色已指派但申請類型不同的會員）。
 const memberSearchValues = row => [row.role, row.requested_role, row.admin_scope, MEMBER_ROLE_SEARCH_ALIASES[row.role], MEMBER_ROLE_SEARCH_ALIASES[row.requested_role], row.admin_scope === 'agency' ? 'agency admin' : '', row.admin_scope === 'system' ? 'system admin' : ''];
 const memberStatusLabel = row => !row.role ? '待審核' : row.active ? '啟用' : '停用';

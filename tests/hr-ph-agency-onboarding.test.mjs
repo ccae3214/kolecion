@@ -66,3 +66,10 @@ test('畫面用詞統一為「工作者」（程式註解與舊版 LINE 指令�
   }
 });
 
+
+test('會員搜尋仍可用舊稱「工人」找到工作者（搜尋別名不是畫面用詞）', async () => {
+  const source = await read('../src/components/HrManagement.jsx');
+  const line = source.split('\n').find(text => text.startsWith('const MEMBER_ROLE_SEARCH_ALIASES'));
+  assert.ok(line, 'MEMBER_ROLE_SEARCH_ALIASES 不見了');
+  assert.match(line, new RegExp("worker: '[^']*" + '工' + '人' + "[^']*工作者"));
+});

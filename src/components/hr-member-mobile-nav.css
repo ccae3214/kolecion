@@ -270,3 +270,124 @@ body .hr-member-shell .tc-roster .tc-label { display: none; }
   }
   body .hr-member-shell .hr-member-card .tc-roster td select { width: auto; min-width: 150px; max-width: 60%; }
 }
+
+/*
+ * 手機字體下限：原本不少說明文字只有 10 至 12.5px，對年長雇主偏吃力。
+ * 內文至少 13.5px、標籤與徽章至少 12.5px、小標題至少 12px；<small> 預設會縮到約 10px，這裡拉回 12.5px。
+ * 選擇器加了 body 前綴，比 HrMemberPortal 內嵌樣式更具體，不論載入順序都會蓋過去。
+ */
+@media (max-width: 700px) {
+  body .hr-member-shell small { font-size: 12.5px; }
+body .hr-member-shell .agency-choice label,
+body .hr-member-shell .application-form-notice p,
+body .hr-member-shell .application-form-section-title p,
+body .hr-member-shell .application-form-steps li,
+body .hr-member-shell .application-form>label,
+body .hr-member-shell .application-review-details span,
+body .hr-member-shell .application-review-steps small,
+body .hr-member-shell .candidate-actions button,
+body .hr-member-shell .candidate-card small,
+body .hr-member-shell .candidate-list h5,
+body .hr-member-shell .document-heading small,
+body .hr-member-shell .document-history details>div,
+body .hr-member-shell .document-history-older>summary,
+body .hr-member-shell .document-history>div,
+body .hr-member-shell .document-meta,
+body .hr-member-shell .document-meta p,
+body .hr-member-shell .hr-member-card .candidate-actions button,
+body .hr-member-shell .hr-member-card th,
+body .hr-member-shell .hr-member-footer,
+body .hr-member-shell .job-order-facts small,
+body .hr-member-shell .job-order-number,
+body .hr-member-shell .member-order-progress li,
+body .hr-member-shell .member-order-progress p,
+body .hr-member-shell .order-agency-heading small,
+body .hr-member-shell .order-agency-heading>span,
+body .hr-member-shell .order-awaiting small,
+body .hr-member-shell .orders-fold-actions button,
+body .hr-member-shell .orders-section-heading>span,
+body .hr-member-shell .process-row label,
+body .hr-member-shell .progress-step label,
+body .hr-member-shell .resume-choice-field legend,
+body .hr-member-shell .resume-experience-row label,
+body .hr-member-shell .resume-experience-view span,
+body .hr-member-shell .resume-fields dt,
+body .hr-member-shell .resume-file-field,
+body .hr-member-shell .resume-form-grid label,
+body .hr-member-shell .resume-photo-field,
+body .hr-member-shell .resume-radio-field legend,
+body .hr-member-shell .resume-religion-field label,
+body .hr-member-shell .return-document-form label,
+body .hr-member-shell .route-summary,
+body .hr-member-shell .stage-heading small,
+body .hr-member-shell .stage-notice,
+body .hr-member-shell .stage-step small,
+body .hr-member-shell .step-compact-form label,
+body .hr-member-shell .step-compact-note,
+body .hr-member-shell .upload-toggle-quiet>summary,
+body .hr-member-shell .wf-cert,
+body .hr-member-shell .wf-muted,
+body .hr-member-shell .wf-row small,
+body .hr-member-shell .worker-form label,
+body .hr-member-shell .workspace-basic-fields dt,
+body .hr-member-shell.hr-member-registration .application-header p { font-size: 13.5px; }
+body .hr-member-shell .application-review-badge,
+body .hr-member-shell .doc-badge,
+body .hr-member-shell .doc-group>h4 b,
+body .hr-member-shell .doc-group>summary b,
+body .hr-member-shell .doc-status,
+body .hr-member-shell .order-status,
+body .hr-member-shell .orders-count,
+body .hr-member-shell .process-case-count,
+body .hr-member-shell .route-badge,
+body .hr-member-shell .stage-ack-done time,
+body .hr-member-shell .stage-current-tag,
+body .hr-member-shell .stage-step time,
+body .hr-member-shell .step-compact-toggle .doc-status,
+body .hr-member-shell .step-compact-toggle time,
+body .hr-member-shell button.doc-filter b { font-size: 12.5px; }
+body .hr-member-shell .application-form-kicker,
+body .hr-member-shell .application-review-eyebrow,
+body .hr-member-shell .guide-tag,
+body .hr-member-shell .hr-member-header span,
+body .hr-member-shell .orders-eyebrow,
+body .hr-member-shell .progress-modal-header span,
+body .hr-member-shell.hr-member-registration .application-header span,
+body .hr-member-shell>section:first-child span { font-size: 12px; }
+
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs button { font-size: 12.5px; }
+}
+
+/*
+ * 手機底部分頁：左邊或右邊還有分頁沒顯示時，在邊緣畫出 ‹ › 提示可以滑動。
+ * data-more-start／data-more-end 由 HrMemberNavScroll 依捲動位置更新。
+ */
+@media (max-width: 700px) {
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs[data-more-start="true"]::before,
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs[data-more-end="true"]::after {
+    position: sticky;
+    flex: 0 0 26px;
+    width: 26px;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    z-index: 1;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--g-700, #176b54);
+    pointer-events: none;
+  }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs[data-more-start="true"]::before {
+    content: "\2039";
+    left: 0;
+    margin-right: -28px;
+    background: linear-gradient(to left, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 60%);
+  }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs[data-more-end="true"]::after {
+    content: "\203A";
+    right: 0;
+    margin-left: -28px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 60%);
+  }
+}

@@ -77,6 +77,7 @@ services:
       - SMTP_SECURE=${SMTP_SECURE:-}
       - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-}
       - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
+      - HR_TRAINING_STATUS_JOB=${HR_TRAINING_STATUS_JOB:-on}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     depends_on:

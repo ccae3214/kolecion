@@ -1,3 +1,4 @@
+import { getReaderKey } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { ensureSchema } from '@/lib/hr-schema';
@@ -16,10 +17,6 @@ export const dynamic = 'force-dynamic';
 
 // 登記這台裝置的來電通知（Web Push 訂閱）。誰登記的就只通知誰：訂閱記在登入者的聊天室識別（與 /api/hr/chat 的 getReaderKey 相同，
 // tests/hr-call-integration.test.mjs 會檢查沒有改歧）。
-function getReaderKey(principal,session) {
-  if(principal.id)return `member:${principal.id}`;
-  return `admin:${session.user.email?.trim().toLowerCase()||session.user.lineUserId||'unknown'}`;
-}
 
 const testLimiter = createRateLimiter({ windowMs: 10000, max: 1 });
 

@@ -31,8 +31,11 @@ export async function refreshCaseStage(run, caseId) {
 }
 
 // 工人的文件或進度有變動時，重算他所有案件的階段。
-export async function refreshWorkerCases(run, workerId) {
-  for (const row of await run('SELECT id FROM hr_cases WHERE worker_id=$1', [workerId])) await refreshCaseStage(run, row.id);
+export async function refreshWorkerCases(run, workerId, { openOnly = false } = {}) {
+  const sql = openOnly
+    ? "SELECT id FROM hr_cases WHERE worker_id=$1 AND status<>'closed' ORDER BY id FOR UPDATE"
+    : 'SELECT id FROM hr_cases WHERE worker_id=$1';
+  for (const row of await run(sql, [workerId])) await refreshCaseStage(run, row.id);
 }
 
 // 工人層級（尚未建案也能記錄）的「是否已入境」：看工人層級進度或任一案件的實際入境日期。

@@ -189,14 +189,14 @@ def client(store):
     return c
 
 
-def _event(text, user=U, source_type="user"):
+def _event(text, user=U, source_type="user", message_id="fixture-text-1"):
     return {
         "events": [
             {
                 "type": "message",
                 "replyToken": "rt",
                 "source": {"type": source_type, "userId": user},
-                "message": {"type": "text", "text": text},
+                "message": {"type": "text", "text": text, "id": message_id},
             }
         ]
     }
@@ -223,7 +223,7 @@ def _group_event(text, group="Cgroup1", user=U, etype="message"):
         "source": {"type": "group", "groupId": group, "userId": user},
     }
     if etype == "message":
-        ev["message"] = {"type": "text", "text": text}
+        ev["message"] = {"type": "text", "text": text, "id": "fixture-group-1"}
     return {"events": [ev]}
 
 
@@ -262,3 +262,40 @@ def test_cron_endpoint_auth_and_run(client):
 def test_cron_disabled_without_token(store):
     app = create_app(Config(channel_secret=SECRET), store=store, line=FakeLine())
     assert app.test_client().get("/cron/daily-reminder").status_code == 404
+
+
+def test_redelivery_records_once_and_different_ids_with_same_text_both_apply(client):
+    event = _event("午餐 123")
+    assert _post(client, event).status_code == 200
+    event["events"][0]["deliveryContext"] = {"isRedelivery": True}
+    assert _post(client, event).status_code == 200
+    assert len(client.line.replies) == 1
+    assert _post(client, _event("午餐 123", message_id="fixture-text-2")).status_code == 200
+    assert len(client.line.replies) == 2
+    entries = client.store.expenses_between(SHARED_LEDGER, date(2000, 1, 1), date(2100, 1, 1))
+    assert [e["amount"] for e in entries] == [123, 123]
+
+
+def test_text_event_rolls_back_claim_and_expense_together(client, monkeypatch):
+    add = client.store.add_expense
+    def fail_after_insert(*args):
+        add(*args)
+        raise RuntimeError("interrupted transaction")
+    monkeypatch.setattr(client.store, "add_expense", fail_after_insert)
+    event = _event("午餐 123")
+    assert _post(client, event).status_code == 503
+    monkeypatch.setattr(client.store, "add_expense", add)
+    assert _post(client, event).status_code == 200
+    entries = client.store.expenses_between(SHARED_LEDGER, date(2000, 1, 1), date(2100, 1, 1))
+    assert [e["amount"] for e in entries] == [123]
+
+
+def test_failed_reply_does_not_replay_committed_ledger(client, monkeypatch):
+    def lost_reply(*args):
+        raise RuntimeError("reply transport failed")
+    monkeypatch.setattr(client.line, "reply", lost_reply)
+    event = _event("午餐 123")
+    assert _post(client, event).status_code == 200
+    assert _post(client, event).status_code == 200
+    entries = client.store.expenses_between(SHARED_LEDGER, date(2000, 1, 1), date(2100, 1, 1))
+    assert [e["amount"] for e in entries] == [123]

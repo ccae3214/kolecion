@@ -646,7 +646,7 @@ def _text_event(text):
         "type": "message",
         "replyToken": "rt2",
         "source": {"type": "user", "userId": CHAT},
-        "message": {"type": "text", "text": text},
+        "message": {"type": "text", "id": "fixture-confirm-text", "text": text},
     }
 
 

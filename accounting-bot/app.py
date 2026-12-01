@@ -93,13 +93,14 @@ def create_app(
         except ValueError:
             return "bad request", 400
 
+        retry_text = False
         for event in events:
             try:
                 _handle_event(event)
             except Exception:
-                # Never fail the webhook: LINE would retry and we'd double-record.
+                retry_text |= event.get("type") == "message" and event.get("message", {}).get("type") == "text"
                 log.exception("failed handling event")
-        return "OK"
+        return ("retry", 503) if retry_text else "OK"
 
     def _handle_event(event: dict) -> None:
         source = event.get("source", {})
@@ -118,10 +119,27 @@ def create_app(
             store.add_user(chat_id)
             line.reply(reply_token, WELCOME_GROUP)
         elif etype == "message" and event.get("message", {}).get("type") == "text":
-            store.add_user(chat_id)
-            reply = bot.handle(chat_id, event["message"]["text"], now().date(), is_group)
-            if reply:
-                line.reply(reply_token, reply)
+            message = event["message"]
+            # Prefer the stable message identifier so a retried event is also deduped
+            # across deliveries that differ in webhook metadata.
+            message_id = message.get("id")
+            event_id = event.get("webhookEventId")
+            def handle_text():
+                store.add_user(chat_id)
+                return bot.handle(chat_id, message["text"], now().date(), is_group)
+            if message_id:
+                reply = store.handle_text_event(f"message:{message_id}", handle_text)
+            elif event_id:
+                reply = store.handle_text_event(f"event:{event_id}", handle_text)
+            else:
+                log.warning("ignoring LINE text without a message or event ID")
+                return
+            if reply and reply_token:
+                try:
+                    line.reply(reply_token, reply)
+                except Exception:
+                    # The ledger was committed. A failed reply must not replay the command.
+                    log.exception("failed replying to committed text event")
         elif etype == "message" and event.get("message", {}).get("type") == "image":
             message = event["message"]
             if message.get("contentProvider", {}).get("type") == "external":

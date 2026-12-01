@@ -33,10 +33,13 @@ test('成員與中心共用工作區與聊天室；成員不會各自變成一�
   const tc = await read('../src/app/api/hr/training-center/route.js');
   assert.ok(tc.includes('centerId: trainingCenterIdOf(principal)'));
   assert.ok(tc.includes("role='training_center' AND training_center_id IS NULL ORDER BY"));
+  const shared = await read('../src/lib/hr-chat-room-access.js');
+  assert.ok(shared.includes('m.id=$1 OR m.training_center_id=$1'));
+  assert.ok(shared.includes("principal.role==='training_center'?trainingCenterIdOf(principal)"));
   for (const file of ['chat', 'call']) {
     const source = await read(`../src/app/api/hr/${file}/route.js`);
-    assert.ok(source.includes('m.id=$1 OR m.training_center_id=$1'), `${file}：群組成員要包含中心成員`);
-    assert.ok(source.includes("principal.role==='training_center'?trainingCenterIdOf(principal)"), `${file}：成員用所屬中心的群組`);
+    assert.match(source, /await accessibleRoom\(query,/);
+    assert.ok(source.includes('(${TRAINING_CENTER_MEMBER_SQL})'));
   }
   assert.ok((await read('../src/app/api/hr/chat/route.js')).includes("role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT"));
   assert.ok((await read('../src/lib/hr-schema.js')).includes("role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT"));

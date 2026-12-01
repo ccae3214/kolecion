@@ -1,5 +1,16 @@
 # VERIFICATION_REPORT｜目前本機候選與歷史實證
 
+## 審查修復 1、2、6、8｜本機候選
+
+- 基底 `e4773cb`。還原保護以替身驗證指令順序、損毀、重名和失敗處理；未向真實 PostgreSQL 執行還原或刪庫。
+- 【WSL】`npm exec --yes --package=node@20 -- npm run test:hr`：897 通過／0 失敗／0 跳過。第一輪重構後有 4 項原始碼測試仍走舊路徑，改驗共用規則與各路由實際接線，保留原權限斷言。
+- 【WSL】`uv run --python 3.12 --no-project --with-requirements accounting-bot/requirements-dev.txt python -m pytest -q accounting-bot`：99 通過／0 失敗。第一輪 1 個收據確認案例的文字事件缺 LINE ID，補齊測試事件 ID 後通過。新增並行、重送、回覆失敗、交易回復與 WAL 快照案例。
+- 【容器 mcr.microsoft.com/playwright:v1.65.0-noble】`node scripts/test-hr-chat-ui.mjs` 與加 `--webkit`：各 12 通過／0 失敗，mock HTTP／推播；本機未執行 GitHub Actions。
+- 【WSL】`npm run lint -- --format json`：0 錯誤／1 警告（既有 `HrMemberPortal.jsx` effect）。【WSL】`npm exec --yes --package=node@20 -- npm run build`：成功；維持既有 build 內跳過 lint／型別。
+- 新增記帳 SQLite 去重表；未實際升級正式帳本。正式執行前先備份 SQLite 並核准部署；未驗正式 PostgreSQL 還原、資料量下的訓練背景同步、實機或真實 LINE。
+- [4、5、7 交接文件](REVIEW_HANDOFF_4_5_7.md) 不含實作，Windows 桌面交付副本逐位元比對一致。
+
+
 ## 本輪：聊天室通知與訊息切換
 
 - 基底 main `0388610`。先保留舊聊天室讀取邏輯，Chromium 重現切到聊天室 2 後，延遲的聊天室 1 回應覆蓋目前訊息（10 通過／1 失敗）。修復後重跑同一案例，並增加重新整理及送出後重讀的檢查。

@@ -1249,7 +1249,8 @@ function websiteBase() {
 }
 
 function memberWebsiteReply(language = 'zh', isNewMember = false) {
-  const url = `${websiteBase()}/hr/login${isNewMember ? '?register=1' : ''}`;
+  const query = new URLSearchParams(isNewMember ? { register: '1', lang: language } : { lang: language });
+  const url = `${websiteBase()}/hr/login?${query}`;
   const copy = {
     zh: isNewMember
       ? ['註冊克雷迅人力仲介會員', '這個 LINE 帳號尚未註冊。使用 LINE 登入即可確認帳號，接著選擇會員類型並送交管理者審核。', '使用 LINE 立即註冊']
@@ -1508,17 +1509,18 @@ export async function pushLineMessage(lineUserId, messages) {
 
 function memberApprovedMessage(language, { role, agencyType, agencyName }) {
   const type = memberTypeName({ role, agency_type: agencyType }, language);
+  const workspaceUrl = `${websiteBase()}/`;
   const copy = {
     zh: {
-      text: `🎉 恭喜你，文件通過審核！\n\n以下文件已通過系統核准：\n・會員申請資料（類型：${type}${agencyName ? `｜所屬仲介：${agencyName}` : ''}）\n\n現在可以輸入「我的身分」取得會員選單。`,
+      text: `🎉 恭喜你，會員申請已核准！\n\n申請類型：${type}${agencyName ? `｜所屬仲介：${agencyName}` : ''}\n\n開啟你的工作區：${workspaceUrl}\n也可以輸入「我的身分」取得會員選單。`,
       button: { label: '我的身分', text: '我的身分' },
     },
     en: {
-      text: `🎉 Congratulations! Your documents have passed review.\n\nThe following documents have been approved by the system:\n・Membership application (type: ${type}${agencyName ? ` | agency: ${agencyName}` : ''})\n\nYou can now send “my identity” to get your member menu.`,
+      text: `🎉 Congratulations! Your membership application has been approved.\n\nType: ${type}${agencyName ? ` | agency: ${agencyName}` : ''}\n\nOpen your workspace: ${workspaceUrl}\nYou can also send “my identity” to get your member menu.`,
       button: { label: 'My identity', text: 'my identity' },
     },
     tl: {
-      text: `🎉 Binabati kita! Pumasa na ang iyong mga dokumento sa pagsusuri.\n\nAng mga sumusunod na dokumento ay naaprubahan na ng system:\n・Aplikasyon sa membership (uri: ${type}${agencyName ? ` | ahensya: ${agencyName}` : ''})\n\nMaaari mo nang ipadala ang “aking pagkakakilanlan” para makuha ang iyong member menu.`,
+      text: `🎉 Binabati kita! Naaprubahan na ang iyong aplikasyon sa membership.\n\nUri: ${type}${agencyName ? ` | ahensya: ${agencyName}` : ''}\n\nBuksan ang iyong workspace: ${workspaceUrl}\nMaaari mo ring ipadala ang “aking pagkakakilanlan” para makuha ang iyong member menu.`,
       button: { label: 'Aking pagkakakilanlan', text: 'aking pagkakakilanlan' },
     },
   }[language] || null;

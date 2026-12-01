@@ -17,6 +17,9 @@ import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translation
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 
 const EN = {
+  '第一次使用？': 'First time here?', '註冊新會員': 'Register as a new member', '請選擇所屬仲介': 'Please choose your agency',
+  '核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。': 'We will notify you on LINE once you are approved. You can also come back to this page at any time to check progress.',
+  '仍在審核中，剛剛已確認。': 'Still under review. Just checked.', '無法確認審核狀態，請稍後再試。': 'Could not check the review status. Please try again later.',
   '克雷迅人力管理': 'Kolecion HR', '克雷迅人力仲介管理系統': 'Kolecion Employment Agency Management',
   '總覽': 'Overview', '案件管理': 'Cases',
   '文件收件與審核': 'Documents & Reviews', '體檢與訓練': 'Medical & Training',

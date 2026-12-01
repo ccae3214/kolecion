@@ -258,6 +258,7 @@ export default function HrLoginPage() {
         <p className={styles.eyebrow}>KOLECION HR</p>
         <h1>{registerMode ? '註冊克雷迅會員' : '克雷迅人力仲介'}</h1>
         <p className={styles.lead}>{registerMode ? '使用 LINE 確認身分，登入後選擇工作者、雇主或仲介類型送交審核。' : '使用人力仲介管理系統專用帳號登入。'}</p>
+        {!registerMode && <p className={styles.registerHint}>第一次使用？<a href="/hr/login?register=1">註冊新會員</a></p>}
         {registerMode&&<ol className={styles.steps}>{[['1','使用 LINE 授權確認身分'],['2','登入後選擇會員類型；工作者、雇主及仲介需選擇所屬仲介'],['3','送出後等待管理者審核；核准前不會開放案件資料']].map(([number,text])=><li key={number}><strong>{number}</strong><span>{text}</span></li>)}</ol>}
 
         {authError && providers.line && (

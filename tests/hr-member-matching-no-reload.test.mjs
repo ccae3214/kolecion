@@ -12,17 +12,16 @@ test('會員頁不再用 router 換頁，需求與配對只更換網址列', asy
   assert.ok(source.includes("window.history[replace ? 'replaceState' : 'pushState'](null, '', path);"));
 });
 
-test('選單、新增需求單、返回都走 setWorkspaceUrl', async () => {
+test('新增需求單、挑選區、返回都走 setWorkspaceUrl；切換分頁由分頁狀態同步網址', async () => {
   const source = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(source.includes("if (data.role === 'employer' && tab === 'matching') setWorkspaceUrl('/hr/matching');"));
-  assert.ok(source.includes("else if (isEmployerMatchingRoute) setWorkspaceUrl('/hr', { replace: true });"));
   assert.ok(source.includes("onClick={()=>setWorkspaceUrl('/hr/matching/new')}"));
   assert.ok(source.includes("onClick={()=>setWorkspaceUrl('/hr/matching')}"));
   assert.ok(source.includes("setWorkspaceUrl('/hr/matching');}setOrderSubmitting(false);"), '送出需求單後回到列表');
+  assert.ok(source.includes('setWorkspaceUrl(workspacePathForTab(activeWorkspaceTab));'), '切換分頁要更新網址列');
 });
 
 test('瀏覽器上一頁／下一頁時，分頁會跟著網址同步', async () => {
   const source = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(source.includes('const matchingRouteRef = useRef(isEmployerMatchingRoute);'));
-  assert.ok(source.includes("setActiveWorkspaceTab(tab => (isEmployerMatchingRoute ? 'matching' : (tab === 'matching' ? 'start' : tab)));"));
+  assert.ok(source.includes("const pathTab = workspaceTabFromPath(pathname) || 'start';"));
+  assert.ok(source.includes('if (syncedPathTab !== pathTab) { setSyncedPathTab(pathTab); setActiveWorkspaceTab(pathTab); }'));
 });

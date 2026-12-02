@@ -28,6 +28,7 @@ import HrNextSteps from '@/components/HrNextSteps';
 import { MATCH_STEPS, orderJourney, orderTitle, orderAllowsPicking, ORDER_PICK_CLOSED_MESSAGE, ORDER_PROGRESS_FILTERS, orderProgressCounts, filterOrdersByProgress } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import { interviewInputToIso, interviewIsoToInput, interviewTimeLabel } from '@/lib/hr-interview-time';
+import { WORKSPACE_TAB_PATHS, workspacePathForTab, workspaceTabFromPath, workspaceTabsFor } from '@/lib/hr-workspace-routes';
 import { caseStageLabel } from '@/lib/hr-case-stage-labels';
 import HrRecommendationHistory from '@/components/HrRecommendationHistory';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
@@ -1153,7 +1154,7 @@ function focusOrderField(form, field) {
   control?.focus({ preventScroll: true });
 }
 
-// 雇主「需求與配對」的網址（/hr/matching、/hr/matching/new）只在同一頁內更換網址列，不換頁。
+// 分頁網址（/hr/documents、/hr/matching/new…）只在同一頁內更換網址列，不換頁。
 // 換頁會載入另一個伺服器頁面，整個會員頁被重建，每次都會先出現「載入中」再重新抓資料。
 function setWorkspaceUrl(path, { replace = false } = {}) {
   if (typeof window === 'undefined' || window.location.pathname === path) return;
@@ -1168,16 +1169,24 @@ export default function HrMemberPortal({ actor }) {
   const employerPickOrderId = /^\/hr\/matching\/pick\/(\d+)\/?$/.exec(pathname || '')?.[1];
   const isEmployerOrderPickPage = employerPickOrderId !== undefined;
   const isEmployerSubPage = isEmployerOrderCreatePage || isEmployerOrderPickPage;
-  const isEmployerMatchingRoute = pathname === '/hr/matching' || isEmployerSubPage;
-  const [activeWorkspaceTab,setActiveWorkspaceTab]=useState(isEmployerMatchingRoute?'matching':'start');
-  // 瀏覽器上一頁／下一頁改變網址時，讓分頁跟著網址走（點選單時已由 navigateWorkspaceTab 處理）。
-  const matchingRouteRef = useRef(isEmployerMatchingRoute);
-  useEffect(() => {
-    if (matchingRouteRef.current === isEmployerMatchingRoute) return;
-    matchingRouteRef.current = isEmployerMatchingRoute;
-    setActiveWorkspaceTab(tab => (isEmployerMatchingRoute ? 'matching' : (tab === 'matching' ? 'start' : tab)));
-  }, [isEmployerMatchingRoute]);
+  // 每個分頁都有網址（/hr/process、/hr/chat…，對照表在 hr-workspace-routes.js）；認不得的網址當成工作起點。
+  const pathTab = workspaceTabFromPath(pathname) || 'start';
+  const [activeWorkspaceTab,setActiveWorkspaceTab]=useState(pathTab);
+  // 網址變了（瀏覽器上一頁／下一頁、從子頁面返回）就讓分頁跟著網址走。在 render 時比對上一次的網址，不必等 effect。
+  const [syncedPathTab,setSyncedPathTab]=useState(pathTab);
+  if (syncedPathTab !== pathTab) { setSyncedPathTab(pathTab); setActiveWorkspaceTab(pathTab); }
   const [data, setData] = useState(null);
+  // 分頁變了（點選單、首頁按鈕、提醒鈴鐺）就更新網址列：重新整理、分享連結、按上一頁都回到同一個分頁。
+  useEffect(() => {
+    if ((workspaceTabFromPath(window.location.pathname) || 'start') === activeWorkspaceTab) return;
+    setWorkspaceUrl(workspacePathForTab(activeWorkspaceTab));
+  }, [activeWorkspaceTab]);
+  // 這個會員看不到的分頁（例如工作者打開 /hr/matching、非機構管理者打開 /hr/audit-log）改回工作起點。
+  const visibleWorkspaceTabs = data ? workspaceTabsFor({ role: data.role, isAgencyAdmin: data.isAgencyAdmin }) : null;
+  const workspaceTabUnavailable = Boolean(visibleWorkspaceTabs) && activeWorkspaceTab !== 'start' && !visibleWorkspaceTabs.includes(activeWorkspaceTab);
+  useEffect(() => {
+    if (workspaceTabUnavailable) setWorkspaceUrl(WORKSPACE_TAB_PATHS.start, { replace: true });
+  }, [workspaceTabUnavailable]);
   const [error, setError] = useState('');
   const [withdrawing, setWithdrawing] = useState(null);
   const [interviewDraft, setInterviewDraft] = useState(null);
@@ -1660,15 +1669,14 @@ export default function HrMemberPortal({ actor }) {
   const renderCompactDocument = item => renderDocumentItem(item, undefined, true);
   const canUpdateCertification = data.role === 'agency' || data.role === 'admin';
   const activeTaiwanAgencies=data.agencies.filter(item=>item.active&&item.agency_type==='taiwan');
+  // 網址由上面的 effect 跟著分頁更新。
   function navigateWorkspaceTab(tab) {
     setActiveWorkspaceTab(tab);
-    if (data.role === 'employer' && tab === 'matching') setWorkspaceUrl('/hr/matching');
-    else if (isEmployerMatchingRoute) setWorkspaceUrl('/hr', { replace: true });
   }
   return <main className={`hr-member-shell${isEmployerSubPage?' hr-order-create-route':''}`} data-hr-translatable-root data-hr-language-profile={isPhilippinesOperator ? 'philippines-agency' : undefined}><PortalStyles />{['worker','employer','agency'].includes(data.role)&&<HrOnboardingTour key={isPhilippinesOperator?'agency_philippines':data.role} tourId={isPhilippinesOperator?'agency_philippines':data.role} />}
     <header className={`hr-member-header${['employer','agency'].includes(data.role)?' hr-member-header-with-reminders':''}`}><div className="hr-member-header-main"><span className="hr-member-avatar" aria-hidden="true">{String(actor.name||'?').trim().charAt(0)||'?'}</span><div><span>克雷迅人力管理</span><h1>{`${data.role==='agency'?(data.agencyType==='taiwan'?'業務':'Staff'):(labels[data.role] || data.roleName)}工作區`}</h1><p>{actor.name}</p></div></div><div className="hr-member-header-actions">{/* 基本資料：標題列的小圖示（同系統管理頁右上角的圖示按鈕），不再佔用分頁列 */}<button type="button" data-tour="tab-basic" className={`${remindersStyles.bellButton} hr-header-icon-button${activeWorkspaceTab==='basic'?' hr-header-icon-active':''}`} aria-label="基本資料" title="基本資料" aria-current={activeWorkspaceTab==='basic'?'page':undefined} onClick={()=>navigateWorkspaceTab('basic')}><UserRound size={17} aria-hidden="true" /></button>{['employer','agency'].includes(data.role)&&<HrReminders variant="bell" onOpenTraining={()=>setActiveWorkspaceTab('training')} onOpenChat={roomId=>{setActiveWorkspaceTab('chat');window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} onOpenProgress={workerId=>{const worker=data.workers.find(item=>Number(item.id)===Number(workerId));if(worker)setProgressWorker(worker);}} onOpenProfile={item=>{if(item.type==='worker'){const worker=data.workers.find(row=>Number(row.id)===item.entityId);if(worker&&(data.role==='worker'||Number(worker.agency_id)===Number(data.agencyId)))void beginWorkerEdit(worker);}else if(item.type==='employer'){const employer=data.employers.find(row=>Number(row.id)===item.entityId);if(employer&&(data.role==='employer'||Number(employer.agency_id)===Number(data.agencyId)))beginEmployerEdit(employer);}else if(item.type==='agency'){setActiveWorkspaceTab('basic');}}} />}<HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}><LogOut size={16} aria-hidden="true" />登出</button></div></header>
     {data.role==='worker'&&<HrReminders onOpenTraining={()=>setActiveWorkspaceTab('training')} onOpenChat={roomId=>{setActiveWorkspaceTab('chat');window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} onOpenProgress={workerId=>{const worker=data.workers.find(item=>Number(item.id)===Number(workerId));if(worker)setProgressWorker(worker);}} onOpenProfile={item=>{if(item.type==='worker'){const worker=data.workers.find(row=>Number(row.id)===item.entityId);if(worker&&(data.role==='worker'||Number(worker.agency_id)===Number(data.agencyId)))void beginWorkerEdit(worker);}else if(item.type==='employer'){const employer=data.employers.find(row=>Number(row.id)===item.entityId);if(employer&&(data.role==='employer'||Number(employer.agency_id)===Number(data.agencyId)))beginEmployerEdit(employer);}else if(item.type==='agency'){setActiveWorkspaceTab('basic');}}} />}
-    {!isEmployerSubPage&&<nav className="workspace-tabs" aria-label="工作區分頁">{[['start','工作起點',LayoutDashboard],...(['agency','employer'].includes(data.role)?[['matching','需求與配對',Building2]]:[]),['agencyEmployer',isPhilippinesOperator?'工作者資料':data.role==='agency'?'雇主資料':'仲介／雇主資料',isPhilippinesOperator?UsersRound:Building2],['documents','必要文件',FileText],['process','來台程序',Route],...(data.role==='worker'?[['training','訓練課程',GraduationCap]]:[]),['chat','聊天室',MessagesSquare],...(data.role==='agency'&&data.isAgencyAdmin?[['auditLog','操作紀錄',History]]:[]),...(data.role==='worker'?[['activityLog','活動紀錄',History]]:[])].map(([tab,label,Icon])=><button key={tab} type="button" data-tour={`tab-${tab}`} className={activeWorkspaceTab===tab?'active':''} aria-current={activeWorkspaceTab===tab?'page':undefined} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}</nav>}
+    {!isEmployerSubPage&&<nav className="workspace-tabs" aria-label="工作區分頁">{[['start','工作起點',LayoutDashboard],['matching','需求與配對',Building2],['agencyEmployer',isPhilippinesOperator?'工作者資料':data.role==='agency'?'雇主資料':'仲介／雇主資料',isPhilippinesOperator?UsersRound:Building2],['documents','必要文件',FileText],['process','來台程序',Route],['training','訓練課程',GraduationCap],['chat','聊天室',MessagesSquare],['auditLog','操作紀錄',History],['activityLog','活動紀錄',History]].filter(([tab])=>visibleWorkspaceTabs.includes(tab)).map(([tab,label,Icon])=><button key={tab} type="button" data-tour={`tab-${tab}`} className={activeWorkspaceTab===tab?'active':''} aria-current={activeWorkspaceTab===tab?'page':undefined} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}</nav>}
     {activeWorkspaceTab==='start'&&<><MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements} openTab={setActiveWorkspaceTab}/><WorkspaceStart data={data} onNavigate={navigateWorkspaceTab}/></>}
     {activeWorkspaceTab==='basic'&&data.role!=='worker'&&<section className="hr-member-card"><h2>基本資料</h2><dl className="workspace-basic-fields"><div><dt>姓名</dt><dd>{data.actor?.name||actor.name||'—'}</dd></div><div><dt>Email</dt><dd>{data.actor?.email||actor.email||'—'}</dd></div><div><dt>會員類型</dt><dd>{data.role==='agency'?(data.agencyType==='taiwan'?'台灣仲介業務':'菲律賓仲介 Staff'):data.roleName||'會員'}</dd></div>{data.role==='employer'&&data.employers[0]&&<div><dt>雇主／客戶</dt><dd>{data.employers[0].name}</dd></div>}{data.role==='employer'&&data.employers[0]&&<EmployerProfileItems employer={data.employers[0]}/>}{data.role==='agency'&&<><div><dt>所屬仲介</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.name||'—'}</dd></div><div><dt>國家／地區</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.country||'尚未填寫，請由仲介管理者在下方「仲介機構資料」補上'}</dd></div></>}</dl>{data.role==='employer'&&data.employers[0]&&<div className="candidate-actions" style={{marginTop:12}}><button type="button" onClick={()=>beginEmployerEdit(data.employers[0])}>編輯雇主資料</button></div>}</section>}
     {activeWorkspaceTab==='basic'&&data.role==='agency'&&<HrAgencyProfile onSaved={refresh}/>}

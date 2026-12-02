@@ -17,12 +17,14 @@ export default async function EmployerMatchingPage({ params }) {
   if (!session?.user) redirect('/hr/login');
 
   const principal = await getHrPrincipal(session);
-  if (principal?.role !== 'employer') redirect('/hr');
+  // 「需求與配對」分頁：雇主與仲介都有。新增需求單、挑選區子頁面只給雇主，仲介打開時回到需求與配對。
+  if (principal?.role !== 'employer' && principal?.role !== 'agency') redirect('/hr');
 
   const { view = [] } = await params;
   const isCreateView = view.length === 1 && view[0] === 'new';
   const isPickView = view.length === 2 && view[0] === 'pick' && /^\d+$/.test(view[1]);
   if (view.length > 0 && !isCreateView && !isPickView) notFound();
+  if (view.length > 0 && principal.role !== 'employer') redirect('/hr/matching');
 
   const email = session.user.email || 'LINE 帳號';
   return <>

@@ -154,7 +154,9 @@ test('仲介看不到任何工作者活動紀錄的畫面', () => {
 
 test('工作者活動紀錄放在會員頁面的「活動紀錄」選單，且有英文翻譯', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.match(portal, /data\.role==='worker'\?\[\['activityLog','活動紀錄',History\]\]/);
+  // 選單項目由 workspaceTabsFor 決定誰看得到；活動紀錄只給工作者（見 hr-workspace-routes.test.mjs）。
+  assert.ok(portal.includes("['activityLog','活動紀錄',History]"));
+  assert.match(read('src/lib/hr-workspace-routes.js'), /role === 'worker' \? \['activityLog'\]/);
   assert.match(portal, /activeWorkspaceTab==='activityLog'&&data\.role==='worker'&&<HrWorkerActivityLog self\/>/);
   assert.doesNotMatch(read('src/app/hr/page.jsx'), /HrWorkerActivityLog/);
   assert.match(read('src/lib/hr-translations.jsx'), /'活動紀錄': 'Activity log'/);

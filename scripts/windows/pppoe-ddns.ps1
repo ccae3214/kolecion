@@ -1,15 +1,20 @@
 ﻿# 開機（登入）後自動撥 PPPoE 固定 IP，撥上或 IP 變動時立刻叫 cloudflare-ddns 容器更新 kolecion.cc。
 # Auto-dial the PPPoE fixed-IP connection after logon, then trigger an immediate Cloudflare DDNS update.
 #
-# 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥）。
+# 撥號後也會確認 GitHub Actions self-hosted runner（C:\actions-runner\run.cmd）有在跑，沒跑就在背景啟動，
+# 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
+#
+# 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
 # 帳號密碼不放在這裡：請先用「寬頻連線」手動連一次並勾選「儲存這個使用者名稱及密碼」，rasdial 會沿用。
 #
 # 用法：
-#   pppoe-ddns.ps1                 # 檢查／撥號／更新
+#   pppoe-ddns.ps1                 # 檢查／撥號／啟動 runner／更新
+#   pppoe-ddns.ps1 -RunnerDir ''   # 不管 runner
 #   pppoe-ddns.ps1 -Install        # 建立排程工作（登入時 + 每 5 分鐘）
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
+    [string]$RunnerDir = 'C:\actions-runner',
     [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
     [int]$DockerWaitSeconds = 300,
@@ -47,7 +52,7 @@ if ($Install) {
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($logon, $repeat) -Settings $settings `
-        -Principal $principal -Description '登入後自動撥 PPPoE 固定 IP，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
+        -Principal $principal -Description '登入後自動撥 PPPoE 固定 IP、啟動 GitHub Actions runner，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
     Write-Output "已建立排程工作「$TaskName」。紀錄檔：$LogFile"
     return
 }
@@ -86,6 +91,21 @@ function Get-PublicIp {
     try { return (Invoke-RestMethod -Uri 'https://api.ipify.org' -TimeoutSec 10).Trim() } catch { return $null }
 }
 
+# GitHub Actions runner 沒在跑就用 run.cmd 在背景啟動（run.cmd 自己會處理 runner 更新後的重啟）
+function Start-Runner {
+    if (-not $RunnerDir) { return }
+    $runCmd = Join-Path $RunnerDir 'run.cmd'
+    if (-not (Test-Path $runCmd)) { Write-Log "找不到 runner：$runCmd"; return }
+    $dir = [Regex]::Escape($RunnerDir.TrimEnd('\'))
+    $alive = Get-CimInstance Win32_Process -Filter "Name='Runner.Listener.exe' OR Name='cmd.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.ExecutablePath -match "^$dir\\" -or $_.CommandLine -match "$dir\\run(-helper)?\.cmd" }
+    if ($alive) { return }
+    $conhost = Join-Path $env:WINDIR 'System32\conhost.exe'
+    Start-Process -FilePath $conhost -ArgumentList @('--headless', 'cmd.exe', '/c', "`"$runCmd`"") `
+        -WorkingDirectory $RunnerDir -WindowStyle Hidden
+    Write-Log "已在背景啟動 GitHub Actions runner（$runCmd）"
+}
+
 $mutex = New-Object System.Threading.Mutex($false, 'Global\KolecionPppoeDdns')
 if (-not $mutex.WaitOne(0)) { exit 0 }
 try {
@@ -106,12 +126,19 @@ try {
             }
             Start-Sleep -Seconds ([Math]::Min(10 * $i, 30))
         }
-        if (-not $pppIp) { exit 2 }
+        if (-not $pppIp) {
+            # 撥不上還是要讓 runner 跑起來（可以走路由器的網路）
+            try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
+            exit 2
+        }
         $dialed = $true
         Write-Log "已撥上「$Entry」，PPPoE IP：$pppIp"
     }
 
-    # 2. 確認對外 IP
+    # 2. 網路確定了才啟動 runner，避免剛連上就因為換預設路由而斷線
+    try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
+
+    # 3. 確認對外 IP
     $publicIp = $null
     for ($i = 0; $i -lt 6 -and -not $publicIp; $i++) {
         $publicIp = Get-PublicIp
@@ -125,7 +152,7 @@ try {
     $lastIp = if (Test-Path $StateFile) { (Get-Content -Path $StateFile -Raw).Trim() } else { '' }
     if (-not ($dialed -or $ForceUpdate -or $publicIp -ne $lastIp)) { exit 0 }
 
-    # 3. 等 Docker 起來，確保 DDNS 容器在跑，然後立刻更新一次
+    # 4. 等 Docker 起來，確保 DDNS 容器在跑，然後立刻更新一次
     $deadline = (Get-Date).AddSeconds($DockerWaitSeconds)
     while ($true) {
         & docker info *> $null

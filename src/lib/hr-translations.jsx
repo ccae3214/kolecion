@@ -449,6 +449,7 @@ const FLOW_EN = {
   "雇主確認面試結果；錄用後會建立正式案件。": "The employer reviews interview results. Hiring creates an application case.",
   "等待雇主安排面試或確認人選。": "Waiting for the employer to arrange an interview or review the candidate.",
   "等待菲律賓仲介推薦合適工作者。": "Waiting for the Philippines agency to recommend workers.",
+  "尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介推薦。": "No candidates yet: the employer can press “Choose candidates” to pick workers, or wait for the Philippine agency to recommend some.",
   "台灣仲介選擇合作菲律賓仲介並轉交需求。": "The Taiwan agency selects a Philippines agency and forwards the request.",
   "先指定合作台灣仲介，再進行轉介。": "Assign a Taiwan agency before forwarding the request.",
   "需求追蹤與歷史": "Request tracking & history",

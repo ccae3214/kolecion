@@ -19,7 +19,8 @@ export function orderJourney(order, assignments = [], routes = [], candidates = 
     : !actionable ? '已完成錄用，請到來台程序追蹤後續辦件。'
     : step >= 2 ? '雇主確認面試結果；錄用後會建立正式案件。'
     : people.some(row => row.status === 'proposed') ? '等待雇主安排面試或確認人選。'
-    : forwarded.length ? '等待菲律賓仲介推薦合適工作者。'
+    // 已派送但還沒有人選：雇主可以自己挑，也可以等菲律賓仲介推薦，兩種都要講清楚，避免雇主以為只能等。
+    : forwarded.length ? '尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介推薦。'
     : '雇主可從所屬台灣仲介已認證的菲律賓仲介中，挑選符合工作類型的工作者。';
   return { step, actionable, hired, dispatches, routes: forwarded, candidates: people, next };
 }

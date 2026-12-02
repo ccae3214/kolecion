@@ -18,6 +18,8 @@ const ROW_STYLE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minma
 const CHECK_STYLE = { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 };
 const CHECK_INPUT_STYLE = { width: 'auto', margin: 0 };
 const HINT_STYLE = { ...WIDE, margin: 0, fontSize: 13.5, opacity: 0.75 };
+const INVALID_FIELDSET_STYLE = { borderColor: '#b3261e', borderWidth: 2, background: '#fdf2f1' };
+const INVALID_TEXT_STYLE = { margin: 0, color: '#b3261e', fontSize: 13.5, fontWeight: 600 };
 const MEMBER_DIVIDER = { borderTop: '1px dashed #d8dee4', paddingTop: 10 };
 
 const labelOf = (options, key) => options.find(([value]) => value === key)?.[1] || '';
@@ -77,7 +79,9 @@ export function EmployerProfileFields({ employerType, value, onChange, cls = POR
 }
 
 // 工作類型為家庭看護、家庭幫傭時，需求單要填的被照顧人資料。放在 CSS grid 容器內使用。
-export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES }) {
+// invalid：送出時缺少的欄位（relation／age／gender／conditions），會標上 aria-invalid 與紅框，並提供 data-care-field 讓表單捲動、聚焦。
+export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES, invalid = [] }) {
+  const bad = key => invalid.includes(key);
   const care = cleanCareRecipient({ ...EMPTY_CARE_RECIPIENT, ...(value || {}) });
   const set = patch => onChange({ ...care, ...patch });
   function toggle(key, checked) {
@@ -96,18 +100,19 @@ export function CareRecipientFields({ value, onChange, cls = PORTAL_CLASSES }) {
     <legend>被照顧人</legend>
     <p style={{ margin: 0, fontSize: 13.5, opacity: 0.75 }}>被照顧人的個人資訊，只供工作者了解被照顧者的身體狀況，以及所屬仲介辦理案件使用。為保護隱私，不需填寫被照顧人的全名或病歷資料。</p>
     <div style={ROW_STYLE}>
-      <SelectInput cls={cls} label="被照顧人與雇主的關係" value={care.relation} options={CARE_RELATION_OPTIONS} required onChange={relation => set({ relation })} />
-      <TextInput cls={cls} label="被照顧人年紀" type="number" min="0" max="120" inputMode="numeric" required value={care.age} onChange={age => set({ age })} />
+      <SelectInput cls={cls} label="被照顧人與雇主的關係" value={care.relation} options={CARE_RELATION_OPTIONS} required data-care-field="relation" aria-invalid={bad('relation') || undefined} onChange={relation => set({ relation })} />
+      <TextInput cls={cls} label="被照顧人年紀" type="number" min="0" max="120" inputMode="numeric" required data-care-field="age" aria-invalid={bad('age') || undefined} value={care.age} onChange={age => set({ age })} />
       <label className={cls.field || undefined}>被照顧人月份（選填）
         <select value={care.ageMonths} onChange={event => set({ ageMonths: event.target.value })}>
           <option value="">--</option>{Array.from({ length: 12 }, (_, index) => <option key={index} value={String(index)}>{index}</option>)}
         </select>
         <small>未滿 1 歲請填 0 歲，並選擇月份</small>
       </label>
-      <SelectInput cls={cls} label="被照顧人性別" value={care.gender} options={GENDER_OPTIONS} required onChange={gender => set({ gender })} />
+      <SelectInput cls={cls} label="被照顧人性別" value={care.gender} options={GENDER_OPTIONS} required data-care-field="gender" aria-invalid={bad('gender') || undefined} onChange={gender => set({ gender })} />
     </div>
-    <fieldset style={{ ...FIELDSET_STYLE, gridColumn: 'auto' }}>
-      <legend>被照顧人身體狀況（可複選）</legend>
+    <fieldset data-care-field="conditions" aria-invalid={bad('conditions') || undefined} aria-describedby={bad('conditions') ? 'care-conditions-error' : undefined} style={{ ...FIELDSET_STYLE, gridColumn: 'auto', ...(bad('conditions') ? INVALID_FIELDSET_STYLE : null) }}>
+      <legend>被照顧人身體狀況（可複選，至少一項）</legend>
+      {bad('conditions') && <p id="care-conditions-error" role="alert" style={INVALID_TEXT_STYLE}>請至少勾選一項身體狀況。</p>}
       {HEALTH_CONDITION_OPTIONS.map(([key, text]) => <CheckInput key={key} label={text} checked={care.conditions.includes(key)} onChange={checked => toggle(key, checked)} />)}
     </fieldset>
     <label className={cls.field || undefined}>診斷或身體狀況補充說明<textarea rows="3" maxLength={500} value={care.diagnosis} onChange={event => set({ diagnosis: event.target.value })} /></label>

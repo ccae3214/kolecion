@@ -2339,4 +2339,9 @@ export const TL_DICTIONARY = {
   "Could not schedule the interview": "Hindi maitakda ang interview",
   "The interview time is not in a valid format.": "Hindi tama ang format ng oras ng interview.",
   "Hire cancelled (case deleted)": "Kinansela ang pag-hire (binura ang kaso)",
+  "Care recipient’s health condition (select at least one)": "Kalagayang pangkalusugan ng inaalagaan (pumili ng kahit isa)",
+  "Select at least one health condition.": "Pumili ng kahit isang kalagayang pangkalusugan.",
+  "Select at least one health condition for the care recipient.": "Pumili ng kahit isang kalagayang pangkalusugan para sa inaalagaan.",
+  "You picked the candidate. You can now schedule an interview.": "Napili mo na ang kandidato. Maaari ka nang magtakda ng interview.",
+  "No candidates yet: the employer can press “Choose candidates” to pick workers, or wait for the Philippine agency to recommend some.": "Wala pang kandidato: maaaring pindutin ng employer ang “Pumili ng mga kandidato” para pumili ng manggagawa, o hintayin ang rekomendasyon ng ahensya sa Pilipinas.",
 };

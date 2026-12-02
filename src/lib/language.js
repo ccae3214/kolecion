@@ -13,11 +13,23 @@ export const localeFor = lang => (lang === 'tl' ? 'fil-PH' : lang === 'en' ? 'en
 // 沒有專屬翻譯時，非中文語言一律退回英文。
 export const isEnglishLike = lang => lang !== 'zh';
 
+// 含數字或名稱的英文句型（字典只能整句比對）。第一個符合的規則產生菲律賓語。
+const TL_PATTERNS = [
+  [/^(\d+) of (\d+) units completed$/, m => `Natapos ang ${m[1]} sa ${m[2]} yunit`],
+  [/^Learning: (.+)$/, m => `Pinag-aaralan: ${m[1]}`],
+  [/^(·\s)?(\d+) hours?$/, m => `${m[1] || ''}${m[2]} oras`],
+  [/^(·\s)?(\d+) words?$/, m => `${m[1] || ''}${m[2]} salita`],
+  [/^(\d+) cases?$/, m => `${m[1]} kaso`],
+  [/^Hired from job order #(\d+)$/, m => `Tinanggap mula sa job order #${m[1]}`],
+  [/^Filled in automatically from the hire on job order #(\d+)$/, m => `Awtomatikong napunan mula sa pagtanggap sa job order #${m[1]}`],
+];
+
 // 英文 → 菲律賓語。找不到就回傳原英文；保留前後空白。
 export function tlText(english) {
   if (typeof english !== 'string') return english;
   const trimmed = english.trim();
-  const translated = Object.prototype.hasOwnProperty.call(TL_DICTIONARY, trimmed) ? TL_DICTIONARY[trimmed] : undefined;
+  let translated = Object.prototype.hasOwnProperty.call(TL_DICTIONARY, trimmed) ? TL_DICTIONARY[trimmed] : undefined;
+  if (!translated) for (const [pattern, build] of TL_PATTERNS) { const match = pattern.exec(trimmed); if (match) { translated = build(match); break; } }
   if (!translated) return english;
   const leading = english.match(/^\s*/)?.[0] || '';
   const trailing = english.match(/\s*$/)?.[0] || '';

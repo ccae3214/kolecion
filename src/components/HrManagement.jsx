@@ -38,6 +38,7 @@ import { PortalStyles } from '@/components/HrMemberPortal';
 import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 const NAV = [
   { id: 'overview', label: '總覽', icon: LayoutDashboard },
@@ -159,7 +160,7 @@ export default function HrManagement({ actor }) {
     } catch { return '儲存失敗'; }
   }
   async function deleteOrder(order) {
-    if (!window.confirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。`, lang))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。`, lang), { lang }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=job-order&id=${encodeURIComponent(order.id)}`, { method: 'DELETE' });
@@ -237,7 +238,7 @@ export default function HrManagement({ actor }) {
     const labels = { employer: '雇主／客戶', worker: '工作者', case: '案件', agency: '仲介機構' };
     const name = type === 'case' ? record.case_number : record.name;
     const warning = type === 'agency' ? '機構資料、認證紀錄與機構聊天室會一併刪除（仍有成員、工作者、雇主或需求單的機構無法刪除）。' : type === 'case' ? '案件的待辦、體檢訓練與申請程序紀錄會一併刪除（工作者的文件與雇主資料會保留）。' : type === 'worker' ? '工作者的文件、履歷資料與綁定的會員帳號會一併刪除。' : '雇主資料與綁定的會員帳號會一併刪除。';
-    if (!window.confirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang))) return false;
+    if (!(await hrConfirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang), { lang }))) return false;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=${type}&id=${encodeURIComponent(record.id)}`, { method: 'DELETE' });
@@ -254,7 +255,7 @@ export default function HrManagement({ actor }) {
   async function deleteMember(member) {
     const pending = !member.role;
     const name = member.display_name;
-    if (!window.confirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }))) return;
+    if (!(await hrConfirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }), { lang }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=member&id=${encodeURIComponent(member.id)}`, { method: 'DELETE' });
@@ -517,7 +518,7 @@ function WorkerResumeModal({worker,update,close}) {
     if(succeeded)close();
   }
   async function clearResume() {
-    if(!window.confirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang)))return;
+    if(!(await hrConfirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang),{lang})))return;
     setSaving(true);setError('');
     const succeeded=await update({type:'worker-resume',id:worker.id,clear:true});
     setSaving(false);

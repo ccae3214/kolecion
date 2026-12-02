@@ -45,6 +45,7 @@ const EN = {
   "更新狀態：": "Update status: ",
   "護照資料頁與 PSA 出生證明核准後，才能安排體檢及訓練。": "The medical exam and training can be scheduled only after the passport data page and the PSA birth certificate are approved.",
   "赴台申請程序": "Application steps for Taiwan",
+  "來台程序": "Taiwan application process",
   "開始日期": "Start date",
   "完成日期": "Completion date",
   "備註": "Note",

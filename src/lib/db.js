@@ -1,6 +1,10 @@
 import pkg from 'pg';
 const { Pool } = pkg;
 
+// DATE 欄位（例如申請步驟完成日、預計到職日）直接回傳 'YYYY-MM-DD' 字串，不轉成 JavaScript Date。
+// 轉成 Date 會用主機時區的午夜，主機不是 UTC 時（例如在台灣的電腦上跑），切日期字串會少一天。程式各處本來就以字串前 10 碼處理日期。
+pkg.types.setTypeParser(1082, value => value);
+
 // No fallback connection string: a default password in git protects nothing.
 // `next build` imports route modules without a database, so the failure is raised on first use instead of at import.
 const connectionString = process.env.DATABASE_URL;

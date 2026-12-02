@@ -14,6 +14,7 @@ import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
 import { pickLang } from '@/lib/language';
 import { tlText } from '@/lib/language';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 // 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
 
@@ -156,7 +157,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     finally { setSaving(false); }
   }
   async function remove(resource, id, label) {
-    if (!window.confirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang), { lang }))) return;
     setSaving(true);
     try { await request('DELETE', null, `?resource=${resource}&id=${encodeURIComponent(id)}`); await load(centerId); setMessage({ type: 'success', text: `已刪除「${label}」` }); }
     catch (error) { setMessage({ type: 'error', text: error.message }); }

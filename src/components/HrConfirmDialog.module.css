@@ -1,0 +1,13 @@
+/* 站內確認框：會員頁、管理頁都會用，所以用自己的樣式，不依賴 .hr-member-shell。 */
+.backdrop { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 16px; background: rgba(9, 28, 20, .52); }
+.dialog { width: min(440px, 100%); padding: 22px 22px 18px; border-radius: 18px; background: #fff; color: #14231d; box-shadow: 0 24px 70px rgba(5, 25, 17, .3); font-family: inherit; }
+.icon { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-bottom: 10px; border-radius: 12px; background: #fdecea; color: #b42318; }
+.message { margin: 0 0 18px; font-size: 16px; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.dialog .actions button { min-height: 42px; padding: 0 18px; border-radius: 11px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: none; transform: none; }
+.dialog .actions .cancel { border: 1px solid #d3dfd8; background: #fff; color: #33463d; }
+.dialog .actions .danger { border: 0; background: linear-gradient(135deg, #b42318, #d0382b); color: #fff; }
+.dialog .actions .primary { border: 0; background: linear-gradient(135deg, #176b54, #1f8366); color: #fff; }
+.dialog .actions button:focus-visible { outline: 3px solid #9cc0ec; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .dialog { animation: hr-confirm-rise .2s ease-out; } }
+@keyframes hr-confirm-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

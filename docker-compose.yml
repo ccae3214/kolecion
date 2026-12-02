@@ -116,6 +116,8 @@ services:
       - accounting_data:/data
     restart: unless-stopped
 
+  # kolecion.cc 的 DDNS。主機登入後由排程工作「Kolecion PPPoE DDNS」撥 PPPoE 固定 IP，
+  # 撥上或 IP 變動時會直接叫這個容器更新一次（scripts/windows/pppoe-ddns.ps1）；這裡的 CRON 是備援。
   cloudflare-ddns:
     image: oznu/cloudflare-ddns:latest
     environment:

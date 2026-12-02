@@ -212,7 +212,7 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
           <HealthCard kind="medical" title="抵台體檢" status={health.medical_status} canUpdate={Boolean(viewer.can_update_medical)} blockReason={health.medical_block_reason} canEditStep={canEditStep} t={t} disabled={busy} onStatus={onStatus} onSaveStep={onSaveStep} />
         </div>
         <div className={styles.group}>
-          <h3>{t('赴台申請程序')}</h3>
+          <h3>{t('來台程序')}</h3>
           {programSteps.map(step => (
             <div key={step.step_key} className={styles.stepRow}>
               <strong>{t(step.label)}{STEP_OWNERS[step.step_key] && <small className={styles.hint}> · {t(`${OWNER_LABELS[STEP_OWNERS[step.step_key]]}辦理`)}</small>}</strong>

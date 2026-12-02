@@ -6,6 +6,7 @@ import HrFilePicker from '@/components/HrFilePicker';
 import { APPROVAL_MESSAGES, APPROVAL_NUMBER_MAX, validateApprovalFields } from '@/lib/hr-employer-approval';
 import styles from './HrEmployerDocuments.module.css';
 import { localeFor, copyFor } from '@/lib/language';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 // 雇主文件（核准函）：雇主本人、雇主所屬的台灣仲介與系統管理者可以上傳、下載與刪除。
 const COPY = {
@@ -74,7 +75,7 @@ export default function HrEmployerDocuments({ employers = [], embedded = false }
   }
 
   async function remove(doc) {
-    if (!window.confirm(t.confirm(doc.original_filename))) return;
+    if (!(await hrConfirm(t.confirm(doc.original_filename), { lang }))) return;
     setBusyId(`d${doc.id}`); setMessage(null);
     try {
       const response = await fetch(`/api/hr/employer-documents?id=${encodeURIComponent(doc.id)}`, { method: 'DELETE' });

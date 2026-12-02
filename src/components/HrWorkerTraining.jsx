@@ -11,7 +11,7 @@ export default function HrWorkerTraining({ courses = [] }) {
   const { lang } = useLanguage();
   const [learningCourseId, setLearningCourseId] = useState(null);
   // 句子中間有變數時要整句組成一個字串；JSX 的 {變數} 會把文字拆成多個節點，英文翻譯就比對不到。
-  const intro = pickLang(lang, `顯示您報名的證照課程日期與證照辦件日期；${TRAINING_REMINDER_DAYS} 天內的日期會出現在上方提醒。`, `Shows the certification course dates and certification application dates you are enrolled in. Dates within ${TRAINING_REMINDER_DAYS} days appear in the reminders above.`);
+  const intro = pickLang(lang, `顯示您報名的證照課程日期與證照辦件日期；${TRAINING_REMINDER_DAYS} 天內的日期會出現在上方提醒。`, `Shows the certification course dates and certification application dates you are enrolled in. Dates within ${TRAINING_REMINDER_DAYS} days appear in the reminders above.`, `Ipinapakita ang mga petsa ng kursong pang-sertipikasyon at ng aplikasyon para sa sertipiko na naka-enroll ka. Lalabas sa mga paalala sa itaas ang mga petsang nasa loob ng ${TRAINING_REMINDER_DAYS} araw.`);
   if (learningCourseId) return <section className="hr-member-card"><HrWorkerLearning courseId={learningCourseId} onClose={() => setLearningCourseId(null)} /></section>;
   return <section className="hr-member-card">
     <h2>訓練課程</h2>

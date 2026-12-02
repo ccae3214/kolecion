@@ -64,7 +64,8 @@ html body .hr-member-shell:not(.hr-embedded) > .hr-member-header-with-reminders 
 }
 html body .hr-member-shell:not(.hr-embedded) > .hr-member-header > div:first-child span:not(.hr-member-avatar) {
   display: inline;
-  color: #929da2;
+  /* 麵包屑原本 #929da2（對比 2.8:1），加深到約 5:1。 */
+  color: #66727a;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
@@ -171,7 +172,8 @@ html body .hr-member-shell:not(.hr-embedded) .card-title h2::before { display: n
 
   /* 手機只顯示頁面名稱（同管理頁手機版隱藏麵包屑前段） */
   html body .hr-member-shell:not(.hr-embedded) > .hr-member-header > div:first-child span:not(.hr-member-avatar) { display: none; }
-  html body .hr-member-shell:not(.hr-embedded) > .hr-member-header h1 { font-size: 15px; }
+  /* 菲律賓語、英文的標題較長（Workspace ng manggagawa），手機改成最多兩行，不再被截成「Workspace ng ma…」。 */
+  html body .hr-member-shell:not(.hr-embedded) > .hr-member-header h1 { display: -webkit-box; font-size: 15px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
   html body .hr-member-shell:not(.hr-embedded) > .hr-member-header .hr-member-header-actions { gap: 8px; }
 

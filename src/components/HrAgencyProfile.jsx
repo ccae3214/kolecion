@@ -6,6 +6,7 @@ import HrFilePicker from '@/components/HrFilePicker';
 import { AGENCY_CERTIFICATE_TYPES, isCertificateExpired } from '@/lib/hr-agency-profile';
 import styles from './HrAgencyProfile.module.css';
 import { localeFor, copyFor } from '@/lib/language';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 // 仲介機構自己的基本資料與仲介證書。仲介管理者可以編輯與上傳；一般仲介成員只能查看。
 // 版面沿用會員頁的卡片（hr-member-card），按鈕與輸入框樣式由 .hr-member-shell 提供。
@@ -114,7 +115,7 @@ export default function HrAgencyProfile({ onSaved }) {
   }
 
   async function remove(cert) {
-    if (!window.confirm(t.confirm(cert.original_filename))) return;
+    if (!(await hrConfirm(t.confirm(cert.original_filename), { lang }))) return;
     setBusyId(`d${cert.id}`); setMessage(null);
     try {
       const response = await fetch(`/api/hr/agency-certificates?id=${encodeURIComponent(cert.id)}`, { method: 'DELETE' });

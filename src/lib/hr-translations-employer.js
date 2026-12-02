@@ -106,6 +106,24 @@ export function translateEmployerPattern(text, translate) {
   if (confirmHire) return `Hire ${confirmHire[1]}?`;
   const confirmReject = text.match(/^確認未錄用 (.+)？$/);
   if (confirmReject) return `Mark ${confirmReject[1]} as not hired?`;
+  // 站內確認框的句子（確認框不在會員頁的自動翻譯範圍內，呼叫端用 translateHrText 先翻好）。
+  const withdraw = text.match(/^撤回「(.+)」的推薦？只會撤回尚未安排面試的推薦，工作者資料與紀錄都會保留。$/);
+  if (withdraw) return `Withdraw the recommendation for “${withdraw[1]}”? Only recommendations without an interview can be withdrawn; worker records are kept.`;
+  const deleteOrder = text.match(/^確定刪除需求單 #(\d+)？刪除後無法復原。$/);
+  if (deleteOrder) return `Delete job order #${deleteOrder[1]}? This cannot be undone.`;
+  const certPair = text.match(/^確定(解除|撤回)「(.+) ⇄ (.+)」？$/);
+  if (certPair) return `${certPair[1] === '解除' ? 'Revoke' : 'Withdraw'} the certification between “${certPair[2]}” and “${certPair[3]}”?`;
+  const certWith = text.match(/^確定解除與「(.+)」的認證？解除後雙方不能再安排新的面試、錄用或辦件。$/);
+  if (certWith) return `Revoke the certification with “${certWith[1]}”? Neither side can arrange new interviews, hires or casework afterwards.`;
+  const deleteNamed = text.match(/^確定刪除「(.+)」？此操作無法復原。$/);
+  if (deleteNamed) return `Delete “${deleteNamed[1]}”? This cannot be undone.`;
+  // 錄用時系統自動寫入的備註（存在資料庫，顯示在來台程序與案件備註）。
+  const autoFilled = text.match(/^由需求單 #(\d+) 面試錄用自動帶入$/);
+  if (autoFilled) return `Filled in automatically from the hire on job order #${autoFilled[1]}`;
+  const hiredFrom = text.match(/^由需求單 #(\d+) 面試錄用$/);
+  if (hiredFrom) return `Hired from job order #${hiredFrom[1]}`;
+  const profileGaps = text.match(/^另有 (\d+) 項機構資料待補$/);
+  if (profileGaps) return `${profileGaps[1]} agency profile item${profileGaps[1] === '1' ? '' : 's'} still missing`;
   const careMissing = text.match(/^請填寫被照顧人的(.+)。$/);
   if (careMissing) return `Please enter the care recipient’s ${careMissing[1].split('、').map(item => CARE_FIELD_EN[item] || translate(item)).join(', ')}.`;
   const missing = text.match(/^待補：(.+)$/);

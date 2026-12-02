@@ -421,7 +421,7 @@ async function handlePatch(request) {
       try { await client.query('BEGIN');
         const candidate=await client.query(`SELECT c.*,r.id route_id,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,o.job_type,o.expected_start_date,o.headcount,o.status AS order_status FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id WHERE c.id=$1 AND o.employer_id=$2 FOR UPDATE OF c,o`,[candidateId,principal.employer_id]);
         if(!candidate.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此工作需求的人選。'},{status:404});}
-        const item=candidate.rows[0];let caseId=item.case_id;
+        const item=candidate.rows[0];let caseId=item.case_id;let createdCaseNumber=null;
         if(item.order_status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已額滿或取消，無法更新面試或錄用。'},{status:409});}
         if(['scheduled','passed'].includes(status)&&!(await isRouteCertified(client,item.route_id))){await client.query('ROLLBACK');return NextResponse.json({error:'台灣仲介與此人選的菲律賓仲介目前沒有有效的相互認證，無法安排面試或錄用。'},{status:409});}
         if(isWithdrawnRecommendation(item)){
@@ -435,7 +435,7 @@ async function handlePatch(request) {
           if(existing.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此工作者已有進行中的正式申辦案件，不能重複錄用。'},{status:409});}
           if(Number(count.rows[0].n)>=Number(item.headcount)&&!existing.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單的錄用人數已達需求人數。'},{status:409});}
           {
-            const caseNumber=newCaseNumber();
+            const caseNumber=newCaseNumber();createdCaseNumber=caseNumber;
             const assignment=await client.query(`SELECT broker_member_id FROM hr_job_order_agencies WHERE job_order_id=$1 AND taiwan_agency_id=$2`,[item.job_order_id,item.taiwan_agency_id]);
             const created=await client.query(`INSERT INTO hr_cases(case_number,employer_id,worker_id,assigned_member_id,job_type,expected_start_date,notes) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,[caseNumber,item.employer_id,item.worker_id,assignment.rows[0]?.broker_member_id||null,item.job_type,item.expected_start_date,`由需求單 #${item.job_order_id} 面試錄用`]);caseId=created.rows[0].id;
             const hiredWorker=await client.query('SELECT resume_profile FROM hr_workers WHERE id=$1',[item.worker_id]);
@@ -453,7 +453,9 @@ async function handlePatch(request) {
         }
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);
         if(status==='passed') await client.query("UPDATE hr_job_orders SET status=CASE WHEN (SELECT count(*) FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND c.status='passed') >= headcount THEN 'filled' ELSE status END,updated_at=NOW() WHERE id=$1",[item.job_order_id]);
-        await client.query('COMMIT');return NextResponse.json(updated.rows[0]);
+        await client.query('COMMIT');
+        // 錄用時回傳新建立的案件編號，前端用來顯示「已建立案件 HR-…」。
+        return NextResponse.json(createdCaseNumber?{...updated.rows[0],case_number:createdCaseNumber}:updated.rows[0]);
       } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
     }
     if (principal.role === 'worker' && body.type === 'worker-acknowledge') {

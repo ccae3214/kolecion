@@ -227,7 +227,8 @@ export default function HrLoginPage() {
         redirect: false,
         callbackUrl: '/',
       });
-      if (result?.ok) router.replace('/');
+      // next-auth v5 的 signIn 在帳密錯誤時仍回 ok: true，只在 error 帶 CredentialsSignin；只看 ok 會直接導回首頁又被踢回登入頁，畫面沒有任何錯誤。
+      if (result?.ok && !result?.error) router.replace('/');
       else setLoginErrorOpen(true);
     } catch {
       setLoginErrorOpen(true);

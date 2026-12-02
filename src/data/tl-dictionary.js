@@ -1241,6 +1241,8 @@ export const TL_DICTIONARY = {
   "Not filed yet": "Hindi pa naihahain",
   "Required certificates": "Mga kinakailangang sertipiko",
   "Obtained": "Nakuha na",
+  "Taking the exam": "Kumukuha ng pagsusulit",
+  "Required certificates for this case and progress": "Mga kinakailangang sertipiko para sa kasong ito at ang progreso",
   "Not enrolled in any training center class yet.": "Hindi pa naka-enroll sa anumang klase ng training center.",
   "Training center training": "Pagsasanay sa training center",
   "Agency progress": "Progreso ng ahensya",

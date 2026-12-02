@@ -95,6 +95,17 @@ export function translateEmployerPattern(text, translate) {
   if (agencyConfirm) return `Delete agency “${agencyConfirm[1]}”? Its profile, certifications and agency chat room will be deleted too (an agency that still has members, workers, employers or job orders cannot be deleted). This cannot be undone.`;
   const agencyDeleted = text.match(/^已刪除仲介機構「(.+)」$/);
   if (agencyDeleted) return `Deleted agency “${agencyDeleted[1]}”`;
+  // 錄用／未錄用確認框與結果訊息（含工作者姓名、案件編號）。
+  const hiredCase = text.match(/^已錄用 (.+)，已建立案件 (\S+)。可到「來台程序」追蹤辦件。$/);
+  if (hiredCase) return `Hired ${hiredCase[1]}. Case ${hiredCase[2]} has been created; follow it in “Taiwan application process”.`;
+  const hired = text.match(/^已錄用 (.+)。$/);
+  if (hired) return `Hired ${hired[1]}.`;
+  const rejected = text.match(/^已將 (.+) 標記為未錄用。$/);
+  if (rejected) return `Marked ${rejected[1]} as not hired.`;
+  const confirmHire = text.match(/^確認錄用 (.+)？$/);
+  if (confirmHire) return `Hire ${confirmHire[1]}?`;
+  const confirmReject = text.match(/^確認未錄用 (.+)？$/);
+  if (confirmReject) return `Mark ${confirmReject[1]} as not hired?`;
   const careMissing = text.match(/^請填寫被照顧人的(.+)。$/);
   if (careMissing) return `Please enter the care recipient’s ${careMissing[1].split('、').map(item => CARE_FIELD_EN[item] || translate(item)).join(', ')}.`;
   const missing = text.match(/^待補：(.+)$/);

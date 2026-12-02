@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { DEPOSIT_MESSAGES, depositDateLabel, formatDeposit, parseDepositAmount } from '@/lib/hr-candidate-deposit';
 import styles from './HrCandidateDeposit.module.css';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 // 雇主錄用後的訂金狀態與金額。canEdit（台灣仲介）可登記已付訂金，登記後此人選就是「已結單」；
 // 沒有 canEdit 時只顯示。菲律賓仲介與工作者收不到金額，所以只會看到「已付」。
@@ -17,7 +18,7 @@ export default function HrCandidateDeposit({ candidate, canEdit = false, onChang
   const paid = !!candidate.deposit_paid_at;
 
   async function send(payload, confirmText) {
-    if (!window.confirm(translateHrText(confirmText, lang))) return;
+    if (!(await hrConfirm(translateHrText(confirmText, lang), { lang }))) return;
     setBusy(true);
     setError('');
     try {

@@ -97,8 +97,8 @@ const EN = {
   '請調整篩選條件或清除全部篩選。': 'Adjust the filters or clear all filters.',
   '工作摘要': 'Work overview', '我的案件與待辦': 'My cases and tasks', '先查看案件進度，以及需要補交或等待審核的文件。': 'Check case progress and documents that need corrections or review.',
   '申辦案件': 'Application cases', '待補必要文件': 'Required documents to provide',
-  '目前沒有連結的申辦案件；文件及赴台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.',
-  '查看必要文件': 'View required documents', '查看赴台程序': 'View application process', '需求媒合進度': 'Job matching progress',
+  '目前沒有連結的申辦案件；文件及赴台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.', '目前沒有連結的申辦案件；文件及來台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.',
+  '查看必要文件': 'View required documents', '查看赴台程序': 'View application process', '查看來台程序': 'View application process', '所有步驟已完成': 'All steps completed', '找不到符合的案件。': 'No matching cases.', '搜尋案件': 'Search cases', '搜尋案件編號、工作者或雇主': 'Search case number, worker or employer', '目前沒有來台申請程序。': 'No Taiwan application process yet.', '需求媒合進度': 'Job matching progress',
   '從建立需求、查看推薦人選，到安排面試與錄用，都可以在需求單追蹤。': 'Track each job order from creation and recommendations through interviews and hiring.',
   '需求單': 'Job orders', '待查看推薦': 'Recommendations to review', '面試安排中': 'Interviews scheduled', '已錄用': 'Hired',
   '需求已建立': 'Order created', '仲介受理': 'Agency received', '收到推薦': 'Recommendations received', '完成錄用': 'Hiring complete',
@@ -672,7 +672,8 @@ export function HrLanguageTools({ inline = false }) {
     const translateAddedNodes = () => {
       frame = 0;
       if (pending.size) {
-        queue.push(...pending);
+        // 依文件順序處理（堆疊反向放入）：畫面上方先翻好，不會先翻到頁面底部。
+        queue.push(...[...pending].reverse());
         pending.clear();
       }
       // Walk newly mounted workspace content in small batches so a large table
@@ -700,7 +701,7 @@ export function HrLanguageTools({ inline = false }) {
             if (translated !== original && !node.dataset[dataKey]) node.dataset[dataKey] = original;
             if (node.getAttribute(key) !== translated) node.setAttribute(key, translated);
           }
-          queue.push(...node.childNodes);
+          for (let i = node.childNodes.length - 1; i >= 0; i -= 1) queue.push(node.childNodes[i]);
         }
       }
       if (queue.length || pending.size) frame = requestAnimationFrame(translateAddedNodes);
@@ -714,7 +715,8 @@ export function HrLanguageTools({ inline = false }) {
         if (record.type === 'characterData') pending.add(record.target);
         else record.addedNodes.forEach(node => pending.add(node));
       }
-      if (!frame && pending.size) frame = requestAnimationFrame(translateAddedNodes);
+      // 第一批直接在 MutationObserver 回呼裡翻（在瀏覽器重畫之前），切換分頁時不會先閃一下中文；剩下的照舊分批到下一個畫格。
+      if (!frame && pending.size) translateAddedNodes();
     });
     observer.observe(root, { subtree: true, childList: true, characterData: true });
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };

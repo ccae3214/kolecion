@@ -59,3 +59,10 @@
 .videoAudio { width: 100%; margin-top: 6px; }
 .unitBadgeVideo { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 600; margin-left: 6px; }
 
+/* 手機：影片卡片在兩層卡片裡，加上內距後 375px 寬只剩約 250px；往左右延伸，影片貼齊卡片邊緣。 */
+@media (max-width: 600px) {
+  .videoCard { margin-inline: -12px; padding: 12px 8px; }
+  .videoHeader { align-items: flex-start; gap: 8px; }
+  .videoHeader h4 { font-size: 15px; }
+  .videoPlayer { width: calc(100% + 16px); margin-inline: -8px; border-radius: 0; }
+}

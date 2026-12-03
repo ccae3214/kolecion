@@ -55,8 +55,8 @@ test('P1-2 頁首 span 樣式只套用在標題區，不再把按鈕文字強制
   assert.match(read('../src/components/HrInstallApp.module.css'), /@media \(max-width:520px\)\{\.label\{display:none\}/);
 });
 
-test('P1-2 工作區標題是單一文字節點，英文／菲律賓語不會黏成 StaffWorkspace', () => {
-  assert.ok(portal.includes("<h1>{`${data.role==='agency'?(data.agencyType==='taiwan'?'業務':'Staff'):(labels[data.role] || data.roleName)}工作區`}</h1>"));
+test('P1-2 工作區標題是單一文字節點，英文／菲律賓語不會把角色名與「工作區」黏在一起', () => {
+  assert.ok(portal.includes("<h1>{`${data.role==='agency'?(data.agencyType==='taiwan'?'台灣仲介':'菲律賓仲介'):(labels[data.role] || data.roleName)}工作區`}</h1>"));
 });
 
 test('P1-3 挑選區瀏覽方式切換：選中深綠底白字，權重蓋過會員頁的綠色按鈕', () => {

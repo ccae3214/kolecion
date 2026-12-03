@@ -49,10 +49,10 @@ test('每一句新文字都出現在原始碼裡且有英文', async () => {
   assert.match(dictionary, /PH_ONBOARDING_EN\[trimmed\]/);
 });
 
-test('註冊畫面：申請類型寫明菲律賓仲介 Staff／台灣仲介業務是誰，審核一律寫管理者', async () => {
+test('註冊畫面：申請類型寫明台灣仲介／菲律賓仲介是誰，審核一律寫管理者', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.match(portal, /<option value="agency-philippines">菲律賓仲介 Staff（菲律賓仲介公司員工）/);
-  assert.match(portal, /<option value="agency-taiwan">台灣仲介業務（台灣仲介公司員工）/);
+  assert.match(portal, /<option value="agency-philippines">菲律賓仲介（菲律賓仲介公司員工）/);
+  assert.match(portal, /<option value="agency-taiwan">台灣仲介（台灣仲介公司員工）/);
   assert.match(portal, /className="application-form-hint"/);
   assert.doesNotMatch(portal, /送交所選仲介確認/);
   assert.match(portal, /isPhilippinesOperator\?'工作者資料'/);

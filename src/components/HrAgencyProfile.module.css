@@ -33,6 +33,14 @@ h4.subTitle{font-size:14px;margin-top:18px}
 .legalList{display:grid;gap:8px;margin:0 0 14px;padding-left:20px;font-size:13.5px;line-height:1.7}
 .legalDisclaimer{margin:0;padding:10px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5);font-size:12.5px;line-height:1.7;color:var(--ink-3,#72837a)}
 
+.kindTabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+:global(.hr-member-shell) .kindTabs button{min-height:36px;padding:6px 14px;border:1px solid #cfdad4;background:#fff;color:var(--ink,#14231d);font-size:13.5px;font-weight:600;box-shadow:none}
+:global(.hr-member-shell) .kindTabs button.kindActive{background:#14532d;border-color:#14532d;color:#fff}
+.checkGroup{display:grid;gap:8px;margin:0;padding:12px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:#fff}
+.checkGroup legend{padding:0 6px;font-size:13px;font-weight:700}
+.checkRow{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:500;line-height:1.5}
+.checkRow input{margin-top:3px;flex:none}
+
 @media (max-width:720px){
   .professionalRow{grid-template-columns:minmax(0,1fr)}
   .grid,.upload{grid-template-columns:minmax(0,1fr)}

@@ -8,7 +8,7 @@ import {
 
 const CJK = /[一-鿿]/;
 
-test('只有工人本人與系統管理者看得到工人的紀錄，仲介看不到', () => {
+test('只有工作者本人與系統管理者看得到工作者的紀錄，仲介看不到', () => {
   const worker = { id: 5, agency_id: 9 };
   assert.equal(workerLogAudience({ role: 'worker', worker_id: 5 }, worker), 'self');
   assert.equal(workerLogAudience({ role: 'worker', worker_id: 6 }, worker), null);
@@ -31,7 +31,7 @@ test('操作人員姓名只有系統管理者看得到', () => {
   assert.equal('actor_email' in shapeWorkerLogRow(row, 'admin'), false);
 });
 
-test('工人相關操作都有中英文敘述與已知的 action', () => {
+test('工作者相關操作都有中英文敘述與已知的 action', () => {
   const cases = [
     { method: 'POST', type: 'worker' },
     { method: 'POST', type: 'job-order-candidate' },
@@ -75,7 +75,7 @@ test('工人相關操作都有中英文敘述與已知的 action', () => {
   assert.equal(describeWorkerOperation({ method: 'PATCH', type: 'job-order-candidate-interview', body: { status: 'weird' } }), null);
 });
 
-test('工人自己編輯與別人編輯的敘述不同', () => {
+test('工作者自己編輯與別人編輯的敘述不同', () => {
   const own = describeWorkerOperation({ method: 'PATCH', type: 'worker', body: { name: 'A' }, isSelf: true });
   const other = describeWorkerOperation({ method: 'PATCH', type: 'worker', body: { name: 'A' }, isSelf: false });
   assert.notEqual(own.zh, other.zh);
@@ -130,7 +130,7 @@ test('篩選條件會被整理', () => {
 
 // 防護：記錄工人活動的每個掛點都還在，之後有人改動時會被這個測試提醒。
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-test('各個掛點都有寫入工人活動紀錄', () => {
+test('各個掛點都有寫入工作者活動紀錄', () => {
   assert.match(read('src/lib/hr-audit.js'), /prepareWorkerLog[\s\S]*writeWorkerLog/);
   assert.match(read('src/app/api/hr/documents/route.js'), /recordWorkerLog/);
   assert.match(read('src/app/api/hr/learning/route.js'), /recordWorkerLog[\s\S]*describeQuiz[\s\S]*describeLearningUnit/);
@@ -138,7 +138,7 @@ test('各個掛點都有寫入工人活動紀錄', () => {
   assert.match(read('src/lib/hr-migrations.js'), /ensureWorkerLogSchema/);
 });
 
-test('活動紀錄的 API 只開放工人本人與系統管理者，工人的範圍由登入身分決定', () => {
+test('活動紀錄的 API 只開放工作者本人與系統管理者，工作者的範圍由登入身分決定', () => {
   const route = read('src/app/api/hr/worker-log/route.js');
   assert.match(route, /principal\.worker_id/);
   assert.doesNotMatch(route, /agency/);
@@ -146,15 +146,17 @@ test('活動紀錄的 API 只開放工人本人與系統管理者，工人的範
   assert.doesNotMatch(route, /request\.json|formData/);
 });
 
-test('仲介看不到任何工人活動紀錄的畫面', () => {
+test('仲介看不到任何工作者活動紀錄的畫面', () => {
   const home = read('src/app/hr/page.jsx');
   assert.doesNotMatch(home, /isPhilippinesAgency/);
   assert.match(read('src/app/hr/workers/[id]/page.jsx'), /principal\?\.role === 'admin' && <HrWorkerActivityLog/);
 });
 
-test('工人活動紀錄放在會員頁面的「活動紀錄」選單，且有英文翻譯', () => {
+test('工作者活動紀錄放在會員頁面的「活動紀錄」選單，且有英文翻譯', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.match(portal, /data\.role==='worker'\?\[\['activityLog','活動紀錄',History\]\]/);
+  // 選單項目由 workspaceTabsFor 決定誰看得到；活動紀錄只給工作者（見 hr-workspace-routes.test.mjs）。
+  assert.ok(portal.includes("['activityLog','活動紀錄',History]"));
+  assert.match(read('src/lib/hr-workspace-routes.js'), /role === 'worker' \? \['activityLog'\]/);
   assert.match(portal, /activeWorkspaceTab==='activityLog'&&data\.role==='worker'&&<HrWorkerActivityLog self\/>/);
   assert.doesNotMatch(read('src/app/hr/page.jsx'), /HrWorkerActivityLog/);
   assert.match(read('src/lib/hr-translations.jsx'), /'活動紀錄': 'Activity log'/);

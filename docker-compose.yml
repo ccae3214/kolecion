@@ -77,6 +77,7 @@ services:
       - SMTP_SECURE=${SMTP_SECURE:-}
       - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-}
       - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
+      - HR_TRAINING_STATUS_JOB=${HR_TRAINING_STATUS_JOB:-on}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     depends_on:
@@ -115,6 +116,8 @@ services:
       - accounting_data:/data
     restart: unless-stopped
 
+  # kolecion.cc 的 DDNS。主機登入後由排程工作「Kolecion PPPoE DDNS」撥 PPPoE 固定 IP，
+  # 撥上或 IP 變動時會直接叫這個容器更新一次（scripts/windows/pppoe-ddns.ps1）；這裡的 CRON 是備援。
   cloudflare-ddns:
     image: oznu/cloudflare-ddns:latest
     environment:

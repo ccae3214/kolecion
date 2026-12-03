@@ -2,6 +2,7 @@ import { createDecipheriv, createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
+import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
 
 export const runtime = 'nodejs';
@@ -19,10 +20,10 @@ export async function GET(request, { params }) {
     await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
-    // 文件屬於工人：本人、所屬菲律賓仲介、管理者可下載；雇主與台灣仲介只能下載已與自己建案的工人的文件。
+    // 文件屬於工人：本人、所屬菲律賓仲介、管理者可下載；雇主與台灣仲介只能下載已與自己建案的工人的文件（台灣仲介依案件的負責台灣仲介判斷）。
     const result = await pool.query(`SELECT f.*,s.requirement_id,r.worker_id,w.agency_id AS worker_agency_id,
       COALESCE(array_agg(DISTINCT c.employer_id) FILTER (WHERE c.id IS NOT NULL),ARRAY[]::bigint[]) AS employer_ids,
-      COALESCE(array_agg(DISTINCT e.agency_id) FILTER (WHERE e.agency_id IS NOT NULL),ARRAY[]::bigint[]) AS employer_agency_ids
+      COALESCE(array_agg(DISTINCT ${caseTaiwanAgencySql()}) FILTER (WHERE c.id IS NOT NULL AND ${caseTaiwanAgencySql()} IS NOT NULL),ARRAY[]::bigint[]) AS case_taiwan_agency_ids
       FROM hr_document_files f
       JOIN hr_document_submissions s ON s.id=f.submission_id JOIN hr_worker_documents r ON r.id=s.requirement_id
       JOIN hr_workers w ON w.id=r.worker_id LEFT JOIN hr_cases c ON c.worker_id=w.id LEFT JOIN hr_employers e ON e.id=c.employer_id
@@ -32,7 +33,7 @@ export async function GET(request, { params }) {
     const allowed = principal.role === 'admin' ||
       (principal.role === 'worker' && Number(principal.worker_id) === Number(file.worker_id)) ||
       (principal.role === 'employer' && file.employer_ids.map(Number).includes(Number(principal.employer_id))) ||
-      (principal.role === 'agency' && (Number(principal.agency_id) === Number(file.worker_agency_id) || file.employer_agency_ids.map(Number).includes(Number(principal.agency_id))));
+      (principal.role === 'agency' && (Number(principal.agency_id) === Number(file.worker_agency_id) || file.case_taiwan_agency_ids.map(Number).includes(Number(principal.agency_id))));
     if (!allowed) return NextResponse.json({ error: '此帳號無權下載這份文件。' }, { status: 403 });
     const decipher = createDecipheriv('aes-256-gcm', key, file.iv);
     decipher.setAuthTag(file.auth_tag);

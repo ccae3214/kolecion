@@ -37,6 +37,8 @@ import HrAuditChanges from '@/components/HrAuditChanges';
 import { PortalStyles } from '@/components/HrMemberPortal';
 import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
+import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 const NAV = [
   { id: 'overview', label: '總覽', icon: LayoutDashboard },
@@ -53,7 +55,7 @@ const NAV = [
   { id: 'training', label: '訓練中心', icon: GraduationCap },
   { id: 'activity', label: '操作紀錄', icon: History },
 ];
-const STAGES = [['intake','需求受理'],['matching','媒合中'],['documents','文件處理'],['medical_training','訓練'],['application','OEC 與簽證'],['arrangement','抵台體檢與在台文件'],['completed','完成']];
+const STAGES = CASE_STAGES;
 const CASE_STATUSES = [['open','進行中'],['on_hold','暫停'],['closed','結案']];
 const CASE_JOB_TYPES = [['家庭幫傭','家庭幫傭'],['家庭看護','家庭看護'],['機構看護工','機構看護工'],['工廠技術工','工廠技術工'],['農工','農工']];
 const TASK_CATEGORIES = [['document','文件'],['medical','體檢'],['training','訓練'],['other','其他']];
@@ -70,12 +72,12 @@ const RESUME_GROUPS = [
 ];
 const RESUME_EXPERIENCE_FIELDS = [['overseasExperiences','海外工作經歷'],['employmentExperiences','國內工作經歷']];
 const EMPTY_RESUME = Object.fromEntries([...RESUME_GROUPS.flatMap(group=>group.fields.map(([field])=>[field,''])),...RESUME_EXPERIENCE_FIELDS.map(([field])=>[field,[]]),['overseasWorkDetails',''],['employmentHistory',''],['remarks',''],['photoDataUrl','']]);
-const stageLabel = value => STAGES.find(([key]) => key === value)?.[1] || value || '—';
+const stageLabel = caseStageLabel;
 const statusLabel = (value, options) => options.find(([key]) => key === value)?.[1] || value || '—';
 const dateLabel = value => value ? new Date(value).toLocaleDateString('zh-TW') : '未設定';
 const matchesSearch = (values, term) => { const query = String(term || '').trim().toLowerCase(); return !query || values.some(value => String(value ?? '').toLowerCase().includes(query)); };
 const MEMBER_ROLE_NAMES = { worker: '工作者', employer: '雇主', agency: '仲介機構員工', training_center: '訓練中心', system_admin: '系統管理者' };
-const memberTypeLabel = row => row.admin_scope === 'system' || row.role === 'system_admin' ? '系統管理者' : row.admin_scope === 'agency' ? '仲介管理者' : row.role === 'agency' ? (row.agency_type === 'taiwan' ? '台灣仲介業務' : row.agency_type === 'philippines' ? '菲律賓仲介 Staff' : '仲介機構員工') : MEMBER_ROLE_NAMES[row.role] || '待管理者指派';
+const memberTypeLabel = row => row.admin_scope === 'system' || row.role === 'system_admin' ? '系統管理者' : row.admin_scope === 'agency' ? '仲介管理者' : row.role === 'agency' ? (row.agency_type === 'taiwan' ? '台灣仲介' : row.agency_type === 'philippines' ? '菲律賓仲介' : '仲介機構員工') : MEMBER_ROLE_NAMES[row.role] || '待管理者指派';
 const MEMBER_ROLE_SEARCH_ALIASES = { worker: 'worker 工人 工作者 移工', employer: 'employer 雇主 客戶', agency: 'agency staff 仲介 業務', training_center: 'training center 訓練中心', system_admin: 'system admin 系統管理者' };
 // 會員搜尋用的字串：包含中文標籤、英文別名與原始角色代碼，讓 worker／employer 等英文關鍵字也找得到（含待審核、角色已指派但申請類型不同的會員）。
 const memberSearchValues = row => [row.role, row.requested_role, row.admin_scope, MEMBER_ROLE_SEARCH_ALIASES[row.role], MEMBER_ROLE_SEARCH_ALIASES[row.requested_role], row.admin_scope === 'agency' ? 'agency admin' : '', row.admin_scope === 'system' ? 'system admin' : ''];
@@ -158,7 +160,7 @@ export default function HrManagement({ actor }) {
     } catch { return '儲存失敗'; }
   }
   async function deleteOrder(order) {
-    if (!window.confirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。`, lang))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。`, lang), { lang }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=job-order&id=${encodeURIComponent(order.id)}`, { method: 'DELETE' });
@@ -236,7 +238,7 @@ export default function HrManagement({ actor }) {
     const labels = { employer: '雇主／客戶', worker: '工作者', case: '案件', agency: '仲介機構' };
     const name = type === 'case' ? record.case_number : record.name;
     const warning = type === 'agency' ? '機構資料、認證紀錄與機構聊天室會一併刪除（仍有成員、工作者、雇主或需求單的機構無法刪除）。' : type === 'case' ? '案件的待辦、體檢訓練與申請程序紀錄會一併刪除（工作者的文件與雇主資料會保留）。' : type === 'worker' ? '工作者的文件、履歷資料與綁定的會員帳號會一併刪除。' : '雇主資料與綁定的會員帳號會一併刪除。';
-    if (!window.confirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang))) return false;
+    if (!(await hrConfirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang), { lang }))) return false;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=${type}&id=${encodeURIComponent(record.id)}`, { method: 'DELETE' });
@@ -253,7 +255,7 @@ export default function HrManagement({ actor }) {
   async function deleteMember(member) {
     const pending = !member.role;
     const name = member.display_name;
-    if (!window.confirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }))) return;
+    if (!(await hrConfirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }), { lang }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=member&id=${encodeURIComponent(member.id)}`, { method: 'DELETE' });
@@ -347,7 +349,7 @@ export default function HrManagement({ actor }) {
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
           {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/></>}<ActivityList rows={data.activity}/></>}
           </div>
-          <footer className={styles.footer}>克雷迅人力管理</footer>
+          <footer className={styles.footer}>克雷迅人力管理 · <a href="/privacy" translate="no">{pickLang(lang,'隱私權政策','Privacy Policy','Patakaran sa Privacy')}</a></footer>
         </>}
       </div>
     </main>
@@ -516,7 +518,7 @@ function WorkerResumeModal({worker,update,close}) {
     if(succeeded)close();
   }
   async function clearResume() {
-    if(!window.confirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang)))return;
+    if(!(await hrConfirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang),{lang})))return;
     setSaving(true);setError('');
     const succeeded=await update({type:'worker-resume',id:worker.id,clear:true});
     setSaving(false);
@@ -673,7 +675,7 @@ function EntryModal({type,data,record,defaultCaseId,isRootAdmin,close,submit,sav
   const labels={employer:'雇主／客戶',worker:'工作者',agency:'仲介機構',member:'會員帳號','member-role':'會員類型','member-profile':'會員資料','member-admin-scope':'管理者權限',case:'案件',task:'工作待辦',requirement:'文件要求',submission:'文件收件'};
   const title=type==='submission'?'上傳文件':`${record?'編輯':'新增'}${labels[type]}`;
   async function handle(event) {event.preventDefault();const form=new FormData(event.currentTarget);const value=Object.fromEntries(form.entries());if(type==='submission'){const upload=new FormData();upload.set('requirementId',String(record.id));upload.set('file',form.get('file'));upload.set('note',value.note||'');await submit(upload);return}const payload={type,...value};if(type==='worker')payload.resumeProfile={...(record?.resume_profile||{}),gender:value.gender};if(type==='member-role'){payload.type='member';payload.agencyId=Number(value.agencyId);payload.createAgencyFromRequest=requestedNewAgency&&createFromRequest&&value.role==='agency';payload.trainingCenterId=value.role==='training_center'&&value.trainingCenterId&&value.trainingCenterId!=='self'?Number(value.trainingCenterId):null}if(type==='case'){payload.employerId=value.employerId;payload.workerId=value.workerId;payload.assignedMemberId=value.assignedMemberId||null;payload.expectedStartDate=value.expectedStartDate||''}if(type==='task'){payload.caseId=value.caseId;payload.dueDate=value.dueDate||''}if(type==='requirement'){payload.caseId=value.caseId;payload.required=form.has('required');payload.entryGate=form.has('entryGate')}await submit(payload)}
-  return <div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)close()}}><form ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKeyDown} className={styles.modal} onSubmit={handle} autoComplete="off" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title"><div className={styles.modalHeader}><div><span className={styles.kicker}>人力仲介資料</span><h2 id="entry-modal-title">{title}</h2>{(type==='member'||type==='member-role')&&memberRole==='agency'&&<p className={styles.formHint}>此會員是所屬仲介機構的員工，可有多個員工帳號；台灣員工稱「業務」、菲律賓員工稱「Staff」。</p>}</div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div>
+  return <div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)close()}}><form ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKeyDown} className={styles.modal} onSubmit={handle} autoComplete="off" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title"><div className={styles.modalHeader}><div><span className={styles.kicker}>人力仲介資料</span><h2 id="entry-modal-title">{title}</h2>{(type==='member'||type==='member-role')&&memberRole==='agency'&&<p className={styles.formHint}>此會員是所屬仲介機構的員工，可有多個員工帳號；台灣仲介公司員工為「台灣仲介」、菲律賓仲介公司員工為「菲律賓仲介」。</p>}</div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div>
     {type==='employer'&&<><Field name="name" label="雇主／客戶名稱" required defaultValue={record?.name}/><div className={styles.formGrid}><SelectField name="employerType" label="雇主類型" defaultValue={record?.employer_type||'other'} options={[[ 'domestic_helper','家庭幫傭'],['home_care','家庭看護'],['nursing_home','安養機構'],['factory','工廠'],['other','其他']]}/><SelectField name="agencyId" label="所屬台灣仲介" defaultValue={record?.agency_id||''} options={[[ '', '未指定'],...(data.agencies||[]).filter(x=>x.agency_type==='taiwan'&&x.active).map(x=>[x.id,x.name])]}/><PersonNameFields name="contactName" label="聯絡人" value={record?.contact_name||''} className={styles.field} key={`contact-${record?.id||'new'}`}/><Field name="phone" label="聯絡電話" defaultValue={record?.phone}/><Field name="email" label={record?'登入 Email（同步會員帳號）':'登入 Email（必填，同步建立會員帳號）'} type="email" required defaultValue={record?.email}/>{!record&&<Field name="password" label="初始密碼（至少 10 字元）" type="password" required autoComplete="new-password"/>}<Field name="address" label="地址" defaultValue={record?.address}/></div><Field name="notes" label="備註" multiline defaultValue={record?.notes}/></>}
     {type==='worker'&&<><div className={styles.formGrid}><PersonNameFields name="name" label="姓名" required value={record?.name||''} className={styles.field} key={`worker-${record?.id||'new'}`}/><Field name="nationality" label="國籍" defaultValue={record?.nationality}/><SelectField name="agencyId" label="所屬菲律賓仲介" defaultValue={record?.agency_id||''} options={[[ '', '未指定'],...(data.agencies||[]).filter(x=>x.agency_type==='philippines'&&x.active).map(x=>[x.id,x.name])]}/><Field name="phone" label="聯絡電話" defaultValue={record?.phone}/><Field name="email" label={record?'登入 Email（同步會員帳號）':'登入 Email（必填，同步建立會員帳號）'} type="email" required defaultValue={record?.email}/>{!record&&<Field name="password" label="初始密碼（至少 10 字元）" type="password" required autoComplete="new-password"/>}<SelectField name="jobPreference" label="工作意向" required defaultValue={record?.job_preference||''} options={[[ '家庭幫傭','家庭幫傭'],['家庭看護','家庭看護'],['工廠技術工','工廠技術工'],['農工','農工'],['機構看護工','機構看護工']]}/><SelectField name="gender" label="性別" required defaultValue={record?.resume_profile?.gender||''} options={[[ 'male','Male'],['female','Female']]}/></div><Field name="notes" label="備註" multiline defaultValue={record?.notes}/><p className={styles.formHint}>請只填寫辦件必要資料，不要在備註放入護照號碼、銀行或醫療等敏感資訊。</p></>}
     {type==='agency'&&<><Field name="name" label="仲介名稱" required defaultValue={record?.name}/><SelectField name="agencyType" label="仲介類型" defaultValue={record?.agency_type||'taiwan'} options={[[ 'taiwan','台灣仲介'],['philippines','菲律賓仲介']]}/><Field name="country" label="國家／地區" defaultValue={record?.country||''}/></>}

@@ -148,6 +148,25 @@ export function cleanCareRecipient(value) {
   };
 }
 
+// 被照顧人資料缺哪些欄位（依畫面順序）：relation 關係、age 年紀、gender 性別、conditions 身體狀況。
+export const CARE_FIELD_LABELS = { relation: '關係', age: '年紀', gender: '性別', conditions: '身體狀況' };
+export function careRecipientMissing(value) {
+  const cleaned = cleanCareRecipient(value);
+  const missing = [];
+  if (!cleaned.relation) missing.push('relation');
+  if (!cleaned.age) missing.push('age');
+  if (!cleaned.gender) missing.push('gender');
+  if (!cleaned.conditions.some(key => REQUIRED_CARE_STATUS_KEYS.has(key))) missing.push('conditions');
+  return missing;
+}
+// 只點名真正缺的欄位，不再一次列出全部四項。
+export const CARE_CONDITIONS_MESSAGE = '請勾選被照顧人的身體狀況（至少一項）。';
+export function careRecipientMissingMessage(missing) {
+  if (!missing?.length) return '';
+  if (missing.length === 1 && missing[0] === 'conditions') return CARE_CONDITIONS_MESSAGE;
+  return `請填寫被照顧人的${missing.map(key => CARE_FIELD_LABELS[key]).join('、')}。`;
+}
+
 export function careRecipientError(value) {
   const cleaned = cleanCareRecipient(value);
   return cleaned.relation && cleaned.age && cleaned.gender && cleaned.conditions.some(key => REQUIRED_CARE_STATUS_KEYS.has(key)) ? '' : MESSAGES.care;

@@ -81,9 +81,12 @@ PR #106 把確認不再使用的表移到 `hr_archive` schema。**資料沒有�
    - `backups/kolecion_db_20261128-055651.dump`：照片已加密搬移、PR #106 之前。
 3. 程式回退時，PR #103 搬走的照片不會自動回到 JSONB；舊版程式讀不到加密表裡的照片，需要從上面的備份取回。
 
-## 尚未處理 / Not done yet
+## 現行資料來源與歷史快照
 
-- 體檢／訓練狀態同時存在 `hr_cases` 與 `hr_worker_health_training`；申請進度同時存在 `hr_application_steps`（案件）與 `hr_worker_progress_steps`（工作者）。要先決定以哪一份為準。
-- 訓練中心直接用 `hr_members` 的一列代表（`hr_tc_*`、`hr_chat_rooms.center_id` 都指向會員），一個中心要有多位員工時需要拆成獨立的資料表。
+- 正式 PostgreSQL 的結構以 `src/lib/hr-migrations.js` 登記的遷移及其引用為準。`kolecion_db_schema.sql` 是歷史快照，`init.sql` 是保留的空 bootstrap，不是目前結構或正式還原來源。
+- 進度以 `hr_worker_health_training`、`hr_worker_progress_steps` 為準；trigger 投影到未結案的 `hr_cases`、`hr_application_steps`，已結案保留原值。訓練名單讀取只計算顯示狀態；已啟動且完成遷移時，背景工作於啟動後約 1 分鐘第一次同步，之後每 15 分鐘用台北日期推進。保留文件資格及只往前推進。需要暫停時使用 `HR_TRAINING_STATUS_JOB=off`，不影響畫面顯示計算。
+- 中心主資料已有 `hr_training_centers`；仍有讀取及聊天室關聯使用 `hr_members` 的舊 ID，不能把歷史快照當成目前全部讀取已統一。此次未更改中心外鍵或歷史保留規則。
+
+## 尚未處理 / Not done yet
 - 測試資料與真實資料在同一個資料庫，沒有標記；上線前需要另開測試環境或加 `is_test` 標記。
 - 文件與照片存在資料庫裡，資料量變大（約上千位工作者）時再考慮搬到物件儲存（S3、R2、MinIO）。

@@ -139,7 +139,6 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
     <p className={styles.temporary}>{t.temporary}</p>
     <div className={styles.progress}><span aria-live="polite">{t.remaining(view.remaining)}</span><span>{t.count(view.selected.length)}</span><button type="button" disabled={!view.history.length || busy !== null} onClick={() => { setHistory(view.history.slice(0, -1)); setNotice(''); }}><RotateCcw aria-hidden="true" size={16}/>{t.undo}</button></div>
     {unavailable && <p role="status">{t.unavailable}</p>}
-    {notice && <p className={notice === 'failed' ? styles.error : styles.notice} role={notice === 'failed' ? 'alert' : 'status'}>{t[notice]}</p>}
     {mode === 'cards' && (worker ? <>
       <article ref={card} tabIndex={0} aria-label={worker.name} className={styles.card}
         onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); choose(worker, event.key === 'ArrowRight' ? 'keep' : 'skip'); } }}
@@ -154,7 +153,10 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
       <p className={styles.keyboard}>{t.keyboard}</p>
     </> : <div className={styles.empty}><strong>{workers.length ? t.finished : t.empty}</strong>{workers.length > 0 && <button type="button" disabled={busy !== null} onClick={() => setHistory(view.history.filter(item => item.decision === 'keep'))}>{t.revisit}</button>}</div>)}
     {mode === 'list' && <div className={styles.list}>{!workers.length && <p>{t.empty}</p>}{workers.slice(0, limit).map(item => <article key={item.id} className={styles.listItem}><h6>{item.name}</h6>{facts(item)}<div className={styles.detailActions}><button type="button" onClick={() => onProfile(item)}>{t.profile}</button><button type="button" disabled={busy !== null || view.selected.some(row => row.id === item.id)} onClick={() => choose(item, 'keep')}>{t.keep}</button></div></article>)}{workers.length > limit && <button type="button" onClick={() => setLimit(value => value + 12)}>{t.more}</button>}</div>}
-    <section className={styles.shortlist} aria-label={t.selected}><h6>{t.selected} ({view.selected.length})</h6><p>{view.selected.length ? t.review : t.none}</p>
+    <section className={styles.shortlist} aria-label={t.selected}><h6>{t.selected} ({view.selected.length})</h6>
+      {/* 確認挑選的按鈕在這一區，結果也顯示在這裡；放在頁面上方時，按完會在畫面外看不到。 */}
+      {notice && <p className={notice === 'failed' ? styles.error : styles.notice} role={notice === 'failed' ? 'alert' : 'status'}>{t[notice]}</p>}
+      <p>{view.selected.length ? t.review : t.none}</p>
       {view.selected.map(item => <div className={styles.selected} key={item.id}><strong>{item.name}</strong><div className={styles.detailActions}><button type="button" onClick={() => onProfile(item)}>{t.profile}</button><button type="button" disabled={busy !== null} onClick={() => setHistory(current => current.filter(row => row.id !== String(item.id)))}>{t.remove}</button><button type="button" className={styles.primary} disabled={busy !== null} onClick={() => void confirm(item)}>{busy === item.id ? t.sending : <><Check aria-hidden="true" size={18}/>{t.confirm}</>}</button></div></div>)}
     </section>
   </section>;

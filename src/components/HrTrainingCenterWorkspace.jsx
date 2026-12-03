@@ -14,6 +14,7 @@ import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
 import { pickLang } from '@/lib/language';
 import { tlText } from '@/lib/language';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 
 // 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
 
@@ -156,7 +157,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     finally { setSaving(false); }
   }
   async function remove(resource, id, label) {
-    if (!window.confirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang), { lang }))) return;
     setSaving(true);
     try { await request('DELETE', null, `?resource=${resource}&id=${encodeURIComponent(id)}`); await load(centerId); setMessage({ type: 'success', text: `已刪除「${label}」` }); }
     catch (error) { setMessage({ type: 'error', text: error.message }); }
@@ -179,12 +180,12 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const enrollModal = cls => {
     const enrolled = new Set(enrollments.filter(row => Number(row.class_id) === Number(cls.id)).map(row => Number(row.worker_id)));
     const available = students.filter(item => !enrolled.has(Number(item.id)));
-    if (!available.length) { setMessage({ type: 'error', text: '符合資格的工人都已報名這個班別，沒有可再報名的工人。' }); return; }
+    if (!available.length) { setMessage({ type: 'error', text: '符合資格的工作者都已報名這個班別，沒有可再報名的工作者。' }); return; }
     setModal({
-      title: `報名到「${cls.name}」`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工人；報名後工人頁面會顯示課程日期與證照辦件日期提醒。',
-      fields: [{ name: 'workerId', label: '工人', type: 'select', required: true, options: available.map(item => [item.id, item.name]) }],
+      title: `報名到「${cls.name}」`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
+      fields: [{ name: 'workerId', label: '工作者', type: 'select', required: true, options: available.map(item => [item.id, item.name]) }],
       initial: { workerId: '' },
-      submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工人'),
+      submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工作者'),
     });
   };
   const certModal = record => setModal({
@@ -351,10 +352,10 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     </section>}
 
     {tab === 'students' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工人排進班別；工人頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。</p></div></div>
-      {!students.length && <p className={styles.formHint}>目前沒有可報名的工人：工人需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
-      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>訓練日期</th><th>報名人數</th><th>學員</th><th>操作</th></tr></thead><tbody>{classes.map(row => { const list = enrollments.filter(item => Number(item.class_id) === Number(row.id)); const full = Boolean(row.capacity) && list.length >= row.capacity; return <tr key={row.id}><td><strong>{row.name}</strong><br />{row.certification_name}</td><td>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</td><td>{list.length}{row.capacity ? ` / ${row.capacity}` : ''}</td><td>{list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 8 }}>{item.worker_name} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'}</td><td><button type="button" className={styles.primaryButton} disabled={saving || !students.length || full} onClick={() => enrollModal(row)}>報名工人</button>{full && <><br /><small>已額滿</small></>}</td></tr>; })}</tbody></table></div>
-        : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工人。" />}
+      <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。</p></div></div>
+      {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
+      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>訓練日期</th><th>報名人數</th><th>學員</th><th>操作</th></tr></thead><tbody>{classes.map(row => { const list = enrollments.filter(item => Number(item.class_id) === Number(row.id)); const full = Boolean(row.capacity) && list.length >= row.capacity; return <tr key={row.id}><td><strong>{row.name}</strong><br />{row.certification_name}</td><td>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</td><td>{list.length}{row.capacity ? ` / ${row.capacity}` : ''}</td><td>{list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 8 }}>{item.worker_name} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'}</td><td><button type="button" className={styles.primaryButton} disabled={saving || !students.length || full} onClick={() => enrollModal(row)}>報名工作者</button>{full && <><br /><small>已額滿</small></>}</td></tr>; })}</tbody></table></div>
+        : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
     </section>}
 
     {tab === 'progress' && (() => {

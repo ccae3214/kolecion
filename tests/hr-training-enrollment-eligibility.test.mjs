@@ -26,17 +26,17 @@ test('報名資格與訓練中心名單（trainingRoster）使用同一條件', 
   assert.match(route, /import \{ entryGateClosedSql \} from '@\/lib\/hr-requirements';/);
 });
 
-test('報名畫面：沒有可報名工人時說明原因，額滿班別停用報名，說明文字有英文翻譯', () => {
+test('報名畫面：沒有可報名工作者時說明原因，額滿班別停用報名，說明文字有英文翻譯', () => {
   assert.match(ui, /const full = Boolean\(row\.capacity\) && list\.length >= row\.capacity;/);
   assert.match(ui, /disabled=\{saving \|\| !students\.length \|\| full\}/);
   assert.match(ui, /\{!students\.length && <p className=\{styles\.formHint\}>/);
   assert.match(ui, /if \(!available\.length\)/);
   for (const text of [
-    '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工人；報名後工人頁面會顯示課程日期與證照辦件日期提醒。',
-    '目前沒有可報名的工人：工人需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。',
-    '符合資格的工人都已報名這個班別，沒有可再報名的工人。',
-    '這位工人尚未通過初步文件審核，暫時不能報名班別。',
-    '請選擇工人。',
+    '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
+    '目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。',
+    '符合資格的工作者都已報名這個班別，沒有可再報名的工作者。',
+    '這位工作者尚未通過初步文件審核，暫時不能報名班別。',
+    '請選擇工作者。',
     '這個班別已額滿。',
   ]) {
     assert.ok(TRAINING_CENTER_EN[text], `missing English translation: ${text}`);

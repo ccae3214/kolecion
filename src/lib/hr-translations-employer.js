@@ -1,7 +1,7 @@
 // 雇主補充資料、家庭成員、被照顧人、月薪的英文對照。
 // 由 hr-translations.jsx 的 translateHrText 串接使用（已有的翻譯優先，這裡只補新增文字）。
 import {
-  CARE_RELATION_OPTIONS, DORM_OPTIONS, FAMILY_RELATION_OPTIONS, GENDER_OPTIONS, HEALTH_CONDITION_OPTIONS, MESSAGES,
+  CARE_RELATION_OPTIONS, DORM_OPTIONS, FAMILY_RELATION_OPTIONS, GENDER_OPTIONS, HEALTH_CONDITION_OPTIONS, MESSAGES, CARE_CONDITIONS_MESSAGE,
 } from '@/lib/hr-employer-profile';
 
 // 選項文字依 key 對照，這樣修改選項時不會漏掉翻譯（hr-employer-profile 測試會檢查每個選項都有英文）。
@@ -54,6 +54,8 @@ export const EMPLOYER_PROFILE_EN = {
   '被照顧人與雇主的關係': 'Care recipient’s relationship to the employer',
   '被照顧人年紀': 'Care recipient’s age', '被照顧人月份（選填）': 'Care recipient’s age in months (optional)', '未滿 1 歲請填 0 歲，並選擇月份': 'For a child under 1 year old, enter 0 years and choose the months', '被照顧人性別': 'Care recipient’s gender',
   '被照顧人身體狀況（可複選）': 'Care recipient’s health condition (select all that apply)',
+  '被照顧人身體狀況（可複選，至少一項）': 'Care recipient’s health condition (select at least one)',
+  '請至少勾選一項身體狀況。': 'Select at least one health condition.',
   '診斷或身體狀況補充說明': 'Diagnosis or additional health details',
 
   // 需求單工作天數與發文日
@@ -76,8 +78,10 @@ export const EMPLOYER_PROFILE_EN = {
   [MESSAGES.workPeriod]: 'The work period is not valid. Choose 0 to 36 months and 0 to 30 days, up to a maximum of 36 months + 0 days.',
   [MESSAGES.issueDate]: 'The issue date is not valid. Please select the date again.',
   [MESSAGES.salary]: 'The monthly salary is not valid. Enter a whole number from 1 to 1,000,000.',
+  [CARE_CONDITIONS_MESSAGE]: 'Select at least one health condition for the care recipient.',
 };
 
+const CARE_FIELD_EN = { 關係: 'relationship', 年紀: 'age', 性別: 'gender', 身體狀況: 'health condition' };
 const AGENCY_BLOCKERS_EN = { 成員帳號: 'member accounts', 待審申請: 'pending applications', 工作者: 'workers', 雇主: 'employers', 需求單: 'job orders' };
 
 // 提醒清單上的組合字串，例如「待補：性別、年齡」。逐項翻譯後再組回去；找不到的項目保留原文。
@@ -91,6 +95,37 @@ export function translateEmployerPattern(text, translate) {
   if (agencyConfirm) return `Delete agency “${agencyConfirm[1]}”? Its profile, certifications and agency chat room will be deleted too (an agency that still has members, workers, employers or job orders cannot be deleted). This cannot be undone.`;
   const agencyDeleted = text.match(/^已刪除仲介機構「(.+)」$/);
   if (agencyDeleted) return `Deleted agency “${agencyDeleted[1]}”`;
+  // 錄用／未錄用確認框與結果訊息（含工作者姓名、案件編號）。
+  const hiredCase = text.match(/^已錄用 (.+)，已建立案件 (\S+)。可到「來台程序」追蹤辦件。$/);
+  if (hiredCase) return `Hired ${hiredCase[1]}. Case ${hiredCase[2]} has been created; follow it in “Taiwan application process”.`;
+  const hired = text.match(/^已錄用 (.+)。$/);
+  if (hired) return `Hired ${hired[1]}.`;
+  const rejected = text.match(/^已將 (.+) 標記為未錄用。$/);
+  if (rejected) return `Marked ${rejected[1]} as not hired.`;
+  const confirmHire = text.match(/^確認錄用 (.+)？$/);
+  if (confirmHire) return `Hire ${confirmHire[1]}?`;
+  const confirmReject = text.match(/^確認未錄用 (.+)？$/);
+  if (confirmReject) return `Mark ${confirmReject[1]} as not hired?`;
+  // 站內確認框的句子（確認框不在會員頁的自動翻譯範圍內，呼叫端用 translateHrText 先翻好）。
+  const withdraw = text.match(/^撤回「(.+)」的推薦？只會撤回尚未安排面試的推薦，工作者資料與紀錄都會保留。$/);
+  if (withdraw) return `Withdraw the recommendation for “${withdraw[1]}”? Only recommendations without an interview can be withdrawn; worker records are kept.`;
+  const deleteOrder = text.match(/^確定刪除需求單 #(\d+)？刪除後無法復原。$/);
+  if (deleteOrder) return `Delete job order #${deleteOrder[1]}? This cannot be undone.`;
+  const certPair = text.match(/^確定(解除|撤回)「(.+) ⇄ (.+)」？$/);
+  if (certPair) return `${certPair[1] === '解除' ? 'Revoke' : 'Withdraw'} the certification between “${certPair[2]}” and “${certPair[3]}”?`;
+  const certWith = text.match(/^確定解除與「(.+)」的認證？解除後雙方不能再安排新的面試、錄用或辦件。$/);
+  if (certWith) return `Revoke the certification with “${certWith[1]}”? Neither side can arrange new interviews, hires or casework afterwards.`;
+  const deleteNamed = text.match(/^確定刪除「(.+)」？此操作無法復原。$/);
+  if (deleteNamed) return `Delete “${deleteNamed[1]}”? This cannot be undone.`;
+  // 錄用時系統自動寫入的備註（存在資料庫，顯示在來台程序與案件備註）。
+  const autoFilled = text.match(/^由需求單 #(\d+) 面試錄用自動帶入$/);
+  if (autoFilled) return `Filled in automatically from the hire on job order #${autoFilled[1]}`;
+  const hiredFrom = text.match(/^由需求單 #(\d+) 面試錄用$/);
+  if (hiredFrom) return `Hired from job order #${hiredFrom[1]}`;
+  const profileGaps = text.match(/^另有 (\d+) 項機構資料待補$/);
+  if (profileGaps) return `${profileGaps[1]} agency profile item${profileGaps[1] === '1' ? '' : 's'} still missing`;
+  const careMissing = text.match(/^請填寫被照顧人的(.+)。$/);
+  if (careMissing) return `Please enter the care recipient’s ${careMissing[1].split('、').map(item => CARE_FIELD_EN[item] || translate(item)).join(', ')}.`;
   const missing = text.match(/^待補：(.+)$/);
   if (missing) return `Missing: ${missing[1].split('、').map(item => translate(item)).join(', ')}`;
   const employer = text.match(/^(.+) · 基本資料未完成$/);

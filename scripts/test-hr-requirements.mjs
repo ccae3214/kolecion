@@ -92,7 +92,7 @@ test('案件專屬證照：看護類職類需要 Caregiving NC2，其他職類�
   assert.deepEqual(certificationNamesForJobType(undefined), []);
   assert.deepEqual(CERTIFICATION_STATUSES, ['not_started', 'training', 'assessment', 'obtained']);
 });
-test('syncWorkerDocuments：找不到工人回傳 false；只更新自動判斷、尚未收件的文件，有變動才回傳 true', async () => {
+test('syncWorkerDocuments：找不到工作者回傳 false；只更新自動判斷、尚未收件的文件，有變動才回傳 true', async () => {
   const { syncWorkerDocuments } = await import('../src/lib/hr-requirements.js');
   const runner = (workerRows, updatedNames = []) => {
     const calls = [];

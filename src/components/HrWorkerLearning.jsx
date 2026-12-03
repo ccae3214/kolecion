@@ -217,9 +217,9 @@ export default function HrWorkerLearning({ courseId, onClose }) {
           const hasVideo = isMandarinA1Course && Number.isInteger(itemPosition) && itemPosition >= 1 && itemPosition <= 20;
           return <li key={item.id} className={`${styles.unitRow} ${isDone ? styles.unitDone : ''}`}>
             <span className={styles.unitNo}>{i + 1}</span>
-            <span className={styles.unitTitle}><strong>{pick(item.name, item.name_en)}</strong>{item.hours ? <small>{`${item.hours} 小時`}</small> : null}{parseVocabularyEntries(item.vocabulary).length ? <small>{`${parseVocabularyEntries(item.vocabulary).length} 個詞彙`}</small> : null}{hasVideo ? <span className={styles.unitBadgeVideo}>🎬 {pickLang(lang, '教學影音', 'Video')}</span> : null}</span>
+            <span className={styles.unitTitle}><strong id={`unit-title-${item.id}`}>{pick(item.name, item.name_en)}</strong>{item.hours ? <small>{`${item.hours} 小時`}</small> : null}{item.hours && parseVocabularyEntries(item.vocabulary).length ? <small aria-hidden="true">{' · '}</small> : null}{parseVocabularyEntries(item.vocabulary).length ? <small>{`${parseVocabularyEntries(item.vocabulary).length} 個詞彙`}</small> : null}{hasVideo ? <span className={styles.unitBadgeVideo}>🎬 {pickLang(lang, '教學影音', 'Video')}</span> : null}</span>
             {!data.readOnly && <span className={`${styles.badge} ${isDone ? styles.badgeDone : ''}`}>{isDone ? '已讀完' : '未讀'}</span>}
-            <button type="button" className={`${styles.button} ${!isDone && item.id === progress.nextUnitId ? styles.buttonPrimary : ''}`} onClick={() => setUnitId(item.id)}>{isDone ? '複習' : item.id === progress.nextUnitId && progress.done > 0 ? '繼續學習' : '開始學習'}</button>
+            <button type="button" className={`${styles.button} ${!isDone && item.id === progress.nextUnitId ? styles.buttonPrimary : ''}`} aria-describedby={`unit-title-${item.id}`} onClick={() => setUnitId(item.id)}>{isDone ? '複習' : item.id === progress.nextUnitId && progress.done > 0 ? '繼續學習' : '開始學習'}</button>
           </li>;
         })}
       </ol>

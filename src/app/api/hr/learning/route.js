@@ -23,7 +23,7 @@ async function accessContext() {
   if (principal?.role === 'worker' && principal.worker_id) return { role: 'worker', workerId: principal.worker_id, principal, session };
   if (principal?.role === 'admin') return { role: 'admin' };
   if (principal?.role === 'training_center' && principal.id) return { role: 'training_center', centerId: principal.id };
-  return { error: fail('僅工人、系統管理者或訓練中心會員可使用學習系統。', 403) };
+  return { error: fail('僅工作者、系統管理者或訓練中心會員可使用學習系統。', 403) };
 }
 
 // 只回傳這個身分看得到的課程：工人必須已報名該課程的班別。
@@ -64,7 +64,7 @@ export async function POST(request) {
   if (!requestIsSameOrigin(request)) return fail('Invalid origin', 403);
   const ctx = await accessContext();
   if (ctx.error) return ctx.error;
-  if (ctx.role !== 'worker') return fail('只有工人可以記錄學習進度。', 403);
+  if (ctx.role !== 'worker') return fail('只有工作者可以記錄學習進度。', 403);
   let body;
   try { body = await request.json(); } catch { return fail('Invalid JSON'); }
   const isQuiz = body?.action === 'quiz';

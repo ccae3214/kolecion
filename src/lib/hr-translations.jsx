@@ -12,10 +12,11 @@ import { MEMBER_TRASH_EN } from '@/lib/hr-member-trash-text';
 import { DEPOSIT_EN, translateDepositPattern } from '@/lib/hr-translations-deposit';
 import { WORKER_MESSAGES_EN, translateWorkerMessagePattern } from '@/lib/hr-translations-worker-messages';
 import { ADMIN_CALENDAR_EN } from '@/lib/hr-translations-calendar';
-import { ORDER_FILTER_EN } from '@/lib/hr-translations-order-filter';
+import { ORDER_FILTER_EN, translateInterviewTimePattern } from '@/lib/hr-translations-order-filter';
 import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translations-admin-orders';
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
+import { PH_ONBOARDING_EN } from '@/lib/hr-translations-ph-onboarding';
 
 const EN = {
   'PDF、JPG、PNG，每份 10 MB 以內': 'PDF, JPG or PNG, up to 10 MB each', '估計值，以公告為準': 'Estimate; check the official notice', '官方公告可查證': 'Verifiable from official notices',
@@ -38,7 +39,7 @@ const EN = {
   '訓練中心工作區': 'Training center workspace', '訓練中心會員': 'Training center member', '不需所屬仲介': 'No agency affiliation required',
   '訓練中心不需仲介資料。': 'Training center members do not need an agency affiliation.',
   '此角色不會存取仲介、雇主、工作者或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role does not access agency, employer, worker, or case data. Send "member type" to the official LINE account to view the training center menu.',
-  '此角色只能查看文件已備齊、等待訓練的工人，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role can only view workers whose documents are complete and who are awaiting training. It does not access agency, employer, or case data. Send "member type" to the official LINE account to view the training center menu.',
+  '此角色只能查看文件已備齊、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role can only view workers whose documents are complete and who are awaiting training. It does not access agency, employer, or case data. Send "member type" to the official LINE account to view the training center menu.',
   'LINE 登入': 'LINE sign-in', '待管理者指派': 'Awaiting administrator assignment',
   '會員申請進度': 'Membership application progress',
   '申請資料已送交管理團隊，我們會在完成審核後更新你的會員權限。': 'Your application has been sent to our team. We will update your membership when the review is complete.',
@@ -50,7 +51,7 @@ const EN = {
   '開始設定你的會員帳號': 'Set up your member account', '選擇最符合你的會員類型與所屬仲介，送出後由管理者為你審核開通。': 'Choose your membership type and agency. An administrator will review and activate your account.',
   '填寫申請': 'Submit application', '管理者審核': 'Administrator review', '開始使用': 'Get started',
   '選擇會員類型': 'Choose membership type', '請選擇你要申請的身分': 'Select the type of membership you are applying for',
-  '選擇所屬仲介': 'Choose an agency', '你的申請將送交所選仲介確認': 'Your application will be sent to the selected agency for confirmation',
+  '選擇所屬仲介': 'Choose an agency', '管理者審核時會一併確認你的所屬仲介': 'The administrator also confirms your agency during the review',
   '送出申請後，管理者會審核你的身分。核准前不會開放案件或會員資料。': 'An administrator will review your identity after you submit. Case and member data will be unavailable until approval.',
   '目前沒有可選的啟用仲介，請聯絡管理者。': 'There are no active agencies available. Please contact an administrator.',
   '前往': 'Go to ', '清單，共': ' list · ', '筆': ' records', '進行中案件': 'Active cases',
@@ -96,14 +97,14 @@ const EN = {
   '請調整篩選條件或清除全部篩選。': 'Adjust the filters or clear all filters.',
   '工作摘要': 'Work overview', '我的案件與待辦': 'My cases and tasks', '先查看案件進度，以及需要補交或等待審核的文件。': 'Check case progress and documents that need corrections or review.',
   '申辦案件': 'Application cases', '待補必要文件': 'Required documents to provide',
-  '目前沒有連結的申辦案件；文件及赴台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.',
-  '查看必要文件': 'View required documents', '查看赴台程序': 'View application process', '需求媒合進度': 'Job matching progress',
+  '目前沒有連結的申辦案件；文件及赴台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.', '目前沒有連結的申辦案件；文件及來台程序會在正式建立案件後顯示。': 'No application case is linked yet. Documents and process steps will appear once a case is created.',
+  '查看必要文件': 'View required documents', '查看赴台程序': 'View application process', '查看來台程序': 'View application process', '所有步驟已完成': 'All steps completed', '找不到符合的案件。': 'No matching cases.', '搜尋案件': 'Search cases', '搜尋案件編號、工作者或雇主': 'Search case number, worker or employer', '目前沒有來台申請程序。': 'No Taiwan application process yet.', '需求媒合進度': 'Job matching progress',
   '從建立需求、查看推薦人選，到安排面試與錄用，都可以在需求單追蹤。': 'Track each job order from creation and recommendations through interviews and hiring.',
   '需求單': 'Job orders', '待查看推薦': 'Recommendations to review', '面試安排中': 'Interviews scheduled', '已錄用': 'Hired',
   '需求已建立': 'Order created', '仲介受理': 'Agency received', '收到推薦': 'Recommendations received', '完成錄用': 'Hiring complete',
   '錄用人選會建立正式申辦案件；確認前請先核對人選與需求。': 'Hiring a candidate creates an application case. Verify the candidate and job requirements before confirming.',
   '尚未建立需求單。前往「仲介／雇主資料」開始建立需求。': 'No job orders yet. Go to Agency / employer records to create one.',
-  '業務工作摘要': 'Representative overview', 'Staff 工作摘要': 'Staff overview', '追蹤所屬雇主、需求單與申辦案件。': 'Track assigned employers, job orders, and application cases.',
+  '台灣仲介工作摘要': 'Taiwan agency overview', '菲律賓仲介工作摘要': 'Philippines agency overview', '追蹤所屬雇主、需求單與申辦案件。': 'Track assigned employers, job orders, and application cases.',
   '查看收到的工作需求、推薦工作者，並追蹤審核中的文件。': 'Review incoming job orders, recommend workers, and track documents under review.',
   '相關案件': 'Related cases', '媒合中需求': 'Open job orders', '待面試推薦': 'Recommendations awaiting interview', '未完成待辦': 'Open tasks',
   '查看雇主與需求單': 'View employers and job orders', '查看需求與推薦流程': 'View job orders and recommendations', '處理必要文件': 'Process required documents',
@@ -119,7 +120,7 @@ const EN = {
   '已從仲介移除工作者。': 'Worker removed from the agency.', '文件適用狀態已更新。': 'Document applicability updated.',
   '案件狀態已更新。': 'Case status updated.', '需求單已建立並送交所屬仲介。': 'Job order created and sent to your agency.',
   '需求單已更新。': 'Job order updated.', '已刪除需求單。': 'Job order deleted.',
-  '已送出推薦人選。': 'Candidate recommendation submitted.', '面試狀態已更新。': 'Interview status updated.',
+  '已送出推薦人選。': 'Candidate recommendation submitted.', '面試狀態已更新。': 'Interview status updated.', '錄用人選': 'Hire candidate', '確認錄用': 'Confirm hire', '確認未錄用': 'Confirm not hired', '處理中…': 'Working…', '關閉確認': 'Close confirmation', '關閉訊息': 'Dismiss message', '錄用後會建立正式申辦案件，台灣仲介與菲律賓仲介會在「來台程序」看到這件案件並開始辦件。': 'Hiring creates a formal application case. The Taiwan and Philippine agencies will see it in “Taiwan application process” and start processing.', '這位人選會標記為未錄用，不會建立案件；需求單仍可繼續挑選其他人選。': 'This candidate will be marked as not hired and no case is created. You can keep choosing other candidates for this job order.', '更新面試結果失敗，請稍後再試。': 'Could not update the interview result. Please try again later.',
   '履歷填寫進度': 'Resume completion',
   '已填寫 ': 'Completed ', ' 個章節': ' sections',
   '關閉補件原因視窗': 'Close correction reason dialog',
@@ -203,14 +204,14 @@ const EN = {
   '安排面試': 'Schedule interview', '錄用並建案件': 'Hire and create case', '待轉交的雇主需求': 'Employer Orders to Forward',
   '負責業務：': 'Assigned representative: ', '未指定，由機構分派': 'Unassigned; the agency will assign a representative',
   '轉交菲律賓仲介': 'Forward to Philippines agencies', '轉交選取仲介': 'Forward to selected agencies',
-  '收到的工作需求與推薦工作者': 'Work Orders and Worker Nominations', '承接機構：': 'Receiving agency: ', '（Staff 作業）': '(Staff)',
+  '收到的工作需求與推薦工作者': 'Work Orders and Worker Nominations', '承接機構：': 'Receiving agency: ', '（菲律賓仲介作業）': '(Philippines agency)',
   '台灣業務：': 'Taiwan representative (Broker): ', '推薦所屬工作者': 'Select an agency worker', '選擇工作者': 'Select a worker',
   '未填意向': 'No preference listed', '推薦說明': 'Recommendation notes', '推薦給雇主面試': 'Recommend for employer interview',
   '尚未指定': 'Not assigned', '已送出': 'Sent', '已額滿': 'Filled', '已取消': 'Cancelled', '仲介機構員工': 'Agency staff', '台灣仲介業務': 'Taiwan agency representative',
-  '菲律賓仲介 Staff': 'Philippines agency staff', '所屬台灣仲介機構': 'Taiwan agency', '業務工作區': 'Agency Representative Workspace',
-  'Staff工作區': 'Staff Workspace', '業務': 'Representative', 'Broker': 'Broker', 'Staff': 'Staff',
+  '菲律賓仲介 Staff': 'Philippines agency staff', '所屬台灣仲介機構': 'Taiwan agency', '台灣仲介工作區': 'Taiwan Agency Workspace',
+  '菲律賓仲介工作區': 'Philippines Agency Workspace', '業務': 'Representative', 'Broker': 'Broker', 'Staff': 'Staff',
   '仲介類型會員是仲介機構員工：台灣機構員工稱為「業務」，菲律賓機構員工稱為「Staff」。管理者將會員綁定所屬機構後，該機構可有多位員工帳號。': 'Agency members are employees of their assigned organization. Taiwan agency employees are called representatives; Philippines agency employees are called staff. Workers refer to a Taiwan representative as a broker. An agency can have multiple employee accounts.',
-  '此會員是所屬仲介機構的員工，可有多個員工帳號；台灣員工稱「業務」、菲律賓員工稱「Staff」。': 'This member is an employee of the assigned agency. An agency can have multiple employee accounts. Taiwan employees are representatives; Philippines employees are staff. Workers call a Taiwan representative a broker.',
+  '此會員是所屬仲介機構的員工，可有多個員工帳號；台灣仲介公司員工為「台灣仲介」、菲律賓仲介公司員工為「菲律賓仲介」。': 'This member is an employee of the assigned agency. An agency can have multiple employee accounts. Taiwan agency employees are shown as "Taiwan agency" and Philippines agency employees as "Philippines agency".',
   '機構群組供同機構員工聯繫；案件群組依案件關係開放給業務、工作者與雇主。': 'Agency chats are for employees at the same agency. Case chats are available to the assigned Taiwan representative, worker, and employer.',
   '提醒': 'Reminders', '需要留意': 'Needs attention', '聊天室未讀': 'Unread chats', '近期案件日期': 'Upcoming case dates',
   '目前沒有未讀訊息或近期重要日期。': 'No unread messages or upcoming case dates.', '有新訊息': 'New messages', '今天': 'Today',
@@ -256,9 +257,9 @@ const EN = {
   '更新狀態': 'Update status',
   '尚未安排': 'Not scheduled',
   '訓練中': 'In training',
-  '工人的初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）通過後，會出現在這裡，由訓練中心安排訓練；其他文件可以同時繼續備齊。訓練完成後，由菲律賓仲介辦理 OEC 與簽證。': 'Workers appear here once the initial document review is passed (any two of LCR Form 1-A, PSA birth certificate and passport are approved), and the training center schedules their training while the other documents can still be completed. After training, the Philippine agency handles the OEC and visa.',
-  '目前沒有初審通過、可安排訓練的工人。': 'There are no workers who have passed the initial document review and are ready for training.',
-  '此角色只能查看初審通過、等待訓練的工人，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role only sees workers who have passed the initial document review and are waiting for training. It does not access agency, employer, or case data. Send "member type" to the LINE official account to see the training center menu.',
+  '工作者的初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）通過後，會出現在這裡，由訓練中心安排訓練；其他文件可以同時繼續備齊。訓練完成後，由菲律賓仲介辦理 OEC 與簽證。': 'Workers appear here once the initial document review is passed (any two of LCR Form 1-A, PSA birth certificate and passport are approved), and the training center schedules their training while the other documents can still be completed. After training, the Philippine agency handles the OEC and visa.',
+  '目前沒有初審通過、可安排訓練的工作者。': 'There are no workers who have passed the initial document review and are ready for training.',
+  '此角色只能查看初審通過、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role only sees workers who have passed the initial document review and are waiting for training. It does not access agency, employer, or case data. Send "member type" to the LINE official account to see the training center menu.',
 };
 const EN_EXTRA = {
   '姓名：': 'Name: ', '國籍：': 'Nationality: ', '電話：': 'Phone: ', '工作意向：': 'Job preference: ', '承接機構：': 'Receiving agency: ', '台灣業務：': 'Taiwan representative (Broker): ', '負責業務：': 'Assigned representative: ', '申請類型：': 'Requested type: ', '需求狀態：': 'Order status: ',
@@ -333,7 +334,7 @@ const EN_MORE = {
   '履歷照片檔案過大，請選擇小於 30 MB 的照片。': 'The resume photo file is too large. Please choose a photo under 30 MB.',
   '清除整份履歷': 'Clear Entire Resume', '無法讀取履歷照片。': 'Unable to load the resume photo.', '移除照片': 'Remove Photo',
   '重新裁切照片': 'Re-crop Photo', '關閉履歷': 'Close resume', '取消編輯': 'Cancel Editing', '家電操作補充': 'Appliance Operation Notes', '語言': 'Languages',
-  '移除工人': 'Remove Worker', '移除工人失敗': 'Failed to remove the worker.', '關閉移除確認': 'Close removal confirmation',
+  '移除工作者': 'Remove Worker', '移除工作者失敗': 'Failed to remove the worker.', '關閉移除確認': 'Close removal confirmation',
   '移除失敗，請確認網路連線後再試。': 'Removal failed. Check your connection and try again.',
   '姓氏': 'Surname', '名字': 'Given name', '中間名': 'Middle name', '請填寫其他宗教': 'Enter other religion', '天主教': 'Catholic', '基督教': 'Christian', '其他：': 'Other: ',
   '仲介／雇主資料': 'Agency / employer records', '來台程序': 'Taiwan application process', '操作紀錄': 'Activity log', '活動紀錄': 'Activity log', '目前沒有必要文件項目。': 'There are no required documents yet.', '目前沒有來台申請程序。': 'There is no Taiwan application process yet.', '所屬仲介業務': 'Taiwan agency representative', '菲律賓仲介 Staff': 'Philippines agency staff',
@@ -357,7 +358,7 @@ const EN_MORE = {
   '目前尚無所屬雇主。': 'No employers are assigned to this account yet.', '目前沒有尚未建立案件的可用工作者。': 'There are no available workers without an existing case.', '目前沒有尚未指派的啟用資料。可先建立工作者資料，或勾選上方選項直接新增並綁定新工作者。': 'There are no active unassigned records. Create a worker record, or select the option above to create and link one directly.', '目前沒有尚未指派的資料；工作者帳號請由會員申請後，使用「審核／指派」建立並綁定工作者資料。': 'There are no unassigned records. Worker accounts must apply first; use “Review / assign” to create and link a worker record.', '目前沒有相關工作者。': 'There are no related workers.', '尚無活動紀錄。': 'No activity yet.',
   '管理者可設定台灣仲介、業務與轉交的菲律賓仲介': 'Administrators can assign Taiwan agencies, representatives, and Philippines agencies to forward orders to', '菲律賓仲介機構：': 'Philippines agency: ', '菲律賓仲介：': 'Philippines agency: ', '菲律賓轉介': 'Philippines referrals', '所屬仲介案件與配工工作者': 'Agency cases and placed workers', '資料僅供授權帳號查閱。': 'Data is available to authorized accounts only.',
   '護照資料頁與 PSA 出生證明是預設前置文件。這裡新增的文件可與體檢、訓練同步辦理。': 'Passport bio page and PSA birth certificate are prerequisite documents. Other documents added here can be processed alongside medical checks and training.', '護照資料頁與 PSA 出生證明核准後，才能安排體檢與訓練。': 'Medical checks and training can be scheduled after the passport bio page and PSA birth certificate are approved.',
-  '選擇仲介': 'Select an agency', '選擇台灣仲介': 'Select a Taiwan agency', '選擇轉交機構': 'Select agencies to forward to', '雇主案件與工作者進度': 'Employer cases and worker progress', '雇主／工作類型': 'Employer / job type', '項已更新': 'items updated', '項文件要求': 'document requirements', '預覽': 'Preview', '類型': 'Type', '階段': 'Stage', '（Staff 作業） · 台灣業務：': '(Staff) · Taiwan representative (Broker): ', '｜合作台灣仲介：': ' · Partner Taiwan agencies: ',
+  '選擇仲介': 'Select an agency', '選擇台灣仲介': 'Select a Taiwan agency', '選擇轉交機構': 'Select agencies to forward to', '雇主案件與工作者進度': 'Employer cases and worker progress', '雇主／工作類型': 'Employer / job type', '項已更新': 'items updated', '項文件要求': 'document requirements', '預覽': 'Preview', '類型': 'Type', '階段': 'Stage', '（菲律賓仲介作業） · 台灣業務：': '(Philippines agency) · Taiwan representative (Broker): ', '｜合作台灣仲介：': ' · Partner Taiwan agencies: ',
   // 登入頁（/hr/login）
   '跨國人力仲介，': 'Cross-border recruitment,',
   '從申辦到入境一次掌握': 'every step from application to arrival in one place',
@@ -387,15 +388,15 @@ const EN_MORE = {
   '學員報名': 'Student enrollment',
   '報名人數': 'Enrolled',
   '學員': 'Students',
-  '報名工人': 'Enroll worker',
+  '報名工作者': 'Enroll worker',
   '還沒有班別': 'No classes yet',
-  '請先到「開班與日期」建立班別，再報名工人。': 'Create a class under "Classes and dates" first, then enroll workers.',
-  '已報名工人': 'Worker enrolled',
+  '請先到「開班與日期」建立班別，再報名工作者。': 'Create a class under "Classes and dates" first, then enroll workers.',
+  '已報名工作者': 'Worker enrolled',
   // 訓練與來台進度：工作者小元件（訓練中心的訓練＋仲介的進度）
   'OEC（出境許可）': 'OEC (overseas employment certificate)', '簽證 VISA': 'Visa', '籌備中': 'Preparing', '已核發': 'Issued',
   '訓練未安排': 'Training not scheduled', '訓練已安排': 'Training scheduled', '訓練進行中': 'Training in progress', '訓練完成': 'Training completed',
   '開訓／結訓': 'Training start / end', '證照辦件': 'Certificate filing', '尚未辦件': 'Not filed yet', '必備證照': 'Required certificates',
-  '已取得': 'Obtained', '取證中': 'In progress', '尚未報名訓練中心的班別。': 'Not enrolled in any training center class yet.',
+  '已取得': 'Obtained', '取證中': 'In progress', '未開始': 'Not started', '考照中': 'Taking the exam', '案件必備證照與取證進度': 'Required certificates for this case and progress', '尚未報名訓練中心的班別。': 'Not enrolled in any training center class yet.',
   '訓練中心的訓練': 'Training center training', '仲介的進度': 'Agency progress',
   '搜尋案件編號、工作者、雇主或進度狀態': 'Search case number, worker, employer or progress status',
   '找不到符合的案件，請調整關鍵字或清除搜尋。': 'No matching cases. Adjust the keyword or clear the search.',
@@ -428,10 +429,10 @@ const FLOW_EN = {
   "雇主工作起點": "Employer starting point",
   "台灣仲介工作起點": "Taiwan agency starting point",
   "菲律賓仲介工作起點": "Philippines agency starting point",
-  "工人工作起點": "Worker starting point",
+  "工作者工作起點": "Worker starting point",
   "先建立需求，再由合作仲介推薦人選；錄用後進入辦件。": "Create a request, review agency recommendations, then follow the application after hiring.",
-  "確認負責業務、轉交需求，並追蹤工人錄用與來台進度。": "Confirm the representative, forward requests, and track hiring and Taiwan application progress.",
-  "查看收到的需求、推薦合適工人，再處理文件與申辦進度。": "Review received requests, recommend workers, then handle documents and applications.",
+  "確認負責業務、轉交需求，並追蹤工作者錄用與來台進度。": "Confirm the representative, forward requests, and track hiring and Taiwan application progress.",
+  "查看收到的需求、推薦合適工作者，再處理文件與申辦進度。": "Review received requests, recommend workers, then handle documents and applications.",
   "先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。": "Complete your resume, then check required documents and application steps. Submission is not approval.",
   "前往需求與配對": "Open requests & matching",
   "查看需求與配對": "View requests & matching",
@@ -447,7 +448,8 @@ const FLOW_EN = {
   "已完成錄用，請到來台程序追蹤後續辦件。": "Hiring is complete. Open the Taiwan application process for next steps.",
   "雇主確認面試結果；錄用後會建立正式案件。": "The employer reviews interview results. Hiring creates an application case.",
   "等待雇主安排面試或確認人選。": "Waiting for the employer to arrange an interview or review the candidate.",
-  "等待菲律賓仲介推薦合適工人。": "Waiting for the Philippines agency to recommend workers.",
+  "等待菲律賓仲介推薦合適工作者。": "Waiting for the Philippines agency to recommend workers.",
+  "尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介推薦。": "No candidates yet: the employer can press “Choose candidates” to pick workers, or wait for the Philippine agency to recommend some.",
   "台灣仲介選擇合作菲律賓仲介並轉交需求。": "The Taiwan agency selects a Philippines agency and forwards the request.",
   "先指定合作台灣仲介，再進行轉介。": "Assign a Taiwan agency before forwarding the request.",
   "需求追蹤與歷史": "Request tracking & history",
@@ -461,9 +463,11 @@ const FLOW_EN = {
   "仲介類型": "Agency type",
   "全部機構": "All agencies",
   "機構成員與責任": "Agency members & responsibilities",
-  "所屬雇主與工人": "Assigned employers & workers",
+  "所屬雇主與工作者": "Assigned employers & workers",
   "相關需求與案件": "Related requests & cases",
   "查看會員帳號": "View member accounts",
+  "台灣仲介負責雇主需求、轉介與來台進度。": "Taiwan agency handles employer requests, referrals and arrival progress.",
+  "菲律賓仲介負責人選推薦、文件與申辦進度。": "Philippines agency handles candidate recommendations, documents and application progress.",
   "查看媒合需求單": "View matching requests",
   "請在媒合需求單指派負責業務。": "Assign a representative from the matching requests screen.",
   "會員起步指引": "Membership guide"
@@ -481,7 +485,7 @@ export function translateHrText(value, lang = 'zh') {
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
   let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
-  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || translateAdminOrderPattern(trimmed);
+  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateInterviewTimePattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);
     if (experience) translated = `${experience[1] === '海外工作' ? 'Overseas work' : 'Domestic work'} ${experience[2]}`;
@@ -495,7 +499,7 @@ export function translateHrText(value, lang = 'zh') {
     const representative=trimmed.match(/^· 業務：(.*)$/);
     const reminderDate=trimmed.match(/^(今天|\d+ 天後|逾期 \d+ 天) · (.+)$/);
     const overdueTask=trimmed.match(/^逾期 (\d+) 天$/);
-    const removeWorkerTitle=trimmed.match(/^確定將工人「(.+)」從此仲介移除？$/);
+    const removeWorkerTitle=trimmed.match(/^確定將工作者「(.+)」從此仲介移除？$/);
     const clearResumeConfirm=trimmed.match(/^確定清除「(.+)」的整份履歷？工作者資料與案件紀錄不會刪除。$/);
     const reviewNextStep=trimmed.match(/^審核 (\d+) 份待審文件$/);
     const missingNextStep=trimmed.match(/^收取 (\d+) 份必要文件$/);
@@ -511,7 +515,7 @@ export function translateHrText(value, lang = 'zh') {
     else if(uploadedDoc)translated=`“${translateHrText(uploadedDoc[1],'en')}” was uploaded and sent for review.`;
     else if(removeWorkerTitle)translated=`Remove worker "${removeWorkerTitle[1]}" from this agency?`;
     else if(clearResumeConfirm)translated=`Clear the entire resume for "${clearResumeConfirm[1]}"? Worker records and case history will not be deleted.`;
-    else if(orderMatch)translated=`Order #${orderMatch[1]} · ${translateHrText(orderMatch[2],'en')} · ${orderMatch[3]} position${orderMatch[3]==='1'?'':'s'}`;
+    else if(orderMatch)translated=`Order #${orderMatch[1]} · ${orderMatch[2].split(' · ').map(part=>translateHrText(part,'en')).join(' · ')} · ${orderMatch[3]} position${orderMatch[3]==='1'?'':'s'}`;
     else if(agencyMatch)translated=`${agencyMatch[1]} · Agency chat`;
     else if(candidateMatch)translated=`${candidateMatch[1]} (${candidateMatch[2]}) · ${translateHrText(candidateMatch[3],'en')}`;
     else if(agencyRole)translated=`${translateHrText(agencyRole[1],'en')} representative`;
@@ -670,7 +674,8 @@ export function HrLanguageTools({ inline = false }) {
     const translateAddedNodes = () => {
       frame = 0;
       if (pending.size) {
-        queue.push(...pending);
+        // 依文件順序處理（堆疊反向放入）：畫面上方先翻好，不會先翻到頁面底部。
+        queue.push(...[...pending].reverse());
         pending.clear();
       }
       // Walk newly mounted workspace content in small batches so a large table
@@ -698,7 +703,7 @@ export function HrLanguageTools({ inline = false }) {
             if (translated !== original && !node.dataset[dataKey]) node.dataset[dataKey] = original;
             if (node.getAttribute(key) !== translated) node.setAttribute(key, translated);
           }
-          queue.push(...node.childNodes);
+          for (let i = node.childNodes.length - 1; i >= 0; i -= 1) queue.push(node.childNodes[i]);
         }
       }
       if (queue.length || pending.size) frame = requestAnimationFrame(translateAddedNodes);
@@ -706,11 +711,16 @@ export function HrLanguageTools({ inline = false }) {
     let observer;
     observer = new MutationObserver(records => {
       for (const record of records) {
-        record.addedNodes.forEach(node => pending.add(node));
+        // React 更新既有文字（例如「尚未開始」→「已完成」、「儲存中…」→「儲存」）只會改同一個文字節點，
+        // 不會新增節點，所以也要監聽 characterData，否則英文介面會殘留中文。
+        // 我們自己把文字換成譯文時也會觸發一次，但那時譯文已等於目前內容，不會再改，不會無限循環。
+        if (record.type === 'characterData') pending.add(record.target);
+        else record.addedNodes.forEach(node => pending.add(node));
       }
-      if (!frame && pending.size) frame = requestAnimationFrame(translateAddedNodes);
+      // 第一批直接在 MutationObserver 回呼裡翻（在瀏覽器重畫之前），切換分頁時不會先閃一下中文；剩下的照舊分批到下一個畫格。
+      if (!frame && pending.size) translateAddedNodes();
     });
-    observer.observe(root, { subtree: true, childList: true });
+    observer.observe(root, { subtree: true, childList: true, characterData: true });
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, [lang]);
 

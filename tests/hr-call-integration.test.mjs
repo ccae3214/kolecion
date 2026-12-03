@@ -5,19 +5,13 @@ import test from 'node:test';
 // Windows 的工作目錄可能是 CRLF 換行，先統一成 LF 再比對。
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
-// 聊天室通話的權限必須和聊天室一致：通話 API 裡的 getReaderKey / accessibleRoom 是從聊天室 API 複製來的，
-// 以後改聊天室權限時，這個測試會提醒你兩邊要一起改。
-test('通話 API 的聊天室權限檢查與聊天室 API 完全相同', async () => {
-  const chat = await read('../src/app/api/hr/chat/route.js');
-  const call = await read('../src/app/api/hr/call/route.js');
-  const grab = (source, name) => {
-    const start = source.indexOf(name);
-    assert.ok(start >= 0, `找不到 ${name}`);
-    const end = source.indexOf('\n}\n', start);
-    return source.slice(start, end + 3);
-  };
-  assert.equal(grab(call, 'function getReaderKey('), grab(chat, 'function getReaderKey('));
-  assert.equal(grab(call, 'async function accessibleRoom('), grab(chat, 'async function accessibleRoom('));
+test('通話與聊天室使用同一房間存取查詢', async () => {
+  for (const path of ['../src/app/api/hr/chat/route.js','../src/app/api/hr/call/route.js']) {
+    const source=await read(path);
+    assert.match(source, /import \{[^\n]*getReaderKey[^\n]*accessibleRoom[^\n]*\} from '@\/lib\/hr-chat-room-access';/);
+    assert.match(source, /await accessibleRoom\(query, .*principal,\s*session\)/);
+    assert.doesNotMatch(source, /function (getReaderKey|accessibleRoom)\(/);
+  }
 });
 
 test('瀏覽器的麥克風與鏡頭權限在 nginx 與 Next 的標頭都有開放（同源）', async () => {
@@ -131,8 +125,7 @@ test('撥出方等待答鈴：還沒人接聽時播放回鈴音，語音、視�
 test('來電通知：推播訂閱 API 的聊天室識別與聊天室 API 相同，所有環節都接上', async () => {
   const chat = await read('../src/app/api/hr/chat/route.js');
   const push = await read('../src/app/api/hr/push/route.js');
-  const grab = (source, name) => { const start = source.indexOf(name); assert.ok(start >= 0, `找不到 ${name}`); return source.slice(start, source.indexOf('\n}\n', start) + 3); };
-  assert.equal(grab(push, 'function getReaderKey('), grab(chat, 'function getReaderKey('));
+  for (const source of [push, chat]) assert.match(source, /import \{ getReaderKey[^}]*\} from '@\/lib\/hr-chat-room-access';/);
   // 必須登入、寫入要同源檢查、訂閱網址有白名單檢查
   assert.ok(push.includes("Authentication required") && push.includes('requestIsSameOrigin(request)') && push.includes('normalizeSubscription('));
   // 啟動時登記通知掛鉤、建立資料表

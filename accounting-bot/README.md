@@ -96,3 +96,18 @@ python -m pytest -q
 - SQLite 檔案在 compose 的 `accounting_data` volume（容器內 `/data/bot.sqlite3`），請納入備份。
 - nginx 只轉送 `/line/accounting/callback`；`/healthz` 與 `/cron/daily-reminder` 不對外開放。
 - 容器只跑 1 個 gunicorn worker，因為排程執行緒每個 worker 各一個。
+
+
+## SQLite 備份
+
+PostgreSQL 的 `db:backup` 不會備份記帳帳本。用 `/app/backup_sqlite.py` 對 `/data/bot.sqlite3` 建立 SQLite 一致性快照，包含已提交的 WAL 資料；腳本執行 `integrity_check`，且不覆蓋已存在的目的檔。處理正式檔案前，先以虛構 SQLite 測試。帳本有個資與付款紀錄，備份須限權、加密並離機保存。
+
+【容器 accounting-bot】部署含本工具的版本且已核准備份後，由管理者指定全新且可寫的快照檔：
+
+```sh
+python /app/backup_sqlite.py /data/bot.sqlite3 /data/ledger-backup-YYYYMMDD-HHMM.sqlite3
+```
+
+同一資料卷只是暫存，不是離機備份。另以維運批准的方式取出檔案、在隔離位置唯讀開啟並核對 `integrity_check`、帳本筆數、金額與抽樣紀錄。正式回復須另行確認，不直接覆蓋帳本。目的目錄需支援硬連結以便原子發布；失敗時換成支援的本機資料卷，不要以複製使用中的 db 檔取代 SQLite 快照。
+
+文字記帳去重使用新增的 `processed_text_events` 表，啟動時只新增缺少的表，不改舊帳或補登舊事件。更新前先備份 SQLite；不要為回退舊程式而移除去重紀錄或自動刪除疑似重複帳目。

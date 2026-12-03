@@ -1,5 +1,14 @@
 # PROJECT_MAP｜目前 main 整合候選的專案地圖
 
+## 審查修復與交辦
+
+- `docs/REVIEW_HANDOFF_4_5_7.md`：送審通知重試、HR 查詢分頁、Notebook／部署健康檢查交接，僅文件。
+- `scripts/restore-db.mjs`、`tests/hr-restore-safety.test.mjs`：只建新還原庫、不刪庫及失敗測試。
+- `accounting-bot/backup_sqlite.py`、`test_backup_sqlite.py`：SQLite 一致性備份、並行去重驗證。
+- `src/lib/hr-chat-room-access.js`、`tests/hr-shared-room-access.test.mjs`：共享身分鍵與房間規則，不更改授權條件。
+- `src/lib/hr-training-evidence.js`、`hr-training-auto-sync.js`、`tests/hr-training-background-sync.test.mjs`：名單與背景工作共用訓練證據；寫回由背景工作負責。
+
+
 ## 聊天室通知與訊息切換
 
 - `src/components/HrCallNotify.jsx`、`HrCallNotify.module.css`：通知狀態燈、單次點按、錯誤與測試通知。

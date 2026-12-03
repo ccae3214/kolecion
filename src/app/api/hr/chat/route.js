@@ -1,3 +1,4 @@
+import { getReaderKey, accessibleRoom, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
@@ -26,43 +27,6 @@ function friendsOf(principal,session) {
 async function trackAdmin(principal,session) {
   // 用環境變數登記的管理員沒有會員資料列：記下名字，其他管理員才找得到他。
   if(principal.role==='admin'&&!principal.id)await rememberAdminIdentity(query,getReaderKey(principal,session),principal.name||session.user.name);
-}
-
-// 訓練中心群組的會員：訓練中心本身與其成員、已報名該訓練中心班別的工人，以及這些工人所屬的仲介。$1 是訓練中心（會員）編號。
-const TRAINING_CENTER_MEMBER_SQL=`m.id=$1 OR m.training_center_id=$1
-  OR m.worker_id IN (SELECT en.worker_id FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE cl.center_id=$1)
-  OR m.agency_id IN (SELECT tw.agency_id FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id JOIN hr_workers tw ON tw.id=en.worker_id WHERE cl.center_id=$1 AND tw.agency_id IS NOT NULL)`;
-
-function getReaderKey(principal,session) {
-  if(principal.id)return `member:${principal.id}`;
-  return `admin:${session.user.email?.trim().toLowerCase()||session.user.lineUserId||'unknown'}`;
-}
-
-async function accessibleRoom(roomId, principal, session) {
-  const readerKey=getReaderKey(principal,session);
-  const result=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,
-      a.name AS agency_name,c.case_number,w.name AS worker_name,e.name AS employer_name,cm.display_name AS center_name
-    FROM hr_chat_rooms r LEFT JOIN hr_agencies a ON a.id=r.agency_id
-    LEFT JOIN hr_cases c ON c.id=r.case_id LEFT JOIN hr_workers w ON w.id=c.worker_id
-    LEFT JOIN hr_employers e ON e.id=c.employer_id LEFT JOIN hr_members cm ON cm.id=r.center_id
-    WHERE r.id=$1 AND (
-      $2::text='admin'
-      OR ($2::text='agency' AND r.room_type='agency' AND r.agency_id=$3)
-      OR ($2::text='worker' AND r.room_type='case' AND c.worker_id=$4)
-      OR ($2::text='employer' AND r.room_type='case' AND c.employer_id=$5)
-      OR ($2::text='training_center' AND r.room_type='training_center' AND r.center_id=$7)
-      OR ($2::text='worker' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id
-        WHERE cl.center_id=r.center_id AND en.worker_id=$4))
-      OR ($2::text='agency' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id JOIN hr_workers tw ON tw.id=en.worker_id
-        WHERE cl.center_id=r.center_id AND tw.agency_id=$3))
-      OR (r.room_type='direct' AND EXISTS(SELECT 1 FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key=$8))
-      OR ($2::text='agency' AND $6::text='taiwan' AND r.room_type='case' AND (
-        EXISTS(SELECT 1 FROM hr_job_order_candidates jc JOIN hr_job_order_routes jr ON jr.id=jc.route_id JOIN hr_job_order_agencies ja ON ja.id=jr.order_agency_id
-          WHERE jc.case_id=c.id AND ja.taiwan_agency_id=$3 AND (ja.broker_member_id IS NULL OR ja.broker_member_id=$7))
-        OR (NOT EXISTS(SELECT 1 FROM hr_job_order_candidates jc WHERE jc.case_id=c.id) AND e.agency_id=$3)
-      ))
-    )`,[roomId,principal.role,principal.agency_id||null,principal.worker_id||null,principal.employer_id||null,principal.agency_type||null,principal.role==='training_center'?trainingCenterIdOf(principal):principal.id||null,readerKey]);
-  return result[0]||null;
 }
 
 // 新訊息的通知對象：群組是聊天室成員（與「群組會員」清單、來電響鈴對象相同），私訊是對方；不含傳訊息的人。
@@ -117,7 +81,7 @@ export async function GET(request) {
     const roomId=new URL(request.url).searchParams.get('roomId');
     if(roomId){
       if(!/^\d+$/.test(roomId))return NextResponse.json({error:'聊天室編號不正確。'},{status:400});
-      const room=await accessibleRoom(Number(roomId),principal,session);
+      const room=await accessibleRoom(query, Number(roomId),principal,session);
       if(!room)return NextResponse.json({error:'你沒有權限查看此聊天室。'},{status:404});
       const messages=await query(`SELECT id,room_id,member_id,sender_name,sender_role,body,created_at FROM (
         SELECT id,room_id,member_id,sender_name,sender_role,body,created_at FROM hr_chat_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 200
@@ -190,7 +154,7 @@ export async function POST(request) {
     if(body.type==='direct'){
       const targetId=Number(body.targetMemberId);
       if(!Number.isSafeInteger(roomId)||roomId<1||!Number.isSafeInteger(targetId)||targetId<1)return NextResponse.json({error:'會員或聊天室資料不正確。'},{status:400});
-      const source=await accessibleRoom(roomId,principal,session);
+      const source=await accessibleRoom(query, roomId,principal,session);
       if(!source||source.room_type==='direct')return NextResponse.json({error:'無法從此聊天室建立私訊。'},{status:404});
       const eligible=source.room_type==='agency'
         ? await query(`SELECT id,display_name FROM hr_members WHERE active=TRUE AND agency_id=$1 AND id=$2`,[source.agency_id,targetId])
@@ -207,7 +171,7 @@ export async function POST(request) {
     }
     if(body.type==='read'){
       if(!Number.isSafeInteger(roomId)||roomId<1)return NextResponse.json({error:'聊天室編號不正確。'},{status:400});
-      const room=await accessibleRoom(roomId,principal,session);
+      const room=await accessibleRoom(query, roomId,principal,session);
       if(!room)return NextResponse.json({error:'你沒有權限查看此聊天室。'},{status:404});
       await query(`INSERT INTO hr_chat_reads(reader_key,room_id,last_read_message_id)
         SELECT $1,$2,COALESCE(MAX(id),0) FROM hr_chat_messages WHERE room_id=$2
@@ -215,7 +179,7 @@ export async function POST(request) {
       return NextResponse.json({ok:true});
     }
     if(!Number.isSafeInteger(roomId)||roomId<1||!message||message.length>3000)return NextResponse.json({error:'訊息不可空白，且最多 3000 字。'},{status:400});
-    const room=await accessibleRoom(roomId,principal,session);
+    const room=await accessibleRoom(query, roomId,principal,session);
     if(!room)return NextResponse.json({error:'你沒有權限在此聊天室發言。'},{status:404});
     const inserted=await query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
       VALUES($1,$2,$3,$4,$5) RETURNING id,room_id,member_id,sender_name,sender_role,body,created_at`,

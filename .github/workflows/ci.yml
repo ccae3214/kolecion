@@ -45,6 +45,21 @@ jobs:
           # 跳過 Docker 部署用的 standalone 打包，build 少約 15 秒；正式部署（Dockerfile）不受影響。
           SKIP_STANDALONE: '1'
 
+  chat-browser:
+    name: chat browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/test-hr-chat-ui.mjs
+      - run: node scripts/test-hr-chat-ui.mjs --webkit
+
   accounting-bot:
     name: accounting-bot tests
     runs-on: ubuntu-latest

@@ -3,12 +3,18 @@ safe to use from Flask request threads and the scheduler thread alike."""
 import os
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date
 
 # Everyone (every 1:1 chat and every group) reads and writes this one ledger.
 SHARED_LEDGER = "shared"
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS processed_text_events (
+    event_id     TEXT PRIMARY KEY NOT NULL,
+    processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS users (
     user_id    TEXT PRIMARY KEY,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -70,6 +76,7 @@ CREATE INDEX IF NOT EXISTS idx_pending_chat ON pending_receipts(chat_id, status)
 class Store:
     def __init__(self, path: str):
         self.path = path
+        self._text_conn: ContextVar[sqlite3.Connection | None] = ContextVar("text_event_connection", default=None)
         if path != ":memory:":
             directory = os.path.dirname(os.path.abspath(path))
             os.makedirs(directory, exist_ok=True)
@@ -87,6 +94,10 @@ class Store:
 
     @contextmanager
     def _conn(self):
+        active = self._text_conn.get()
+        if active is not None:
+            yield active  # outer text-event transaction owns commit/rollback
+            return
         conn = self._memory_conn or self._open()
         try:
             yield conn
@@ -97,6 +108,19 @@ class Store:
         finally:
             if self._memory_conn is None:
                 conn.close()
+
+    def handle_text_event(self, event_id, handle):
+        """Claim a text event and record its effects in one SQLite transaction."""
+        with self._conn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            claim = conn.execute("INSERT INTO processed_text_events(event_id) VALUES (?) ON CONFLICT(event_id) DO NOTHING", (event_id,))
+            if not claim.rowcount:
+                return None
+            token = self._text_conn.set(conn)
+            try:
+                return handle()
+            finally:
+                self._text_conn.reset(token)
 
     # ---- users -----------------------------------------------------------
     def add_user(self, user_id: str) -> None:
@@ -181,7 +205,8 @@ class Store:
     def pay_bill_once(self, user_id: str, bill_id: int, period: str, spent_on: date) -> dict | None:
         """Record the expense and payment marker atomically across connections."""
         with self._conn() as c:
-            c.execute("BEGIN IMMEDIATE")
+            if self._text_conn.get() is None:
+                c.execute("BEGIN IMMEDIATE")
             bill = c.execute("SELECT * FROM bills WHERE id=? AND user_id=?", (bill_id, user_id)).fetchone()
             if bill is None:
                 return None
@@ -265,7 +290,8 @@ class Store:
     def record_pending(self, chat_id: str, pid: int, *, as_bill: bool = False) -> dict | None:
         """Re-read current values under the write lock; consume only on commit."""
         with self._conn() as c:
-            c.execute("BEGIN IMMEDIATE")
+            if self._text_conn.get() is None:
+                c.execute("BEGIN IMMEDIATE")
             row = c.execute(
                 "SELECT * FROM pending_receipts WHERE id=? AND chat_id=? AND status='pending' "
                 "AND created_at >= datetime('now', '-1 day')", (pid, chat_id),

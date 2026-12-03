@@ -37,7 +37,7 @@ test('readRequestInfo 容忍字串、物件與壞資料', () => {
 
 test('每個錯誤訊息與畫面新增的文字都有英文', () => {
   for (const message of Object.values(REQUEST_INFO_ERRORS)) assert.ok(REGISTRATION_EN[message], message);
-  for (const key of ['台灣仲介（業務）', '菲律賓仲介（Staff）', '找不到我的公司？申請新增仲介公司', '聯絡電話', '仲介許可證字號', '補充或修正聯絡資料', '申請人填寫的資料']) assert.ok(REGISTRATION_EN[key], key);
+  for (const key of ['台灣仲介業務（台灣仲介公司員工）', '菲律賓仲介 Staff（菲律賓仲介公司員工）', '找不到我的公司？申請新增仲介公司', '聯絡電話', '仲介許可證字號', '補充或修正聯絡資料', '申請人填寫的資料']) assert.ok(REGISTRATION_EN[key], key);
 });
 
 test('註冊表單：台灣／菲律賓仲介是兩個獨立選項，不再有「仲介類型」下拉', async () => {

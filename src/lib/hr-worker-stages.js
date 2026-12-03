@@ -67,7 +67,7 @@ export const WORKER_STAGES = [
     summary: '居留證、定期健檢、服務費與所得稅。',
     documents: [], steps: [],
     info: [
-      { title: '居留證', text: '每年約 NTD 1,000，原則上由工人負擔或依契約另訂（資料較舊）。', tag: 'verified' },
+      { title: '居留證', text: '每年約 NTD 1,000，原則上由工作者負擔或依契約另訂（資料較舊）。', tag: 'verified' },
       { title: '定期健檢', text: '入國後第 6、18、30 個月各一次，前後 30 日內完成。', tag: 'verified' },
       { title: '台灣仲介服務費', text: '第 1 年每月不超過 NTD 1,800，第 2 年不超過 NTD 1,700，第 3 年起不超過 NTD 1,500；必須有書面契約且有提供服務才能收，不得預收。', tag: 'verified' },
       { title: '所得稅', text: '一個年度居留滿 183 天要申報，次年 5 月 1 日至 31 日辦理。', tag: 'verified' },
@@ -120,6 +120,13 @@ export const DOCUMENT_STATUS_FILTERS = [
 // 不適用的文件獨立成一組，其餘直接用審核狀態。
 export const documentGroup = item => (!item.applicable ? 'na' : item.status);
 
+// 工作者本人「待上傳／補件」的文件：適用、必要、且還沒上傳或被退回。
+// 選填文件（例如合約、簽證、OEC 這類後段由仲介辦好再補的）不算，首頁、工作起點與文件頁三處都用這個，數字才會一致。
+export const workerNeedsUpload = item => Boolean(item) && item.applicable !== false && item.required !== false && ['missing', 'returned'].includes(item.status);
+
+// 工作者文件頁的篩選分組：選填且尚未上傳的文件不列入「待上傳」，仍會出現在「全部」與各階段清單。
+export const workerDocumentGroup = item => (item.applicable && item.status === 'missing' && item.required === false ? 'optional' : documentGroup(item));
+
 export function stageOfRequirement(name) { return documentStage.get(name) || FALLBACK_STAGE; }
 export function stageOfStep(key) { return stepStage.get(key) || FALLBACK_STAGE; }
 
@@ -153,7 +160,7 @@ export const WORKER_STAGE_EN = {
   '機場接機後，雇主或台灣仲介會安排你在入國後 3 個工作日內到指定醫院健檢。': 'After airport pick-up, the employer or Taiwan agency will arrange your medical exam at a designated hospital within 3 working days of arrival.',
   '雇主要在 3 日內辦理勞健保加保與入國通報。': 'The employer must enroll you in labor and health insurance and file the entry notification within 3 days.',
   '居留證': 'Residence permit', '定期健檢': 'Periodic medical exam', '台灣仲介服務費': 'Taiwan agency service fee', '所得稅': 'Income tax',
-  '每年約 NTD 1,000，原則上由工人負擔或依契約另訂（資料較舊）。': 'About NTD 1,000 per year; generally paid by the worker or as set in the contract (older data).',
+  '每年約 NTD 1,000，原則上由工作者負擔或依契約另訂（資料較舊）。': 'About NTD 1,000 per year; generally paid by the worker or as set in the contract (older data).',
   '入國後第 6、18、30 個月各一次，前後 30 日內完成。': 'Once at months 6, 18 and 30 after arrival, completed within 30 days before or after.',
   '第 1 年每月不超過 NTD 1,800，第 2 年不超過 NTD 1,700，第 3 年起不超過 NTD 1,500；必須有書面契約且有提供服務才能收，不得預收。': 'Up to NTD 1,800 per month in year 1, NTD 1,700 in year 2, and NTD 1,500 from year 3; it may only be charged with a written contract and actual services, and never in advance.',
   '一個年度居留滿 183 天要申報，次年 5 月 1 日至 31 日辦理。': 'If you stay 183 days or more in a tax year, file your return between May 1 and 31 of the following year.',

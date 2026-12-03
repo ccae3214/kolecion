@@ -6,10 +6,13 @@ import { startExpiryReminderJob } from '@/lib/hr-expiry-reminders-store';
 import { registerCallNotifyHook } from '@/lib/hr-call-notify-store';
 import { startScheduleReminderJob } from '@/lib/hr-schedule-reminders-store';
 
+import { startTrainingStatusJob } from '@/lib/hr-training-auto-sync';
+
 export async function registerNode() {
   // 先登記：這一步不需要資料庫，不能被下面的遷移拖慢或擋住（資料庫剛好連不上時遷移會丟出錯誤）。
   registerCallNotifyHook(); // 有人撥號時通知不在線上的被叫者（網頁推播／LINE）
-  if (process.env.HR_STARTUP_MIGRATIONS !== 'off') await runStartupMigrations();
+  const migrationsReady = process.env.HR_STARTUP_MIGRATIONS !== 'off' && await runStartupMigrations();
   if (process.env.HR_EXPIRY_REMINDERS !== 'off') startExpiryReminderJob();
+  if (migrationsReady && process.env.HR_TRAINING_STATUS_JOB !== 'off') startTrainingStatusJob();
   if (process.env.HR_SCHEDULE_REMINDERS !== 'off') startScheduleReminderJob();
 }

@@ -48,8 +48,11 @@ Restoring never overwrites the live database. It restores into a temporary datab
 
 ```powershell
 npm run db:restore -- backups\kolecion_db_20261126-045932.dump
-docker compose exec postgres psql -U postgres -d restore_tmp
 ```
+
+預設產生唯一的 `restore_` 名稱，先預檢備份再建庫。也可指定 `--db restore_review`；名稱已存在就停止、不覆蓋。請用輸出提供的查看指令。還原失敗不會自動刪除新庫。
+
+This creates a new, uniquely named `restore_` database after validating the archive. An explicitly specified name must not exist. Use the psql command printed by the script. Failed restores never trigger automatic deletion.
 
 例：找出被刪的會員 / Example — find a deleted member:
 
@@ -58,11 +61,7 @@ SELECT id, email, line_user_id, display_name, role, worker_id, employer_id, agen
 FROM hr_members WHERE display_name ILIKE '%名字%';
 ```
 
-用完後刪除暫時資料庫 / Drop the temporary database when done:
-
-```powershell
-docker compose exec postgres psql -U postgres -d postgres -c "DROP DATABASE restore_tmp"
-```
+暫時副本含原始個資。用完後請由管理員核對實際資料庫名稱及保留需求，依核准的清理流程處置；工具不會替你刪庫。
 
 ## 很重要：加密金鑰 / Important: the encryption key
 
@@ -75,3 +74,8 @@ Restoring a backup also restores the archived tables in the `hr_archive` schema.
 
 備份檔含有個資與加密後的文件，已加入 `.gitignore` 與 `.dockerignore`，不會被提交或打包進映像檔。
 Backups contain personal data and encrypted documents; `backups/` is excluded from git and Docker images.
+
+
+## 記帳 Bot 的 SQLite
+
+PostgreSQL 備份不含記帳資料卷。SQLite 快照、還原演練與保管方式請見 [accounting-bot/README](../accounting-bot/README.md#sqlite-備份)。

@@ -15,14 +15,16 @@ test('資料表：聊天室可屬於訓練中心，每個訓練中心只有一�
 });
 
 for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js'], ['通話 API', '../src/app/api/hr/call/route.js']]) {
-  test(`${name}：只有管理員、該訓練中心、已報名的工人與其仲介進得去，雇主不行`, async () => {
+  test(`${name}：只有管理員、該訓練中心、已報名的工作者與其仲介進得去，雇主不行`, async () => {
     const source = await read(path);
+    const shared = await read('../src/lib/hr-chat-room-access.js');
+    assert.match(source, /await accessibleRoom\(query,/);
     assert.ok(source.includes("import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';"));
-    assert.ok(source.includes("OR ($2::text='training_center' AND r.room_type='training_center' AND r.center_id=$7)"));
-    assert.ok(source.includes("OR ($2::text='worker' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id"));
-    assert.ok(source.includes("WHERE cl.center_id=r.center_id AND en.worker_id=$4))"));
-    assert.ok(source.includes("WHERE cl.center_id=r.center_id AND tw.agency_id=$3))"));
-    assert.ok(!/employer'[^\n]*r\.room_type='training_center'/.test(source), '雇主不能進訓練中心群組');
+    assert.ok(shared.includes("OR ($2::text='training_center' AND r.room_type='training_center' AND r.center_id=$7)"));
+    assert.ok(shared.includes("OR ($2::text='worker' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id"));
+    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND en.worker_id=$4))"));
+    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND tw.agency_id=$3))"));
+    assert.ok(!/employer'[^\n]*r\.room_type='training_center'/.test(shared), '雇主不能進訓練中心群組');
     assert.ok(source.includes('await ensureTrainingCenterSchema();'), '查報名資料前要先確定訓練中心資料表存在');
   });
 }
@@ -31,8 +33,8 @@ test('聊天室 API：同步聊天室、列表、成員、私訊都支援訓練�
   const source = await read('../src/app/api/hr/chat/route.js');
   assert.ok(source.includes("INSERT INTO hr_chat_rooms(room_type,center_id) SELECT 'training_center',id FROM hr_members WHERE role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT DO NOTHING"));
   assert.ok(source.includes("OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$6)"), '列表：訓練中心');
-  assert.ok(source.includes("OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS("), '列表：已報名的工人');
-  assert.ok(source.includes("OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS("), '列表：工人所屬仲介');
+  assert.ok(source.includes("OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS("), '列表：已報名的工作者');
+  assert.ok(source.includes("OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS("), '列表：工作者所屬仲介');
   assert.ok(source.includes('LEFT JOIN hr_members cm ON cm.id=r.center_id'));
   assert.ok(source.includes("title:`${room.center_name||''} · 訓練中心群組`"));
   assert.ok(source.includes("room.room_type==='training_center'\n        ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m"), '群組會員清單');
@@ -46,9 +48,13 @@ test('通話 API：訓練中心群組的標題與響鈴對象', async () => {
 });
 
 test('聊天室 API 與通話 API 的訓練中心成員條件相同', async () => {
-  const grab = source => source.match(/const TRAINING_CENTER_MEMBER_SQL=`[\s\S]*?`;/)?.[0];
-  const chat = grab(await read('../src/app/api/hr/chat/route.js')), call = grab(await read('../src/app/api/hr/call/route.js'));
-  assert.ok(chat && chat === call);
+  const shared = await read('../src/lib/hr-chat-room-access.js');
+  assert.match(shared, /export const TRAINING_CENTER_MEMBER_SQL=`m.id=\$1 OR m.training_center_id=\$1/);
+  for (const path of ['../src/app/api/hr/chat/route.js','../src/app/api/hr/call/route.js']) {
+    const route = await read(path);
+    assert.match(route, /import \{[^}]*TRAINING_CENTER_MEMBER_SQL[^}]*\} from '@\/lib\/hr-chat-room-access';/);
+    assert.ok(route.includes('(${TRAINING_CENTER_MEMBER_SQL})'));
+  }
 });
 
 test('訓練中心選單多了「聊天室」，排在操作紀錄前面，切換分頁不會卸載', async () => {

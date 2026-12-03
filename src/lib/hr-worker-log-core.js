@@ -35,7 +35,7 @@ export const WORKER_LOG_ACTIONS = {
 
 // 操作人員的身分（actor_role）。
 export const WORKER_LOG_ACTOR_ROLES = {
-  worker: { zh: '工人本人', en: 'Worker' },
+  worker: { zh: '工作者本人', en: 'Worker' },
   agency: { zh: '仲介', en: 'Agency' },
   admin: { zh: '系統管理員', en: 'Administrator' },
   employer: { zh: '雇主', en: 'Employer' },
@@ -52,7 +52,7 @@ const TRAINING_STATUS = {
   not_scheduled: ['尚未安排', 'Not scheduled'], scheduled: ['已安排', 'Scheduled'], in_progress: ['進行中', 'In progress'],
   completed: ['已完成', 'Completed'], certified: ['已取得證照', 'Certified'],
 };
-const INTERVIEW_STATUS = { scheduled: ['安排了面試', 'scheduled an interview'], passed: ['錄用了這位工人', 'hired the worker'], rejected: ['未錄用這位工人', 'did not hire the worker'] };
+const INTERVIEW_STATUS = { scheduled: ['安排了面試', 'scheduled an interview'], passed: ['錄用了這位工作者', 'hired the worker'], rejected: ['未錄用這位工作者', 'did not hire the worker'] };
 const MEMBER_ROLE = { worker: ['工作者', 'worker'], employer: ['雇主', 'employer'], agency: ['仲介機構員工', 'agency staff'], training_center: ['訓練中心', 'training center'], system_admin: ['系統管理者', 'system administrator'] };
 
 const pick = (map, key, index) => (map[key] || [key || '', key || ''])[index];

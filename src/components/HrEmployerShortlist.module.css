@@ -3,18 +3,20 @@
 .root.root h5 { font-size:22px; line-height:1.4; margin:4px 0 8px; text-wrap:balance; }
 .root.root h6 { font-size:20px; line-height:1.4; margin:0 0 8px; text-wrap:balance; }
 .root.root p { line-height:1.6; margin:0 0 12px; }
-.root.root button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; min-width:44px; max-width:100%; padding:10px 14px; border:1px solid var(--sw-line); border-radius:10px; background:var(--sw-white); color:var(--sw-ink); font:inherit; font-size:15px; line-height:1.4; white-space:normal; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:rgba(23,99,71,.15); transition:background-color 160ms,color 160ms; }
-.root.root button:hover:not(:disabled) { background:var(--sw-soft); border-color:var(--sw-accent); }
-.root.root button:active:not(:disabled) { background:#dbece1; }
-.root.root button:disabled { opacity:.55; cursor:not-allowed; }
-.root.root button:focus-visible,.card:focus-visible { outline:3px solid var(--sw-accent); outline-offset:3px; }
-.root.root button.primary { background:var(--sw-accent); color:var(--sw-white); border-color:var(--sw-accent); }
-.root.root button.primary:hover:not(:disabled) { background:#104c36; }
+.root.root.root button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; min-width:44px; max-width:100%; padding:10px 14px; border:1px solid var(--sw-line); border-radius:10px; background:var(--sw-white); color:var(--sw-ink); font:inherit; font-size:15px; line-height:1.4; white-space:normal; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:rgba(23,99,71,.15); transition:background-color 160ms,color 160ms; }
+.root.root.root button:hover:not(:disabled) { background:var(--sw-soft); border-color:var(--sw-accent); }
+.root.root.root button:active:not(:disabled) { background:#dbece1; }
+.root.root.root button:disabled { opacity:.55; cursor:not-allowed; }
+.root.root.root button:focus-visible,.card:focus-visible { outline:3px solid var(--sw-accent); outline-offset:3px; }
+.root.root.root button.primary { background:var(--sw-accent); color:var(--sw-white); border-color:var(--sw-accent); }
+.root.root.root button.primary:hover:not(:disabled) { background:#104c36; }
 .heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px; }
 .heading>div:first-child { flex:1 1 300px; }
 .root.root .order { color:var(--sw-muted); font-size:14px; font-weight:600; }
 .modes,.detailActions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.root.root .modes button[aria-pressed=true] { background:var(--sw-soft); border-color:var(--sw-accent); }
+/* 選中的瀏覽方式：深綠底白字，未選中維持白底深字（.root 疊三次，才能蓋過會員頁 .hr-member-card button 的綠色實心樣式）。 */
+.root.root.root .modes button[aria-pressed=true] { background:var(--sw-accent); border-color:var(--sw-accent); color:var(--sw-white); }
+.root.root.root .modes button[aria-pressed=true]:hover:not(:disabled) { background:#104c36; }
 .root.root .temporary,.root.root .keyboard { color:var(--sw-muted); font-size:14px; }
 .progress { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:16px 0; font-variant-numeric:tabular-nums; font-size:14px; }
 .progress button { margin-left:auto; }
@@ -40,4 +42,4 @@
 .root.root .error { color:var(--sw-error); padding:12px; border:1px solid var(--sw-error); border-radius:8px; }
 .root.root .notice { color:var(--sw-accent); padding:12px; background:var(--sw-soft); }
 @media(max-width:600px) { .root { padding:20px 12px calc(20px + env(safe-area-inset-bottom,0px)); } .card { padding:20px 16px; } .identity { gap:16px; } .facts>div { grid-template-columns:72px minmax(0,1fr); } .selected { align-items:stretch; } .selected .detailActions { width:100%; } .selected .detailActions>.primary { flex:1 0 100%; width:100%; } .modes { width:100%; } .modes button { flex:1; } }
-@media(prefers-reduced-motion:reduce) { .root.root button { transition:none; } .card { transform:none!important; } }
+@media(prefers-reduced-motion:reduce) { .root.root.root button { transition:none; } .card { transform:none!important; } }

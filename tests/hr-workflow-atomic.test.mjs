@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { canUpdateWorkflow, canTransition, workflowBlockReason } from '../src/lib/hr-case-flow.js';
 import { entryGateClosedSql } from '../src/lib/hr-requirements.js';
 import { cleanStepDetail } from '../src/lib/hr-worker-progress.js';
+import { caseTaiwanAgencySql } from '../src/lib/hr-case-agency.js';
 
 // Execute the actual handler branch with explicit DB/transport doubles. No auth
 // bypass endpoint or artificial production response is added to the application.
@@ -62,7 +63,7 @@ function fixture(fault = '', flags = {}) {
     WORKER_PROGRESS_STEPS: [['visa', '簽證']], isValidDateText: () => true,
     canManageStep: () => true, OWNER_LABELS: {}, STEP_OWNERS: {},
     // route 直接用到的純函式，用真正的實作（不碰資料庫）。
-    entryGateClosedSql, cleanStepDetail,
+    entryGateClosedSql, cleanStepDetail, caseTaiwanAgencySql,
   };
   const run = branch => new AsyncFunction('env', `const {${Object.keys(env).join(',')}} = env; ${branch}`)(env);
   return { run, env, events, state: () => state };

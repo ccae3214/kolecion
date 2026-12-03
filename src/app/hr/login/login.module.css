@@ -14,7 +14,7 @@
 .features li{display:flex;align-items:center;gap:13px;padding:13px 16px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.08);backdrop-filter:blur(6px);font-size:14.5px;font-weight:600}
 .features li svg{flex:none;opacity:.9}
 .foot{color:rgba(255,255,255,.6);font-size:12.5px}
-.formSide{display:grid;place-items:center;padding:clamp(20px,4vw,48px);background:radial-gradient(700px 360px at 100% 0,#dcefe5 0,transparent 60%),radial-gradient(600px 340px at 0 100%,#e5eef8 0,transparent 60%),#f3f6f4}
+.formSide{display:grid;place-items:center;align-content:center;gap:16px;padding:clamp(20px,4vw,48px);background:radial-gradient(700px 360px at 100% 0,#dcefe5 0,transparent 60%),radial-gradient(600px 340px at 0 100%,#e5eef8 0,transparent 60%),#f3f6f4}
 .card{width:100%;max-width:440px;padding:clamp(26px,4vw,38px);background:#fff;border:1px solid #e1e9e4;border-radius:24px;box-shadow:0 1px 2px rgba(15,45,33,.05),0 24px 60px rgba(15,45,33,.12)}
 .back{display:inline-flex;align-items:center;gap:6px;color:#6b7c73;font-size:14px;font-weight:600;text-decoration:none;transition:color .16s}
 .back:hover{color:#176b54}
@@ -22,6 +22,9 @@
 .card h1{margin:0 0 10px;color:#14231d;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
 .registerHint{margin:-14px 0 22px;color:#6b7c73;font-size:14px}
 .registerHint a{margin-left:6px;color:#176b54;font-weight:700;text-decoration:underline}
+.legal{margin:0;font-size:13px;text-align:center}
+.legal a{color:#5b6d64;text-decoration:underline;text-underline-offset:2px}
+.legal a:hover{color:#176b54}
 .lead{margin:0 0 26px;color:#6b7c73;font-size:14.5px;line-height:1.75}
 .steps{display:grid;gap:10px;margin:0 0 22px;padding:0;list-style:none}
 .steps li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid #e3efe8;border-radius:13px;background:#f2f9f5;color:#425449;font-size:13.5px;line-height:1.6}

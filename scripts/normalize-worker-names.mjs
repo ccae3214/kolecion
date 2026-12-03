@@ -29,10 +29,10 @@ try {
   }
   if (apply) {
     await client.query('COMMIT');
-    console.log(`已更新 ${changes.length} 位工人、${memberChanges} 個綁定會員的顯示名稱（共 ${rows.length} 位工人）。`);
+    console.log(`已更新 ${changes.length} 位工作者、${memberChanges} 個綁定會員的顯示名稱（共 ${rows.length} 位工作者）。`);
   } else {
     await client.query('ROLLBACK');
-    console.log(`預覽：${changes.length} / ${rows.length} 位工人會被更新。確認無誤後加上 --apply 才會寫入。`);
+    console.log(`預覽：${changes.length} / ${rows.length} 位工作者會被更新。確認無誤後加上 --apply 才會寫入。`);
   }
 } catch (error) {
   await client.query('ROLLBACK').catch(() => {});

@@ -15,7 +15,7 @@ test('每一句系統提示都有英文，且英文不含中文字', () => {
   }
 });
 
-test('工人會碰到的伺服器錯誤訊息都有英文對照', async () => {
+test('工作者會碰到的伺服器錯誤訊息都有英文對照', async () => {
   const sources = {
     'member-request': await read('../src/app/api/hr/member-request/route.js'),
     documents: await read('../src/app/api/hr/documents/route.js'),

@@ -21,7 +21,7 @@ export const TOURS = {
     { title: T('歡迎使用克雷迅人力管理', 'Welcome to Kolecion HR'),
       body: T('第一次使用只需要三個步驟：填寫會員申請、等待管理者審核、開始使用。接下來用一分鐘帶你看一遍怎麼申請。', 'Getting started takes three steps: submit your membership application, wait for the administrator to review it, then start using your workspace. This one-minute tour shows you how to apply.') },
     { target: '[data-tour="apply-role"]', title: T('先選擇你的會員類型', 'Choose your member type'),
-      body: T('工作者：想來台灣工作的人。雇主：需要聘請外籍人力的人。菲律賓仲介 Staff：菲律賓仲介公司的員工。台灣仲介業務：台灣仲介公司的員工。訓練中心：辦理證照訓練的單位。', 'Worker: someone who wants to work in Taiwan. Employer: someone who needs to hire foreign workers. Philippine agency staff: an employee of a Philippine recruitment agency. Taiwan agency sales: an employee of a Taiwan recruitment agency. Training center: an organization that runs certification training.') },
+      body: T('工作者：想來台灣工作的人。雇主：需要聘請外籍人力的人。菲律賓仲介：菲律賓仲介公司的員工。台灣仲介：台灣仲介公司的員工。訓練中心：辦理證照訓練的單位。', 'Worker: someone who wants to work in Taiwan. Employer: someone who needs to hire foreign workers. Philippine agency: an employee of a Philippine recruitment agency. Taiwan agency: an employee of a Taiwan recruitment agency. Training center: an organization that runs certification training.') },
     { target: '[data-tour="apply-agency"]', optional: true, title: T('選擇所屬仲介', 'Choose your agency'),
       body: T('管理者審核時會一併確認你的所屬仲介。工作者請選菲律賓仲介，雇主請選台灣仲介；仲介員工找不到自己的公司時，可以按「找不到我的公司？申請新增仲介公司」。', 'The administrator also confirms your agency during the review. Workers choose a Philippine agency and employers choose a Taiwan agency. Agency staff who cannot find their company can press "Can’t find your company? Request to add your agency".') },
     { target: '[data-tour="apply-submit"]', title: T('送出審核申請', 'Submit your application'),

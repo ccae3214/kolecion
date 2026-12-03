@@ -12,8 +12,8 @@ export const REGISTRATION_EN = {
   '自發文日起 6+3 個月有效期限。還沒拿到核准函可先留空，拿到後請立刻補上。': `Valid for 6+3 months from the issue date. If you have not received the approval letter yet, you can leave this blank, but please fill it in as soon as you get it.`,
   '備註：自發文日起 6+3 個月有效期限。還沒拿到核准函可先留空，拿到後請立刻補上。': `Note: ${ISSUE_DATE_HINT_EN}`,
   // ---- 仲介註冊：台灣／菲律賓分開入口、新增仲介公司、聯絡資料、審核時間 ----
-  '台灣仲介業務（台灣仲介公司員工）': 'Taiwan agency sales (employee of a Taiwan recruitment agency)',
-  '菲律賓仲介 Staff（菲律賓仲介公司員工）': 'Philippine agency staff (employee of a Philippine recruitment agency)',
+  '台灣仲介（台灣仲介公司員工）': 'Taiwan agency (employee of a Taiwan recruitment agency)',
+  '菲律賓仲介（菲律賓仲介公司員工）': 'Philippine agency (employee of a Philippine recruitment agency)',
   '新增仲介公司': 'Add your agency',
   '公司資料會交給管理者核對，核准後建立公司並綁定你的帳號': 'An administrator will check your company details, then create the agency and link it to your account once approved.',
   '找不到我的公司？申請新增仲介公司': 'Can’t find your company? Request to add your agency',

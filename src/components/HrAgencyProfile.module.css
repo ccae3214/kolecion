@@ -23,7 +23,18 @@
 .upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;padding:16px;border:1px dashed #b6d4c6;border-radius:12px;background:var(--g-50,#f2f9f5)}
 .uploadRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 
+.subTitle{margin:22px 0 4px;font-size:15.5px;font-weight:700;color:var(--ink,#14231d)}
+h4.subTitle{font-size:14px;margin-top:18px}
+.subLead{margin:0 0 12px;font-size:13px;line-height:1.6;color:var(--ink-3,#72837a)}
+.warnText{color:#8a1c10;font-weight:600;line-height:1.5}
+.hintText{color:var(--ink-3,#72837a);font-weight:400;line-height:1.5}
+.professionalRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px 14px;margin-bottom:10px}
+:global(.hr-member-shell) .professionalRow button.dangerInline{min-height:40px;padding:6px 14px;border:1px solid #f0cdc9;background:#fff;color:#b42318;font-size:13.5px;font-weight:600;box-shadow:none}
+.legalList{display:grid;gap:8px;margin:0 0 14px;padding-left:20px;font-size:13.5px;line-height:1.7}
+.legalDisclaimer{margin:0;padding:10px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5);font-size:12.5px;line-height:1.7;color:var(--ink-3,#72837a)}
+
 @media (max-width:720px){
+  .professionalRow{grid-template-columns:minmax(0,1fr)}
   .grid,.upload{grid-template-columns:minmax(0,1fr)}
   .item{flex-direction:column;align-items:stretch}
   .actions{justify-content:flex-start}

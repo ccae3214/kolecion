@@ -5,7 +5,9 @@
 # 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
 #
 # 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
-# 帳號密碼不放在這裡：請先用「寬頻連線」手動連一次並勾選「儲存這個使用者名稱及密碼」，rasdial 會沿用。
+# 帳號密碼不放在這裡：請先用「寬頻連線」手動連一次並勾選「儲存這個使用者名稱及密碼」，腳本會沿用。
+# 注意：rasdial.exe 只給連線名稱時不會讀已存帳密（會送出空帳號、ISP 回 691），所以這裡直接呼叫 RasDial API，
+# 由 RasGetEntryDialParams 取得已存帳密（密碼只是 Windows 給的代號，看不到明文）再交給 RasDial。
 #
 # 用法：
 #   pppoe-ddns.ps1                 # 檢查／撥號／啟動 runner／更新
@@ -74,6 +76,48 @@ if (-not $Entry) {
     if (-not $Entry) { Write-Log '電話簿裡沒有 PPPoE 連線項目'; exit 1 }
 }
 
+# 用電話簿裡存好的帳密撥號。回傳 RAS 錯誤碼（0 = 成功）。
+# 用舊版（Win2000/XP 版）RASDIALPARAMS 結構：Win7 版多出的 dwIfIndex/szEncPassword 在這台會讓 RasDial 回 632（結構大小錯誤）。
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class KolecionRasDialer {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct RASDIALPARAMS {
+        public int dwSize;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 257)] public string szEntryName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 129)] public string szPhoneNumber;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 129)] public string szCallbackNumber;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 257)] public string szUserName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 257)] public string szPassword;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 16)] public string szDomain;
+        public int dwSubEntry;
+        public IntPtr dwCallbackId;
+    }
+    [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RasGetEntryDialParams(string pbk, ref RASDIALPARAMS p, out bool passwordSaved);
+    [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RasDial(IntPtr ext, string pbk, ref RASDIALPARAMS p, int notifierType, IntPtr notifier, out IntPtr hConn);
+    [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RasHangUp(IntPtr hConn);
+
+    // -1 = 沒有已存的帳號或密碼
+    public static int DialSaved(string pbk, string entry) {
+        var p = new RASDIALPARAMS();
+        p.dwSize = Marshal.SizeOf(typeof(RASDIALPARAMS));
+        p.szEntryName = entry;
+        bool saved;
+        int rc = RasGetEntryDialParams(pbk, ref p, out saved);
+        if (rc != 0) return rc;
+        if (!saved || string.IsNullOrEmpty(p.szUserName)) return -1;
+        IntPtr h;
+        rc = RasDial(IntPtr.Zero, pbk, ref p, 0, IntPtr.Zero, out h);
+        if (rc != 0 && h != IntPtr.Zero) RasHangUp(h);
+        return rc;
+    }
+}
+'@
+
 function Get-PppAddress {
     $ip = Get-NetIPAddress -InterfaceAlias $Entry -AddressFamily IPv4 -ErrorAction SilentlyContinue |
         Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
@@ -114,16 +158,16 @@ try {
     $pppIp = Get-PppAddress
     if (-not $pppIp) {
         for ($i = 1; $i -le $DialRetries -and -not $pppIp; $i++) {
-            $out = & rasdial.exe $Entry /phonebook:$Phonebook 2>&1 | Out-String
-            $code = $LASTEXITCODE
+            $code = [KolecionRasDialer]::DialSaved($Phonebook, $Entry)
             Start-Sleep -Seconds 3
             $pppIp = Get-PppAddress
             if ($pppIp) { break }
-            Write-Log "撥號「$Entry」失敗（第 $i 次，代碼 $code）：$($out.Trim() -replace '\s+', ' ')"
-            if ($code -eq 691 -or $code -eq 649) {
-                Write-Log '帳號密碼錯誤或未儲存：請手動連一次「寬頻連線」並勾選儲存密碼。'
+            if ($code -eq -1) {
+                Write-Log "「$Entry」沒有已儲存的帳號密碼：請手動連一次並勾選儲存密碼。"
                 break
             }
+            Write-Log "撥號「$Entry」失敗（第 $i 次，RAS 代碼 $code）"
+            # 691/734 也可能是重開機後 ISP 那邊舊連線還沒釋放，不要中斷，照常重試
             Start-Sleep -Seconds ([Math]::Min(10 * $i, 30))
         }
         if (-not $pppIp) {

@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw, UserRound, Check, List, Layers } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
-import { decideWorker, shortlistView, swipeDecision, shortlistExperience } from '@/lib/hr-employer-shortlist';
+import { decideWorker, shortlistView, swipeDecision, shortlistExperience, serializeShortlist, restoreShortlist, shortlistStorageKey } from '@/lib/hr-employer-shortlist';
 import styles from './HrEmployerShortlist.module.css';
 import { copyFor } from '@/lib/language';
 
 const COPY = {
-  zh: { title: '為這張需求挑選人選', hint: '右滑加入待確認，左滑先略過。滑動不會送出，也不會安排面試。', temporary: '初選只暫存在此頁，離開或重新整理後會清空。',
+  zh: { title: '為這張需求挑選人選', hint: '右滑加入待確認，左滑先略過。滑動不會送出，也不會安排面試。', temporary: '初選會暫存在這支手機上 7 天，離開或重新整理後仍會保留；確認挑選前不會送出。',
     cards: '卡片瀏覽', list: '清單瀏覽', keep: '加入待確認', skip: '先略過', undo: '復原上一筆', profile: '查看完整履歷', pdf: '下載履歷 PDF',
     selected: '待確認人選', confirm: '確認挑選', sending: '送出中…', remove: '移出待確認', empty: '目前沒有可挑選的人選。人選或需求狀態變更後，名單也會更新。',
     finished: '已看完目前的人選', revisit: '重新瀏覽略過的人選', review: '請在下方確認要挑選的人選。尚未確認前不會送出。',
@@ -18,7 +18,7 @@ const COPY = {
     language: '語言', experience: '工作經驗', training: '修習課程', unknown: '尚未填寫', agency: '所屬仲介', remaining: n => `還有 ${n} 位可瀏覽`, count: n => `${n} 位待確認`,
     order: (id, type) => `需求單 #${id}｜${type}`, keyboard: '可使用左右方向鍵，或下方的操作按鈕。', more: '顯示更多人選',
   },
-  en: { title: 'Choose candidates for this request', hint: 'Swipe right to shortlist, left to skip. Swiping does not submit a selection or schedule an interview.', temporary: 'This shortlist is kept only on this page. Leaving or reloading clears it.',
+  en: { title: 'Choose candidates for this request', hint: 'Swipe right to shortlist, left to skip. Swiping does not submit a selection or schedule an interview.', temporary: 'Your shortlist is kept on this phone for 7 days, so leaving or reloading keeps it. Nothing is submitted until you confirm.',
     cards: 'Card view', list: 'List view', keep: 'Add to shortlist', skip: 'Skip for now', undo: 'Undo last choice', profile: 'View full resume', pdf: 'Download resume PDF',
     selected: 'Shortlist to confirm', confirm: 'Confirm selection', sending: 'Submitting…', remove: 'Remove from shortlist', empty: 'No candidates are available. The list updates when candidate or request availability changes.',
     finished: 'You have viewed all available candidates', revisit: 'Review skipped candidates', review: 'Confirm candidates below when ready. Nothing is submitted before you confirm.',
@@ -40,6 +40,20 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
   const [photo, setPhoto] = useState({ id: null, url: '' });
   const [offset, setOffset] = useState(0);
   const lock = useRef(false);
+  const skipNextSave = useRef(false);
+  const restored = useRef(false);
+  // 回到同一張需求單時，把暫存的初選接回來（瀏覽器儲存不可用時就當作沒有）。
+  useEffect(() => {
+    restored.current = false;
+    let saved = [];
+    try { saved = restoreShortlist(window.localStorage.getItem(shortlistStorageKey(order.id))); } catch { saved = []; }
+    if (saved.length) {
+      skipNextSave.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
+      setHistory(saved);
+    }
+    restored.current = true;
+  }, [order.id]);
   const gesture = useRef(null);
   const card = useRef(null);
   const view = shortlistView(workers, history);
@@ -54,6 +68,14 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
       return kept.length === current.length ? current : kept;
     });
   }, [eligibleKey]);
+  useEffect(() => {
+    if (!restored.current || workers.length === 0) return;
+    if (skipNextSave.current) { skipNextSave.current = false; return; }
+    try {
+      const raw = serializeShortlist(history);
+      if (raw) window.localStorage.setItem(shortlistStorageKey(order.id), raw); else window.localStorage.removeItem(shortlistStorageKey(order.id));
+    } catch { /* 無痕模式或儲存空間滿了：只是不暫存，不影響挑選 */ }
+  }, [history, order.id, workers.length]);
   useEffect(() => {
     if (!worker) return;
     const controller = new AbortController();

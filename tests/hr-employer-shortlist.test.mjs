@@ -41,7 +41,9 @@ test('portal uses existing eligibility and API, returns failures, and keys draft
   assert.match(portal,/async function selectOrderWorker\(order,worker\)\{return submitWorkflow\(\{type:'job-order-employer-candidate',orderId:order.id,workerId:worker.id\}\);\}/);
   assert.ok(portal.includes('key={`${order.id}:${order.job_type}`}'));
   const component = await readFile(new URL('../src/components/HrEmployerShortlist.jsx',import.meta.url),'utf8');
-  assert.doesNotMatch(component,/localStorage|sessionStorage|method:\s*['"]POST/);
+  assert.doesNotMatch(component,/sessionStorage|method:\s*['"]POST/);
+  // 初選只暫存在本機瀏覽器（localStorage、依需求單分開、有保存期限），確認挑選前不會送出。
+  assert.match(component, /shortlistStorageKey\(order\.id\)/);
   assert.match(component,/lock.current = true/); assert.match(component,/if \(!result\)/);
   const css = await readFile(new URL('../src/components/HrEmployerShortlist.module.css',import.meta.url),'utf8');
   assert.match(css,/touch-action:pan-y pinch-zoom/); assert.match(css,/prefers-reduced-motion/); assert.match(css,/focus-visible/);

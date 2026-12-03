@@ -94,3 +94,5 @@ export default function HrNextSteps({ kind, order, data, steps, agencyType }) {
     {guide.actions.length > 0 && <p className={styles.footer}>{t.footer}</p>}
   </aside>;
 }
+
+export const NEXT_STEPS_COPY = COPY;

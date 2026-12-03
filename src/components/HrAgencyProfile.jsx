@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import HrFilePicker from '@/components/HrFilePicker';
-import { AGENCY_CERTIFICATE_TYPES, isCertificateExpired } from '@/lib/hr-agency-profile';
+import { AGENCY_CERTIFICATE_TYPES, AGENCY_CERTIFICATE_TYPES_BY_AGENCY, AGENCY_EVALUATION_GRADES, AGENCY_PROFESSIONAL_LIMIT, isCertificateExpired, legalExpiryState, minProfessionalsRequired } from '@/lib/hr-agency-profile';
 import styles from './HrAgencyProfile.module.css';
 import { localeFor, copyFor } from '@/lib/language';
 import { hrConfirm } from '@/components/HrConfirmDialog';
@@ -20,11 +20,30 @@ const COPY = {
     certNone: '尚未上傳任何證書。', certType: '證書類型', expiresOn: '到期日（選填）', note: '備註（選填）', notePlaceholder: '例如：許可字號、核發日期',
     upload: '上傳證書', uploading: '上傳中…', uploaded: '證書已上傳。', deleted: '證書已刪除。', preview: '預覽', download: '下載', remove: '刪除',
     confirm: name => `確定刪除「${name}」？此操作無法復原。`, expires: '到期日', expired: '已過期', by: '上傳者', pickFirst: '請先選擇要上傳的檔案。',
-    types: { license: '仲介許可證', registration: '公司／營業登記證', other: '其他證書' },
+    types: { license: '仲介許可證', registration: '公司／營業登記證', guarantee: '銀行保證金保證書', professional: '就業服務專業人員證書', recognition: '外國人力仲介公司認可證明', clearance: '無違反當地勞工法令證明（含中譯本）', other: '其他證書' },
+    legalTitleTw: '法定資格資料（台灣仲介）', legalLeadTw: '依《私立就業服務機構許可及管理辦法》整理，全部選填。只有貴機構成員與系統管理者看得到。',
+    legalTitlePh: '外國人力仲介公司認可資料（菲律賓仲介）', legalLeadPh: '依《私立就業服務機構許可及管理辦法》第 16 條整理，全部選填。只有貴機構成員與系統管理者看得到。',
+    licenseIssuedOn: '許可證核發日', licenseExpiresOn: '許可證有效期限', responsiblePerson: '負責人', managerName: '經理人',
+    paidInCapital: '實收資本額（新臺幣）', guaranteeAmount: '銀行保證金金額（新臺幣）', evaluationGrade: '評鑑等級', gradeNone: '尚未評鑑／未填',
+    staffCount: '從業人員人數', branches: '分支機構（名稱與許可證字號）', recognitionNumber: '認可字號', recognitionExpiresOn: '認可有效期限（2 年）',
+    notarizedOn: '當地公證／使館驗證日期', notarizedHint: '申請認可的文件須在申請日前 3 個月內完成當地公證與駐外使館驗證。',
+    professionalsTitle: '就業服務專業人員', professionalName: '姓名', professionalCertNo: '證書字號', addProfessional: '新增專業人員', removeProfessional: '移除',
+    warnExpired: '已過期，請儘速辦理。', warnLicenseSoon: '30 日內到期。許可證須在屆滿前 30 日內申請換證（第 25 條）。', warnRecognitionSoon: '30 日內到期。須在屆滿前 30 日內申請續予認可（第 16 條）。',
+    warnProfessionals: (need, have) => `依第 6 條，目前從業人員人數至少要有 ${need} 位就業服務專業人員，您只填了 ${have} 位。`,
+    legalNoticeTitle: '法規依據與聲明',
+    legalNoticeItems: [
+      '機構資格：許可證有效期 2 年，屆滿前 30 日內須申請換證（第 25 條）。營利仲介外國人的實收資本額至少新臺幣 500 萬元，每增設一家分公司再加 200 萬元（第 11 條）。須繳交新臺幣 300 萬元銀行保證金保證書，符合條件者換證時可遞減，最低 100 萬元（第 14 條）。',
+      '人員：就業服務專業人員，從業人員 5 人以下至少 1 位、6 到 10 人至少 2 位、逾 10 人至少 3 位，之後依規定增置（第 6 條）。人員異動須在 30 日內向許可機關報備（第 23 條）。',
+      '登記事項：機構名稱、地址、資本額、負責人、經理人、董事等變更前，要先申請變更許可（第 18 條）。分支機構須經許可（第 10、12 條）。評鑑分為 A、B、C 三級（第 13-1 條）。',
+      '外國人力仲介公司：須經中央主管機關認可，有效期 2 年。申請時要附當地國許可證及中譯本、最近 2 年無違反當地勞工法令證明，並在申請日前 3 個月內完成當地公證與駐外使館驗證。續予認可須在屆滿前 30 日內申請（第 16 條）。',
+      '辦理業務時（系統目前沒有專屬欄位）：要與雇主、外國人簽訂書面契約（第 20、21 條）；收費要掣給收據並保存存根（第 4 條）；契約、收據、切結書等文件資料要保存 5 年（第 8 條）；外國人連續曠職 3 日失去聯繫或行蹤不明，屬受委任辦理事項並有申報表（第 3、33 條）。',
+    ],
+    legalNoticeDisclaimer: '資料來源：全國法規資料庫《私立就業服務機構許可及管理辦法》（整編至民國 115 年 11 月 27 日，查閱日 2026-12-03）。本頁欄位與提醒僅供機構自行管理與備查參考，不代表主管機關的審查結果，也不是法律意見。法規可能修正，實際應備文件、金額與期限請以勞動部勞動力發展署與全國法規資料庫的最新公告為準。',
     failRead: '無法讀取仲介機構資料。', failSave: '儲存失敗', failUpload: '上傳失敗', failDelete: '刪除失敗',
     errors: {
       name_required: '請填寫仲介機構名稱。', business_id_invalid: '統一編號格式不正確（台灣仲介為 8 位數字）。', phone_invalid: '電話只能包含數字、空格與 + - ( ) # . 符號。', email_invalid: 'Email 格式不正確。',
       name_taken: '已經有同類型、同名稱的仲介機構，請換一個名稱。', forbidden: '只有仲介管理者可以編輯機構資料與證書。', not_found: '找不到仲介機構。',
+      bad_date: '日期格式不正確。', amount_invalid: '金額與人數必須是 0 以上的整數。', grade_invalid: '評鑑等級只能是 A、B 或 C。', professionals_invalid: '就業服務專業人員資料格式不正確（最多 30 人，每人都要填姓名）。',
       bad_expiry: '到期日格式不正確。', bad_format: '目前只接受 PDF、JPG 與 PNG 文件。', bad_size: '文件大小需介於 1 byte 到 10 MB。',
       limit: '每個仲介機構最多保存 30 份證書，請先刪除不需要的舊文件。', no_key: '文件加密尚未設定，請聯絡系統管理者。', no_file: '請先選擇要上傳的檔案。',
     },
@@ -38,11 +57,30 @@ const COPY = {
     certNone: 'No certificates have been uploaded yet.', certType: 'Certificate type', expiresOn: 'Expiry date (optional)', note: 'Note (optional)', notePlaceholder: 'For example: license number or issue date',
     upload: 'Upload certificate', uploading: 'Uploading…', uploaded: 'Certificate uploaded.', deleted: 'Certificate deleted.', preview: 'Preview', download: 'Download', remove: 'Delete',
     confirm: name => `Delete “${name}”? This cannot be undone.`, expires: 'Expires', expired: 'Expired', by: 'Uploaded by', pickFirst: 'Please choose a file to upload first.',
-    types: { license: 'Agency license', registration: 'Business registration certificate', other: 'Other certificate' },
+    types: { license: 'Agency license', registration: 'Business registration certificate', guarantee: 'Bank guarantee certificate', professional: 'Employment service professional certificate', recognition: 'Foreign agency recognition certificate', clearance: 'Local labor-law compliance certificate (with translation)', other: 'Other certificate' },
+    legalTitleTw: 'Legal qualification details (Taiwan agency)', legalLeadTw: 'Compiled from the Regulations on Permission and Administration of Private Employment Service Institutions. All fields are optional and visible only to your agency’s members and system administrators.',
+    legalTitlePh: 'Foreign agency recognition details (Philippine agency)', legalLeadPh: 'Compiled from Article 16 of the Regulations on Permission and Administration of Private Employment Service Institutions. All fields are optional and visible only to your agency’s members and system administrators.',
+    licenseIssuedOn: 'License issue date', licenseExpiresOn: 'License expiry date', responsiblePerson: 'Responsible person', managerName: 'Manager',
+    paidInCapital: 'Paid-in capital (NT$)', guaranteeAmount: 'Bank guarantee amount (NT$)', evaluationGrade: 'Evaluation grade', gradeNone: 'Not evaluated / not filled in',
+    staffCount: 'Number of employees', branches: 'Branches (name and license number)', recognitionNumber: 'Recognition number', recognitionExpiresOn: 'Recognition expiry date (2 years)',
+    notarizedOn: 'Local notarization / embassy authentication date', notarizedHint: 'Documents for the recognition application must be notarized locally and authenticated by the Taiwan representative office within 3 months before the application date.',
+    professionalsTitle: 'Employment service professionals', professionalName: 'Name', professionalCertNo: 'Certificate number', addProfessional: 'Add professional', removeProfessional: 'Remove',
+    warnExpired: 'Expired. Please renew as soon as possible.', warnLicenseSoon: 'Expires within 30 days. The license must be renewed within the 30 days before it expires (Article 25).', warnRecognitionSoon: 'Expires within 30 days. Apply for renewal of recognition within the 30 days before it expires (Article 16).',
+    warnProfessionals: (need, have) => `Under Article 6, an agency with this number of employees needs at least ${need} employment service professionals; you have entered ${have}.`,
+    legalNoticeTitle: 'Legal basis and disclaimer',
+    legalNoticeItems: [
+      'Agency qualifications: the license is valid for 2 years and must be renewed within the 30 days before it expires (Article 25). A for-profit agency placing foreign workers needs paid-in capital of at least NT$5 million, plus NT$2 million for each additional branch company (Article 11). It must submit a NT$3 million bank guarantee, which can be reduced at renewal if conditions are met, to a minimum of NT$1 million (Article 14).',
+      'Personnel: an agency with 5 or fewer employees needs at least 1 employment service professional, 6 to 10 employees at least 2, and more than 10 employees at least 3, with more added as required (Article 6). Changes in professionals must be reported to the licensing authority within 30 days (Article 23).',
+      'Registered items: changes to the agency name, address, capital, responsible person, manager or directors require prior approval (Article 18). Branches must be approved (Articles 10 and 12). Evaluations are graded A, B or C (Article 13-1).',
+      'Foreign recruitment agencies: they must be recognized by the central competent authority for 2 years. The application needs the local license with a Chinese translation and proof of no labor-law violations in the past 2 years, notarized locally and authenticated by the Taiwan representative office within 3 months before applying. Renewal must be requested within the 30 days before expiry (Article 16).',
+      'When handling cases (no dedicated fields in the system yet): written contracts with employers and with foreign workers (Articles 20 and 21); receipts for fees and retained stubs (Article 4); contracts, receipts, affidavits and similar records kept for 5 years (Article 8); and reporting a worker who is absent for 3 consecutive days or whose whereabouts are unknown, which is an entrusted service with a report form (Articles 3 and 33).',
+    ],
+    legalNoticeDisclaimer: 'Source: the Regulations on Permission and Administration of Private Employment Service Institutions in the Laws & Regulations Database of the Republic of China (compiled through 27 November 2026 in the ROC calendar; checked 3 December 2026). The fields and reminders on this page are for your agency’s own management and record-keeping only. They are not a review result from the authorities and are not legal advice. Regulations may change, so check the latest announcements of the Workforce Development Agency, Ministry of Labor and the Laws & Regulations Database for the documents, amounts and deadlines that actually apply.',
     failRead: 'Unable to load the agency profile.', failSave: 'Save failed', failUpload: 'Upload failed', failDelete: 'Delete failed',
     errors: {
       name_required: 'Please enter the agency name.', business_id_invalid: 'The business ID number is not valid (Taiwan agencies use 8 digits).', phone_invalid: 'The phone number may only contain digits, spaces and the symbols + - ( ) # .', email_invalid: 'The email address is not valid.',
       name_taken: 'An agency of the same type and name already exists. Please choose another name.', forbidden: 'Only agency administrators can edit the agency profile and certificates.', not_found: 'Agency not found.',
+      bad_date: 'A date is not valid.', amount_invalid: 'Amounts and headcounts must be whole numbers of 0 or more.', grade_invalid: 'The evaluation grade must be A, B or C.', professionals_invalid: 'The professionals list is not valid (up to 30 people, and each needs a name).',
       bad_expiry: 'The expiry date is not valid.', bad_format: 'Only PDF, JPG and PNG files are accepted.', bad_size: 'The file must be between 1 byte and 10 MB.',
       limit: 'Each agency can keep up to 30 certificates. Please delete old files you no longer need.', no_key: 'File encryption is not set up yet. Please contact a system administrator.', no_file: 'Please choose a file to upload first.',
     },
@@ -53,6 +91,10 @@ const sizeText = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixe
 const toForm = ({ agency, profile }) => ({
   name: agency.name || '', country: agency.country || '', contactPerson: profile.contact_person || '', phone: profile.phone || '',
   email: profile.email || '', address: profile.address || '', licenseNumber: profile.license_number || '', businessId: profile.business_id || '',
+  licenseIssuedOn: profile.license_issued_on || '', licenseExpiresOn: profile.license_expires_on || '', responsiblePerson: profile.responsible_person || '', managerName: profile.manager_name || '',
+  paidInCapital: profile.paid_in_capital ?? '', guaranteeAmount: profile.guarantee_amount ?? '', staffCount: profile.staff_count ?? '', evaluationGrade: profile.evaluation_grade || '',
+  branches: profile.branches || '', recognitionNumber: profile.recognition_number || '', recognitionExpiresOn: profile.recognition_expires_on || '', notarizedOn: profile.notarized_on || '',
+  professionals: (profile.professionals || []).map(row => ({ name: row.name || '', certificateNo: row.certificateNo || '' })),
 });
 const EMPTY_DRAFT = { certType: 'license', expiresOn: '', note: '', file: null, pickerKey: 0 };
 
@@ -132,7 +174,14 @@ export default function HrAgencyProfile({ onSaved }) {
 
   const typeText = data.agency.agency_type === 'philippines' ? t.typePhilippines : t.typeTaiwan;
   const field = (key, label, extra = {}) => <label className={`${styles.field}${extra.wide ? ` ${styles.wide}` : ''}`}><span>{label}</span>
-    <input type={extra.type || 'text'} value={form[key]} maxLength={extra.max} disabled={!canManage || saving} onChange={event => setField(key, event.target.value)} /></label>;
+    <input type={extra.type || 'text'} inputMode={extra.type === 'number' ? 'numeric' : undefined} min={extra.type === 'number' ? 0 : undefined} value={form[key]} maxLength={extra.max} disabled={!canManage || saving} onChange={event => setField(key, event.target.value)} />{extra.warn && <small className={styles.warnText}>{extra.warn}</small>}{extra.hint && <small className={styles.hintText}>{extra.hint}</small>}</label>;
+  const isTaiwan = data.agency.agency_type !== 'philippines';
+  const expiryWarning = (value, soonText) => { const state = legalExpiryState(value); return state === 'expired' ? t.warnExpired : state === 'soon' ? soonText : ''; };
+  const needProfessionals = minProfessionalsRequired(form.staffCount);
+  const professionalsShort = isTaiwan && needProfessionals !== null && form.professionals.length < needProfessionals;
+  const setProfessional = (index, key, value) => setForm(current => ({ ...current, professionals: current.professionals.map((row, i) => i === index ? { ...row, [key]: value } : row) }));
+  const addProfessional = () => setForm(current => current.professionals.length >= AGENCY_PROFESSIONAL_LIMIT ? current : { ...current, professionals: [...current.professionals, { name: '', certificateNo: '' }] });
+  const removeProfessional = index => setForm(current => ({ ...current, professionals: current.professionals.filter((_, i) => i !== index) }));
 
   return <>
     <section className="hr-member-card">
@@ -152,6 +201,37 @@ export default function HrAgencyProfile({ onSaved }) {
           {field('email', t.email, { max: 254, type: 'email' })}
           {field('address', t.address, { max: 300, wide: true })}
         </div>
+        <h3 className={styles.subTitle}>{isTaiwan ? t.legalTitleTw : t.legalTitlePh}</h3>
+        <p className={styles.subLead}>{isTaiwan ? t.legalLeadTw : t.legalLeadPh}</p>
+        {isTaiwan ? <>
+          <div className={styles.grid}>
+            {field('licenseIssuedOn', t.licenseIssuedOn, { type: 'date' })}
+            {field('licenseExpiresOn', t.licenseExpiresOn, { type: 'date', warn: expiryWarning(form.licenseExpiresOn, t.warnLicenseSoon) })}
+            {field('responsiblePerson', t.responsiblePerson, { max: 80 })}
+            {field('managerName', t.managerName, { max: 80 })}
+            {field('paidInCapital', t.paidInCapital, { type: 'number' })}
+            {field('guaranteeAmount', t.guaranteeAmount, { type: 'number' })}
+            {field('staffCount', t.staffCount, { type: 'number' })}
+            <label className={styles.field}><span>{t.evaluationGrade}</span>
+              <select value={form.evaluationGrade} disabled={!canManage || saving} onChange={event => setField('evaluationGrade', event.target.value)}>
+                <option value="">{t.gradeNone}</option>
+                {AGENCY_EVALUATION_GRADES.map(grade => <option key={grade} value={grade}>{grade}</option>)}
+              </select></label>
+            {field('branches', t.branches, { max: 1000, wide: true })}
+          </div>
+          <h4 className={styles.subTitle}>{t.professionalsTitle}</h4>
+          {professionalsShort && <p className={styles.notice}>{t.warnProfessionals(needProfessionals, form.professionals.length)}</p>}
+          {form.professionals.map((row, index) => <div className={styles.professionalRow} key={index}>
+            <label className={styles.field}><span>{t.professionalName}</span><input type="text" maxLength={80} value={row.name} disabled={!canManage || saving} onChange={event => setProfessional(index, 'name', event.target.value)} /></label>
+            <label className={styles.field}><span>{t.professionalCertNo}</span><input type="text" maxLength={80} value={row.certificateNo} disabled={!canManage || saving} onChange={event => setProfessional(index, 'certificateNo', event.target.value)} /></label>
+            {canManage && <button type="button" className={styles.dangerInline} disabled={saving} onClick={() => removeProfessional(index)}>{t.removeProfessional}</button>}
+          </div>)}
+          {canManage && <div className={styles.formActions} style={{ justifyContent: 'flex-start', marginTop: 8 }}><button type="button" disabled={saving || form.professionals.length >= AGENCY_PROFESSIONAL_LIMIT} onClick={addProfessional}>{t.addProfessional}</button></div>}
+        </> : <div className={styles.grid}>
+          {field('recognitionNumber', t.recognitionNumber, { max: 80 })}
+          {field('recognitionExpiresOn', t.recognitionExpiresOn, { type: 'date', warn: expiryWarning(form.recognitionExpiresOn, t.warnRecognitionSoon) })}
+          {field('notarizedOn', t.notarizedOn, { type: 'date', hint: t.notarizedHint })}
+        </div>}
         {canManage && <div className={styles.formActions}><button type="submit" disabled={saving || !form.name.trim()}>{saving ? t.saving : t.save}</button></div>}
       </form>
     </section>
@@ -179,7 +259,7 @@ export default function HrAgencyProfile({ onSaved }) {
       {canManage && <div className={styles.upload}>
         <label className={styles.field}><span>{t.certType}</span>
           <select value={draft.certType} disabled={busyId === 'upload'} onChange={event => setDraft(current => ({ ...current, certType: event.target.value }))}>
-            {Object.keys(AGENCY_CERTIFICATE_TYPES).map(key => <option key={key} value={key}>{t.types[key]}</option>)}
+            {(AGENCY_CERTIFICATE_TYPES_BY_AGENCY[data.agency.agency_type] || AGENCY_CERTIFICATE_TYPES_BY_AGENCY.taiwan).map(key => <option key={key} value={key}>{t.types[key]}</option>)}
           </select></label>
         <label className={styles.field}><span>{t.expiresOn}</span><input type="date" value={draft.expiresOn} disabled={busyId === 'upload'} onChange={event => setDraft(current => ({ ...current, expiresOn: event.target.value }))} /></label>
         <label className={`${styles.field} ${styles.wide}`}><span>{t.note}</span><input type="text" maxLength={500} placeholder={t.notePlaceholder} value={draft.note} disabled={busyId === 'upload'} onChange={event => setDraft(current => ({ ...current, note: event.target.value }))} /></label>
@@ -188,6 +268,12 @@ export default function HrAgencyProfile({ onSaved }) {
           <button type="button" disabled={busyId === 'upload' || !draft.file} onClick={() => void upload()}>{busyId === 'upload' ? t.uploading : t.upload}</button>
         </div>
       </div>}
+    </section>
+
+    <section className="hr-member-card" aria-labelledby="agency-legal-notice">
+      <h2 id="agency-legal-notice">{t.legalNoticeTitle}</h2>
+      <ul className={styles.legalList}>{t.legalNoticeItems.map(item => <li key={item}>{item}</li>)}</ul>
+      <p className={styles.legalDisclaimer}>{t.legalNoticeDisclaimer}</p>
     </section>
   </>;
 }

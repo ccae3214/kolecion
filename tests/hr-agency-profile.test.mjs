@@ -134,3 +134,58 @@ test('readAgencyProfile：找不到機構回傳 null；沒有聯絡資料時給�
   const full = await m.readAgencyProfile(fakeDb([[/FROM hr_agencies /, [agency]], [/FROM hr_agency_profiles/, [profile]], [/FROM hr_agency_certificates/, [{ id: 9 }]]]), 1);
   assert.deepEqual(full, { agency, profile, certificates: [{ id: 9 }] });
 });
+
+test('normalize: 法定資格欄位（日期、金額、評鑑、專業人員）', () => {
+  const ok = m.normalizeAgencyProfileInput({
+    name: 'A', licenseIssuedOn: '2026-01-05', licenseExpiresOn: '2028-01-04', paidInCapital: '5,000,000', guaranteeAmount: 3000000, staffCount: ' 8 ',
+    evaluationGrade: 'a', responsiblePerson: ' 王大明 ', managerName: '李經理', branches: '高雄分公司', recognitionNumber: ' R-9 ', notarizedOn: '2026-11-01',
+    professionals: [{ name: ' 陳小華 ', certificateNo: ' P-001 ' }, { name: '', certificateNo: '' }],
+  }, 'taiwan').value;
+  assert.equal(ok.license_expires_on, '2028-01-04');
+  assert.equal(ok.paid_in_capital, 5000000);
+  assert.equal(ok.guarantee_amount, 3000000);
+  assert.equal(ok.staff_count, 8);
+  assert.equal(ok.evaluation_grade, 'A');
+  assert.equal(ok.responsible_person, '王大明');
+  assert.equal(ok.recognition_number, 'R-9');
+  assert.deepEqual(ok.professionals, [{ name: '陳小華', certificateNo: 'P-001' }]);
+  const blank = m.normalizeAgencyProfileInput({ name: 'A' }).value;
+  assert.equal(blank.license_expires_on, null);
+  assert.equal(blank.paid_in_capital, null);
+  assert.equal(blank.evaluation_grade, '');
+  assert.deepEqual(blank.professionals, []);
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', licenseExpiresOn: '2026-02-30' }).error, 'bad_date');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', paidInCapital: '-5' }).error, 'amount_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', staffCount: '1.5' }).error, 'amount_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', evaluationGrade: 'D' }).error, 'grade_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', professionals: [{ name: '', certificateNo: 'P-1' }] }).error, 'professionals_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', professionals: 'x' }).error, 'professionals_invalid');
+  assert.equal(m.normalizeAgencyProfileInput({ name: 'A', professionals: Array.from({ length: 31 }, () => ({ name: 'x' })) }).error, 'professionals_invalid');
+});
+
+test('第 6 條專業人員最低人數與第 25 條許可證效期提醒', () => {
+  assert.deepEqual([0, 5, 6, 10, 11, 40].map(m.minProfessionalsRequired), [1, 1, 2, 2, 3, 3]);
+  assert.equal(m.minProfessionalsRequired(''), null);
+  assert.equal(m.minProfessionalsRequired(-1), null);
+  const today = new Date('2026-12-03T10:00:00Z');
+  assert.equal(m.legalExpiryState('2026-12-02', today), 'expired');
+  assert.equal(m.legalExpiryState('2026-12-03', today), 'soon');
+  assert.equal(m.legalExpiryState('2027-01-02', today), 'soon');
+  assert.equal(m.legalExpiryState('2027-01-03', today), null);
+  assert.equal(m.legalExpiryState('', today), null);
+  assert.equal(m.legalExpiryState(null, today), null);
+});
+
+test('save: 法定資格欄位一併寫入，沒帶的欄位用空白預設值', async () => {
+  const pool = fakePool();
+  const full = { ...value, license_expires_on: '2028-01-04', paid_in_capital: 5000000, professionals: [{ name: '陳', certificateNo: 'P' }], evaluation_grade: 'A' };
+  assert.deepEqual(await m.saveAgencyProfile(pool, 7, full, 'me'), { ok: true });
+  const insert = pool.log.find(entry => entry[0] === 'INSERT');
+  assert.ok(insert[1].includes('2028-01-04') && insert[1].includes(5000000) && insert[1].includes('A'));
+  assert.ok(insert[1].includes(JSON.stringify([{ name: '陳', certificateNo: 'P' }])));
+  const bare = fakePool();
+  await m.saveAgencyProfile(bare, 7, value, 'me');
+  const params = bare.log.find(entry => entry[0] === 'INSERT')[1];
+  assert.equal(params.length, 8 + 13);
+  assert.ok(params.includes('[]'));
+});

@@ -81,6 +81,8 @@ export function workspaceTasks(data) {
     const gaps = Array.isArray(data.agencyProfileGaps) ? data.agencyProfileGaps : [];
     const gapNotice = gaps.length ? { text: `另有 ${gaps.length} 項機構資料待補`, action: '前往機構資料', tab: 'basic' } : null;
     const withNotice = task => (gapNotice && task.tab !== 'basic' ? { ...task, notice: gapNotice } : task);
+    const newWorkers = data.agencyType === 'philippines' ? Number(data.pendingWorkerRequests) || 0 : 0;
+    if (newWorkers > 0) return withNotice({ title: '審核新進工作者', hint: '有人註冊時選了你的機構，核准後對方才會成為你的工作者並開始填履歷；不認識的人可以退回。', action: '前往工作者資料', tab: 'agencyEmployer', count: newWorkers, countLabel: '位新進工作者待審核' });
     const pendingReview = (data.requirements || []).filter(item => item.status === 'submitted').length;
     if (pendingReview) return withNotice({ title: '審核工作者送來的文件', hint: '工作者已上傳文件，核准或退回並寫明原因，工作者才能接著準備。', action: '前往必要文件', tab: 'documents', count: pendingReview, countLabel: '份待審文件' });
     const scheduled = (data.orderCandidates || []).filter(item => item.status === 'scheduled' && openOrders.some(order => sameId(order.id, item.job_order_id))).length;

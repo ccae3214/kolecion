@@ -17,6 +17,7 @@ import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translation
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
 import { PH_ONBOARDING_EN } from '@/lib/hr-translations-ph-onboarding';
+import { PH_REVIEW_EN, translatePhReviewPattern } from '@/lib/hr-translations-ph-review';
 import { EMPLOYER_REVIEW_EN } from '@/lib/hr-translations-employer-review';
 
 const EN = {
@@ -486,7 +487,7 @@ export function translateHrText(value, lang = 'zh') {
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
   let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
-  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || EMPLOYER_REVIEW_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateInterviewTimePattern(trimmed);
+  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || EMPLOYER_REVIEW_EN[trimmed] || PH_REVIEW_EN[trimmed] || translatePhReviewPattern(trimmed) || translateAdminOrderPattern(trimmed) || translateInterviewTimePattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);
     if (experience) translated = `${experience[1] === '海外工作' ? 'Overseas work' : 'Domestic work'} ${experience[2]}`;

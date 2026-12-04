@@ -92,7 +92,7 @@ export const TOURS = {
     { target: '[data-tour="tab-basic"]', optional: true, title: T('基本資料', 'Basic information'),
       body: T('右上角的人像圖示是「基本資料」：填寫機構聯絡人、電話並上傳仲介證書，再和台灣仲介辦理相互認證。認證後才收得到對方的需求。', 'The person icon at the top right opens Basic information: enter your contact person and phone, upload your agency license, then complete mutual certification with Taiwan agencies. You receive their job orders only after certification.') },
     { target: '[data-tour="tab-agencyEmployer"]', optional: true, title: T('工作者資料', 'Worker records'),
-      body: T('新增你負責的工作者、編輯履歷、下載履歷 PDF 與文件壓縮檔，也可以查看每位工作者的申辦進度。', 'Add the workers you handle, edit resumes, download resume PDFs and document ZIP files, and see each worker\'s application progress.') },
+      body: T('註冊時選了你機構的新進工作者會先出現在這裡，由你核准或退回。也可以新增你負責的工作者、編輯履歷、下載履歷 PDF 與文件壓縮檔，並查看每位工作者的申辦進度。', 'New workers who chose your agency when registering appear here first, and you approve or decline them. You can also add the workers you handle, edit resumes, download resume PDFs and document ZIP files, and see each worker\'s application progress.') },
     { target: '[data-tour="tab-matching"]', optional: true, title: T('需求與配對', 'Orders and matching'),
       body: T('查看台灣仲介轉來的雇主需求，推薦合適的工作者，並回覆預計可以提供人選的時間。', 'See employer orders forwarded by Taiwan agencies, recommend suitable workers, and reply with when you can provide candidates.') },
     { target: '[data-tour="tab-documents"]', optional: true, title: T('必要文件', 'Required documents'),

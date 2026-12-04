@@ -19,6 +19,7 @@ import HrPendingDocuments from '@/components/HrPendingDocuments';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
 import HrMemberRequestNotifications from '@/components/HrMemberRequestNotifications';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
+import HrEmployerRequestReview from '@/components/HrEmployerRequestReview';
 import HrAdminJobOrderModal from '@/components/HrAdminJobOrderModal';
 import { OrderJourney } from '@/components/HrJourney';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
@@ -345,6 +346,7 @@ export default function HrManagement({ actor }) {
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
           {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={setActive}/>}
+          {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
           {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/></>}<ActivityList rows={data.activity}/></>}

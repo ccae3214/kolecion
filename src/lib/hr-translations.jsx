@@ -470,6 +470,7 @@ const FLOW_EN = {
   "台灣仲介負責雇主需求、轉介與來台進度。": "Taiwan agency handles employer requests, referrals and arrival progress.",
   "菲律賓仲介負責人選推薦、文件與申辦進度。": "Philippines agency handles candidate recommendations, documents and application progress.",
   "查看媒合需求單": "View matching requests",
+  "案件清單": "Case list", "管理案件與媒合需求單。": "Manage cases and job orders.", "案件管理檢視": "Case management views",
   "請在媒合需求單指派負責業務。": "Assign a representative from the matching requests screen.",
   "會員起步指引": "Membership guide"
 };

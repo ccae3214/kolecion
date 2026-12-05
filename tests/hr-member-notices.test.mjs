@@ -207,7 +207,7 @@ test('系統管理者面試通知：依工作者語言發送（台灣時間）�
     [/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uen', role: 'worker', email: null }, { line_user_id: 'Uzh', role: 'worker', email: null }]],
   ], { languages: { Uzh: 'zh' } });
   // 2027-01-05 06:00 UTC = 台灣 14:00
-  const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', location: '台北辦公室', note: '帶護照' }, deps);
+  const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', method: 'line', location: '台北辦公室', note: '帶護照' }, deps);
   assert.equal(sent, 2);
   assert.match(textTo(pushed, 'Uen'), /Interview notice/);
   assert.match(textTo(pushed, 'Uen'), /2027\/01\/05 14:00（Taiwan time）/);
@@ -215,6 +215,12 @@ test('系統管理者面試通知：依工作者語言發送（台灣時間）�
   assert.match(textTo(pushed, 'Uzh'), /面試通知/);
   assert.match(textTo(pushed, 'Uzh'), /2027\/01\/05 14:00（台灣時間）/);
   assert.match(textTo(pushed, 'Uzh'), /備註：帶護照/);
+  assert.match(textTo(pushed, 'Uzh'), /面試方式：LINE/);
+  assert.match(textTo(pushed, 'Uen'), /Interview method：LINE/);
+
+  const chat = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uc', role: 'worker', email: null }]]], { languages: { Uc: 'zh' } });
+  await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', method: 'chat' }, chat.deps);
+  assert.match(textTo(chat.pushed, 'Uc'), /面試方式：Kolecion 聊天室/);
 
   const none = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, []]]);
   assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: '2027-01-05T06:00:00.000Z' }, none.deps), 0);

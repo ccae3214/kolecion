@@ -70,7 +70,10 @@ const COPY = {
   },
   interviewTime: { zh: '時間', en: 'Time', tl: 'Oras' },
   interviewTz: { zh: '台灣時間', en: 'Taiwan time', tl: 'oras sa Taiwan' },
-  interviewPlace: { zh: '地點／方式', en: 'Location / method', tl: 'Lugar / paraan' },
+  interviewMethod: { zh: '面試方式', en: 'Interview method', tl: 'Paraan ng interview' },
+  interviewMethodLine: { zh: 'LINE（管理者會透過 LINE 與你聯絡）', en: 'LINE (the administrator will contact you on LINE)', tl: 'LINE (makikipag-ugnayan sa iyo ang administrator sa LINE)' },
+  interviewMethodChat: { zh: 'Kolecion 聊天室（請在時間到時開啟 Kolecion 聊天室）', en: 'Kolecion chat room (please open the Kolecion chat room at the scheduled time)', tl: 'Kolecion chat room (buksan ang Kolecion chat room sa takdang oras)' },
+  interviewPlace: { zh: '補充說明', en: 'Details', tl: 'Mga detalye' },
   interviewNote: { zh: '備註', en: 'Note', tl: 'Paalala' },
   interviewFooter: {
     zh: '請準時出席，並準備好履歷與證件。如有問題請聯絡你的仲介或管理員。',
@@ -244,13 +247,14 @@ export async function notifyAfterDocumentReview({ workerId, submissionId = null,
  * 系統管理者直接對工作者發送面試通知（LINE，沒綁 LINE 的改寄 email；語言依收件人設定）。
  * @returns {Promise<number>} 實際發出的通知數（0 代表這位工作者沒有可接收通知的帳號）
  */
-export async function notifyWorkerInterview({ workerId, interviewAt, location = '', note = '' }, deps = {}) {
+export async function notifyWorkerInterview({ workerId, interviewAt, method = 'line', location = '', note = '' }, deps = {}) {
   const run = deps.run || query;
   const when = interviewTimeText(interviewAt);
   if (!when) return 0;
   const recipients = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [workerId]);
   const build = language => {
     const lines = [COPY.interviewHeader[language], COPY.interviewIntro[language], `${COPY.interviewTime[language]}：${when}（${COPY.interviewTz[language]}）`];
+    lines.push(`${COPY.interviewMethod[language]}：${(method === 'chat' ? COPY.interviewMethodChat : COPY.interviewMethodLine)[language]}`);
     if (String(location || '').trim()) lines.push(`${COPY.interviewPlace[language]}：${short(location, 200)}`);
     if (String(note || '').trim()) lines.push(`${COPY.interviewNote[language]}：${short(note, 500)}`);
     lines.push('', COPY.interviewFooter[language]);

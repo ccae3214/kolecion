@@ -26,6 +26,7 @@ import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
 import { useHrDialog } from '@/lib/use-hr-dialog';
+import { interviewInputToIso } from '@/lib/hr-interview-time';
 import { nextActionForStage } from '@/lib/hr-case-flow';
 import { stepDetailLabel } from '@/lib/hr-worker-progress';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
@@ -117,6 +118,7 @@ export default function HrManagement({ actor }) {
   const [modal, setModal] = useState('');
   const [editingRecord, setEditingRecord] = useState(null);
   const [resumeWorker, setResumeWorker] = useState(null);
+  const [interviewWorker, setInterviewWorker] = useState(null);
   const [selectedCase, setSelectedCase] = useState(null);
   const [docsEmployer, setDocsEmployer] = useState(null);
   const [message, setMessage] = useState(null);
@@ -353,7 +355,7 @@ export default function HrManagement({ actor }) {
           {active==='workflow'&&<WorkflowList rows={filteredWorkflow} requirements={data.requirements} steps={data.applicationSteps||[]} enrollments={data.trainingEnrollments||[]} certifications={data.certifications||[]} update={update} saving={saving} search={search} setSearch={setSearch}/>}
           {active==='tasks'&&<TaskList rows={quickFilter==='pendingTasks'?filteredTasks.filter(row=>row.status!=='done'):filteredTasks} cases={data.cases} search={search} setSearch={setSearch} update={update} saving={saving} add={()=>openModal('task')}/>}
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
-          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
+          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
@@ -367,6 +369,7 @@ export default function HrManagement({ actor }) {
     {modal&&data&&<EntryModal type={modal} data={data} record={editingRecord} defaultCaseId={selectedCase?.id} isRootAdmin={data.isRootAdmin} close={()=>{setModal('');setEditingRecord(null)}} submit={submit} saving={saving}/>}
     {orderModal&&data&&<HrAdminJobOrderModal record={orderModal.record} employers={(data.employers||[]).filter(item=>item.status==='active'&&item.agency_id)} agencyContacts={data.agencyContacts||[]} close={()=>setOrderModal(null)} onSubmit={saveOrder}/>}
     {resumeWorker&&<WorkerResumeModal worker={resumeWorker} update={update} close={()=>setResumeWorker(null)}/>}
+    {interviewWorker&&data?.role==='admin'&&<WorkerInterviewModal worker={interviewWorker} close={()=>setInterviewWorker(null)} onSent={text=>setMessage({type:'success',text})}/>}
     {docsEmployer&&data&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)setDocsEmployer(null)}}><section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="employer-docs-title"><header className={styles.modalHeader}><div><span className={styles.kicker}>雇主文件</span><h2 id="employer-docs-title">{docsEmployer.name}</h2></div><button type="button" className={styles.iconButton} onClick={()=>setDocsEmployer(null)} aria-label="關閉">×</button></header><HrEmployerDocuments employers={[docsEmployer]} embedded/></section></div>}
     {selectedCase&&data&&<CaseDrawer item={selectedCase} data={data} close={()=>setSelectedCase(null)} update={update} addTask={()=>setModal('task')} saving={saving} remove={data.role==='admin'?async record=>{if(await deleteRecord('case',record))setSelectedCase(null);}:undefined}/>}
   </div>;
@@ -465,19 +468,50 @@ function ContactList({kind,rows,search,setSearch,update,add,edit,remove,document
     </> : <Empty title={`尚無${kind}資料`} text="建立資料後可在新增案件時選用。" action={`新增${kind}`} onClick={add}/>}
   </section>;
 }
-function WorkerList({rows,search,setSearch,update,add,edit,resume,remove}) {
+function WorkerList({rows,search,setSearch,update,add,edit,resume,interview,remove}) {
   return <section className={styles.panel}>
     <div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋姓名、國籍、聯絡方式"/><span className={styles.rowCount}>{rows.length} 位工作者</span></div>
     {rows.length ? <>
-      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button><button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
+      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
       <ul className={styles.mobileRecords}>{rows.map(row=><li className={styles.mobileRecordItem} key={`mobile-${row.id}`}><details className={styles.mobileRecordCard}>
         <summary className={styles.mobileRecordSummary}><span className={styles.mobileRecordHeader}><span className={styles.mobileRecordName}>{row.name}</span><Status value={row.status} options={RECORD_STATUSES}/><span aria-hidden="true" className={styles.mobileDisclosureIcon}>⌄</span></span>
           <span className={styles.mobileRecordDetails}><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>國籍</span><span className={styles.mobileRecordValue}>{row.nationality||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>聯絡電話</span><span className={styles.mobileRecordValue}>{row.phone||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>Email</span><span className={styles.mobileRecordValue}>{row.email||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>工作意向</span><span className={styles.mobileRecordValue}>{row.job_preference||'—'}</span></span></span>
         </summary>
-        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button><button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
+        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
       </details></li>)}</ul>
     </> : <Empty title="尚無工作者資料" text="新增工作者後可建立案件並追蹤進度。" action="新增工作者" onClick={add}/>}
   </section>;
+}
+// 系統管理者直接發送面試通知給工作者（LINE／Email，語言依工作者設定）。時間一律以台灣時間輸入。
+function WorkerInterviewModal({worker,close,onSent}) {
+  const dialogRef=useRef(null);
+  const handleDialogKeyDown=useHrDialog(dialogRef,close);
+  const [sending,setSending]=useState(false);
+  const [error,setError]=useState('');
+  async function send(event) {
+    event.preventDefault();
+    const form=new FormData(event.currentTarget);
+    const interviewAt=interviewInputToIso(String(form.get('interviewAt')||''));
+    if(!interviewAt){setError('面試時間格式不正確。');return;}
+    setSending(true);setError('');
+    try {
+      const response=await fetch('/api/hr',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'worker-interview-notice',id:worker.id,interviewAt,location:String(form.get('location')||''),note:String(form.get('note')||'')})});
+      const body=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(body.error||'面試通知發送失敗，請稍後再試。');
+      onSent(`已發送面試通知給「${worker.name}」`);
+      close();
+    } catch(err) {setError(err.message||'面試通知發送失敗，請稍後再試。');setSending(false);}
+  }
+  return <div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)close()}}><form ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKeyDown} className={styles.modal} onSubmit={send} autoComplete="off" role="dialog" aria-modal="true" aria-labelledby="worker-interview-title">
+    <div className={styles.modalHeader}><div><span className={styles.kicker}>系統管理者</span><h2 id="worker-interview-title">發送面試通知：{worker.name}</h2><p className={styles.formHint}>通知會直接發送給這位工作者的 LINE（沒綁 LINE 則寄 Email），時間以台灣時間為準。</p></div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div>
+    <div className={styles.formGrid}>
+      <Field name="interviewAt" type="datetime-local" label="面試時間（台灣時間）" required/>
+      <Field name="location" label="面試地點／方式"/>
+      <Field name="note" label="備註（選填）" multiline/>
+    </div>
+    {error&&<p className={styles.formError} role="alert">{error}</p>}
+    <div className={styles.modalActions}><button type="button" className={styles.secondaryButton} onClick={close}>取消</button><button className={styles.primaryButton} disabled={sending}>{sending?'發送中':'發送面試通知'}</button></div>
+  </form></div>;
 }
 function normalizeResumeExperiences(profile,field) {
   if(Array.isArray(profile?.[field])&&profile[field].length)return profile[field];

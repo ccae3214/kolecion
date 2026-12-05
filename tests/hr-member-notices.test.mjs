@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   notifyAfterDocumentReview, notifyStageMilestone, queueStageMilestoneNotice,
-  notifyAccountStatusChange, notifyApplicationRejected,
+  notifyAccountStatusChange, notifyApplicationRejected, notifyWorkerInterview,
 } from '../src/lib/hr-member-notices.js';
 import { documentDisplayName } from '../src/lib/hr-line-document-names.js';
 
@@ -200,4 +200,23 @@ test('語言：沒有設定表或設定值不支援時，工作者用英文、�
   const unsupported = fakeDeps([], { languages: { L1: 'ja' } });
   await notifyAccountStatusChange({ lineUserId: 'L1', role: 'worker', wasActive: true, nowActive: false }, unsupported.deps);
   assert.match(unsupported.pushed[0].text, /^⚠️ Your account/);
+});
+
+test('系統管理者面試通知：依工作者語言發送（台灣時間），含地點與備註；沒有可通知帳號回傳 0', async () => {
+  const { deps, pushed } = fakeDeps([
+    [/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uen', role: 'worker', email: null }, { line_user_id: 'Uzh', role: 'worker', email: null }]],
+  ], { languages: { Uzh: 'zh' } });
+  // 2027-01-05 06:00 UTC = 台灣 14:00
+  const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', location: '台北辦公室', note: '帶護照' }, deps);
+  assert.equal(sent, 2);
+  assert.match(textTo(pushed, 'Uen'), /Interview notice/);
+  assert.match(textTo(pushed, 'Uen'), /2027\/01\/05 14:00（Taiwan time）/);
+  assert.match(textTo(pushed, 'Uen'), /台北辦公室/);
+  assert.match(textTo(pushed, 'Uzh'), /面試通知/);
+  assert.match(textTo(pushed, 'Uzh'), /2027\/01\/05 14:00（台灣時間）/);
+  assert.match(textTo(pushed, 'Uzh'), /備註：帶護照/);
+
+  const none = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, []]]);
+  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: '2027-01-05T06:00:00.000Z' }, none.deps), 0);
+  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: 'bad' }, none.deps), 0);
 });

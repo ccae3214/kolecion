@@ -6,7 +6,7 @@ import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments } from '@/lib/hr-requirements';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
-import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail } from '@/lib/hr-member-notices';
+import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail, notifyWorkerInterview } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
 import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
@@ -429,6 +429,18 @@ async function handlePatch(request) {
     if (body.type === 'job-order-candidate-withdraw') {
       const result = await withdrawRecommendation(pool, principal, body.candidateId);
       return NextResponse.json(result.body, { status: result.status });
+    }
+    if (body.type === 'worker-interview-notice') {
+      if (principal.role !== 'admin') return NextResponse.json({ error: '只有系統管理者可以發送面試通知。' }, { status: 403 });
+      if (!validId(id)) return NextResponse.json({ error: '請選擇工作者。' }, { status: 400 });
+      const interviewAt = parseInterviewAt(body.interviewAt);
+      if (!interviewAt.ok || !interviewAt.value) return NextResponse.json({ error: '面試時間格式不正確。' }, { status: 400 });
+      if (new Date(interviewAt.value).getTime() < Date.now() - 60 * 1000) return NextResponse.json({ error: '面試時間不能早於現在。' }, { status: 400 });
+      const worker = (await query('SELECT id,name FROM hr_workers WHERE id=$1', [id]))[0];
+      if (!worker) return NextResponse.json({ error: '找不到此工作者。' }, { status: 404 });
+      const sent = await notifyWorkerInterview({ workerId: id, interviewAt: interviewAt.value, location: clean(body.location, 200), note: clean(body.note, 500) });
+      if (!sent) return NextResponse.json({ error: '此工作者沒有可接收通知的 LINE 或 Email，未發送面試通知。' }, { status: 409 });
+      return NextResponse.json({ workerId: id, sent });
     }
     if (body.type === 'job-order-candidate-interview' && principal.role === 'employer') {
       const candidateId=Number(body.candidateId),status=clean(body.status,20);

@@ -1852,7 +1852,7 @@ export const TL_DICTIONARY = {
   "Periodic medical exam": "Pana-panahong medical exam",
   "Taiwan agency service fee": "Service fee ng ahensya sa Taiwan",
   "About NTD 1,000 per year; generally paid by the worker or as set in the contract (older data).": "Mga NTD 1,000 kada taon; karaniwang binabayaran ng manggagawa o ayon sa kontrata (lumang data).",
-  "Once at months 6, 18 and 30 after arrival, completed within 30 days before or after.": "Isang beses sa ika-6, ika-18 at ika-30 buwan pagdating, tapos sa loob ng 30 araw bago o pagkatapos.",
+  "Complete within 30 days before or after months 6, 18 and 30, counted from the employment permit start date (work start date).": "Tapusin sa loob ng 30 araw bago o pagkatapos ng ika-6, ika-18 at ika-30 buwan mula sa petsa ng pagsisimula ng employment permit.",
   "Up to NTD 1,800 per month in year 1, NTD 1,700 in year 2, and NTD 1,500 from year 3; it may only be charged with a written contract and actual services, and never in advance.": "Hanggang NTD 1,800 kada buwan sa unang taon, NTD 1,700 sa ikalawang taon, at NTD 1,500 mula sa ikatlong taon; maaari lamang singilin kung may nakasulat na kontrata at aktwal na serbisyo, at hindi kailanman nang paunahan.",
   "If you stay 183 days or more in a tax year, file your return between May 1 and 31 of the following year.": "Kung mananatili ka nang 183 araw o higit pa sa isang taon ng buwis, magsumite ng return sa pagitan ng Mayo 1 at 31 ng susunod na taon.",
   "When renewing or changing employers, the agency may only charge registration and referral fees to the new employer, not to you.": "Kapag nagre-renew o nagpapalit ng employer, ang ahensya ay maaari lamang maningil ng bayad sa pagpaparehistro at referral sa bagong employer, hindi sa iyo.",

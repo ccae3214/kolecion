@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LANGUAGES, tlText } from '@/lib/language';
 import { WORKER_STAGE_EN } from '@/lib/hr-worker-stages';
+import { POST_ARRIVAL_EN } from './hr-post-arrival.js';
 import { TRAINING_CENTER_EN, translateTrainingCenterPattern } from '@/lib/hr-translations-training';
 import { EMPLOYER_PROFILE_EN, translateEmployerPattern } from '@/lib/hr-translations-employer';
 import { MEMBER_TRASH_EN } from '@/lib/hr-member-trash-text';
@@ -489,7 +490,7 @@ export function translateHrText(value, lang = 'zh') {
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
   let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || BILLING_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
-  if (!translated) translated = MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || EMPLOYER_REVIEW_EN[trimmed] || ADMIN_INTERVIEW_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateAdminInterviewPattern(trimmed) || translateInterviewTimePattern(trimmed);
+  if (!translated) translated = POST_ARRIVAL_EN[trimmed] || MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || EMPLOYER_REVIEW_EN[trimmed] || ADMIN_INTERVIEW_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateAdminInterviewPattern(trimmed) || translateInterviewTimePattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);
     if (experience) translated = `${experience[1] === '海外工作' ? 'Overseas work' : 'Domestic work'} ${experience[2]}`;

@@ -3,11 +3,13 @@
 import { query } from '@/lib/db';
 import { buildExpiryReminders, expiryMessage, taipeiToday } from '@/lib/hr-expiry-reminders';
 import { migrateOnce } from './migrate-once.js';
+import { caseTaiwanAgencySql } from './hr-case-agency.js';
+import { POST_ARRIVAL_KINDS, POST_ARRIVAL_STEP_KEYS, buildPostArrivalReminders, postArrivalMessage } from './hr-post-arrival.js';
 import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
 
-const STEP_KEYS = ['medical_expiry', 'contract_issue', 'actual_entry'];
+const STEP_KEYS = [...new Set(['medical_expiry', 'contract_issue', ...POST_ARRIVAL_STEP_KEYS])];
 
-// 每位工人這三個進度項目「最新」的一筆（工作者層級與案件層級誰較新就用誰，與工作者進度頁一致）。
+// 每位工人這些進度項目「最新」的一筆（工作者層級與案件層級誰較新就用誰，與工作者進度頁一致）。
 export async function loadExpiryInputs(run = query, workerIds = null) {
   return run(`WITH s AS (
       SELECT worker_id, step_key, completed_on, updated_at FROM hr_worker_progress_steps WHERE step_key = ANY($1::text[])
@@ -19,7 +21,11 @@ export async function loadExpiryInputs(run = query, workerIds = null) {
     SELECT w.id AS worker_id, w.name AS worker_name, w.agency_id,
       to_char(MAX(CASE WHEN l.step_key='medical_expiry' THEN l.completed_on END),'YYYY-MM-DD') AS medical_expiry_on,
       to_char(MAX(CASE WHEN l.step_key='contract_issue' THEN l.completed_on END),'YYYY-MM-DD') AS contract_issued_on,
-      COALESCE(BOOL_OR(l.step_key='actual_entry' AND l.completed_on IS NOT NULL), FALSE) AS arrived
+      COALESCE(BOOL_OR(l.step_key='actual_entry' AND l.completed_on IS NOT NULL), FALSE) AS arrived,
+      jsonb_object_agg(l.step_key, to_char(l.completed_on,'YYYY-MM-DD')) AS step_dates,
+      (SELECT h.medical_status FROM hr_worker_health_training h WHERE h.worker_id=w.id) AS medical_status,
+      (SELECT ${caseTaiwanAgencySql()} FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id
+        WHERE c.worker_id=w.id AND c.status<>'closed' ORDER BY c.id DESC LIMIT 1) AS taiwan_agency_id
     FROM hr_workers w JOIN latest l ON l.worker_id=w.id
     WHERE w.status='active' AND ($2::bigint[] IS NULL OR w.id = ANY($2::bigint[]))
     GROUP BY w.id, w.name, w.agency_id`, [STEP_KEYS, workerIds]);
@@ -31,9 +37,11 @@ export async function collectExpiryReminders(run = query, { workerIds = null, ki
   const result = [];
   for (const row of rows) {
     const reminders = buildExpiryReminders({ medicalExpiryOn: row.medical_expiry_on, contractIssuedOn: row.contract_issued_on, arrived: row.arrived }, today);
+    reminders.push(...buildPostArrivalReminders({ steps: row.step_dates || {}, medicalStatus: row.medical_status || 'not_scheduled' }, today));
     for (const reminder of reminders) {
       if (kinds && !kinds.includes(reminder.kind)) continue;
-      result.push({ ...reminder, workerId: Number(row.worker_id), workerName: row.worker_name, agencyId: row.agency_id ? Number(row.agency_id) : null });
+      result.push({ ...reminder, workerId: Number(row.worker_id), workerName: row.worker_name, agencyId: row.agency_id ? Number(row.agency_id) : null,
+        taiwanAgencyId: row.taiwan_agency_id ? Number(row.taiwan_agency_id) : null });
     }
   }
   return result.sort((a, b) => a.daysLeft - b.daysLeft);
@@ -41,7 +49,7 @@ export async function collectExpiryReminders(run = query, { workerIds = null, ki
 
 // 依登入者角色決定畫面上看得到哪些提醒：管理者與仲介看全部；工人只看自己的體檢；其他角色不顯示。
 export function reminderKindsForRole(role) {
-  if (role === 'admin' || role === 'agency') return ['medical', 'contract'];
+  if (role === 'admin' || role === 'agency') return ['medical', 'contract', ...POST_ARRIVAL_KINDS];
   if (role === 'worker') return ['medical'];
   return null;
 }
@@ -58,13 +66,19 @@ async function migrateLogTable() {
   )`);
 }
 
+// 入境後事項由台灣仲介辦理；護照同時通知兩邊；原本的體檢／核准函維持菲律賓仲介。
+export function recipientAgencyIds({ kind, agencyId, taiwanAgencyId }) {
+  const ids = !POST_ARRIVAL_KINDS.includes(kind) ? [agencyId] : kind === 'passport_expiry' ? [agencyId, taiwanAgencyId] : [taiwanAgencyId];
+  return ids.filter(Boolean);
+}
+
 // 收件人：體檢 → 工人本人 ＋ 菲律賓仲介成員；合約核准函 → 菲律賓仲介成員。
 // 有綁 LINE → LINE（lineUserId）；沒綁 LINE、有 email → email（email）。
 async function reminderRecipients(reminder) {
   const rows = await query(`SELECT DISTINCT m.line_user_id, m.email, m.role FROM hr_members m
     WHERE m.active=TRUE AND (COALESCE(m.line_user_id,'')<>'' OR COALESCE(m.email,'')<>'')
-      AND (($1::boolean AND m.role='worker' AND m.worker_id=$2) OR (m.role='agency' AND m.agency_id=$3))`,
-  [reminder.kind === 'medical', reminder.workerId, reminder.agencyId]);
+      AND (($1::boolean AND m.role='worker' AND m.worker_id=$2) OR (m.role='agency' AND m.agency_id = ANY($3::bigint[])))`,
+  [reminder.kind === 'medical' || reminder.kind === 'passport_expiry', reminder.workerId, recipientAgencyIds(reminder)]);
   if (!rows.length) return [];
   const lineIds = rows.map(row => row.line_user_id).filter(Boolean);
   let languages = new Map();
@@ -97,7 +111,7 @@ export async function sendDueExpiryReminders({ now = new Date() } = {}) {
     if (!claimed.length) continue;
     let delivered = 0;
     for (const recipient of await reminderRecipients(reminder)) {
-      const text = expiryMessage(recipient.language, reminder);
+      const text = POST_ARRIVAL_KINDS.includes(reminder.kind) ? postArrivalMessage(recipient.language, reminder) : expiryMessage(recipient.language, reminder);
       try {
         if (recipient.lineUserId && pushLineMessage) await pushLineMessage(recipient.lineUserId, text);
         else if (recipient.email && emailEnabled) await sendTextMail(recipient.email, text, { lang: recipient.language });

@@ -436,9 +436,11 @@ async function handlePatch(request) {
       const interviewAt = parseInterviewAt(body.interviewAt);
       if (!interviewAt.ok || !interviewAt.value) return NextResponse.json({ error: '面試時間格式不正確。' }, { status: 400 });
       if (new Date(interviewAt.value).getTime() < Date.now() - 60 * 1000) return NextResponse.json({ error: '面試時間不能早於現在。' }, { status: 400 });
+      const method = clean(body.method, 10);
+      if (!['line', 'chat'].includes(method)) return NextResponse.json({ error: '請選擇面試方式。' }, { status: 400 });
       const worker = (await query('SELECT id,name FROM hr_workers WHERE id=$1', [id]))[0];
       if (!worker) return NextResponse.json({ error: '找不到此工作者。' }, { status: 404 });
-      const sent = await notifyWorkerInterview({ workerId: id, interviewAt: interviewAt.value, location: clean(body.location, 200), note: clean(body.note, 500) });
+      const sent = await notifyWorkerInterview({ workerId: id, interviewAt: interviewAt.value, method, location: clean(body.location, 200), note: clean(body.note, 500) });
       if (!sent) return NextResponse.json({ error: '此工作者沒有可接收通知的 LINE 或 Email，未發送面試通知。' }, { status: 409 });
       return NextResponse.json({ workerId: id, sent });
     }

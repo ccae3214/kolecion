@@ -10,6 +10,7 @@ import { ensureCertificationSchema } from '@/lib/hr-agency-certification-store';
 import { ensureProgressSchema } from '@/lib/hr-agency-auth-progress-store';
 import { ensureAgencyProfileSchema } from '@/lib/hr-agency-profile';
 import { ensureAgencyRecordsSchema } from '@/lib/hr-agency-records';
+import { ensureBillingSchema } from '@/lib/hr-billing-store';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { ensureEmployerDocumentsSchema } from '@/lib/hr-employer-documents';
 import { ensureNotificationSchema } from '@/lib/hr-notifications';
@@ -41,6 +42,8 @@ export const MIGRATION_STEPS = [
   ['agency-cert-progress', () => ensureProgressSchema(pool)],
   ['agency-profile', () => ensureAgencyProfileSchema(pool)],
   ['agency-records', () => ensureAgencyRecordsSchema(pool)],
+  // 費用與請款：請款單與收款（見 hr-billing-store.js）。
+  ['billing', () => ensureBillingSchema(pool)],
   ['training-center', () => ensureTrainingCenterSchema()],
   // 訓練中心獨立資料表：hr_tc_* 改指向 hr_training_centers，刪除中心帳號不再連帶刪掉中心資料（見 hr-training-center-entity.js）。
   ['training-center-entity', () => ensureTrainingCenterEntitySchema(pool)],

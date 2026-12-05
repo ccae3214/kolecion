@@ -59,6 +59,13 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - 外鍵欄位都已有索引（命名為 `<表>_<欄位>_idx`，清單在 `FOREIGN_KEY_INDEXES`）。
 - `hr_worker_documents` 的主鍵、約束、序列名稱已改為 `hr_worker_documents_*`（這張表原本叫 `hr_case_requirements`）。
 
+## 費用與請款 / Fees & invoices
+
+- `hr_invoices`：請款單。`agency_id` 是案件負責的台灣仲介；`case_id` 用 `ON DELETE SET NULL`，另存 `case_label` 名稱快照，案件刪除後財務紀錄仍在。`amount` 是新臺幣整數；`invoice_number` 格式 `INV-年月-流水號`。
+- `hr_invoice_payments`：收款（可分次）。請款單的「已收金額」是未作廢收款的加總，狀態（未收／部分收款／已收清／逾期）都是算出來的，沒有另外存。
+- 請款單與收款**不提供刪除**，只能作廢（`voided_at`、`voided_by`、`void_reason`）；有未作廢收款的請款單要先作廢收款才能作廢。
+- 只有系統管理者與台灣仲介（限自己機構負責的案件）可以讀寫；操作會寫入系統管理員／仲介操作紀錄。程式在 `src/lib/hr-billing*.js`、`src/app/api/hr/billing/route.js`。
+
 ## 封存的舊表 / Archived tables (`hr_archive`)
 
 PR #106 把確認不再使用的表移到 `hr_archive` schema。**資料沒有刪除**，備份與還原也會一起包含。

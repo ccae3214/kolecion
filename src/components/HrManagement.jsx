@@ -45,7 +45,6 @@ const NAV = [
   { id: 'overview', label: '總覽', icon: LayoutDashboard },
   { id: 'cases', label: '案件管理', icon: BriefcaseBusiness },
   { id: 'chat', label: '會員聊天室', icon: MessageCircle },
-  { id: 'job-orders', label: '媒合需求單', icon: ClipboardList },
   { id: 'documents', label: '文件收件與審核', icon: FileCheck2 },
   { id: 'workflow', label: '訓練與來台進度', icon: HeartPulse },
   { id: 'tasks', label: '工作待辦', icon: ClipboardList },
@@ -147,8 +146,11 @@ export default function HrManagement({ actor }) {
   });
 
   function openModal(type, record = null) { setEditingRecord(record); setModal(type); }
+  function goOrders() { setActive('cases'); setCaseView('orders'); setQuickFilter(''); setSearch(''); }
   // 管理者的需求單新增／編輯：orderModal 為 null（關閉）或 { record }（record 為 null 代表新增）。
   const [orderModal, setOrderModal] = useState(null);
+  // 案件管理頁內的檢視：cases＝案件清單，orders＝媒合需求單（原本獨立的側邊欄項目已整合進來）。
+  const [caseView, setCaseView] = useState('cases');
   async function saveOrder(payload) {
     try {
       const response = await fetch('/api/hr', { method: payload.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -305,6 +307,11 @@ export default function HrManagement({ actor }) {
   const filteredMembers = useMemo(() => active !== 'members' ? [] : (data?.members || []).filter(item => matchesSearch([item.display_name, item.email || 'LINE 登入', MEMBER_ROLE_NAMES[item.requested_role], memberTypeLabel(item), memberUnitLabel(item), memberStatusLabel(item), ...memberSearchValues(item)], search)), [data,search,active]);
   const filteredWorkflow = useMemo(() => active !== 'workflow' ? [] : (data?.cases || []).filter(item => matchesSearch([item.case_number, item.worker_name, item.employer_name, stageLabel(item.stage), statusLabel(item.medical_status || 'not_scheduled', MEDICAL_STATUSES), statusLabel(item.training_status || 'not_scheduled', TRAINING_STATUSES)], search)), [data,search,active]);
   const activeLabel = NAV.find(item => item.id === active)?.label || '總覽';
+  // 頁首右側的主要按鈕；案件管理的「媒合需求單」檢視在清單工具列自己有新增按鈕，所以這裡不顯示。
+  const headingAction = active === 'cases' && caseView === 'orders' ? null
+    : ['cases','employers','workers','agencies','members'].includes(active) && !(active === 'members' && data?.role === 'agency' && data?.isAgencyAdmin)
+      ? { label: ({cases:'新增案件',employers:'新增雇主',workers:'新增工作者',agencies:'新增仲介',members:'新增會員帳號'})[active], run: () => openModal(({cases:'case',employers:'employer',workers:'worker',agencies:'agency',members:'member'})[active]) }
+      : null;
   // 頁首鈴鐺裡的提醒點選後要前往的頁面。
   const reminderProps = {
     onOpenChat: roomId => { setActive('chat'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('hr:open-chat-room', { detail: { roomId } })), 250); },
@@ -320,7 +327,7 @@ export default function HrManagement({ actor }) {
     <aside className={`${styles.sidebar} ${mobileNav ? styles.sidebarOpen : ''}`}>
       <div className={styles.brand}><span className={styles.brandMark}>K</span><span>克雷迅<strong>人力管理</strong></span><HrLanguageTools inline /></div>
       <div className={styles.workspaceLabel}>工作區</div>
-      <nav className={styles.nav}>{NAV.filter(item=>!(data?.role==='agency'&&data.isAgencyAdmin&&['agencies','activity'].includes(item.id))&&!(item.id==='training'&&data?.role!=='admin')).map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id);setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}</nav>
+      <nav className={styles.nav}>{NAV.filter(item=>!(data?.role==='agency'&&data.isAgencyAdmin&&['agencies','activity'].includes(item.id))&&!(item.id==='training'&&data?.role!=='admin')).map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}</nav>
       <div className={styles.sidebarBottom}><div className={styles.signedIn}><span className={styles.avatar}>{(actor.name||'管').slice(0,1)}</span><span><strong>{actor.name}</strong><small>{actor.email}</small></span></div><button className={styles.signout} onClick={()=>signOut({callbackUrl:'/'})}><LogOut size={17}/>登出</button></div>
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
@@ -328,24 +335,26 @@ export default function HrManagement({ actor }) {
       <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data?.role==='admin'&&<HrMemberRequestNotifications onOpen={openMemberRequest} blocked={saving||Boolean(modal)||Boolean(selectedCase)||Boolean(resumeWorker)}/>}{data&&<HrReminders variant="bell" {...reminderProps}/>}{data&&<HrPendingDocuments rows={data.requirements||[]} onOpenWorker={group=>{setActive('documents');setQuickFilter('pendingDocuments');setSearch(group.name);}} onOpenAll={()=>{setActive('documents');setQuickFilter('pendingDocuments');setSearch('');}}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
       <div className={styles.content}>
         {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
-        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='overview'?'掌握案件、文件審核、體檢訓練與待辦進度。':`管理${activeLabel}。`}</p></div>{['cases','employers','workers','agencies','members'].includes(active)&&!(active==='members'&&data?.role==='agency'&&data?.isAgencyAdmin)&&<button className={styles.primaryButton} onClick={()=>openModal(({cases:'case',employers:'employer',workers:'worker',agencies:'agency',members:'member'})[active])}><Plus size={17}/>{({cases:'新增案件',employers:'新增雇主',workers:'新增工作者',agencies:'新增仲介',members:'新增會員帳號'})[active]}</button>}</div>
+        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='overview'?'掌握案件、文件審核、體檢訓練與待辦進度。':active==='cases'?'管理案件與媒合需求單。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
         {loading&&!data?<div className={styles.loading}>正在讀取管理資料…</div>:!data?<div className={styles.errorState}><h2>目前無法連接資料庫</h2><p>{message?.text||'請確認 Docker PostgreSQL 與網站服務正在執行。'}</p><button className={styles.primaryButton} onClick={()=>void load()}>重新連線</button></div>:<>
           <div className={styles.workspaceCanvas}>
           {active==='overview'&&<>
             <div className={styles.overviewIntro}>
               <OverviewStatCards counts={data.counts} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}}/>
             </div>
-            <Overview data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} selectCase={setSelectedCase} addCase={()=>openModal('case')}/>
+            <Overview data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/>
           </>}
-          {active==='cases'&&<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
+          {active==='cases'&&<>
+            <CaseViewTabs view={caseView} setView={setCaseView} caseCount={(data.cases||[]).length} orderCount={(data.jobOrders||[]).length}/>
+            {caseView==='orders'?<JobOrderList orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
+          </>}
           {active==='chat'&&<HrChat/>}
-          {active==='job-orders'&&<JobOrderList orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>}
           {active==='documents'&&<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>}
           {active==='workflow'&&<WorkflowList rows={filteredWorkflow} requirements={data.requirements} steps={data.applicationSteps||[]} enrollments={data.trainingEnrollments||[]} certifications={data.certifications||[]} update={update} saving={saving} search={search} setSearch={setSearch}/>}
           {active==='tasks'&&<TaskList rows={quickFilter==='pendingTasks'?filteredTasks.filter(row=>row.status!=='done'):filteredTasks} cases={data.cases} search={search} setSearch={setSearch} update={update} saving={saving} add={()=>openModal('task')}/>}
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
           {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
-          {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={setActive}/>}
+          {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
@@ -368,7 +377,7 @@ function OverviewStatCards({counts,open}) {
   return <div className={styles.statGrid}>{cards.map(([label,value,caption,section,filter],i)=><button type="button" className={styles.statCard} key={label} onClick={()=>open(section,filter)} aria-label={`前往${label}清單，共 ${value} 筆`}><span className={`${styles.statIcon} ${styles[`statIcon${i}`]}`}>{[<BriefcaseBusiness size={19}/>,<FileCheck2 size={19}/>,<ClipboardList size={19}/>,<Building2 size={19}/>,<UserRound size={19}/>][i]}</span><p>{label}</p><strong>{value}</strong><small>{caption}</small></button>)}</div>;
 }
 
-function Overview({data,open,selectCase,addCase}) {
+function Overview({data,open,openOrders,selectCase,addCase}) {
   const now=new Date();
   const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const attention=data.tasks.filter(task=>task.status!=='done'&&(task.status==='blocked'||(task.due_date&&String(task.due_date).slice(0,10)<=today)))
@@ -385,12 +394,17 @@ function Overview({data,open,selectCase,addCase}) {
       <section className={styles.panel}><div className={styles.panelHeader}><div><h2>今日工作佇列</h2><p>逾期、今天到期或受阻的待辦，選取後可直接開啟案件</p></div><button className={styles.linkButton} onClick={()=>open('tasks')}>所有待辦 <ChevronRight size={15}/></button></div>{attention.length?<div className={styles.attentionList}>{attention.map(task=>{const due=task.due_date?String(task.due_date).slice(0,10):'';const daysLate=due&&due<today?Math.floor((Date.parse(`${today}T00:00:00Z`)-Date.parse(`${due}T00:00:00Z`))/86400000):0;const dueText=due===today?'今天到期':daysLate?`逾期 ${daysLate} 天`:'';const dueLabel=task.status==='blocked'?(dueText?`受阻 · ${dueText}`:'受阻'):dueText;return <article className={styles.attentionItem} key={task.id}><span className={task.status==='blocked'?styles.alertDot:styles.warnDot}/><div><strong>{task.title}</strong><small>{task.case_number} · {task.worker_name}</small></div><span>{dueLabel}</span><button type="button" className={styles.smallButton} onClick={()=>{const item=data.cases.find(row=>Number(row.id)===Number(task.case_id));if(item)selectCase(item);}}>查看案件</button></article>})}</div>:<p className={styles.queueEmpty}>今天沒有逾期、到期或受阻的待辦。</p>}</section>
       <section className={styles.panel}><div className={styles.panelHeader}><div><h2>待補資料或指派案件</h2><p>先處理缺少必要文件或尚未指派負責業務的案件</p></div><button className={styles.linkButton} onClick={()=>open('cases')}>查看案件 <ChevronRight size={15}/></button></div>{needsAttentionCases.length?<div className={styles.attentionList}>{needsAttentionCases.map(item=>{const missing=(data.requirements||[]).filter(row=>Number(row.case_id)===Number(item.id)&&row.required&&row.applicable&&['missing','returned'].includes(row.status)).length;return <article className={styles.attentionItem} key={item.id}><span className={missing?styles.warnDot:styles.alertDot}/><div><strong>{item.case_number} · {item.worker_name}</strong><small>{missing?`必要文件待補 ${missing} 份`:'尚未指派負責業務'}</small></div><button type="button" className={styles.smallButton} onClick={()=>selectCase(item)}>處理案件</button></article>})}</div>:<p className={styles.queueEmpty}>目前沒有缺件或未指派的進行中案件。</p>}</section>
     </div>
-    <HrAdminCalendar data={data} onOpenCase={selectCase} onOpenOrders={()=>open('job-orders')}/>
+    <HrAdminCalendar data={data} onOpenCase={selectCase} onOpenOrders={openOrders}/>
     <section className={styles.panel}><div className={styles.panelHeader}><div><h2>最近更新案件</h2><p>依最後更新時間排序</p></div><button className={styles.linkButton} onClick={()=>open('cases')}>查看全部 <ChevronRight size={15}/></button></div>{recent.length?<div className={styles.tableWrap}><table><thead><tr><th>案件編號</th><th>工作者</th><th>雇主／客戶</th><th>案件階段</th><th>狀態</th><th>操作</th></tr></thead><tbody>{recent.map(row=><tr key={row.id}><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{row.employer_name}</td><td>{stageLabel(row.stage)}</td><td><Status value={row.status} options={CASE_STATUSES}/></td><td><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></td></tr>)}</tbody></table></div>:<Empty title="尚未建立案件" text="新增第一筆案件後，案件進度會顯示在這裡。" action="新增案件" onClick={addCase}/>}</section>
   </>;
 }
 
 function SearchBar({value,onChange,placeholder}) {return <label className={styles.searchBox}><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>{value&&<button type="button" onClick={()=>onChange('')} aria-label="清除搜尋"><X size={15}/></button>}</label>}
+function CaseViewTabs({view,setView,caseCount,orderCount}) {
+  return <div className={styles.viewTabs} role="tablist" aria-label="案件管理檢視">
+    {[['cases','案件清單',caseCount],['orders','媒合需求單',orderCount]].map(([key,label,count])=><button key={key} type="button" role="tab" aria-selected={view===key} className={view===key?styles.viewTabActive:styles.viewTab} onClick={()=>setView(key)}><span>{label}</span><b>{count}</b></button>)}
+  </div>;
+}
 function CaseList({rows,initialStatus,search,setSearch,selectCase,add,clearQuickFilter,tasks,agencies}) {
   const [stageFilter,setStageFilter]=useState('all');
   const [statusFilter,setStatusFilter]=useState(initialStatus);

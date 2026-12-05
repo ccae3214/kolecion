@@ -310,3 +310,8 @@
 
 /* 頁尾的隱私權政策連結 */
 .footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+.viewTabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;background:#eef2f4;border-radius:10px;max-width:100%}
+.viewTab,.viewTabActive{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:7px;padding:8px 16px;font-size:14px;cursor:pointer;background:transparent;color:#52626b}
+.viewTabActive{background:#fff;color:#12313f;font-weight:600;box-shadow:0 1px 3px rgba(18,49,63,.15)}
+.viewTab b,.viewTabActive b{font-size:12px;min-width:20px;text-align:center;padding:1px 6px;border-radius:999px;background:rgba(18,49,63,.08)}

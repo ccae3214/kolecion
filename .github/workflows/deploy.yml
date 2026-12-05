@@ -4,6 +4,11 @@ name: Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_backup:
+        description: '跳過部署前資料庫備份（只在備份本身故障、又必須緊急修復時勾選）'
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -41,6 +46,17 @@ jobs:
 
       - name: Build app 與 accounting-bot 映像檔
         run: docker compose build app accounting-bot
+
+      # 重啟前先備份：app 啟動時會自動套用資料表變更，備份必須在新版啟動之前完成。
+      # 備份失敗就在這裡中止，網站繼續跑舊版容器（上一步只建映像檔，沒動到執行中的服務）。
+      # scripts/backup-db.mjs 只用 Node 內建模組，不需要先 npm install；備份後會驗證檔案可讀，保留最新 30 份。
+      - name: 部署前備份資料庫
+        if: ${{ github.event.inputs.skip_backup != 'true' }}
+        run: |
+          node scripts/backup-db.mjs --keep 30
+          if ($LASTEXITCODE -ne 0) {
+            throw "資料庫備份失敗，已中止部署，網站仍在執行舊版。請先排除備份問題；若必須緊急修復，可到 Actions 手動 Run workflow 並勾選 skip_backup。"
+          }
 
       - name: 重啟服務
         run: docker compose up -d

@@ -1,3 +1,4 @@
+import { addMonthsIso } from './hr-expiry-reminders.js';
 import { migrateOnce } from './migrate-once.js';
 
 // 台灣仲介的「法定留存紀錄」：依《私立就業服務機構許可及管理辦法》整理。
@@ -41,6 +42,10 @@ export const RECORD_ERRORS = {
   absence_kind_invalid: '請選擇通報類型。',
   forbidden: '只有台灣仲介成員與系統管理者可以管理這些紀錄。',
   not_found: '找不到這筆紀錄。',
+  fee_period_required: '向移工收服務費時，請填寫本次入國日、收費起始日與收費月數（1 到 12）。',
+  fee_before_entry: '收費起始日不能早於本次入國日。',
+  fee_prepaid: '服務費不得預先收取：收費期間的最後一個月必須已經開始（以收款日判斷）。',
+  fee_over_cap: '超過服務費上限：第 1 年每月 1,800 元、第 2 年 1,700 元、第 3 年起 1,500 元。',
   retention: '依第 8 條，文件資料要保存 5 年，保存期限內不能刪除；如填錯請使用「作廢」。',
   already_voided: '這筆紀錄已經作廢。',
   reason_required: '請填寫作廢原因。',
@@ -83,6 +88,26 @@ export function retainUntil(recordDate, today = new Date()) {
 
 function flags(source, keys) { return Object.fromEntries(keys.map(key => [key, bool(source?.[key])])); }
 
+// 向移工收的服務費上限（私立就業服務機構收費項目及金額標準第 6 條），依本次入國後的累計年度。
+export function monthlyServiceFeeCap(entryOn, monthStartOn, returningSameEmployer = false) {
+  if (returningSameEmployer) return 1500;
+  return monthStartOn < addYears(entryOn, 1) ? 1800 : monthStartOn < addYears(entryOn, 2) ? 1700 : 1500;
+}
+export function checkWorkerServiceFee(data, amount, recordDate) {
+  const entryOn = parseDate(data.entryOn);
+  const serviceFrom = parseDate(data.serviceFrom);
+  const months = Number(data.months || 1);
+  if (entryOn === undefined || serviceFrom === undefined) return { error: 'bad_date' };
+  if (!entryOn || !serviceFrom || !Number.isInteger(months) || months < 1 || months > 12) return { error: 'fee_period_required' };
+  if (serviceFrom < entryOn) return { error: 'fee_before_entry' };
+  const returningSameEmployer = bool(data.returningSameEmployer);
+  const starts = Array.from({ length: months }, (_, index) => addMonthsIso(serviceFrom, index));
+  if (starts[months - 1] > recordDate) return { error: 'fee_prepaid' };
+  const cap = starts.reduce((sum, start) => sum + monthlyServiceFeeCap(entryOn, start, returningSameEmployer), 0);
+  if (amount > cap) return { error: 'fee_over_cap' };
+  return { data: { entryOn, serviceFrom, months, returningSameEmployer, cap } };
+}
+
 // 各類型專屬欄位。回傳 { error } 或 { data }。
 function normalizeData(kind, input, recordDate) {
   const data = input && typeof input === 'object' ? input : {};
@@ -105,7 +130,13 @@ function normalizeData(kind, input, recordDate) {
     const contractEffectiveOn = parseDate(data.contractEffectiveOn);
     if (contractEffectiveOn === undefined) return { error: 'bad_date' };
     if (item === 'intro_fee' && (!contractEffectiveOn || recordDate < contractEffectiveOn)) return { error: 'intro_fee_before_contract' };
-    return { data: { payer, item, amount: Number(rawAmount), receiptNo, contractEffectiveOn, refundWindowEndsOn: contractEffectiveOn ? addDays(contractEffectiveOn, 40) : null } };
+    let fee = {};
+    if (payer === 'worker' && item === 'service_fee') {
+      const checked = checkWorkerServiceFee(data, Number(rawAmount), recordDate);
+      if (checked.error) return checked;
+      fee = checked.data;
+    }
+    return { data: { payer, item, amount: Number(rawAmount), receiptNo, contractEffectiveOn, refundWindowEndsOn: contractEffectiveOn ? addDays(contractEffectiveOn, 40) : null, ...fee } };
   }
   if (kind === 'absence_report') {
     const reportKind = text(data.reportKind, 30);
@@ -286,4 +317,21 @@ export async function resolveRecordSubjects(db, agencyId, refs) {
     labels.unshift(`${row.name}（需求 #${row.id}）`);
   }
   return { label: labels.join(' · ').slice(0, 300) };
+}
+
+// ---- 評鑑自評：缺契約、缺收據、紀錄不完整 ----
+// 只看傳進來的雇主、案件與紀錄；已作廢的紀錄不算。
+export function selfCheck({ employers = [], cases = [], records = [] } = {}) {
+  const live = records.filter(record => !record.voided_at);
+  const has = (kind, key, id) => live.some(record => record.kind === kind && Number(record[key]) === Number(id));
+  const workers = new Map();
+  for (const item of cases) if (item.worker_id) workers.set(Number(item.worker_id), item.worker_name || `#${item.worker_id}`);
+  const withCases = new Set(cases.map(item => Number(item.employer_id)));
+  const employerNames = employers.filter(item => withCases.has(Number(item.id)));
+  return {
+    employersWithoutContract: employerNames.filter(item => !has('employer_contract', 'employer_id', item.id)).map(item => item.name),
+    workersWithoutContract: [...workers].filter(([id]) => !has('worker_contract', 'worker_id', id)).map(([, name]) => name),
+    workersWithoutReceipt: [...workers].filter(([id]) => !has('receipt', 'worker_id', id)).map(([, name]) => name),
+    incompleteRecords: live.filter(record => recordWarnings(record).length).map(record => `${record.subject_label || '#' + record.id}（${record.record_date}）`),
+  };
 }

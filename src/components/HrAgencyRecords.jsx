@@ -6,7 +6,7 @@ import HrFilePicker from '@/components/HrFilePicker';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { copyFor, localeFor } from '@/lib/language';
 import {
-  ABSENCE_KINDS, EMPLOYER_CONTRACT_CLAUSES, RECEIPT_ITEMS, RECORD_KINDS, RECRUITMENT_ITEMS, WORKER_CONTRACT_ITEMS, absenceSummary, canDeleteRecord, recordWarnings,
+  ABSENCE_KINDS, EMPLOYER_CONTRACT_CLAUSES, RECEIPT_ITEMS, RECORD_KINDS, RECRUITMENT_ITEMS, WORKER_CONTRACT_ITEMS, absenceSummary, canDeleteRecord, recordWarnings, selfCheck,
 } from '@/lib/hr-agency-records';
 import styles from './HrAgencyProfile.module.css';
 
@@ -14,6 +14,9 @@ import styles from './HrAgencyProfile.module.css';
 // 依第 8 條要保存 5 年：只能「作廢」，保存期限屆滿後才能刪除。版面沿用機構資料頁的樣式。
 const COPY = {
   zh: {
+    entryDate: '本次入國日', serviceFrom: '收費起始日', months: '收費月數（1 到 12）', returningSameEmployer: '曾工作 2 年以上、出國後再入國受聘於同一雇主',
+    checkTitle: '評鑑自評清單', checkLead: '依目前的案件與紀錄列出缺漏。「沒有收據」代表系統查無紀錄，若未收費請忽略。結果僅供自我檢查，不是官方評鑑分數。', checkOk: '沒有缺漏',
+    checkGroups: { employersWithoutContract: '雇主缺服務契約', workersWithoutContract: '外國人缺服務契約', workersWithoutReceipt: '外國人沒有收據紀錄', incompleteRecords: '紀錄內容不完整' },
     title: '法定留存紀錄', lead: '依《私立就業服務機構許可及管理辦法》留存契約、收據、通報與招募許可文件。紀錄依第 8 條保存 5 年，期間內不能刪除，填錯請使用「作廢」。附件加密保存，只有貴機構成員與系統管理者看得到。',
     kinds: { employer_contract: '雇主服務契約', worker_contract: '外國人服務契約', receipt: '收費收據', absence_report: '曠職／行蹤不明', recruitment_pack: '招募許可文件' },
     kindFull: { employer_contract: '雇主服務契約（第 20 條）', worker_contract: '外國人服務契約（第 21 條）', receipt: '收費收據存根（第 4 條）', absence_report: '曠職／行蹤不明通報', recruitment_pack: '招募許可文件' },
@@ -38,11 +41,15 @@ const COPY = {
     errors: {
       kind_invalid: '不支援的紀錄類型。', bad_date: '日期格式不正確或先後順序不對。', date_required: '請填寫日期。', subject_required: '請選擇對應的雇主、工作者或需求單。', amount_invalid: '金額必須是 1 以上的整數。', receipt_no_required: '請填寫收據編號。',
       payer_invalid: '請選擇付款人。', item_invalid: '收費項目不正確。', intro_fee_before_contract: '介紹費必須在聘僱契約生效後才能收取：請填寫聘僱契約生效日，且收款日不得早於該日（第 4 條）。', absence_kind_invalid: '請選擇通報類型。',
-      forbidden: '只有台灣仲介成員與系統管理者可以管理這些紀錄。', not_found: '找不到這筆紀錄。', retention: '依第 8 條，文件資料要保存 5 年，保存期限內不能刪除；如填錯請使用「作廢」。', already_voided: '這筆紀錄已經作廢。', reason_required: '請填寫作廢原因。',
+      forbidden: '只有台灣仲介成員與系統管理者可以管理這些紀錄。',
+      fee_period_required: '向移工收服務費時，請填寫本次入國日、收費起始日與收費月數（1 到 12）。', fee_before_entry: '收費起始日不能早於本次入國日。', fee_prepaid: '服務費不得預先收取：收費期間的最後一個月必須已經開始（以收款日判斷）。', fee_over_cap: '超過服務費上限：第 1 年每月 1,800 元、第 2 年 1,700 元、第 3 年起 1,500 元。', not_found: '找不到這筆紀錄。', retention: '依第 8 條，文件資料要保存 5 年，保存期限內不能刪除；如填錯請使用「作廢」。', already_voided: '這筆紀錄已經作廢。', reason_required: '請填寫作廢原因。',
       bad_format: '目前只接受 PDF、JPG 與 PNG 文件。', bad_size: '文件大小需介於 1 byte 到 10 MB。', limit: '紀錄數量已達上限。', no_key: '文件加密尚未設定，請聯絡系統管理者。', bad_body: '表單資料格式不正確。', ref_not_allowed: '選擇的雇主、工作者或需求單不屬於貴機構。',
     },
   },
   en: {
+    entryDate: 'Arrival date (this entry)', serviceFrom: 'Fee period start', months: 'Months covered (1 to 12)', returningSameEmployer: 'Worked 2+ years before and re-entered to the same employer',
+    checkTitle: 'Evaluation self-check', checkLead: 'Gaps found from current cases and records. “No receipt” means none is on file; ignore it if no fee was collected. This is a self-check, not an official evaluation score.', checkOk: 'No gaps',
+    checkGroups: { employersWithoutContract: 'Employers without a service contract', workersWithoutContract: 'Workers without a service contract', workersWithoutReceipt: 'Workers with no receipt on file', incompleteRecords: 'Incomplete records' },
     title: 'Legal records', lead: 'Keep contracts, receipts, reports and recruitment permit documents required by the Regulations on Permission and Administration of Private Employment Service Institutions. Records are kept for 5 years under Article 8 and cannot be deleted during that time; use “Void” for mistakes. Attachments are stored encrypted and are visible only to your agency’s members and system administrators.',
     kinds: { employer_contract: 'Employer contract', worker_contract: 'Worker contract', receipt: 'Fee receipt', absence_report: 'Absence / missing', recruitment_pack: 'Recruitment permit' },
     kindFull: { employer_contract: 'Employer service contract (Art. 20)', worker_contract: 'Worker service contract (Art. 21)', receipt: 'Fee receipt stub (Art. 4)', absence_report: 'Absence / missing-worker report', recruitment_pack: 'Recruitment permit documents' },
@@ -67,7 +74,8 @@ const COPY = {
     errors: {
       kind_invalid: 'This record type is not supported.', bad_date: 'A date is not valid or the order of dates is wrong.', date_required: 'Please enter the date.', subject_required: 'Please choose the employer, worker or job order.', amount_invalid: 'The amount must be a whole number of 1 or more.', receipt_no_required: 'Please enter the receipt number.',
       payer_invalid: 'Please choose the payer.', item_invalid: 'The fee item is not valid.', intro_fee_before_contract: 'An introduction fee may only be collected after the employment contract takes effect: enter the effective date, and the payment date cannot be earlier (Article 4).', absence_kind_invalid: 'Please choose the report type.',
-      forbidden: 'Only Taiwan agency members and system administrators can manage these records.', not_found: 'Record not found.', retention: 'Under Article 8 records must be kept for 5 years and cannot be deleted during that time; use “Void” for mistakes.', already_voided: 'This record is already voided.', reason_required: 'Please enter the reason for voiding.',
+      forbidden: 'Only Taiwan agency members and system administrators can manage these records.',
+      fee_period_required: 'For a service fee paid by a worker, enter the arrival date, the fee period start and the number of months (1 to 12).', fee_before_entry: 'The fee period cannot start before the arrival date.', fee_prepaid: 'Service fees cannot be collected in advance: the last month covered must have started by the payment date.', fee_over_cap: 'Above the service fee cap: NT$1,800 per month in year 1, NT$1,700 in year 2, NT$1,500 from year 3.', not_found: 'Record not found.', retention: 'Under Article 8 records must be kept for 5 years and cannot be deleted during that time; use “Void” for mistakes.', already_voided: 'This record is already voided.', reason_required: 'Please enter the reason for voiding.',
       bad_format: 'Only PDF, JPG and PNG files are accepted.', bad_size: 'The file must be between 1 byte and 10 MB.', limit: 'The record limit has been reached.', no_key: 'File encryption is not set up yet. Please contact a system administrator.', bad_body: 'The form data is not valid.', ref_not_allowed: 'The selected employer, worker or job order does not belong to your agency.',
     },
   },
@@ -109,6 +117,7 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
   }, [cases]);
 
   const visible = (rows || []).filter(row => row.kind === kind);
+  const check = rows === null ? null : selfCheck({ employers, cases, records: rows });
   const summary = kind === 'absence_report' ? absenceSummary(rows) : null;
   const setData = patch => setForm(current => ({ ...current, data: { ...current.data, ...patch } }));
   const setFlag = (group, key, value) => setForm(current => ({ ...current, data: { ...current.data, [group]: { ...(current.data[group] || {}), [key]: value } } }));
@@ -179,6 +188,10 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
   return <section className="hr-member-card">
     <h2>{t.title}</h2>
     <p>{t.lead}</p>
+    {check && <details style={{ margin: '0 0 16px' }}><summary>{t.checkTitle}（{Object.values(check).reduce((sum, list) => sum + list.length, 0)}）</summary>
+      <p className={styles.subLead}>{t.checkLead}</p>
+      {Object.entries(check).map(([key, list]) => <p key={key}><strong>{t.checkGroups[key]}：</strong><span translate="no">{list.length ? list.join('、') : t.checkOk}</span></p>)}
+    </details>}
     <div className={styles.kindTabs} role="tablist">{Object.keys(RECORD_KINDS).map(key => <button key={key} type="button" role="tab" aria-selected={kind === key} className={kind === key ? styles.kindActive : ''} onClick={() => pickKind(key)}>{t.kinds[key]}</button>)}</div>
     {message && <p className={message.type === 'error' ? 'hr-request-error' : 'hr-request-success'} style={{ maxWidth: 'none', margin: '0 0 16px' }} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</p>}
     {summary && <p className={styles.notice}>{t.summary(summary)}</p>}
@@ -221,6 +234,12 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
         {input(t.amount, form.data.amount, value => setData({ amount: value }), { type: 'number' })}
         {input(t.receiptNo, form.data.receiptNo, value => setData({ receiptNo: value }), { max: 60 })}
         <label className={styles.field}><span>{t.item}</span><select value={form.data.item} disabled={saving} onChange={event => setData({ item: event.target.value })}>{RECEIPT_ITEMS.map(key => <option key={key} value={key}>{t.items[key]}</option>)}</select></label>
+        {!payerIsEmployer && form.data.item === 'service_fee' && <>
+          {input(t.entryDate, form.data.entryOn, value => setData({ entryOn: value }), { type: 'date' })}
+          {input(t.serviceFrom, form.data.serviceFrom, value => setData({ serviceFrom: value }), { type: 'date' })}
+          {input(t.months, form.data.months, value => setData({ months: value }), { type: 'number' })}
+          {toggle(t.returningSameEmployer, 'returningSameEmployer')}
+        </>}
         {input(t.contractEffectiveOn, form.data.contractEffectiveOn, value => setData({ contractEffectiveOn: value }), { type: 'date', hint: form.data.item === 'intro_fee' ? t.introHint : undefined })}
       </>}
       {form.kind === 'absence_report' && <>

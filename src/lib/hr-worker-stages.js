@@ -23,7 +23,7 @@ export const WORKER_STAGES = [
       'Voter ID／Voter Certificate', '體檢 Medical', 'LCR Form 1-A', 'Health Card', 'BOI旅行紀錄（單身及已婚）',
       '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', 'TIN ID',
     ],
-    steps: ['passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'training', 'umid'],
+    steps: ['passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'training', 'umid', 'passport_expiry'],
     acks: [{ key: 'passport_valid', text: '我已確認護照效期涵蓋合約期，且至少還有 6 個月以上。' }],
     tips: [{ text: '體檢報告在簽證申請時需為 3 個月內。', tag: 'verified' }],
     fallback: true, // 清單以外（例如管理者自訂）的文件預設歸到這個階段
@@ -55,7 +55,7 @@ export const WORKER_STAGES = [
     key: 'E', title: '抵台 3 日內', duration: '',
     summary: '接機後的健檢、入國通報與加保。',
     documents: [],
-    steps: ['actual_entry'],
+    steps: ['actual_entry', 'permit_apply', 'work_start'],
     acks: [{ key: 'documents_received', text: '我已簽收並保存聘僱許可、居留證、勞動契約副本與薪資單。' }],
     info: [
       { text: '機場接機後，雇主或台灣仲介會安排你在入國後 3 個工作日內到指定醫院健檢。', tag: 'verified' },
@@ -65,10 +65,10 @@ export const WORKER_STAGES = [
   {
     key: 'F', title: '在台期間', duration: '',
     summary: '居留證、定期健檢、服務費與所得稅。',
-    documents: [], steps: [],
+    documents: [], steps: ['arc_expiry', 'health_6', 'health_18', 'health_30'],
     info: [
       { title: '居留證', text: '每年約 NTD 1,000，原則上由工作者負擔或依契約另訂（資料較舊）。', tag: 'verified' },
-      { title: '定期健檢', text: '入國後第 6、18、30 個月各一次，前後 30 日內完成。', tag: 'verified' },
+      { title: '定期健檢', text: '自聘僱許可生效日（工作起始日）起滿 6、18、30 個月之日前後 30 日內完成。', tag: 'verified' },
       { title: '台灣仲介服務費', text: '第 1 年每月不超過 NTD 1,800，第 2 年不超過 NTD 1,700，第 3 年起不超過 NTD 1,500；必須有書面契約且有提供服務才能收，不得預收。', tag: 'verified' },
       { title: '所得稅', text: '一個年度居留滿 183 天要申報，次年 5 月 1 日至 31 日辦理。', tag: 'verified' },
     ],
@@ -161,7 +161,7 @@ export const WORKER_STAGE_EN = {
   '雇主要在 3 日內辦理勞健保加保與入國通報。': 'The employer must enroll you in labor and health insurance and file the entry notification within 3 days.',
   '居留證': 'Residence permit', '定期健檢': 'Periodic medical exam', '台灣仲介服務費': 'Taiwan agency service fee', '所得稅': 'Income tax',
   '每年約 NTD 1,000，原則上由工作者負擔或依契約另訂（資料較舊）。': 'About NTD 1,000 per year; generally paid by the worker or as set in the contract (older data).',
-  '入國後第 6、18、30 個月各一次，前後 30 日內完成。': 'Once at months 6, 18 and 30 after arrival, completed within 30 days before or after.',
+  '自聘僱許可生效日（工作起始日）起滿 6、18、30 個月之日前後 30 日內完成。': 'Complete within 30 days before or after months 6, 18 and 30, counted from the employment permit start date (work start date).',
   '第 1 年每月不超過 NTD 1,800，第 2 年不超過 NTD 1,700，第 3 年起不超過 NTD 1,500；必須有書面契約且有提供服務才能收，不得預收。': 'Up to NTD 1,800 per month in year 1, NTD 1,700 in year 2, and NTD 1,500 from year 3; it may only be charged with a written contract and actual services, and never in advance.',
   '一個年度居留滿 183 天要申報，次年 5 月 1 日至 31 日辦理。': 'If you stay 183 days or more in a tax year, file your return between May 1 and 31 of the following year.',
   '期滿續聘或轉換雇主時，仲介只能向新雇主收登記費與介紹費，不得向你收費。': 'When renewing or changing employers, the agency may only charge registration and referral fees to the new employer, not to you.',

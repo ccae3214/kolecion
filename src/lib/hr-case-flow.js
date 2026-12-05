@@ -20,6 +20,12 @@ export const STEP_OWNERS = {
   entry_notification: 'taiwan',
   insurance: 'taiwan',
   arc: 'taiwan',
+  permit_apply: 'taiwan',
+  work_start: 'taiwan',
+  health_6: 'taiwan',
+  health_18: 'taiwan',
+  health_30: 'taiwan',
+  arc_expiry: 'taiwan',
 };
 
 // 抵台後由台灣仲介辦理的「在台文件」

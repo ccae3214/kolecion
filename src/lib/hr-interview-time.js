@@ -41,6 +41,14 @@ export function interviewIsoToInput(value) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
+// 通知用：ISO → 「2027/01/05 14:00」（台灣時間）；無法解析回傳空字串。
+export function interviewTimeText(value) {
+  const date = new Date(value || '');
+  if (Number.isNaN(date.getTime())) return '';
+  const p = taipeiParts(date);
+  return `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`;
+}
+
 // 顯示用：已安排或已錄用且有面試時間時，回傳「面試時間：2027/01/05 14:00（台灣時間）」。
 export function interviewTimeLabel(candidate) {
   if (!candidate?.interview_at || !['scheduled', 'passed'].includes(candidate.status)) return '';

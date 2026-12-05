@@ -1,6 +1,7 @@
 import { query } from '@/lib/db';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
 import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
+import { interviewTimeText } from '@/lib/hr-interview-time';
 
 // 會員相關的 LINE 通知（沒綁 LINE、有 email 的會員改寄 email，例如 Google 登入的會員）。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
 // 只在「一個完整進度完成」時通知：
@@ -60,6 +61,21 @@ const COPY = {
       worker: { zh: () => '🎉 你的來台申辦程序已全部完成，祝你工作順利！', en: () => '🎉 All your application steps for working in Taiwan are complete. We wish you all the best!', tl: () => '🎉 Tapos na ang lahat ng hakbang sa iyong aplikasyon para magtrabaho sa Taiwan. Nais namin ang lahat ng magandang bagay para sa iyo!' },
       info: { zh: ({ who, employer }) => `🎉 工作者「${who}」（雇主：${employer}）的申辦程序已全部完成。`, en: ({ who, employer }) => `🎉 All application steps for worker "${who}" (employer: ${employer}) are complete.`, tl: ({ who, employer }) => `🎉 Tapos na ang lahat ng hakbang sa aplikasyon ng manggagawang "${who}" (employer: ${employer}).` },
     },
+  },
+  // ---- 系統管理者發送的面試通知 ----
+  interviewHeader: { zh: '📅 面試通知', en: '📅 Interview notice', tl: '📅 Abiso sa interview' },
+  interviewIntro: {
+    zh: '系統管理者為你安排了一場面試：', en: 'The system administrator has scheduled an interview for you:',
+    tl: 'Nag-schedule ang system administrator ng interview para sa iyo:',
+  },
+  interviewTime: { zh: '時間', en: 'Time', tl: 'Oras' },
+  interviewTz: { zh: '台灣時間', en: 'Taiwan time', tl: 'oras sa Taiwan' },
+  interviewPlace: { zh: '地點／方式', en: 'Location / method', tl: 'Lugar / paraan' },
+  interviewNote: { zh: '備註', en: 'Note', tl: 'Paalala' },
+  interviewFooter: {
+    zh: '請準時出席，並準備好履歷與證件。如有問題請聯絡你的仲介或管理員。',
+    en: 'Please be on time and have your resume and IDs ready. If you have questions, contact your agency or the administrator.',
+    tl: 'Pakidating nang maaga at ihanda ang iyong resume at ID. Kung may tanong, makipag-ugnayan sa iyong ahensya o sa administrator.',
   },
   // ---- 帳號 ----
   accountDisabled: {
@@ -222,6 +238,25 @@ export async function notifyAfterDocumentReview({ workerId, submissionId = null,
   const sentFirst = await sendEach(firstParty, reviewSummary(worker, round, flags), deps, seen);
   const staff = await reviewStaff(run, worker, flags, actor);
   return sentFirst + await sendEach(staff, staffMilestone(worker, flags), deps, seen);
+}
+
+/**
+ * 系統管理者直接對工作者發送面試通知（LINE，沒綁 LINE 的改寄 email；語言依收件人設定）。
+ * @returns {Promise<number>} 實際發出的通知數（0 代表這位工作者沒有可接收通知的帳號）
+ */
+export async function notifyWorkerInterview({ workerId, interviewAt, location = '', note = '' }, deps = {}) {
+  const run = deps.run || query;
+  const when = interviewTimeText(interviewAt);
+  if (!when) return 0;
+  const recipients = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [workerId]);
+  const build = language => {
+    const lines = [COPY.interviewHeader[language], COPY.interviewIntro[language], `${COPY.interviewTime[language]}：${when}（${COPY.interviewTz[language]}）`];
+    if (String(location || '').trim()) lines.push(`${COPY.interviewPlace[language]}：${short(location, 200)}`);
+    if (String(note || '').trim()) lines.push(`${COPY.interviewNote[language]}：${short(note, 500)}`);
+    lines.push('', COPY.interviewFooter[language]);
+    return lines.join('\n');
+  };
+  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps);
 }
 
 // ---------------------------------------------------------------------------

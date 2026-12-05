@@ -369,7 +369,7 @@ export default function HrManagement({ actor }) {
     {modal&&data&&<EntryModal type={modal} data={data} record={editingRecord} defaultCaseId={selectedCase?.id} isRootAdmin={data.isRootAdmin} close={()=>{setModal('');setEditingRecord(null)}} submit={submit} saving={saving}/>}
     {orderModal&&data&&<HrAdminJobOrderModal record={orderModal.record} employers={(data.employers||[]).filter(item=>item.status==='active'&&item.agency_id)} agencyContacts={data.agencyContacts||[]} close={()=>setOrderModal(null)} onSubmit={saveOrder}/>}
     {resumeWorker&&<WorkerResumeModal worker={resumeWorker} update={update} close={()=>setResumeWorker(null)}/>}
-    {interviewWorker&&data?.role==='admin'&&<WorkerInterviewModal worker={interviewWorker} members={data.members||[]} close={()=>setInterviewWorker(null)} onSent={text=>setMessage({type:'success',text})}/>}
+    {interviewWorker&&data?.role==='admin'&&<WorkerInterviewModal worker={interviewWorker} close={()=>setInterviewWorker(null)} onSent={text=>setMessage({type:'success',text})}/>}
     {docsEmployer&&data&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)setDocsEmployer(null)}}><section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="employer-docs-title"><header className={styles.modalHeader}><div><span className={styles.kicker}>雇主文件</span><h2 id="employer-docs-title">{docsEmployer.name}</h2></div><button type="button" className={styles.iconButton} onClick={()=>setDocsEmployer(null)} aria-label="關閉">×</button></header><HrEmployerDocuments employers={[docsEmployer]} embedded/></section></div>}
     {selectedCase&&data&&<CaseDrawer item={selectedCase} data={data} close={()=>setSelectedCase(null)} update={update} addTask={()=>setModal('task')} saving={saving} remove={data.role==='admin'?async record=>{if(await deleteRecord('case',record))setSelectedCase(null);}:undefined}/>}
   </div>;
@@ -483,13 +483,12 @@ function WorkerList({rows,search,setSearch,update,add,edit,resume,interview,remo
   </section>;
 }
 // 系統管理者直接發送面試通知給工作者（LINE／Email，語言依工作者設定）。時間一律以台灣時間輸入。
-function WorkerInterviewModal({worker,members,close,onSent}) {
+function WorkerInterviewModal({worker,close,onSent}) {
   const dialogRef=useRef(null);
   const handleDialogKeyDown=useHrDialog(dialogRef,close);
   const [sending,setSending]=useState(false);
   const [error,setError]=useState('');
   const [method,setMethod]=useState('line');
-  const lineIds=[...new Set(members.filter(item=>Number(item.worker_id)===Number(worker.id)&&item.active!==false&&!item.deleted_at&&item.line_user_id).map(item=>String(item.line_user_id)))];
   async function send(event) {
     event.preventDefault();
     const form=new FormData(event.currentTarget);
@@ -509,7 +508,7 @@ function WorkerInterviewModal({worker,members,close,onSent}) {
     <div className={styles.formGrid}>
       <Field name="interviewAt" type="datetime-local" label="面試時間（台灣時間）" required/>
       <label className={styles.field}>面試方式<select name="method" value={method} onChange={event=>setMethod(event.target.value)}><option value="line">LINE</option><option value="chat">Kolecion 聊天室</option></select></label>
-      {method==='line'&&<label className={styles.field}>工作者 LINE ID<input readOnly value={lineIds.length?lineIds.join('、'):'尚未綁定 LINE'} onFocus={event=>event.target.select()}/></label>}
+      {method==='line'&&<label className={styles.field}>工作者電話號碼<input readOnly value={String(worker.phone||'').trim()||'尚未填寫電話號碼'} onFocus={event=>event.target.select()}/></label>}
       <Field name="location" label="補充說明（連結、地點等，選填）"/>
       <Field name="note" label="備註（選填）" multiline/>
     </div>

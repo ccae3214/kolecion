@@ -45,8 +45,34 @@ jobs:
           # 跳過 Docker 部署用的 standalone 打包，build 少約 15 秒；正式部署（Dockerfile）不受影響。
           SKIP_STANDALONE: '1'
 
+  # Rust 解析器編譯很久（測試 7–9 分鐘、映像 12–14 分鐘），只有改到相關檔案時才跑下面兩個工作；
+  # 其他 PR 會顯示 skipped。正式部署（deploy.yml）一樣會建映像，不受影響。
+  changes:
+    name: detect Rust changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.diff.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD)
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(rust/|Dockerfile$|\.dockerignore$|tests/fixtures/resume-pdf/|\.github/workflows/ci\.yml$)'; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+          fi
+
   resume-pdf:
     name: resume PDF parser (Rust)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -66,6 +92,8 @@ jobs:
 
   docker-image:
     name: docker image (Rust parser + OCR)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -10,7 +10,7 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 
 - **不需要手動執行 SQL。** app 啟動時會依序執行 `src/lib/hr-migrations.js` 的 `MIGRATION_STEPS`（`CREATE … IF NOT EXISTS`、`ALTER … ADD COLUMN IF NOT EXISTS`、資料搬移），每一步都可以重複執行。
 - 合併到 `main` → `.github/workflows/deploy.yml` 在本機的 self-hosted runner 重建並重啟 app → 啟動時自動套用。
-- **部署流程沒有備份步驟。** 會改到資料表的 PR，合併前請先跑 `npm run db:backup`（見 [BACKUP.md](BACKUP.md)）。
+- **部署前會自動備份。** `deploy.yml` 在重啟服務之前執行 `node scripts/backup-db.mjs --keep 30`；備份失敗會中止部署，網站繼續跑舊版。備份只存在部署電腦本機，仍請定期複製到另一顆硬碟或雲端（見 [BACKUP.md](BACKUP.md)）。緊急情況可手動 Run workflow 並勾選 `skip_backup`。
 - 新增的遷移函式要命名為 `ensure*Schema` 並登記到 `MIGRATION_STEPS`；`src/app` 的請求路徑不可以自己寫 `CREATE`／`ALTER`（`tests/hr-migrations.test.mjs` 會檢查）。
 - 目前沒有版本號式的遷移檔，也沒有自動回滾；要回復請用備份（見下方「回復方式」）。
 

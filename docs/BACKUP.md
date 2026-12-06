@@ -6,8 +6,10 @@
   **Deleted a member by mistake:** open *Member Accounts* → *Deleted accounts* and press *Restore*. No backup file needed.
 - **其他資料不見、或資料庫壞掉：** 用下面的備份檔還原。
   **Anything else lost, or a broken database:** restore from a backup file as described below.
-- **合併會改資料表的 PR 之前，先備份。** 合併到 `main` 會自動部署，app 啟動時就會套用資料表變更，部署流程本身不會備份（見 [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)）。
-  **Back up before merging a PR that changes the schema.** Merging to `main` deploys automatically and the app applies schema changes on startup; the deploy workflow does not take a backup.
+- **部署前會自動備份。** 合併到 `main` 觸發部署時，流程會在重啟服務之前先備份並驗證；備份失敗就中止部署，網站繼續跑舊版。備份只存在部署電腦的 `backups\`，請另外複製到別處。
+  **Deploys back up automatically.** The deploy workflow takes and verifies a backup before restarting services; if it fails, the deploy aborts and the site keeps running the old version. Backups stay on the deploy machine's `backups\`, so copy them elsewhere.
+- **備份壞掉又必須緊急修復：** GitHub → Actions → Deploy → Run workflow，勾選 `skip_backup`；事後請立刻手動 `npm run db:backup`。
+  **Backup broken but you must ship a fix:** Actions → Deploy → Run workflow with `skip_backup` ticked, then run `npm run db:backup` by hand afterwards.
 
 ## 備份 / Back up
 

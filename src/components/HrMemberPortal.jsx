@@ -37,6 +37,7 @@ import HrCandidateDeposit from '@/components/HrCandidateDeposit';
 import HrBilling from '@/components/HrBilling';
 import HrPostArrival from '@/components/HrPostArrival';
 import HrAgencyCertifications from '@/components/HrAgencyCertifications';
+import HrAgencyWorkerRequests from '@/components/HrAgencyWorkerRequests';
 import HrEmployerDocuments from '@/components/HrEmployerDocuments';
 import HrAgencyProfile from '@/components/HrAgencyProfile';
 import HrAgencyRecords from '@/components/HrAgencyRecords';

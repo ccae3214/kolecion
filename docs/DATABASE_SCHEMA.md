@@ -10,7 +10,7 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 
 - **不需要手動執行 SQL。** app 啟動時會依序執行 `src/lib/hr-migrations.js` 的 `MIGRATION_STEPS`（`CREATE … IF NOT EXISTS`、`ALTER … ADD COLUMN IF NOT EXISTS`、資料搬移），每一步都可以重複執行。
 - 合併到 `main` → `.github/workflows/deploy.yml` 在本機的 self-hosted runner 重建並重啟 app → 啟動時自動套用。
-- **部署流程沒有備份步驟。** 會改到資料表的 PR，合併前請先跑 `npm run db:backup`（見 [BACKUP.md](BACKUP.md)）。
+- **部署前會自動備份。** `deploy.yml` 在重啟服務之前執行 `node scripts/backup-db.mjs --keep 30`；備份失敗會中止部署，網站繼續跑舊版。備份只存在部署電腦本機，仍請定期複製到另一顆硬碟或雲端（見 [BACKUP.md](BACKUP.md)）。緊急情況可手動 Run workflow 並勾選 `skip_backup`。
 - 新增的遷移函式要命名為 `ensure*Schema` 並登記到 `MIGRATION_STEPS`；`src/app` 的請求路徑不可以自己寫 `CREATE`／`ALTER`（`tests/hr-migrations.test.mjs` 會檢查）。
 - 目前沒有版本號式的遷移檔，也沒有自動回滾；要回復請用備份（見下方「回復方式」）。
 
@@ -58,6 +58,13 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - **新增狀態值時**：要同時改程式的清單與這裡的約束（`src/lib/hr-schema-normalize.js` 的 `STATUS_CHECKS`），否則寫入會被資料庫擋下。
 - 外鍵欄位都已有索引（命名為 `<表>_<欄位>_idx`，清單在 `FOREIGN_KEY_INDEXES`）。
 - `hr_worker_documents` 的主鍵、約束、序列名稱已改為 `hr_worker_documents_*`（這張表原本叫 `hr_case_requirements`）。
+
+## 費用與請款 / Fees & invoices
+
+- `hr_invoices`：請款單。`agency_id` 是案件負責的台灣仲介；`case_id` 用 `ON DELETE SET NULL`，另存 `case_label` 名稱快照，案件刪除後財務紀錄仍在。`amount` 是新臺幣整數；`invoice_number` 格式 `INV-年月-流水號`。
+- `hr_invoice_payments`：收款（可分次）。請款單的「已收金額」是未作廢收款的加總，狀態（未收／部分收款／已收清／逾期）都是算出來的，沒有另外存。
+- 請款單與收款**不提供刪除**，只能作廢（`voided_at`、`voided_by`、`void_reason`）；有未作廢收款的請款單要先作廢收款才能作廢。
+- 只有系統管理者與台灣仲介（限自己機構負責的案件）可以讀寫；操作會寫入系統管理員／仲介操作紀錄。程式在 `src/lib/hr-billing*.js`、`src/app/api/hr/billing/route.js`。
 
 ## 封存的舊表 / Archived tables (`hr_archive`)
 

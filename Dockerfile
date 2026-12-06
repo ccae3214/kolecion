@@ -1,5 +1,12 @@
 FROM node:20-alpine AS base
 
+# 0. Rust 履歷 PDF 解析器（rust/resume-pdf）：musl 靜態執行檔，runner 階段直接複製使用
+FROM rust:1-alpine AS pdfparser
+RUN apk add --no-cache musl-dev
+WORKDIR /build
+COPY rust/resume-pdf ./
+RUN cargo build --release --locked
+
 # 1. Install dependencies only when needed
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
@@ -21,6 +28,10 @@ WORKDIR /app
 
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1
+
+# 掃描檔 PDF 的文字辨識（OCR）：Tesseract 與英文、繁體中文語言檔
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-chi_tra
+COPY --from=pdfparser /build/target/release/resume-pdf /usr/local/bin/resume-pdf
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs

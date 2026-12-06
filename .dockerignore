@@ -24,3 +24,4 @@ tests/
 playwright.config.mjs
 backups/
 .claude/
+rust/**/target

@@ -7,6 +7,8 @@ tests
 !/scripts/**
 !/tests/
 !/tests/**
+!/rust/**/tests/
+!/rust/**/tests/**
 
 # Logs
 logs
@@ -64,3 +66,6 @@ deliverables/mandarin-a1-unit1-voxcpm2-tone-audition.txt
 
 # CRAP / coverage reports
 coverage
+
+# Rust build output
+rust/**/target

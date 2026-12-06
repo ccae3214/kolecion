@@ -173,6 +173,7 @@ DEMO 商店／展示、NOTE 筆記頁面與相關 API 已從執行專案移除�
 | src/components/HrDocumentReviewList.jsx | main 新版行動文件審核清單 |
 | src/components/HrResumeFieldControl.jsx、HrPhotoCropper.jsx／CSS、HrFilePicker.jsx／CSS | main 履歷欄位、裁切與檔案選擇 |
 | src/lib/hr-resume-fields.js、hr-resume-import.js | main 履歷選項與 PDF 匯入 |
+| rust/resume-pdf/、src/lib/hr-resume-pdf-server.js、src/app/api/hr/resume-import/route.js | 履歷 PDF 解析：Rust 執行檔（文字層、掃描檔 Tesseract OCR、照片）＋Node 子行程橋接＋API；欄位辨識仍在 hr-resume-import.js |
 | src/components/HrWorkerProgress.jsx／CSS、HrWorkerProgressLink.jsx | main 工作者進度頁與入口 |
 | src/lib/hr-worker-progress.js、hr-worker-progress-text.js、hr-worker-stages.js | main 工作者進度狀態、日期規則、分階段文字 |
 | src/components/HrReminders.jsx／CSS、HrChat.jsx／CSS | main 提醒、補資料入口及聊天；不等同已驗證的外部通知送達 |

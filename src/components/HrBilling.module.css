@@ -1,0 +1,58 @@
+/* 費用與請款：卡片與按鈕的基本樣式來自 HrMemberPortal 的 .hr-member-card；這裡只放版面細節。 */
+.notice{margin:0 0 14px;padding:10px 14px;border:1px solid #f0e2b6;border-radius:12px;background:#fff8e1;color:#7a5b00 !important;font-size:13.5px;line-height:1.6}
+.error{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#fdecea;color:#8a1c10 !important;font-size:13.5px}
+.success{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#dcf3e5;color:#14532d !important;font-size:13.5px}
+
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.stat{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5);min-width:0}
+.stat span{color:var(--ink-3,#72837a);font-size:12.5px}
+.stat strong{font-size:17px;overflow-wrap:anywhere}
+.stat small{color:var(--ink-3,#72837a);font-size:12px}
+.statWarn{border-color:#f1a9a0;background:#fdecea}
+.statWarn strong{color:#8a1c10}
+
+.form,.payForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0 0 16px;padding:14px;border:1px dashed #b6d4c6;border-radius:12px;background:var(--g-50,#f2f9f5)}
+.payForm{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0 0;background:#fff}
+.field{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600;color:var(--ink-2,#425449)}
+.wide{grid-column:1 / -1}
+.formActions{display:flex;justify-content:flex-end;align-items:end}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filter,.filterActive{padding:5px 14px;border:1px solid #cfdad4;border-radius:999px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer}
+:global(.hr-member-shell) .filterActive{background:#14532d;border-color:#14532d;color:#fff}
+
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.item{display:grid;gap:8px;padding:12px 16px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5)}
+.itemVoid{opacity:.7}
+.itemHead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 16px}
+.itemMain{display:grid;gap:4px;min-width:0;flex:1 1 280px}
+.itemMain strong{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14.5px;overflow-wrap:anywhere}
+.itemMain small,.amounts small{color:var(--ink-3,#72837a);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.amounts{display:grid;gap:2px;justify-items:end;text-align:right;flex:none}
+.amounts strong{font-size:16px}
+.actions{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+
+.badge{display:inline-flex;align-items:center;flex:none;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.badge_unpaid{background:#fff3d6;color:#7a5b00}
+.badge_partial{background:#e0ecff;color:#1b3f8b}
+.badge_paid{background:#dcf3e5;color:#14532d}
+.badge_void{background:#ececec;color:#555}
+.badge_overdue{background:#fdecea;color:#8a1c10}
+
+.smallButton{min-height:34px;padding:5px 12px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer}
+.smallButton:disabled{opacity:.6;cursor:default}
+:global(.hr-member-shell) .smallButton.danger{border:1px solid #f0cdc9;background:#fff;color:#b42318;box-shadow:none}
+:global(.hr-member-shell) .smallButton.danger:hover:not(:disabled){background:#fdecea;border-color:#f1a9a0;box-shadow:none;transform:none}
+
+.payments{display:grid;gap:4px;padding-top:6px;border-top:1px solid var(--line-soft,#edf2ee)}
+.paymentsTitle{color:var(--ink-3,#72837a);font-weight:700}
+.payments ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.payments li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:13px;overflow-wrap:anywhere}
+.paymentVoid span{text-decoration:line-through;color:var(--ink-3,#72837a)}
+.paymentVoid em{color:#8a1c10;font-style:normal;font-size:12.5px}
+
+@media (max-width:720px){
+  .summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form,.payForm{grid-template-columns:minmax(0,1fr)}
+  .amounts{justify-items:start;text-align:left}
+}

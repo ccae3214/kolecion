@@ -13,19 +13,21 @@ export const WORKER_PROGRESS_STEPS = [
   ['owwa', 'OWWA（7 日）'], ['visa', 'VISA（7 日）'], ['oec', 'OEC（當日可領）'], ['ticket', '機票／出境'],
   ['expected_entry', '預定入境'], ['actual_entry', '實際入境'],
   ['entry_notification', '入國通報（3 日內）'], ['insurance', '勞健保加保（3 日內）'], ['arc', '居留證 ARC'],
+  ['permit_apply', '聘僱許可申請'], ['work_start', '聘僱許可工作起始日'], ['health_6', '6 個月定期健檢'], ['health_18', '18 個月定期健檢'], ['health_30', '30 個月定期健檢'],
+  ['arc_expiry', '居留證到期日'], ['passport_expiry', '護照到期日'],
 ];
 
 // 申請程序依「簽證（VISA）」與「OEC（出境許可）」兩條路線分組；前面有共同的前置作業，最後是入境後的在台文件。
 // 兩條路線可以同時進行；沒有列在任何路線的項目（例如管理者自訂）歸到 fallback 的前置作業。
 export const PROCESS_ROUTES = [
   { key: 'prep', badge: '前置', title: '前置作業', summary: '配工、雇主核准函（送件、收到、寄送菲律賓）、護照與個人文件、體檢；簽證與 OEC 兩條路線都會用到。', fallback: true,
-    steps: ['match_date', 'employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'umid'] },
+    steps: ['match_date', 'employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'umid', 'passport_expiry'] },
   { key: 'visa', badge: 'VISA', title: 'VISA 路線（簽證）', summary: 'ACCR 引進權、核准函與合約、工資切結書認證，以及簽證。',
     steps: ['accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'visa'] },
   { key: 'oec', badge: 'OEC', title: 'OEC 路線（出境許可）', summary: 'OEC 路線的項目：訓練、PDOS、OWWA、OEC，以及機票與出境。',
     steps: ['training', 'pdos', 'owwa', 'oec', 'ticket'] },
   { key: 'arrival', badge: '入境', title: '入境與在台文件', summary: '預定與實際入境日期，以及入國通報、勞健保加保與居留證。',
-    steps: ['expected_entry', 'actual_entry', 'entry_notification', 'insurance', 'arc'] },
+    steps: ['expected_entry', 'actual_entry', 'entry_notification', 'insurance', 'arc', 'permit_apply', 'work_start', 'arc_expiry', 'health_6', 'health_18', 'health_30'] },
 ];
 const ROUTE_OF_STEP = new Map(PROCESS_ROUTES.flatMap(route => route.steps.map(key => [key, route.key])));
 export const routeOfStep = stepKey => ROUTE_OF_STEP.get(stepKey) || PROCESS_ROUTES.find(route => route.fallback).key;
@@ -36,6 +38,7 @@ export const SINGLE_DATE_STEPS = new Set([
   'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'medical_expiry',
   'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'umid', 'ticket', 'expected_entry', 'actual_entry',
   'entry_notification', 'insurance', 'arc',
+  'permit_apply', 'work_start', 'health_6', 'health_18', 'health_30', 'arc_expiry', 'passport_expiry',
 ]);
 
 export const STEP_DATE_LABELS = {
@@ -44,6 +47,7 @@ export const STEP_DATE_LABELS = {
   accr_out: '出件日期', contract_arrival: '到達菲律賓日期', contract_issue: '核准函發函日期', wage_attestation: '認證領出日期',
   ticket: '實際出境日期', expected_entry: '預定入境日期', actual_entry: '實際入境日期',
   entry_notification: '入國通報日期', insurance: '加保日期', arc: '居留證核發日期',
+  permit_apply: '聘僱許可申請日期', work_start: '工作起始日期', health_6: '健檢日期', health_18: '健檢日期', health_30: '健檢日期', arc_expiry: '到期日期', passport_expiry: '到期日期',
 };
 
 // 有「開始日／完成日」兩個日期的項目，各自的日期名稱。

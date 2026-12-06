@@ -50,12 +50,15 @@ jobs:
       # 重啟前先備份：app 啟動時會自動套用資料表變更，備份必須在新版啟動之前完成。
       # 備份失敗就在這裡中止，網站繼續跑舊版容器（上一步只建映像檔，沒動到執行中的服務）。
       # scripts/backup-db.mjs 只用 Node 內建模組，不需要先 npm install；備份後會驗證檔案可讀，保留最新 30 份。
+      # 注意：run 區塊裡只能寫 ASCII。runner 用 Windows PowerShell 5.1 執行不帶 BOM 的暫存 .ps1，
+      # 會用 Big5 讀，中文字串會被讀壞、連結尾引號一起吃掉，整個步驟直接語法錯誤（2026-12-06 部署因此失敗）。
+      # 失敗時的中文說明：備份失敗就中止部署、網站繼續跑舊版；必須緊急修復時，到 Actions 手動 Run workflow 並勾選 skip_backup。
       - name: 部署前備份資料庫
         if: ${{ github.event.inputs.skip_backup != 'true' }}
         run: |
           node scripts/backup-db.mjs --keep 30
           if ($LASTEXITCODE -ne 0) {
-            throw "資料庫備份失敗，已中止部署，網站仍在執行舊版。請先排除備份問題；若必須緊急修復，可到 Actions 手動 Run workflow 並勾選 skip_backup。"
+            throw "Database backup failed; deploy aborted and the site keeps running the old version. Fix the backup first, or for an emergency fix run this workflow manually with skip_backup checked."
           }
 
       - name: 重啟服務

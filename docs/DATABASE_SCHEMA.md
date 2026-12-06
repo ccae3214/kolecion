@@ -66,6 +66,16 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - 請款單與收款**不提供刪除**，只能作廢（`voided_at`、`voided_by`、`void_reason`）；有未作廢收款的請款單要先作廢收款才能作廢。
 - 只有系統管理者與台灣仲介（限自己機構負責的案件）可以讀寫；操作會寫入系統管理員／仲介操作紀錄。程式在 `src/lib/hr-billing*.js`、`src/app/api/hr/billing/route.js`。
 
+## 在台工作者管理 / Workers in Taiwan
+
+- `hr_placements`：每個案件最多一筆「入境後」紀錄（沒有紀錄＝在職、尚未設定任何資料）。`case_id` 唯一，案件刪除時一併刪除（這是作業紀錄；法定留存的通報單據另在 `hr_agency_records`）。
+  - `permit_end_on`、`renewal_status`（`pending`／`filed`／`approved`／`declined`）：聘僱許可到期日與期滿續聘進度。
+  - `status`（`active`／`transferred`／`terminated`／`absconded`／`completed`）、`ended_on`、`end_note`、`notice_sent_on`：在台聘僱結束事由與「已書面通報」的日期。約束 `hr_placements_end_consistent`：在職一定沒有結束日與通報日，已結束一定有結束日。
+- 名單不另存：已入境的案件由申辦進度的「實際入境」日期判斷（工作者層級與案件層級誰較新就用誰，與到期提醒一致）；入國通報、健檢、居留證等法定期限沿用 `src/lib/hr-post-arrival.js` 的規則，不在這張表重複存。
+- 規則（`src/lib/hr-placement.js`）：期滿續聘依勞動部規定，屆滿前 4 至 2 個月是申請期間，逾期最晚在屆滿前補行（同一移工只能補行 1 次）；轉換雇主、終止聘僱、失聯依《就業服務法》第 56 條須在 3 日內書面通報（期滿返國不需要）。期限只加日曆日、不順延假日，所以顯示的日期只會比法定期限早。
+- 只能「改回在職」（原因寫進操作紀錄），不提供刪除。只有系統管理者與台灣仲介（限自己機構負責的案件）可以讀寫；操作會寫入系統管理員／仲介操作紀錄（類型 `placement`）。程式在 `src/lib/hr-placement*.js`、`src/app/api/hr/post-arrival/route.js`、`src/components/HrPostArrival.jsx`。
+- 畫面測試：`scripts/test-post-arrival-ui.mjs`（獨立 Chromium 元件測試、假 HTTP，不是登入後的完整 E2E）。
+
 ## 封存的舊表 / Archived tables (`hr_archive`)
 
 PR #106 把確認不再使用的表移到 `hr_archive` schema。**資料沒有刪除**，備份與還原也會一起包含。

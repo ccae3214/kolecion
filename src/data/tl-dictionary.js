@@ -2362,4 +2362,5 @@ export const TL_DICTIONARY = {
   "Select at least one health condition for the care recipient.": "Pumili ng kahit isang kalagayang pangkalusugan para sa inaalagaan.",
   "You picked the candidate. You can now schedule an interview.": "Napili mo na ang kandidato. Maaari ka nang magtakda ng interview.",
   "No candidates yet: the employer can press “Choose candidates” to pick workers, or wait for the Philippine agency to recommend some.": "Wala pang kandidato: maaaring pindutin ng employer ang “Pumili ng mga kandidato” para pumili ng manggagawa, o hintayin ang rekomendasyon ng ahensya sa Pilipinas.",
+  "Workers in Taiwan": "Mga manggagawa sa Taiwan",
 };

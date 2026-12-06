@@ -26,6 +26,7 @@ import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
 import HrBilling from '@/components/HrBilling';
+import HrPostArrival from '@/components/HrPostArrival';
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { interviewInputToIso } from '@/lib/hr-interview-time';
 import { nextActionForStage } from '@/lib/hr-case-flow';
@@ -311,7 +312,7 @@ export default function HrManagement({ actor }) {
   const filteredWorkflow = useMemo(() => active !== 'workflow' ? [] : (data?.cases || []).filter(item => matchesSearch([item.case_number, item.worker_name, item.employer_name, stageLabel(item.stage), statusLabel(item.medical_status || 'not_scheduled', MEDICAL_STATUSES), statusLabel(item.training_status || 'not_scheduled', TRAINING_STATUSES)], search)), [data,search,active]);
   const activeLabel = NAV.find(item => item.id === active)?.label || '總覽';
   // 頁首右側的主要按鈕；案件管理的「媒合需求單」檢視在清單工具列自己有新增按鈕，所以這裡不顯示。
-  const headingAction = active === 'cases' && (caseView === 'orders' || caseView === 'billing') ? null
+  const headingAction = active === 'cases' && (caseView === 'orders' || caseView === 'billing' || caseView === 'postArrival') ? null
     : ['cases','employers','workers','agencies','members'].includes(active) && !(active === 'members' && data?.role === 'agency' && data?.isAgencyAdmin)
       ? { label: ({cases:'新增案件',employers:'新增雇主',workers:'新增工作者',agencies:'新增仲介',members:'新增會員帳號'})[active], run: () => openModal(({cases:'case',employers:'employer',workers:'worker',agencies:'agency',members:'member'})[active]) }
       : null;
@@ -349,7 +350,7 @@ export default function HrManagement({ actor }) {
           </>}
           {active==='cases'&&<>
             <CaseViewTabs view={caseView} setView={setCaseView} caseCount={(data.cases||[]).length} orderCount={(data.jobOrders||[]).length}/>
-            {caseView==='billing'?<HrBilling/>:caseView==='orders'?<JobOrderList orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
+            {caseView==='billing'?<HrBilling/>:caseView==='postArrival'?<HrPostArrival/>:caseView==='orders'?<JobOrderList orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
           </>}
           {active==='chat'&&<HrChat/>}
           {active==='documents'&&<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>}
@@ -406,7 +407,7 @@ function Overview({data,open,openOrders,selectCase,addCase}) {
 function SearchBar({value,onChange,placeholder}) {return <label className={styles.searchBox}><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>{value&&<button type="button" onClick={()=>onChange('')} aria-label="清除搜尋"><X size={15}/></button>}</label>}
 function CaseViewTabs({view,setView,caseCount,orderCount}) {
   return <div className={styles.viewTabs} role="tablist" aria-label="案件管理檢視">
-    {[['cases','案件清單',caseCount],['orders','媒合需求單',orderCount],['billing','費用與請款',null]].map(([key,label,count])=><button key={key} type="button" role="tab" aria-selected={view===key} className={view===key?styles.viewTabActive:styles.viewTab} onClick={()=>setView(key)}><span>{label}</span>{count!==null&&<b>{count}</b>}</button>)}
+    {[['cases','案件清單',caseCount],['orders','媒合需求單',orderCount],['billing','費用與請款',null],['postArrival','在台工作者管理',null]].map(([key,label,count])=><button key={key} type="button" role="tab" aria-selected={view===key} className={view===key?styles.viewTabActive:styles.viewTab} onClick={()=>setView(key)}><span>{label}</span>{count!==null&&<b>{count}</b>}</button>)}
   </div>;
 }
 function CaseList({rows,initialStatus,search,setSearch,selectCase,add,clearQuickFilter,tasks,agencies}) {

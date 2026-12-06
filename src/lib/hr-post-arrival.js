@@ -88,6 +88,7 @@ export const POST_ARRIVAL_EN = {
   '30 個月定期健檢': '30-month medical exam', '30 個月定期健檢已逾期': '30-month medical exam overdue',
   '居留證即將到期': 'ARC expiring soon', '居留證已到期': 'ARC expired',
   '護照即將到期': 'Passport expiring soon', '護照已到期': 'Passport expired',
+  '在台工作者管理': 'Workers in Taiwan',
   '聘僱許可申請': 'Employment permit application', '聘僱許可工作起始日': 'Employment permit work start date',
   '居留證到期日': 'ARC expiry date', '護照到期日': 'Passport expiry date',
   '聘僱許可申請日期': 'Employment permit application date', '工作起始日期': 'Work start date',

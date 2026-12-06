@@ -107,3 +107,19 @@ fn scan_without_photo_returns_no_photo() {
     let result = run("resume-scan-nophoto.pdf", &[]);
     assert_eq!(result["photoDataUrl"], "");
 }
+
+// 表格式的掃描頁：渲染出的 PNG 沒有 DPI 資訊，若沒明確傳 --dpi，Tesseract 會猜錯解析度而漏掉整列文字。
+#[test]
+fn scanned_table_page_keeps_every_row() {
+    if !tesseract_ready() {
+        eprintln!("skipped: tesseract (eng) not installed");
+        return;
+    }
+    let result = run("resume-scan-photo.pdf", &[]);
+    assert_eq!(result["ok"], true);
+    let text = result["text"].as_str().unwrap();
+    assert!(text.contains("Reference No: TEST-0001"), "{text}");
+    for row in 0..12 {
+        assert!(text.contains(&format!("Sample field {row}:")), "row {row} missing: {text}");
+    }
+}

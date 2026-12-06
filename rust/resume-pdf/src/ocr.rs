@@ -53,11 +53,13 @@ impl Ocr {
         self.run(&png)
     }
 
+    // 渲染出的 PNG 沒有 DPI 資訊，Tesseract 會自己猜（常猜錯，例如把 200 DPI 猜成 304），
+    // 猜錯會讓表格頁的版面分析漏掉整塊文字；所以明確傳入渲染時用的 DPI。
     fn run(&self, png: &std::path::Path) -> Result<String, String> {
         let mut child = Command::new(&self.bin)
             .arg(png)
             .arg("stdout")
-            .args(["-l", &self.langs, "--psm", "4"])
+            .args(["-l", &self.langs, "--psm", "4", "--dpi", &self.dpi.to_string()])
             .env("OMP_THREAD_LIMIT", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

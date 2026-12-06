@@ -45,6 +45,42 @@ jobs:
           # 跳過 Docker 部署用的 standalone 打包，build 少約 15 秒；正式部署（Dockerfile）不受影響。
           SKIP_STANDALONE: '1'
 
+  resume-pdf:
+    name: resume PDF parser (Rust)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      # 掃描檔 OCR 測試需要 Tesseract 與英文、繁體中文語言檔。
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-tra
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/resume-pdf/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust/resume-pdf/Cargo.lock') }}
+      - run: cargo test --release --locked
+        working-directory: rust/resume-pdf
+
+  docker-image:
+    name: docker image (Rust parser + OCR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # 正式部署用 Alpine（musl）映像；這裡真的建一次，確認 Rust 解析器與 Tesseract 在映像裡能跑。
+      - run: docker build -t kolecion-ci .
+      - name: Smoke test parser and OCR inside the image
+        run: |
+          docker run --rm --entrypoint tesseract kolecion-ci --list-langs
+          out=$(docker run --rm -v "$PWD/tests/fixtures/resume-pdf:/fx:ro" --entrypoint resume-pdf kolecion-ci /fx/resume-scan.pdf)
+          echo "$out" | head -c 400
+          echo "$out" | grep -q '"textSource":"ocr"'
+          out=$(docker run --rm -v "$PWD/tests/fixtures/resume-pdf:/fx:ro" --entrypoint resume-pdf kolecion-ci /fx/resume-text.pdf)
+          echo "$out" | grep -q '"textSource":"text-layer"'
+
   chat-browser:
     name: chat browser checks
     runs-on: ubuntu-latest

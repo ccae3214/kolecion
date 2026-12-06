@@ -1,5 +1,6 @@
-// 共用的 PDF 履歷匯入：讀取 PDF 文字、擷取欄位與照片。
+// 共用的 PDF 履歷匯入：PDF 交給伺服器端 Rust 解析器（文字層、掃描檔 OCR、照片），這裡負責欄位辨識。
 // 工人頁面、管理者與仲介編輯工人履歷時共用，確保解析結果一致。
+import { pickLang } from '@/lib/language';
 export const WORKER_RESUME_YES_NO = new Set(['hasTattoo','smokes','drinksAlcohol','willingToWorkWithPets','seriousIllness','operationLast12Months','allergies','dayOffChores','finishChoresBeforeOuting','returnBy8PM','makeupAtWork','workOnDaysOff','workedAbroad']);
 const RESUME_IMPORT_LABELS = [
   ['referenceNo',['resume reference number','reference no','resume no','履歷編號']],['birthDate',['date of birth','birth date','出生日期']],['gender',['sex','gender','性別']],['birthplace',['place of birth','birthplace','出生地']],['address',['address','present address','地址']],['height',['height','身高']],['weight',['weight','體重']],['skinComplexion',['complexion','膚色']],['maritalStatus',['marital status','婚姻狀況']],['religion',['religion','宗教']],['hobby',['hobbies','hobby','興趣']],
@@ -77,62 +78,6 @@ function extractQuestionnaireAnswers(text) {
   }
   return answers;
 }
-async function extractEmbeddedResumePortrait(pdfjs,page) {
-  const operations=await page.getOperatorList(),imageOps=new Set([pdfjs.OPS.paintImageXObject,pdfjs.OPS.paintInlineImageXObject,pdfjs.OPS.paintImageXObjectRepeat]);
-  const candidates=[];
-  for(let index=0;index<operations.fnArray.length;index++){
-    if(!imageOps.has(operations.fnArray[index]))continue;
-    const firstArg=operations.argsArray[index]?.[0];let image=firstArg;
-    if(typeof firstArg==='string')image=await new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),900);page.objs.get(firstArg,value=>{clearTimeout(timer);resolve(value);});});
-    if(!image?.data||!image.width||!image.height)continue;
-    const aspect=image.width/image.height,area=image.width*image.height;
-    if(image.width<160||image.height<200||aspect<0.42||aspect>1.15)continue;
-    let displayMatrix=null;for(let previous=index-1;previous>=0;previous--){if(operations.fnArray[previous]===pdfjs.OPS.transform){displayMatrix=operations.argsArray[previous];break;}if(operations.fnArray[previous]===pdfjs.OPS.restore)break;}
-    if(displayMatrix){const pageWidth=page.view[2]-page.view[0],pageHeight=page.view[3]-page.view[1],displayWidth=Math.hypot(displayMatrix[0],displayMatrix[1]),displayHeight=Math.hypot(displayMatrix[2],displayMatrix[3]);if(displayWidth>pageWidth*0.72&&displayHeight>pageHeight*0.72)continue;}
-    candidates.push({image,score:area*(aspect<0.58?0.85:1)});
-  }
-  candidates.sort((a,b)=>b.score-a.score);
-  const image=candidates[0]?.image;if(!image)return '';
-  const width=image.width,height=image.height,pixels=image.data,source=document.createElement('canvas');source.width=width;source.height=height;
-  const context=source.getContext('2d',{willReadFrequently:false});if(!context)return '';
-  const rgba=context.createImageData(width,height),rgbaData=rgba.data;
-  if(pixels.length===width*height*4)rgbaData.set(pixels);
-  else if(pixels.length===width*height*3){for(let src=0,dst=0;src<pixels.length;src+=3,dst+=4){rgbaData[dst]=pixels[src];rgbaData[dst+1]=pixels[src+1];rgbaData[dst+2]=pixels[src+2];rgbaData[dst+3]=255;}}
-  else if(pixels.length===width*height){for(let src=0,dst=0;src<pixels.length;src++,dst+=4){rgbaData[dst]=rgbaData[dst+1]=rgbaData[dst+2]=pixels[src];rgbaData[dst+3]=255;}}
-  else return '';
-  context.putImageData(rgba,0,0);
-  const output=document.createElement('canvas'),scale=Math.min(600/width,800/height,1);output.width=Math.max(1,Math.round(width*scale));output.height=Math.max(1,Math.round(height*scale));
-  const outputContext=output.getContext('2d');if(!outputContext)return '';outputContext.fillStyle='#fff';outputContext.fillRect(0,0,output.width,output.height);outputContext.drawImage(source,0,0,output.width,output.height);
-  return output.toDataURL('image/jpeg',0.86);
-}
-async function extractRenderedResumePortrait(pdfjs,page) {
-  const viewport=page.getViewport({scale:1}),renderScale=Math.min(1.6,1500/Math.max(viewport.width,viewport.height)),renderViewport=page.getViewport({scale:renderScale});
-  const pageCanvas=document.createElement('canvas');pageCanvas.width=Math.max(1,Math.ceil(renderViewport.width));pageCanvas.height=Math.max(1,Math.ceil(renderViewport.height));
-  const pageContext=pageCanvas.getContext('2d');if(!pageContext)return '';
-  await page.render({canvasContext:pageContext,viewport:renderViewport}).promise;
-  const operations=await page.getOperatorList(),imageOps=new Set([pdfjs.OPS.paintImageXObject,pdfjs.OPS.paintInlineImageXObject,pdfjs.OPS.paintImageXObjectRepeat]);
-  const stack=[];let matrix=[1,0,0,1,0,0];const candidates=[];
-  const multiply=(left,right)=>[left[0]*right[0]+left[2]*right[1],left[1]*right[0]+left[3]*right[1],left[0]*right[2]+left[2]*right[3],left[1]*right[2]+left[3]*right[3],left[0]*right[4]+left[2]*right[5]+left[4],left[1]*right[4]+left[3]*right[5]+left[5]];
-  for(let index=0;index<operations.fnArray.length;index++){
-    const operation=operations.fnArray[index],args=operations.argsArray[index]||[];
-    if(operation===pdfjs.OPS.save){stack.push(matrix);continue;}
-    if(operation===pdfjs.OPS.restore){matrix=stack.pop()||[1,0,0,1,0,0];continue;}
-    if(operation===pdfjs.OPS.transform){matrix=multiply(matrix,args);continue;}
-    if(!imageOps.has(operation))continue;
-    const [a,b,c,d,e,f]=matrix,width=Math.hypot(a,b),height=Math.hypot(c,d),aspect=width/Math.max(height,1),area=width*height/(viewport.width*viewport.height);
-    if(!Number.isFinite(area)||area<0.012||area>0.38||aspect<0.38||aspect>1.15)continue;
-    const points=[[e,f],[e+a,f+b],[e+c,f+d],[e+a+c,f+b+d]].map(([x,y])=>renderViewport.convertToViewportPoint(x,y));
-    const left=Math.max(0,Math.floor(Math.min(...points.map(point=>point[0])))),right=Math.min(pageCanvas.width,Math.ceil(Math.max(...points.map(point=>point[0]))));
-    const top=Math.max(0,Math.floor(Math.min(...points.map(point=>point[1])))),bottom=Math.min(pageCanvas.height,Math.ceil(Math.max(...points.map(point=>point[1]))));
-    if(right-left<40||bottom-top<55)continue;
-    const positionBonus=top<pageCanvas.height*0.55?1.15:1;
-    candidates.push({left,top,width:right-left,height:bottom-top,score:area*positionBonus*(aspect<0.85?1.15:1)});
-  }
-  candidates.sort((a,b)=>b.score-a.score);const candidate=candidates[0];if(!candidate)return '';
-  const output=document.createElement('canvas'),scale=Math.min(600/candidate.width,800/candidate.height,1);output.width=Math.max(1,Math.round(candidate.width*scale));output.height=Math.max(1,Math.round(candidate.height*scale));
-  const context=output.getContext('2d');if(!context)return '';context.fillStyle='#fff';context.fillRect(0,0,output.width,output.height);context.drawImage(pageCanvas,candidate.left,candidate.top,candidate.width,candidate.height,0,0,output.width,output.height);
-  return output.toDataURL('image/jpeg',0.88);
-}
 function captureResumeSection(text, startPattern, endPattern) {
   const lines=String(text||'').split(/\r?\n/).map(normalizeResumeLine),start=lines.findIndex(line=>startPattern.test(line));
   if(start<0)return '';
@@ -167,26 +112,48 @@ function trimAtNextResumeLabel(value) {
   return text.slice(0,end).replace(/[\s:：,;|–—-]+$/,'').trim();
 }
 
-// 讀取 PDF 履歷，回傳 { topLevel, parsed, importedPhoto }；格式或內容有問題時丟出帶中文訊息的 Error。
+// 匯入失敗時丟出的錯誤；code 對應 resumeImportErrorText 的中英文訊息。
+export class ResumeImportError extends Error {
+  constructor(code) { super(code); this.name = 'ResumeImportError'; this.code = code; }
+}
+export function resumeImportErrorText(error, lang = 'zh') {
+  const code = error?.code;
+  switch (code) {
+    case 'not_pdf': return pickLang(lang, '請選擇 PDF 履歷檔。', 'Please choose a PDF resume file.');
+    case 'too_large': return pickLang(lang, 'PDF 檔案需小於 15 MB。', 'The PDF must be smaller than 15 MB.');
+    case 'too_many_pages': return pickLang(lang, '履歷 PDF 最多可有 20 頁。', 'A resume PDF can have at most 20 pages.');
+    case 'encrypted': return pickLang(lang, '此 PDF 有密碼保護，請先移除密碼再上傳。', 'This PDF is password-protected. Please remove the password and upload it again.');
+    case 'no_text': return pickLang(lang, '這份 PDF 讀不到文字，連掃描辨識（OCR）也無法讀出內容；請改用較清晰的檔案，或直接填寫欄位。', 'No text could be read from this PDF, even with scan recognition (OCR). Please use a clearer file, or fill in the fields manually.');
+    case 'ocr_unavailable': return pickLang(lang, '這份 PDF 是掃描影像，但伺服器尚未安裝文字辨識（OCR）元件；請改用可選取文字的 PDF，或直接填寫欄位。', 'This PDF is a scanned image, but text recognition (OCR) is not installed on the server. Please use a PDF with selectable text, or fill in the fields manually.');
+    case 'busy': return pickLang(lang, '目前有太多履歷正在解析，請稍候再試一次。', 'Too many resumes are being processed right now. Please try again in a moment.');
+    case 'timeout': return pickLang(lang, '解析履歷花太久時間而中止，請改用較小或較清晰的檔案再試。', 'Reading the resume took too long and was stopped. Please try a smaller or clearer file.');
+    case 'parser_unavailable': return pickLang(lang, '履歷解析服務暫時無法使用，請稍後再試或直接填寫欄位。', 'The resume reader is temporarily unavailable. Please try again later or fill in the fields manually.');
+    case 'network': return pickLang(lang, '無法連線到伺服器，請檢查網路後再試一次。', 'Could not reach the server. Please check your connection and try again.');
+    case 'auth': return pickLang(lang, '登入已過期，請重新登入後再試。', 'Your session has expired. Please sign in again.');
+    default: return pickLang(lang, '無法讀取此 PDF，請確認檔案未加密且格式正確。', 'Could not read this PDF. Please make sure it is not encrypted and is a valid PDF.');
+  }
+}
+// 匯入成功後顯示的提示；掃描檔（OCR）會多提醒要仔細核對。
+export function resumeImportDoneText({ importedPhoto = '', textSource = 'text-layer' } = {}, lang = 'zh') {
+  const base = importedPhoto
+    ? pickLang(lang, '已讀取履歷文字並自動擷取照片；請檢查資料與照片後再儲存。', 'Resume text was read and the photo was extracted automatically. Please check the data and photo before saving.')
+    : pickLang(lang, '已讀取履歷文字並填入可辨識欄位；未找到可用照片，請確認並手動上傳。', 'Resume text was read and recognizable fields were filled in. No usable photo was found; please check and upload one manually.');
+  if (textSource === 'text-layer') return base;
+  return base + pickLang(lang, '此檔含掃描影像，已用文字辨識（OCR）讀取，請特別仔細核對內容。', ' This file contains scanned pages read with text recognition (OCR); please double-check the content carefully.');
+}
+
+// 讀取 PDF 履歷，回傳 { topLevel, parsed, importedPhoto, textSource }；失敗時丟出 ResumeImportError（用 resumeImportErrorText 轉成訊息）。
 export async function parseResumePdf(file) {
-  if(!file||(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')))throw new Error('請選擇 PDF 履歷檔。');
-  if(file.size>15*1024*1024)throw new Error('PDF 檔案需小於 15 MB。');
-  let pdfDocument,worker;
-  try{
-      const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
-      worker=new Worker(new URL('pdfjs-dist/legacy/build/pdf.worker.mjs',import.meta.url),{type:'module'});
-      pdfjs.GlobalWorkerOptions.workerPort=worker;
-      pdfDocument=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
-      if(pdfDocument.numPages>20)throw new Error('履歷 PDF 最多可有 20 頁。');
-      let importedPhoto='',firstPage;try{firstPage=await pdfDocument.getPage(1);}catch{}if(firstPage){try{importedPhoto=await extractEmbeddedResumePortrait(pdfjs,firstPage);}catch{}if(!importedPhoto)try{importedPhoto=await extractRenderedResumePortrait(pdfjs,firstPage);}catch{}}
-      const pages=[];
-      for(let pageNumber=1;pageNumber<=pdfDocument.numPages;pageNumber++){
-        const page=await pdfDocument.getPage(pageNumber),content=await page.getTextContent(),rows=new Map();
-        for(const item of content.items){if(!item.str?.trim())continue;const y=Math.round(item.transform?.[5]||0);const row=rows.get(y)||[];row.push({x:item.transform?.[4]||0,text:item.str});rows.set(y,row);}
-        pages.push([...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,items])=>items.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ')).join('\n'));
-      }
-      const extracted=pages.join('\n'),parsed=extractResumeFields(extracted);Object.assign(parsed,extractQuestionnaireAnswers(extracted));delete parsed.remarks;
-      if(!extracted.trim())throw new Error('這份 PDF 沒有可讀取的文字，可能是掃描影像；請改用可選取文字的 PDF，或直接填寫欄位。');
+  if(!file||(file.type!=='application/pdf'&&!String(file.name||'').toLowerCase().endsWith('.pdf')))throw new ResumeImportError('not_pdf');
+  if(file.size>15*1024*1024)throw new ResumeImportError('too_large');
+  const body=new FormData();body.append('file',file);
+  let response;try{response=await fetch('/api/hr/resume-import',{method:'POST',body,cache:'no-store'});}catch{throw new ResumeImportError('network');}
+  let result={};try{result=await response.json();}catch{}
+  if(response.status===401||response.status===403)throw new ResumeImportError('auth');
+  if(!response.ok||!result.ok)throw new ResumeImportError(result.code||'invalid_pdf');
+  {
+      const extracted=String(result.text||''),importedPhoto=typeof result.photoDataUrl==='string'?result.photoDataUrl:'';
+      const parsed=extractResumeFields(extracted);Object.assign(parsed,extractQuestionnaireAnswers(extracted));delete parsed.remarks;
       if(importedPhoto)parsed.photoDataUrl=importedPhoto;
       const educationSection=captureResumeSection(extracted,/EDUCATIONAL\s+BACK(?:GROUND|ROUND)|教育背景/i,/COURSE\s+COMPLETED|完成課程/i);
       const languageSection=captureResumeSection(extracted,/\bLANGUAGE\b|語言/i,/COOKING\s+SKILLS|烹飪/i);
@@ -223,6 +190,6 @@ export async function parseResumePdf(file) {
       if(parsed.religion){const religion=parsed.religion.trim();parsed.religion=/catholic|天主教/i.test(religion)?'天主教':/christian|基督教|基督徒/i.test(religion)?'基督教':`其他：${religion}`;}
       for(const field of WORKER_RESUME_YES_NO){const value=parsed[field];if(value){if(/^(yes|y|true)$/i.test(value))parsed[field]='是';else if(/^(no|n|false)$/i.test(value))parsed[field]='否';}}
       if(parsed.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.birthDate)){const date=new Date(parsed.birthDate);if(!Number.isNaN(date.getTime()))parsed.birthDate=date.toISOString().slice(0,10);}
-    return {topLevel,parsed,importedPhoto};
-  }finally{try{await pdfDocument?.destroy();}catch{}worker?.terminate();}
+    return {topLevel,parsed,importedPhoto,textSource:result.textSource||'text-layer'};
+  }
 }

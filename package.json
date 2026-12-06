@@ -27,8 +27,12 @@
     "lucide-react": "^0.577.0",
     "next": "^15.5.14",
     "next-auth": "^5.0.0-beta.30",
+<<<<<<< HEAD
     "nodemailer": "^10.6.3",
     "pdfjs-dist": "^5.4.394",
+=======
+    "nodemailer": "^8.0.11",
+>>>>>>> feat: 履歷 PDF 匯入改用 Rust 解析器並支援掃描檔 OCR / Parse resume PDFs with a Rust parser and add OCR for scanned files
     "pg": "^8.11.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

@@ -1,0 +1,78 @@
+//! 以編譯好的 resume-pdf 執行檔跑 tests/fixtures/resume-pdf 裡的 PDF。
+use std::path::PathBuf;
+use std::process::Command;
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/resume-pdf").join(name)
+}
+
+fn run(name: &str, envs: &[(&str, &str)]) -> serde_json::Value {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_resume-pdf"));
+    command.arg(fixture(name));
+    for (key, value) in envs {
+        command.env(key, value);
+    }
+    let output = command.output().expect("run resume-pdf");
+    assert!(output.status.success(), "exit code must always be 0");
+    serde_json::from_slice(&output.stdout).expect("stdout is one JSON object")
+}
+
+fn tesseract_ready() -> bool {
+    Command::new("tesseract").arg("--list-langs").output().map(|o| String::from_utf8_lossy(&o.stdout).contains("eng")).unwrap_or(false)
+}
+
+#[test]
+fn text_pdf_returns_rows_and_photo() {
+    let result = run("resume-text.pdf", &[]);
+    assert_eq!(result["ok"], true);
+    assert_eq!(result["textSource"], "text-layer");
+    let text = result["text"].as_str().unwrap();
+    assert!(text.contains("Name: Maria Santos"), "{text}");
+    assert!(text.contains("Date of Birth: 1990-05-17"), "{text}");
+    assert!(result["photoDataUrl"].as_str().unwrap().starts_with("data:image/jpeg;base64,"));
+}
+
+#[test]
+fn low_resolution_photo_uses_rendered_crop() {
+    let result = run("resume-smallphoto.pdf", &[]);
+    assert_eq!(result["ok"], true);
+    assert!(result["photoDataUrl"].as_str().unwrap().starts_with("data:image/jpeg;base64,"));
+}
+
+#[test]
+fn bad_files_report_codes() {
+    for (name, code) in [("not-a-pdf.pdf", "invalid_pdf"), ("encrypted.pdf", "encrypted"), ("many-pages.pdf", "too_many_pages")] {
+        let result = run(name, &[]);
+        assert_eq!(result["ok"], false, "{name}");
+        assert_eq!(result["code"], code, "{name}");
+    }
+    assert_eq!(run("many-pages.pdf", &[])["pages"], 21);
+}
+
+#[test]
+fn missing_file_is_invalid_pdf() {
+    let output = Command::new(env!("CARGO_BIN_EXE_resume-pdf")).arg("/nonexistent/file.pdf").output().unwrap();
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["code"], "invalid_pdf");
+}
+
+#[test]
+fn scanned_pdf_is_read_with_ocr() {
+    if !tesseract_ready() {
+        eprintln!("skipped: tesseract (eng) not installed");
+        return;
+    }
+    let result = run("resume-scan.pdf", &[]);
+    assert_eq!(result["ok"], true);
+    assert_eq!(result["textSource"], "ocr");
+    assert_eq!(result["ocrPages"], 1);
+    let text = result["text"].as_str().unwrap();
+    assert!(text.contains("Maria Santos") && text.contains("09171234567"), "{text}");
+}
+
+#[test]
+fn scanned_pdf_without_ocr_engine_reports_unavailable() {
+    let result = run("resume-scan.pdf", &[("RESUME_OCR_BIN", "/nonexistent/tesseract")]);
+    assert_eq!(result["ok"], false);
+    assert_eq!(result["code"], "ocr_unavailable");
+}

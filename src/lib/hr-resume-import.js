@@ -112,6 +112,40 @@ function trimAtNextResumeLabel(value) {
   return text.slice(0,end).replace(/[\s:：,;|–—-]+$/,'').trim();
 }
 
+// 把 "April 1, 1987"、"1 April 1987"、"1987/4/1"、"04/01/1987"（菲律賓慣用月/日/年）轉成 YYYY-MM-DD。
+// 不經過 Date／toISOString，避免台灣時區（UTC+8）把日期往前推一天；無法辨識時回傳空字串。
+const RESUME_MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function toIsoDate(value) {
+  const text=normalizeResumeLine(value);
+  const build=(year,month,day)=>{const date=new Date(Date.UTC(year,month-1,day));return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day?`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`:'';};
+  let match=text.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/);
+  if(match){const month=RESUME_MONTHS.indexOf(match[1].slice(0,3).toLowerCase());if(month>=0)return build(Number(match[3]),month+1,Number(match[2]));}
+  match=text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b/);
+  if(match){const month=RESUME_MONTHS.indexOf(match[2].slice(0,3).toLowerCase());if(month>=0)return build(Number(match[3]),month+1,Number(match[1]));}
+  match=text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if(match)return build(Number(match[1]),Number(match[2]),Number(match[3]));
+  match=text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/);
+  if(match)return build(Number(match[3]),Number(match[1]),Number(match[2]));
+  return '';
+}
+// 雙語履歷的值常以中文標籤開頭（例如「住址 : P1 block 46」），把這段標籤拿掉。
+function stripLeadingCjkLabel(value) {
+  return String(value||'').replace(/^[\u3400-\u9fff()（）\s]+[:：]\s*(?=\S)/,'').trim();
+}
+// OCR 常把標籤讀成亂碼（例如「|i\/jj: FILIPINO」）；冒號前很短且含非字母符號時，只保留冒號後的值。
+function stripOcrNoisePrefix(value) {
+  const text=String(value||''),match=text.match(/^([^:：]{1,12})[:：]\s*(\S.*)$/);
+  return match&&/[^A-Za-z\s]/.test(match[1])?match[2].trim():text.trim();
+}
+function extractPhoneNumber(value) {
+  const text=String(value||'');
+  return (text.match(/\+?\d[\d\s()-]{6,}\d/)?.[0]||text).replace(/\s+/g,' ').trim();
+}
+// 勾選記號：文字層只認 ✓✔☑；OCR 常把打勾讀成 Y、V、¥、/，所以掃描檔放寬。
+const RESUME_CHECK_TEXT = '(?:✓|✔|☑)';
+const RESUME_CHECK_OCR = '(?:✓|✔|☑|√|¥|(?<![A-Za-z])[VvYy]{1,2}(?![A-Za-z])|/)';
+const RESUME_LANGUAGE_RATING = /\b(native|good|fair|poor)\b/ig;
+
 // 匯入失敗時丟出的錯誤；code 對應 resumeImportErrorText 的中英文訊息。
 export class ResumeImportError extends Error {
   constructor(code) { super(code); this.name = 'ResumeImportError'; this.code = code; }
@@ -153,7 +187,9 @@ export async function parseResumePdf(file) {
   if(!response.ok||!result.ok)throw new ResumeImportError(result.code||'invalid_pdf');
   {
       const extracted=String(result.text||''),importedPhoto=typeof result.photoDataUrl==='string'?result.photoDataUrl:'';
+      const checkMarker=!result.textSource||result.textSource==='text-layer'?RESUME_CHECK_TEXT:RESUME_CHECK_OCR;
       const parsed=extractResumeFields(extracted);Object.assign(parsed,extractQuestionnaireAnswers(extracted));delete parsed.remarks;
+      for(const key of Object.keys(parsed))if(typeof parsed[key]==='string')parsed[key]=stripLeadingCjkLabel(parsed[key]);
       if(importedPhoto)parsed.photoDataUrl=importedPhoto;
       const educationSection=captureResumeSection(extracted,/EDUCATIONAL\s+BACK(?:GROUND|ROUND)|教育背景/i,/COURSE\s+COMPLETED|完成課程/i);
       const languageSection=captureResumeSection(extracted,/\bLANGUAGE\b|語言/i,/COOKING\s+SKILLS|烹飪/i);
@@ -163,15 +199,20 @@ export async function parseResumePdf(file) {
       if(languageSection){
         const languageNames=[['English','English|英語'],['Tagalog','Tagalog|Filipino|菲語|塔加洛語'],['Cantonese','Cantonese|廣東話|粵語'],['Mandarin','Mandarin|Chinese|國語|中文']];
         parsed.languageOptions=languageNames.filter(([,pattern])=>new RegExp(pattern,'i').test(languageSection)).map(([name])=>name);
-        const ratingLines=languageSection.split(/\r?\n/).map(normalizeResumeLine).filter(line=>/\b(good|fair|poor|native)\b/i.test(line)&&!/state if|speaking|writing|reading/i.test(line));
-        const levels={};for(const [index,name] of parsed.languageOptions.entries()){const ratings=ratingLines.map(line=>line.match(/\b(native|good|fair|poor)\b/ig)||[]).flat().map(value=>value.toLowerCase());const rating=ratings[index];levels[name]=rating==='native'?'native':rating==='good'?'medium':'basic';}
+        const languageLines=languageSection.split(/\r?\n/).map(normalizeResumeLine),speakingLine=languageLines.find(line=>/speaking|講/i.test(line)&&/\b(good|fair|poor|native)\b/i.test(line));const ratingLines=speakingLine?[speakingLine]:languageLines.filter(line=>/\b(good|fair|poor|native)\b/i.test(line)&&!/state if|speaking|writing|reading/i.test(line));
+        const levels={};for(const [index,name] of parsed.languageOptions.entries()){const ratings=ratingLines.map(line=>line.match(RESUME_LANGUAGE_RATING)||[]).flat().map(value=>value.toLowerCase());const rating=ratings[index];levels[name]=rating==='native'?'native':rating==='good'?'medium':'basic';}
         parsed.languages=JSON.stringify(levels);
       }
-      if(cookingSection){const cookingMap=[['台灣','Taiwanese|Taiwan|台灣'],['廣東','Cantonese|廣東|粵菜'],['中國','Chinese Food|Chinese cuisine|中國菜|中菜'],['日本','Japanese|Japan|日本'],['泰國','Thai Food|Thai cuisine|Thai|泰國|泰菜'],['印度','Indian Food|Indian cuisine|Indian|印度'],['韓國','Korean|Korea|韓國|韓菜'],['菲律賓','Filipino Food|Filipino cuisine|Filipino|菲律賓|菲菜']];parsed.cookingSkills=cookingMap.filter(([,pattern])=>new RegExp(`(?:✓|✔|☑)\\s*(?:${pattern})`,'i').test(cookingSection)).map(([label])=>label).join('、');}
-      if(applianceSection){parsed.applianceSkills=applianceSection;parsed.applianceOptions=[['Washing Machine|洗衣機','Washing Machine'],['Oven|烤箱|電焗爐','Oven'],['Vacuum Cleaner|吸塵器','Vacuum Cleaner'],['Microwave Oven|微波爐','Microwave Oven'],['Dish Washer|Dishwasher|洗碗機','Dish Washer'],['Others|其他','Others']].filter(([pattern])=>new RegExp(`(?:✓|✔|☑)\\s*(?:${pattern})`,'i').test(applianceSection)).map(([,label])=>label);}
+      if(cookingSection){const cookingMap=[['台灣','Taiwanese|Taiwan|台灣'],['廣東','Cantonese|廣東|粵菜'],['中國','Chinese Food|Chinese cuisine|中國菜|中菜'],['日本','Japanese|Japan|日本'],['泰國','Thai Food|Thai cuisine|Thai|泰國|泰菜'],['印度','Indian Food|Indian cuisine|Indian|印度'],['韓國','Korean|Korea|韓國|韓菜'],['菲律賓','Filipino Food|Filipino cuisine|Filipino|菲律賓|菲菜']];parsed.cookingSkills=cookingMap.filter(([,pattern])=>new RegExp(`${checkMarker}\\s*(?:${pattern})`,'i').test(cookingSection)).map(([label])=>label).join('、');}
+      if(applianceSection){parsed.applianceSkills=applianceSection;parsed.applianceOptions=[['Washing Machine|洗衣機','Washing Machine'],['Oven|烤箱|電焗爐','Oven'],['Vacuum Cleaner|吸塵器','Vacuum Cleaner'],['Microwave Oven|微波爐','Microwave Oven'],['Dish Washer|Dishwasher|洗碗機','Dish Washer'],['Others|其他','Others']].filter(([pattern])=>new RegExp(`${checkMarker}\\s*(?:${pattern})`,'i').test(applianceSection)).map(([,label])=>label);}
       const childcareSection=captureResumeSection(extracted,/BABY\s+SITTING\s+AND\s+CHILDREN\s+CARE|嬰兒及兒童護理/i,/PERSONAL\s+EXPERIENCE|個人經驗/i);
-      if(childcareSection){const skills=[['Bathing','Bathing|洗澡'],['Changing diapers','Changing diapers|Change diaper|換尿布'],['Sterilizing utensils','Sterilizing utensils|Sterilize utensils|消毒'],['Feeding','Feeding|餵食'],['Taking temperature','Taking temperature|取體溫'],['Others','Others|其他']];parsed.childcareSkills=skills.filter(([label,pattern])=>new RegExp(`(?:✓|✔|☑)\\s*(?:${pattern})`,'i').test(childcareSection)).map(([label])=>label).join('、');}
-      if(parsed.skinComplexion){const tone=parsed.skinComplexion.toLowerCase();parsed.skinComplexion=/white|fair|light|白/i.test(tone)?'白':/brown|morena|kayumanggi|medium|tan|棕/i.test(tone)?'棕':/black|dark|黑/i.test(tone)?'黑':parsed.skinComplexion;}
+      if(childcareSection){const skills=[['Bathing','Bathing|洗澡'],['Changing diapers','Changing diapers|Change diaper|換尿布'],['Sterilizing utensils','Sterilizing utensils|Sterilize utensils|消毒'],['Feeding','Feeding|餵食'],['Taking temperature','Taking temperature|取體溫'],['Others','Others|其他']];parsed.childcareSkills=skills.filter(([label,pattern])=>new RegExp(`${checkMarker}\\s*(?:${pattern})`,'i').test(childcareSection)).map(([label])=>label).join('、');}
+      const experienceText=(start,end)=>captureResumeSection(extracted,start,end).split('\n').slice(1).join(' ').replace(/^Age\s*[^:：]{0,12}[:：]\s*/i,'').replace(/^Age\s*[\u3400-\u9fff]{1,4}\s*/i,'').trim();
+      for(const [field,start,end] of [['experienceNewborn',/taking care of newborn|照顧嬰兒經驗/i,/taking care of children|照顧兒童經驗/i],['experienceChildren',/taking care of children|照顧兒童經驗/i,/taking care of aged|照顧(?:老人|長者)/i],['experienceElderly',/taking care of aged|照顧(?:老人|長者)/i,/taking care of disabled|照顧傷殘|身心障礙/i],['experienceDisabled',/taking care of disabled|照顧傷殘|身心障礙/i,/PERSONAL\s+INFORMATION|個人資料/i]]){
+        const value=experienceText(start,end);
+        if(value&&!/^(?:n\/?a|none|無)$/i.test(value)&&!parsed[field])parsed[field]=value;
+      }
+      if(parsed.skinComplexion){const tone=parsed.skinComplexion.toLowerCase();parsed.skinComplexion=/brown|morena|kayumanggi|medium|tan|棕/i.test(tone)?'棕':/white|fair|light|白/i.test(tone)?'白':/black|dark|黑/i.test(tone)?'黑':parsed.skinComplexion;}
       if(parsed.height){const numeric=Number(parsed.height.match(/\d{2,3}/)?.[0]);parsed.height=!Number.isFinite(numeric)?'':numeric<145?'145以下':numeric>180?'181以上':String(numeric);}
       if(parsed.weight){const numeric=Number(parsed.weight.match(/\d{2,3}/)?.[0]);parsed.weight=!Number.isFinite(numeric)?'':numeric<40?'39以下':numeric>70?'71以上':String(numeric);}
       if(parsed.maritalStatus){const status=parsed.maritalStatus.toLowerCase();parsed.maritalStatus=/married|結婚/i.test(status)?'已結婚':/partner|relationship|伴侶/i.test(status)?'有伴侶':/single|未婚|單身/i.test(status)?'單身':parsed.maritalStatus;}
@@ -184,12 +225,12 @@ export async function parseResumePdf(file) {
       const phone=findLabeled(['Mobile','Mobile No\\.?','Telephone','Phone','Contact No\\.?','聯絡電話','電話']);
       const email=findLabeled(['Email','E-mail']);
       const jobPreference=findLabeled(['Position Applied','Job Preference','Preferred Position','工作意向']);
-      if(name)topLevel.name=name;if(nationality)topLevel.nationality=nationality;if(phone)topLevel.phone=phone;if(email)topLevel.email=email;
+      if(name)topLevel.name=name;if(nationality)topLevel.nationality=stripOcrNoisePrefix(stripLeadingCjkLabel(nationality));if(phone)topLevel.phone=extractPhoneNumber(stripLeadingCjkLabel(phone));if(email)topLevel.email=email;
       if(jobPreference){const normalized=jobPreference.toLowerCase();topLevel.jobPreference=/helper|domestic|housemaid/.test(normalized)?'家庭幫傭':/institution|facility|caregiver|caregiving/.test(normalized)?'機構看護工':/home care|caretaker|care worker|care assistant/.test(normalized)?'家庭看護':/factory|technical/.test(normalized)?'工廠技術工':/farmer|farm worker|agricultur/.test(normalized)?'農工':jobPreference;}
       if(parsed.gender)parsed.gender=/female|\bf\b|女性|女/i.test(parsed.gender)?'female':/male|\bm\b|男性|男/i.test(parsed.gender)?'male':parsed.gender;
       if(parsed.religion){const religion=parsed.religion.trim();parsed.religion=/catholic|天主教/i.test(religion)?'天主教':/christian|基督教|基督徒/i.test(religion)?'基督教':`其他：${religion}`;}
-      for(const field of WORKER_RESUME_YES_NO){const value=parsed[field];if(value){if(/^(yes|y|true)$/i.test(value))parsed[field]='是';else if(/^(no|n|false)$/i.test(value))parsed[field]='否';}}
-      if(parsed.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.birthDate)){const date=new Date(parsed.birthDate);if(!Number.isNaN(date.getTime()))parsed.birthDate=date.toISOString().slice(0,10);}
+      for(const field of WORKER_RESUME_YES_NO){const value=parsed[field];if(value){if(/^(yes|y|true)$/i.test(value))parsed[field]='是';else if(/^(no|n|false)$/i.test(value))parsed[field]='否';else if(value!=='是'&&value!=='否')delete parsed[field];}}
+      if(parsed.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(parsed.birthDate)){const iso=toIsoDate(parsed.birthDate);if(iso)parsed.birthDate=iso;else delete parsed.birthDate;}
     return {topLevel,parsed,importedPhoto,textSource:result.textSource||'text-layer'};
   }
 }

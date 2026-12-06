@@ -14,6 +14,7 @@ import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { applyAutoStep, deriveAutoSteps } from '@/lib/hr-worker-progress-auto';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { ensureWorkerProgressSchema } from '@/lib/hr-schema';
+import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 
 // 菲律賓仲介（與系統管理者）管理「底下工作者」的文件審核與進度安排；訓練中心只能更新「訓練」狀態。
 // 文件的審核、適用性切換、上傳與預覽沿用既有 API（/api/hr、/api/hr/documents）；
@@ -91,8 +92,10 @@ export async function GET(request, { params }) {
         FROM hr_tc_enrollments e JOIN hr_tc_classes c ON c.id=e.class_id WHERE e.worker_id=$1`, [workerId]),
     ]);
 
+    // OCR 預檢提示（審核用）：訓練中心看不到
+    const { submissions: checkedSubmissions } = await attachDocumentChecks(pool, { principal, submissions, workerAgencyOf: () => access.worker.agency_id });
     const submissionsByDocument = new Map();
-    for (const item of submissions) {
+    for (const item of checkedSubmissions) {
       const row = access.isAdmin ? item : { ...item, submitted_by: undefined, reviewer: undefined };
       const list = submissionsByDocument.get(Number(item.requirement_id)) || [];
       list.push(row);

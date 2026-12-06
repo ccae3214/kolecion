@@ -29,6 +29,7 @@ import { ensureSchemaNormalization } from '@/lib/hr-schema-normalize';
 import { ensureWorkerPhotoSchema, migrateLegacyWorkerPhotos } from '@/lib/hr-worker-photo';
 import { ensureTrainingCenterEntitySchema } from '@/lib/hr-training-center-entity';
 import { ensureWorkerStatusSyncSchema } from '@/lib/hr-worker-status-sync';
+import { ensureDocumentCheckSchema } from '@/lib/hr-document-precheck-store';
 
 // 順序有相依：核心資料表 → 身分／會員 → 其餘功能。
 export const MIGRATION_STEPS = [
@@ -59,6 +60,8 @@ export const MIGRATION_STEPS = [
   ['training-center-audit', () => ensureTrainingCenterAuditSchema()],
   ['worker-log', () => ensureWorkerLogSchema()],
   ['worker-progress', () => ensureWorkerProgressSchema()],
+  // 個人文件 OCR 預檢結果（只存提示，不存 OCR 全文；見 hr-document-precheck-store.js）。
+  ['document-checks', () => ensureDocumentCheckSchema(pool)],
   ['chat', () => ensureChatSchema()],
   ['line-bot', () => ensureLineSchema()],
   ['line-language-sync', () => ensureLineLanguageSyncSchema()],

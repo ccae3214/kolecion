@@ -7,6 +7,7 @@ import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeDocumentUpload } from '@/lib/hr-worker-log-core';
 import { requestIsSameOrigin } from '@/lib/request-origin';
+import { documentPrecheckEnabled, enqueueDocumentCheck, ensureDocumentCheckSchema, kickDocumentChecks } from '@/lib/hr-document-precheck-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,11 @@ export async function POST(request) {
   const authTag = cipher.getAuthTag();
   const sha256 = createHash('sha256').update(plain).digest('hex');
   const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
+  // OCR 預檢：同一個交易裡登記待處理，送出後由背景工作在本機 OCR（見 hr-document-precheck-store.js）
+  const precheck = documentPrecheckEnabled() && await ensureDocumentCheckSchema().then(() => true, error => {
+    console.error('hr_document_check_schema_failed', error?.code || error?.name || 'Error');
+    return false;
+  });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -87,8 +93,10 @@ export async function POST(request) {
     await client.query(`INSERT INTO hr_document_files(submission_id,original_filename,content_type,size_bytes,sha256,iv,auth_tag,encrypted_data)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [submission.id,originalFilename,contentType,plain.length,sha256,iv,authTag,encrypted]);
     await client.query("UPDATE hr_worker_documents SET status='submitted',review_reason='',updated_at=NOW() WHERE id=$1", [requirementId]);
+    if (precheck) await enqueueDocumentCheck(client, submission.id);
     await client.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) SELECT id,$2,$3,$4 FROM hr_cases WHERE worker_id=$1', [requirement.worker_id,actor,'收到文件',`${requirement.name} · 第 ${submission.version_number} 版`]);
     await client.query('COMMIT');
+    if (precheck) kickDocumentChecks();
     if (principal.role === 'agency') {
       await recordAgencyAction({ principal, session, action: 'upload', type: 'worker-document', id: requirement.worker_id, name: requirement.name,
         zh: `為工作者上傳了文件「${requirement.name}」第 ${submission.version_number} 版（${originalFilename}）`, en: `Uploaded document "${requirement.name}" v${submission.version_number} for a worker (${originalFilename})` });
@@ -96,7 +104,7 @@ export async function POST(request) {
     // 工人活動紀錄：工人本人、仲介或管理者替這位工人上傳文件都會記一筆。
     await recordWorkerLog({ workerId: requirement.worker_id, principal, session, targetType: 'worker-document', targetName: requirement.name,
       entry: describeDocumentUpload({ name: requirement.name, version: submission.version_number, filename: originalFilename }) });
-    return NextResponse.json({ ok: true, submissionId: submission.id, version: submission.version_number }, { status: 201 });
+    return NextResponse.json({ ok: true, submissionId: submission.id, version: submission.version_number, precheck: precheck ? { status: 'pending' } : null }, { status: 201 });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('hr_document_upload_failed', error?.name || 'Error');

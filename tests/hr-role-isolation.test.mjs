@@ -94,6 +94,8 @@ async function callGet(principal, user = { email: 'viewer@example.test' }) {
     entryGateClosedSql: () => 'FALSE',
     reminderKindsForRole: () => null,
     collectExpiryReminders: async () => [],
+    // OCR 預檢的角色過濾另有測試（hr-document-precheck-store.test.mjs）；這裡原樣通過
+    attachDocumentChecks: async (_db, { submissions, requirements }) => ({ submissions, requirements }),
     pool: {},
     query: async sql => {
       const route = ROUTES.find(([pattern]) => pattern.test(sql));

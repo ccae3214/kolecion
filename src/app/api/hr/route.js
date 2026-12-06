@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
+import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { auth } from '@/auth';
 import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
@@ -83,7 +84,7 @@ export async function GET() {
         (SELECT s.created_at FROM hr_document_submissions s WHERE s.requirement_id=r.id ORDER BY s.version_number DESC LIMIT 1) AS latest_submission_at
         FROM hr_worker_documents r JOIN hr_workers w ON w.id=r.worker_id
         ORDER BY CASE r.status WHEN 'submitted' THEN 0 WHEN 'returned' THEN 1 WHEN 'missing' THEN 2 ELSE 3 END, r.updated_at DESC`),
-      query(`SELECT s.*, r.name AS requirement_name, r.worker_id, w.name AS worker_name,
+      query(`SELECT s.*, r.name AS requirement_name, r.worker_id, w.name AS worker_name, w.agency_id AS worker_agency_id,
         v.decision, v.reason AS review_reason, v.reviewer, v.created_at AS reviewed_at,
         f.original_filename,f.size_bytes,f.content_type
         FROM hr_document_submissions s JOIN hr_worker_documents r ON r.id=s.requirement_id
@@ -253,7 +254,7 @@ export async function GET() {
     const tasks = allTasks.filter(item => privateCaseIds.has(Number(item.case_id)));
     // 文件屬於工人：看得到哪些工人，就看得到哪些工人的文件（雇主只看得到已建立案件的工人）。
     const documentWorkerIds = principal.role === 'employer' ? new Set(cases.map(item => Number(item.worker_id))) : new Set(workers.map(item => Number(item.id)));
-    const requirements = allRequirements.filter(item => documentWorkerIds.has(Number(item.worker_id)));
+    const visibleRequirements = allRequirements.filter(item => documentWorkerIds.has(Number(item.worker_id)));
     // 管理者與仲介在「訓練與來台進度」要同時看到訓練中心的訓練：依可見工作者讀取各自報名的班別與證照批次進度。
     let trainingEnrollments = [];
     if ((principal.role === 'admin' || principal.role === 'agency') && documentWorkerIds.size) {
@@ -269,7 +270,9 @@ export async function GET() {
           WHERE e.worker_id = ANY($1::bigint[]) ORDER BY e.worker_id, cl.training_start_date, e.id`, [[...documentWorkerIds]]);
       } catch (error) { console.error('hr_training_enrollments_read_failed', error?.code || error?.name || 'Error'); trainingEnrollments = []; }
     }
-    const submissions = allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id)));
+    // OCR 預檢提示：管理者與工人所屬的菲律賓仲介看完整提示，工人本人只看自己能處理的（見 hr-document-precheck-store.js）
+    const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
+      submissions: allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id))), requirements: visibleRequirements });
     const certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
     const applicationSteps = allApplicationSteps.filter(item => caseIds.has(Number(item.case_id)));
     const acknowledgments = principal.role === 'worker' && caseIds.size ? await query('SELECT case_id,ack_key,confirmed_at FROM hr_case_acknowledgments WHERE case_id = ANY($1::bigint[])', [[...caseIds]]) : [];

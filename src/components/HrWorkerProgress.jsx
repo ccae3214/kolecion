@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { HrLanguageTools } from '@/lib/hr-translations';
 import HrFilePicker from '@/components/HrFilePicker';
+import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import { progressText } from '@/lib/hr-worker-progress-text';
 import {
   CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, SINGLE_DATE_STEPS, STATUS_LABELS, STEP_DATE_LABELS, STEP_DETAILS, STEP_PAIR_LABELS, allowedNextStatuses,
@@ -97,6 +98,7 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
         <span className={`${styles.pill} ${styles[`tone_${TONES[state] || 'muted'}`]}`}>{t(state === 'na' ? '不適用' : DOCUMENT_STATUS_LABELS[doc.status] || doc.status)}</span>
       </header>
       {doc.applicable && doc.status === 'returned' && doc.review_reason && <p className={styles.returnNote}>{t('補件原因：')}{doc.review_reason}</p>}
+      {doc.status === 'submitted' && doc.submissions[0]?.precheck && <HrDocumentPrecheck submissionId={doc.submissions[0].id} check={doc.submissions[0].precheck} />}
       {doc.submissions.length > 0 && (
         <ul className={styles.history}>
           {doc.submissions.map(sub => (

@@ -118,6 +118,8 @@ services:
 
   # kolecion.cc 的 DDNS。主機登入後由排程工作「Kolecion PPPoE DDNS」撥 PPPoE 固定 IP，
   # 撥上或 IP 變動時會直接叫這個容器更新一次（scripts/windows/pppoe-ddns.ps1）；這裡的 CRON 是備援。
+  # 刻意不設 restart：這個容器一啟動就會更新 DNS，若跟著 Docker 開機自動啟動，會在撥號前把 DNS 改成路由器的 IP。
+  # 改由上面的排程工作在 PPPoE 撥上之後才把它啟動（先撥號、再更新 DDNS）。
   cloudflare-ddns:
     image: oznu/cloudflare-ddns:latest
     environment:
@@ -127,7 +129,7 @@ services:
       - PROXIED=${CLOUDFLARE_PROXIED:-true}
       - RRTYPE=A
       - CRON=${CLOUDFLARE_DDNS_CRON:-*/5 * * * *}
-    restart: unless-stopped
+    restart: "no"
 
   # 通話的 TURN 中繼伺服器（coturn，選配：docker-compose --profile turn up -d）。
   # 兩邊的網路無法直連時（例如手機行動網路），聲音與影像會經過這裡轉送。

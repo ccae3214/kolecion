@@ -9,6 +9,7 @@
 
 mod ocr;
 mod photo;
+mod scan_photo;
 mod text;
 
 use pdf_oxide::PdfDocument;

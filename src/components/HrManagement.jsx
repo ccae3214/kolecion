@@ -16,6 +16,7 @@ import HrEmployerDocuments from '@/components/HrEmployerDocuments';
 import HrTrainingCenterWorkspace from '@/components/HrTrainingCenterWorkspace';
 import HrReminders from '@/components/HrReminders';
 import HrPendingDocuments from '@/components/HrPendingDocuments';
+import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
 import HrMemberRequestNotifications from '@/components/HrMemberRequestNotifications';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
@@ -634,6 +635,7 @@ function DocumentList({rows,submissions,cases,review,addSubmission,addRequiremen
     return <div className="document-item" key={row.id}>
       <div className="document-heading"><div><strong>{row.name}</strong>{row.entry_gate&&<small>初審文件</small>}{row.applicability&&<small>{row.applicability}</small>}</div><span className={`doc-status doc-${row.applicable?row.status:'na'}`}>{!row.applicable?'不適用':({missing:'待收件',submitted:'待審核',approved:'已合格',returned:'退件待修正'}[row.status]||row.status)}</span></div>
       {row.review_reason&&row.applicable&&row.status==='returned'&&<p className="return-note">補件原因：{row.review_reason}</p>}
+      {row.status==='submitted'&&history[0]?.precheck&&<HrDocumentPrecheck submissionId={history[0].id} check={history[0].precheck}/>}
       {history.length>0&&<div className="document-history">{history.slice(0,1).map(historyRow)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(historyRow)}</details>}</div>}
       <div className="document-actions">
         {history[0]?.original_filename&&<><button type="button" className="table-action" onClick={()=>{setPreviewItems(history);setPreviewIndex(0)}}>預覽 ({history.length})</button><button type="button" className="table-action" onClick={()=>{window.location.assign(`/api/hr/documents/${history[0].id}`)}}>下載</button></>}

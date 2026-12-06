@@ -1,0 +1,15 @@
+.box{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid #d7e3dc;background:#f6f9f7;font-size:12.5px;line-height:1.55;color:#33433b}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.head strong{font-size:12.5px;font-weight:800}
+.head small{color:#6b7a72;font-size:11.5px}
+.list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
+.list li{display:flex;gap:7px;align-items:flex-start}
+.icon{flex:0 0 16px;height:16px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;color:#fff;background:#8a9a91}
+.item_warn .icon{background:#c2410c}
+.item_info .icon{background:#64748b}
+.item_pass .icon{background:#15803d}
+.item_warn{color:#7c2d12;font-weight:600}
+.tone_warn{border-color:#f3c9a8;background:#fff7ed}
+.tone_pass{border-color:#bfe3cb;background:#f0faf3}
+.tone_info{border-color:#d7dee6;background:#f6f8fa}
+.tone_pending{border-style:dashed;color:#6b7a72}

@@ -74,6 +74,7 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - 名單不另存：已入境的案件由申辦進度的「實際入境」日期判斷（工作者層級與案件層級誰較新就用誰，與到期提醒一致）；入國通報、健檢、居留證等法定期限沿用 `src/lib/hr-post-arrival.js` 的規則，不在這張表重複存。
 - 規則（`src/lib/hr-placement.js`）：期滿續聘依勞動部規定，屆滿前 4 至 2 個月是申請期間，逾期最晚在屆滿前補行（同一移工只能補行 1 次）；轉換雇主、終止聘僱、失聯依《就業服務法》第 56 條須在 3 日內書面通報（期滿返國不需要）。期限只加日曆日、不順延假日，所以顯示的日期只會比法定期限早。
 - 只能「改回在職」（原因寫進操作紀錄），不提供刪除。只有系統管理者與台灣仲介（限自己機構負責的案件）可以讀寫；操作會寫入系統管理員／仲介操作紀錄（類型 `placement`）。程式在 `src/lib/hr-placement*.js`、`src/app/api/hr/post-arrival/route.js`、`src/components/HrPostArrival.jsx`。
+- 真資料庫驗證：`scripts/test-placement-store.mjs`（跑完整啟動遷移後，對虛構資料實際執行名單與四個寫入操作，含並發；只肯連庫名以 `_test` 結尾的資料庫）。
 - 畫面測試：`scripts/test-post-arrival-ui.mjs`（獨立 Chromium 元件測試、假 HTTP，不是登入後的完整 E2E）。
 
 ## 封存的舊表 / Archived tables (`hr_archive`)

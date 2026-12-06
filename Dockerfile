@@ -4,8 +4,19 @@ FROM node:20-alpine AS base
 FROM rust:1-alpine AS pdfparser
 RUN apk add --no-cache musl-dev
 WORKDIR /build
+# 控制記憶體：正式站的 Docker VM 只有幾 GB，而且 BuildKit 會同時跑 npm ci / next build。
+# Cargo.toml 的 codegen-units = 1 + LTO 在 musl 上會把 VM 撐爆（2026-12-06 曾讓 Docker 引擎卡死），
+# 所以 Docker 建置限制平行編譯 4 個、codegen-units 改回 16、關掉 LTO（16 頁 PDF 只要 0.2 秒，執行速度不是瓶頸）。
+# 想要極致效能的設定留給 cargo test / 本機 release 建置用。
+ENV CARGO_BUILD_JOBS=4 \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+    CARGO_PROFILE_RELEASE_LTO=false
 COPY rust/resume-pdf ./
-RUN cargo build --release --locked
+# registry 與 target 用 BuildKit 快取，只改 Rust 程式碼時不必重編 200 多個相依套件
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target \
+    cargo build --release --locked \
+    && cp target/release/resume-pdf /usr/local/bin/resume-pdf
 
 # 1. Install dependencies only when needed
 FROM base AS deps
@@ -31,7 +42,7 @@ ENV NEXT_TELEMETRY_DISABLED 1
 
 # 掃描檔 PDF 的文字辨識（OCR）：Tesseract 與英文、繁體中文語言檔
 RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-chi_tra
-COPY --from=pdfparser /build/target/release/resume-pdf /usr/local/bin/resume-pdf
+COPY --from=pdfparser /usr/local/bin/resume-pdf /usr/local/bin/resume-pdf
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs

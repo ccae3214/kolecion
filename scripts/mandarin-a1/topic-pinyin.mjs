@@ -81,6 +81,12 @@ export const TOPIC_PINYIN = {
   '明天有颱風': 'míngtiān yǒu táifēng',
   '我的……被偷了': 'wǒ de … bèi tōu le',
   '這裡是': 'zhèlǐ shì',
+  '……離……多遠？': '… lí … duō yuǎn?',
+  '我昨天加班了': 'wǒ zuótiān jiābān le',
+  '明天會早一點來': 'míngtiān huì zǎo yìdiǎn lái',
+  '您想不想': 'nín xiǎng bù xiǎng',
+  '就好': 'jiù hǎo',
+  '吃一點點就好': 'chī yìdiǎndiǎn jiù hǎo',
 };
 
 // 一段中文（可含「……」與標點）。

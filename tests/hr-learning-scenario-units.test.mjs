@@ -44,7 +44,7 @@ test('場合分類欄位：資料表、儲存 API、學習 API、編輯表單、
 test('場合單元 seed：每個單元都有分類、英文名稱、詞彙、例句與對話，格式與拼音音節數正確', async () => {
   const sql = await read('../scripts/seed-mandarin-scenario-units.sql');
   const units = parseUnits(sql);
-  assert.equal(units.length, 19);
+  assert.equal(units.length, 22);
   assert.equal(new Set(units.map(unit => unit.name)).size, units.length, '單元名稱不可重複');
   assert.equal(new Set(units.map(unit => unit.position)).size, units.length, '順序不可重複');
   const categories = new Set(units.map(unit => unit.category));

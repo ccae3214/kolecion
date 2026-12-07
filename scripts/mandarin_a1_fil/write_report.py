@@ -34,6 +34,7 @@ def main():
         "- 單音節：只能有一個音量峰（防止「ma…ma」重複/連音）、長度 ≤ 0.8 秒（防止拖音）",
         "- 聲調：單音節第 1–4 聲用音高曲線（F0）檢查（平／升／降升或低／降）",
         "- whisper 寫不出單字時：在發音相近的真實字之間打分，正確字必須最高（限定選擇）",
+        "- 短詞只有一個音節被聽錯時：其餘音節不變，該字與發音相近的字代入詞中比較，正確字必須最高（限定選擇）",
         "- 單字試完仍唸不清楚時：改練課程中含該字的短詞（數字用「數字＋個」），單字卡畫面不變、字幕顯示實際唸的短詞",
         "- 中文拼音格式：MOSS-TTS 官方的 pypinyin TONE3 寫法——一到四聲加數字、輕聲不加數字（如 ma、xie4 xie）、ü 寫成 v；不使用時長提示",
         "",
@@ -48,7 +49,9 @@ def main():
             note = f" ⚠ 單字唸不清楚，改練短詞「{e['carrier']['zh']}」`{e['carrier']['tts']}`"
         if any((p["qa"] or {}).get("word_match") for p in e["parts"]):
             note += " ⚠ whisper 辨識出正確的詞，但分不出台灣讀音，建議人工聽"
-        if any((p["qa"] or {}).get("forced_choice") for p in e["parts"]):
+        if any((p["qa"] or {}).get("forced_choice") and "position" in p["qa"]["forced_choice"] for p in e["parts"]):
+            note += " ⚠ whisper 把詞中一個字聽成常見字，以詞內限定選擇驗證通過，建議人工聽"
+        elif any((p["qa"] or {}).get("forced_choice") for p in e["parts"]):
             note += " ⚠ whisper 寫不出單字，以限定選擇驗證通過，建議人工聽"
         lines.append(f"| {e['zh']} | `{e['tts']}` | {attempts} | {e['duration']:.2f}s | {heard}{note} |")
     total = sum(e["duration"] for e in fil) / 60

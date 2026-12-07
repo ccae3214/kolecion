@@ -275,9 +275,9 @@ def _edit_distance(a, b):
     return d[-1]
 
 
-def forced_choice(audio, rate, expected_char, expected_syl):
-    """Score the expected character against characters of similar-sounding syllables.
-    Returns (passed, best_other_char, margin_in_nats)."""
+def forced_choice(audio, rate, expected_char, expected_syl, before="", after=""):
+    """Score the expected character against characters of similar-sounding syllables, inside the rest of
+    the word (before + char + after) when one is given. Returns (passed, best_other_char, margin_in_nats)."""
     import torch
     from pinyin_tts import valid_syllables
     asr = _get_asr()
@@ -297,8 +297,8 @@ def forced_choice(audio, rate, expected_char, expected_syl):
             logp = torch.log_softmax(logits.float(), dim=-1)
             return float(sum(logp[i, ids[i + 1]] for i in range(len(prefix) - 1, len(ids) - 1)))
 
-        mine = score(expected_char)
-        best_char, best = max(((c, score(c)) for c in rivals), key=lambda x: x[1])
+        mine = score(before + expected_char + after)
+        best_char, best = max(((c, score(before + c + after)) for c in rivals), key=lambda x: x[1])
     return mine >= best, best_char, round(mine - best, 2)
 
 
@@ -463,6 +463,19 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
             problems = []
         else:
             problems.append(f"forced choice: {zh_char} loses to {rival} by {-margin} nats")
+    hanzi = [c for c in (zh_text or "") if "\u3400" <= c <= "\u9fff"]
+    wrong = [i for i, (e, g) in enumerate(zip(sylls, got)) if e != g] if len(got) == n else []
+    if (fallback is None and 1 < n <= 4 and len(hanzi) == n and len(wrong) == 1 and asr_problems
+            and len(asr_problems) == len(problems)):
+        # a short word with exactly one syllable misheard, everything else passed (博愛座 -> 不愛座: Whisper
+        # prefers the common 不): score the expected character against similar-sounding ones in the word
+        i = wrong[0]
+        ok, rival, margin = forced_choice(audio, rate, hanzi[i], sylls[i], "".join(hanzi[:i]), "".join(hanzi[i + 1:]))
+        fallback = {"rival": rival, "margin": margin, "passed": ok, "position": i}
+        if ok:
+            problems = []
+        else:
+            problems.append(f"forced choice: {hanzi[i]} loses to {rival} in the word by {-margin} nats")
     return problems, {"heard": heard, "score": round(score, 3), "contour": contour, "forced_choice": fallback,
                       "word_match": word_match}
 

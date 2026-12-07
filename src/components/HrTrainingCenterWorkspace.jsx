@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './HrManagement.module.css';
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
+import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
@@ -214,6 +215,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       submit: values => save('PATCH', { resource: 'enrollment-payment', id: item.id, paid: values.paid === 'yes', amountPaid: values.amountPaid, currency: values.currency, paidDate: values.paidDate, method: values.method, note: values.note }, values.paid === 'yes' ? '已記錄收費' : '已改為未收費'),
     });
   };
+  const enrolledIn = row => enrollments.filter(item => Number(item.class_id) === Number(row.id));
+  const isFull = row => Boolean(row.capacity) && enrolledIn(row).length >= row.capacity;
+  const enrollButton = row => <button type="button" className={styles.primaryButton} style={{ marginTop: 6 }} disabled={saving || !students.length || isFull(row)} onClick={() => enrollModal(row)}>報名工作者</button>;
   const certModal = record => setModal({
     title: record ? '編輯證照' : '新增證照', fields: [{ name: 'name', label: '證照名稱', required: true }, { name: 'description', label: '說明', type: 'textarea' }],
     initial: { name: record?.name || '', description: record?.description || '' },
@@ -297,7 +301,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   });
 
   // minmax(0, 1fr)：單欄 grid 預設會被最寬的內容（表格）撐開，手機上整頁就會超出螢幕。
-    return <div style={{ ...THEME, display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+    return <div className={styles.tcWorkspace} style={{ ...THEME, display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
     {self && <nav className="workspace-tabs" aria-label={pickLang(lang, '工作區分頁', 'Workspace tabs')}>
       {allTabs.map(([id, label]) => { const Icon = TAB_ICONS[id]; return <button key={id} type="button" data-tour={`tc-tab-${id}`} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" />{id === 'audit' && lang !== 'zh' ? tlText('Activity log') : label}</button>; })}
     </nav>}
@@ -335,11 +339,24 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         <div className={styles.statGrid}>{cards.map(([label, value, caption, target]) => <button type="button" key={label} className={styles.statCard} onClick={() => setTab(target)}><p>{label}</p><strong>{value}</strong><small>{caption}</small></button>)}</div>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>近 60 天日程</h2><p>即將開訓、考證與取證的班別。</p></div><span className={styles.rowCount}>{upcoming.length} 項</span></div>
-          {upcoming.length ? <div className={styles.tableWrap}><table><thead><tr><th>日期</th><th>倒數</th><th>事項</th><th>班別</th><th>證照／課程</th><th>授課老師</th></tr></thead><tbody>{upcoming.map(event => <tr key={event.key}><td>{event.date}</td><td>{whenText(event.days)}</td><td><Pill tone={event.kind === '取證' ? 'open' : event.kind === '考證' ? 'warn' : 'neutral'}>{event.kind}</Pill></td><td><strong>{event.item.name}</strong></td><td>{event.item.certification_name}<br /><small>{event.item.course_name}</small></td><td>{event.item.teacher_name || '尚未指定'}</td></tr>)}</tbody></table></div> : <Empty title="近 60 天沒有日程" text="到「開班與日期」排定班別的訓練、考證與取證日期後，會顯示在這裡。" />}
+          {upcoming.length ? <HrRecordTable rows={upcoming} rowKey={event => event.key} columns={[
+            { label: '日期', cell: event => event.date },
+            { label: '倒數', cell: event => whenText(event.days) },
+            { label: '事項', as: 'badge', cell: event => <Pill tone={event.kind === '取證' ? 'open' : event.kind === '考證' ? 'warn' : 'neutral'}>{event.kind}</Pill> },
+            { label: '班別', as: 'title', cell: event => <strong>{event.item.name}</strong> },
+            { label: '證照／課程', cell: event => <>{event.item.certification_name}<br /><small>{event.item.course_name}</small></> },
+            { label: '授課老師', cell: event => event.item.teacher_name || '尚未指定' },
+          ]} /> : <Empty title="近 60 天沒有日程" text="到「開班與日期」排定班別的訓練、考證與取證日期後，會顯示在這裡。" />}
         </section>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>老師證照到期提醒</h2><p>已到期或 60 天內到期的老師證照，請提早換證。</p></div><span className={styles.rowCount}>{expiring.length} 項</span></div>
-          {expiring.length ? <div className={styles.tableWrap}><table><thead><tr><th>老師</th><th>證照</th><th>證號</th><th>有效期限</th><th>狀態</th></tr></thead><tbody>{expiring.map(item => <tr key={item.id}><td><strong>{item.teacher?.name || '—'}</strong></td><td>{item.certification_name}</td><td>{item.certificate_no || '—'}</td><td>{dateText(item.expires_date)}</td><td><Pill tone={item.days < 0 ? 'warn' : 'neutral'}>{item.days < 0 ? `已過期（${whenText(item.days)}）` : whenText(item.days)}</Pill></td></tr>)}</tbody></table></div> : <Empty title="沒有即將到期的證照" text="老師證照有效期限在 60 天內時會提醒你。" />}
+          {expiring.length ? <HrRecordTable rows={expiring} columns={[
+            { label: '老師', as: 'title', cell: item => <strong>{item.teacher?.name || '—'}</strong> },
+            { label: '證照', cell: item => item.certification_name },
+            { label: '證號', cell: item => item.certificate_no || '—' },
+            { label: '有效期限', cell: item => dateText(item.expires_date) },
+            { label: '狀態', as: 'badge', cell: item => <Pill tone={item.days < 0 ? 'warn' : 'neutral'}>{item.days < 0 ? `已過期（${whenText(item.days)}）` : whenText(item.days)}</Pill> },
+          ]} /> : <Empty title="沒有即將到期的證照" text="老師證照有效期限在 60 天內時會提醒你。" />}
         </section>
       </>;
     })()}
@@ -347,40 +364,86 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     {tab === 'teachers' && <>
       <section className={styles.panel}>
         <div className={styles.panelHeader}><div><h2>證照</h2><p>{center.display_name}可開課的證照種類。</p></div><button className={styles.primaryButton} onClick={() => certModal(null)}>新增證照</button></div>
-        {certifications.length ? <div className={styles.tableWrap}><table><thead><tr><th>證照</th><th>說明</th><th>狀態</th><th>操作</th></tr></thead><tbody>{certifications.map(row => <tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.description || '—'}</td><td><Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={() => certModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('certification', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('certification', row.id, row.name)}>刪除</button></div></td></tr>)}</tbody></table></div> : <Empty title="尚無證照" text="先新增這個訓練中心可開課的證照。" />}
+        {certifications.length ? <HrRecordTable rows={certifications} columns={[
+          { label: '證照', as: 'title', cell: row => <strong>{row.name}</strong> },
+          { label: '說明', wide: true, cell: row => row.description || '—' },
+          { label: '狀態', as: 'badge', cell: row => <Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill> },
+        ]} actions={row => <><button className={styles.smallButton} onClick={() => certModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('certification', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('certification', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無證照" text="先新增這個訓練中心可開課的證照。" />}
       </section>
       <section className={styles.panel}>
         <div className={styles.panelHeader}><div><h2>老師持有的證照</h2><p>登記每位老師持有哪些證照，開班時只能指定持有該證照的老師。</p></div><button className={styles.primaryButton} onClick={() => teacherModal(null)}>新增老師</button></div>
-        {teachers.length ? <div className={styles.tableWrap}><table><thead><tr><th>老師</th><th>聯絡方式</th><th>持有證照</th><th>狀態</th><th>操作</th></tr></thead><tbody>{teachers.map(row => <tr key={row.id}><td><strong>{row.name}</strong></td><td>{[row.phone, row.email].filter(Boolean).join(' · ') || '—'}</td><td>{holdingsOf(row.id).length ? holdingsOf(row.id).map(h => <div key={h.id}>{h.certification_name}{h.certificate_no ? `（${h.certificate_no}）` : ''}{h.expires_date ? ` · 有效至 ${dateText(h.expires_date)}` : ''} <button className={styles.smallButton} onClick={() => holdingModal(row, h)}>編輯</button> <button className={styles.smallButton} disabled={saving} onClick={() => remove('teacher-certification', h.id, `${row.name}的${h.certification_name}證照`)}>移除</button></div>) : '尚未登記'}</td><td><Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill></td><td><div className={styles.rowActions}><button className={styles.smallButton} disabled={!activeCerts.length} onClick={() => holdingModal(row, null)}>登記證照</button><button className={styles.smallButton} onClick={() => teacherModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('teacher', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('teacher', row.id, row.name)}>刪除</button></div></td></tr>)}</tbody></table></div> : <Empty title="尚無老師" text="新增老師後，再登記他持有的證照。" />}
+        {teachers.length ? <HrRecordTable rows={teachers} columns={[
+          { label: '老師', as: 'title', cell: row => <strong>{row.name}</strong> },
+          { label: '聯絡方式', wide: true, cell: row => [row.phone, row.email].filter(Boolean).join(' · ') || '—' },
+          { label: '持有證照', as: 'body', cell: row => holdingsOf(row.id).length ? holdingsOf(row.id).map(h => <div key={h.id}>{h.certification_name}{h.certificate_no ? `（${h.certificate_no}）` : ''}{h.expires_date ? ` · 有效至 ${dateText(h.expires_date)}` : ''} <button className={styles.smallButton} onClick={() => holdingModal(row, h)}>編輯</button> <button className={styles.smallButton} disabled={saving} onClick={() => remove('teacher-certification', h.id, `${row.name}的${h.certification_name}證照`)}>移除</button></div>) : '尚未登記' },
+          { label: '狀態', as: 'badge', cell: row => <Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill> },
+        ]} actions={row => <><button className={styles.smallButton} disabled={!activeCerts.length} onClick={() => holdingModal(row, null)}>登記證照</button><button className={styles.smallButton} onClick={() => teacherModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('teacher', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('teacher', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無老師" text="新增老師後，再登記他持有的證照。" />}
       </section>
     </>}
 
     {tab === 'courses' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>證照課程</h2><p>每門課程對應一張證照，開班時依課程帶入證照。</p></div><button className={styles.primaryButton} disabled={!activeCerts.length} onClick={() => courseModal(null)}>新增課程</button></div>
-      {courses.length ? <div className={styles.tableWrap}><table><thead><tr><th>證照</th><th>課程</th><th>時數</th><th>課程費用</th><th>說明</th><th>狀態</th><th>操作</th></tr></thead><tbody>{courses.map(row => <tr key={row.id}><td>{row.certification_name}</td><td><strong>{row.name}</strong></td><td>{row.hours ?? '—'}</td><td>{feeText(row)}</td><td>{row.description || '—'}</td><td><Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill></td><td><div className={styles.rowActions}><button className={styles.smallButton} disabled={!unitsOf(row.id).length} title={unitsOf(row.id).length ? undefined : (pickLang(lang, '請先新增課程單元', 'Add course units first'))} onClick={() => setLearningCourseId(Number(learningCourseId) === Number(row.id) ? null : row.id)}>{pickLang(lang, '學習預覽', 'Preview learning')}</button><button className={styles.smallButton} onClick={() => setUnitCourseId(Number(unitCourseId) === Number(row.id) ? null : row.id)}>{`課程單元（${unitsOf(row.id).length}）`}</button><button className={styles.smallButton} onClick={() => courseModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('course', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('course', row.id, row.name)}>刪除</button></div></td></tr>)}</tbody></table></div> : <Empty title="尚無課程" text={activeCerts.length ? '新增證照對應的課程。' : '請先到「老師與證照」新增證照。'} />}
+      {courses.length ? <HrRecordTable rows={courses} columns={[
+        { label: '證照', cell: row => row.certification_name },
+        { label: '課程', as: 'title', cell: row => <strong>{row.name}</strong> },
+        { label: '時數', cell: row => row.hours ?? '—' },
+        { label: '課程費用', cell: row => feeText(row) },
+        { label: '說明', wide: true, cell: row => row.description || '—' },
+        { label: '狀態', as: 'badge', cell: row => <Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill> },
+      ]} actions={row => <><button className={styles.smallButton} disabled={!unitsOf(row.id).length} title={unitsOf(row.id).length ? undefined : (pickLang(lang, '請先新增課程單元', 'Add course units first'))} onClick={() => setLearningCourseId(Number(learningCourseId) === Number(row.id) ? null : row.id)}>{pickLang(lang, '學習預覽', 'Preview learning')}</button><button className={styles.smallButton} onClick={() => setUnitCourseId(Number(unitCourseId) === Number(row.id) ? null : row.id)}>{`課程單元（${unitsOf(row.id).length}）`}</button><button className={styles.smallButton} onClick={() => courseModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('course', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('course', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無課程" text={activeCerts.length ? '新增證照對應的課程。' : '請先到「老師與證照」新增證照。'} />}
     </section>}
 
     {tab === 'courses' && learningCourseId && courses.some(item => Number(item.id) === Number(learningCourseId)) && <div ref={learningRef}><HrWorkerLearning key={learningCourseId} courseId={learningCourseId} onClose={() => setLearningCourseId(null)} /></div>}
 
     {tab === 'courses' && unitCourse && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>{`課程單元：${unitCourse.name}`}</h2><p>{unitsOf(unitCourse.id).length ? `單元時數合計：${unitsOf(unitCourse.id).reduce((sum, item) => sum + (item.hours || 0), 0)} 小時` : '把課程內容拆成單元，每個單元可寫學習重點與例句。'}</p></div><div className={styles.rowActions}><button className={styles.primaryButton} onClick={() => unitModal(null)}>新增單元</button><button className={styles.smallButton} onClick={() => setUnitCourseId(null)}>關閉</button></div></div>
-      {unitsOf(unitCourse.id).length ? <div className={styles.tableWrap}><table><thead><tr><th>順序</th><th>單元名稱</th><th>場合分類</th><th>課程時數</th><th>詞彙量</th><th>學習重點</th><th>例句</th><th>操作</th></tr></thead><tbody>{unitsOf(unitCourse.id).map(row => <tr key={row.id}><td>{row.position}</td><td><strong>{pick(row.name, row.name_en)}</strong>{lang !== 'zh' ? null : row.name_en ? <><br /><small>{row.name_en}</small></> : null}</td><td>{pick(row.category, row.category_en) || '—'}</td><td>{row.hours ?? '—'}</td><td>{parseVocabularyEntries(row.vocabulary).length}</td><td>{pick(row.topics, row.topics_en) || '—'}</td><td>{exampleLines(row.examples).length ? exampleLines(row.examples).map((parts, index) => <div key={index}><strong>{parts[0]}</strong>{parts[1] ? ` ${parts[1]}` : ''}{parts[2] ? <><br /><small>{parts[2]}</small></> : null}</div>) : '—'}</td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={() => unitModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('unit', row.id, row.name)}>刪除</button></div></td></tr>)}</tbody></table></div> : <Empty title="尚無單元" text="新增課程的第一個單元。" />}
+      {unitsOf(unitCourse.id).length ? <HrRecordTable rows={unitsOf(unitCourse.id)} columns={[
+        { label: '順序', cell: row => row.position },
+        { label: '單元名稱', as: 'title', cell: row => <><strong>{pick(row.name, row.name_en)}</strong>{lang !== 'zh' ? null : row.name_en ? <><br /><small>{row.name_en}</small></> : null}</> },
+        { label: '場合分類', cell: row => pick(row.category, row.category_en) || '—' },
+        { label: '課程時數', cell: row => row.hours ?? '—' },
+        { label: '詞彙量', cell: row => parseVocabularyEntries(row.vocabulary).length },
+        { label: '學習重點', wide: true, cell: row => pick(row.topics, row.topics_en) || '—' },
+        { label: '例句', as: 'body', cell: row => exampleLines(row.examples).length ? exampleLines(row.examples).map((parts, index) => <div key={index}><strong>{parts[0]}</strong>{parts[1] ? ` ${parts[1]}` : ''}{parts[2] ? <><br /><small>{parts[2]}</small></> : null}</div>) : '—' },
+      ]} actions={row => <><button className={styles.smallButton} onClick={() => unitModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('unit', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無單元" text="新增課程的第一個單元。" />}
     </section>}
 
     {tab === 'classes' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>開班與日期</h2><p>依證照排定班別的訓練日期、考證日期與取證日期；進度依日期自動判斷。</p></div><button className={styles.primaryButton} disabled={!courses.some(item => item.active)} onClick={() => classModal(null)}>新增班別</button></div>
-      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>證照／課程</th><th>授課老師</th><th>訓練日期</th><th>考證日期</th><th>取證日期</th><th>招生</th><th>進度</th><th>操作</th></tr></thead><tbody>{classes.map(row => { const [phase, tone] = classPhase(row); return <tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.certification_name}<br /><small>{row.course_name}</small></td><td>{row.teacher_name || '尚未指定'}</td><td>{dateText(row.training_start_date)} ～ {dateText(row.training_end_date)}</td><td>{dateText(row.exam_date)}{row.exam_location ? <><br /><small>{row.exam_location}</small></> : null}</td><td>{dateText(row.certificate_issue_date)}</td><td>{row.capacity ?? '—'}</td><td><Pill tone={tone}>{phase}</Pill></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={() => classModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('class', row.id, row.name)}>刪除</button></div></td></tr>; })}</tbody></table></div> : <Empty title="尚無班別" text={courses.some(item => item.active) ? '新增班別並排定訓練、考證與取證日期。' : '請先新增課程，才能開班。'} />}
+      {classes.length ? <HrRecordTable rows={classes} columns={[
+        { label: '班別', as: 'title', cell: row => <strong>{row.name}</strong> },
+        { label: '證照／課程', wide: true, cell: row => <>{row.certification_name}<br /><small>{row.course_name}</small></> },
+        { label: '授課老師', cell: row => row.teacher_name || '尚未指定' },
+        { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ～ {dateText(row.training_end_date)}</> },
+        { label: '考證日期', cell: row => <>{dateText(row.exam_date)}{row.exam_location ? <><br /><small>{row.exam_location}</small></> : null}</> },
+        { label: '取證日期', cell: row => dateText(row.certificate_issue_date) },
+        { label: '招生', cell: row => row.capacity ?? '—' },
+        { label: '進度', as: 'badge', cell: row => { const [phase, tone] = classPhase(row); return <Pill tone={tone}>{phase}</Pill>; } },
+      ]} actions={row => <><button className={styles.smallButton} onClick={() => classModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('class', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無班別" text={courses.some(item => item.active) ? '新增班別並排定訓練、考證與取證日期。' : '請先新增課程，才能開班。'} />}
     </section>}
 
     {tab === 'batches' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>證照批次</h2><p>班別辦理證照的批次與辦理狀態；刪除班別時，該班別的批次會一併刪除。</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
-      {batches.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>批次</th><th>辦理日期</th><th>人數</th><th>狀態</th><th>備註</th><th>操作</th></tr></thead><tbody>{batches.map(row => <tr key={row.id}><td>{row.class_name}</td><td><strong>{row.batch_no}</strong></td><td>{dateText(row.applied_date)}</td><td>{row.student_count ?? '—'}</td><td><Pill tone={row.status === 'issued' ? 'open' : row.status === 'submitted' ? 'warn' : 'neutral'}>{(BATCH_STATUSES.find(([value]) => value === row.status) || [])[1] || row.status}</Pill></td><td>{row.note || '—'}</td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={() => batchModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('batch', row.id, `${row.class_name} ${row.batch_no}`)}>刪除</button></div></td></tr>)}</tbody></table></div> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
+      {batches.length ? <HrRecordTable rows={batches} columns={[
+        { label: '班別', cell: row => row.class_name },
+        { label: '批次', as: 'title', cell: row => <strong>{row.batch_no}</strong> },
+        { label: '辦理日期', cell: row => dateText(row.applied_date) },
+        { label: '人數', cell: row => row.student_count ?? '—' },
+        { label: '狀態', as: 'badge', cell: row => <Pill tone={row.status === 'issued' ? 'open' : row.status === 'submitted' ? 'warn' : 'neutral'}>{(BATCH_STATUSES.find(([value]) => value === row.status) || [])[1] || row.status}</Pill> },
+        { label: '備註', wide: true, cell: row => row.note || '—' },
+      ]} actions={row => <><button className={styles.smallButton} onClick={() => batchModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('batch', row.id, `${row.class_name} ${row.batch_no}`)}>刪除</button></>} /> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
     </section>}
 
     {tab === 'students' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（由系統管理者記錄），工作者才能進入學習頁上課。</p></div></div>
       {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
-      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>訓練日期</th><th>報名人數</th><th>學員</th></tr></thead><tbody>{classes.map(row => { const list = enrollments.filter(item => Number(item.class_id) === Number(row.id)); const full = Boolean(row.capacity) && list.length >= row.capacity; return <tr key={row.id}><td><strong>{row.name}</strong><br />{row.certification_name}<br /><button type="button" className={styles.primaryButton} style={{ marginTop: 6 }} disabled={saving || !students.length || full} onClick={() => enrollModal(row)}>報名工作者</button>{full && <><br /><small>已額滿</small></>}</td><td>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</td><td>{list.length}{row.capacity ? ` / ${row.capacity}` : ''}</td><td>{list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 12, marginBottom: 6 }}>{item.worker_name} <Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>{isPaid(item) && item.amount_paid != null && <small>{` ${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>} {!self && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'}</td></tr>; })}</tbody></table></div>
+      {classes.length ? <HrRecordTable rows={classes} columns={[
+        { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },
+        { label: '證照', cardOnly: true, wide: true, cell: row => row.certification_name },
+        { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</> },
+        { label: '報名人數', cell: row => <>{enrolledIn(row).length}{row.capacity ? ` / ${row.capacity}` : ''}</> },
+        { label: '學員', as: 'body', cell: row => { const list = enrolledIn(row); return list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 12, marginBottom: 6 }}>{item.worker_name} <Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>{isPaid(item) && item.amount_paid != null && <small>{` ${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>} {!self && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'; } },
+      ]} cardActions={row => <>{enrollButton(row)}{isFull(row) && <small>已額滿</small>}</>} />
         : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
     </section>}
 
@@ -401,42 +464,32 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             <div><h2>學員學習狀況與測驗成績</h2><p>查看已報名學員的單元學習進度與小測驗成績；測驗成績取每個單元最佳的一次，並顯示作答次數。</p></div>
             <label className={styles.filterField}>班別<select className={styles.inlineSelect} value={progressClassId} onChange={event => { setProgressClassId(event.target.value); setOpenStudent(''); }}><option value="">全部班別</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           </div>
-          <div className={styles.statGrid} style={{ padding: '16px 20px 0', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>{cards.map(([label, value]) => <div key={label} className={styles.statCard} style={{ cursor: 'default', minHeight: 96 }}><p>{label}</p><strong>{value}</strong></div>)}</div>
+          <div className={`${styles.statGrid} ${styles.progressStats}`} style={{ padding: '16px 20px 0' }}>{cards.map(([label, value]) => <div key={label} className={styles.statCard} style={{ cursor: 'default', minHeight: 96 }}><p>{label}</p><strong>{value}</strong></div>)}</div>
           <p className={styles.formHint} style={{ padding: '0 20px' }}>{`及格標準為答對 ${QUIZ_PASS_PERCENT}% 以上。`}</p>
         </section>
         {classes.length ? groups.map(({ cls, totalUnits, students: list }) => <section className={styles.panel} key={cls.id}>
           <div className={styles.panelHeader}><div><h2>{cls.name}</h2><p>{`${cls.certification_name} · ${cls.course_name}`}</p></div><span className={styles.rowCount}>{`${list.length} 位學員`}</span></div>
           {!totalUnits && <p className={styles.formHint} style={{ padding: '0 20px' }}>這個班別的課程還沒有單元內容，學員暫時無法學習。</p>}
-          {list.length ? <div className={styles.tableWrap}><table><thead><tr><th>學員</th><th>學習進度</th><th>學習時數</th><th>通過測驗</th><th>測驗平均</th><th>最近學習</th><th>狀態</th><th>操作</th></tr></thead><tbody>{list.map(student => {
-            const rowKey = `${cls.id}:${student.workerId}`;
-            const open = openStudent === rowKey;
-            const [statusLabel, statusTone] = PROGRESS_STATUS[student.status];
-            return <Fragment key={rowKey}>
-              <tr>
-                <td><strong>{student.name}</strong></td>
-                <td><div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 150 }}>
+          {list.length ? <HrRecordTable rows={list} rowKey={student => `${cls.id}:${student.workerId}`} columns={[
+            { label: '學員', as: 'title', cell: student => <strong>{student.name}</strong> },
+            { label: '學習進度', wide: true, cell: student => <><div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 150 }}>
                   <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={student.percent} style={{ flex: 1, height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: `${student.percent}%`, height: '100%', background: 'var(--green)' }} /></div>
                   <small>{`${student.percent}%`}</small>
-                </div><small>{`${student.done} / ${student.total} 個單元`}</small></td>
-                <td>{`${student.hoursDone} / ${student.hoursTotal} 小時`}</td>
-                <td>{`${student.quiz.passed} / ${student.quiz.taken} 個單元`}</td>
-                <td>{student.quiz.average === null ? '—' : `${student.quiz.average}%`}</td>
-                <td>{dayText(student.lastActivity)}</td>
-                <td><Pill tone={statusTone}>{statusLabel}</Pill></td>
-                <td><button type="button" className={styles.smallButton} disabled={!student.total} onClick={() => setOpenStudent(open ? '' : rowKey)}>{open ? '收合明細' : '查看明細'}</button></td>
-              </tr>
-              {open && <tr><td colSpan={8} style={{ background: '#fafbfb' }}>
-                <table style={{ width: '100%' }}><thead><tr><th>單元</th><th>學習狀態</th><th>最佳成績</th><th>作答次數</th><th>最近一次</th><th>測驗結果</th></tr></thead><tbody>{student.units.map(row => <tr key={row.unit.id}>
-                  <td><strong>{pick(row.unit.name, row.unit.name_en)}</strong></td>
-                  <td>{row.completed ? <>{'已讀完'} <small>{dayText(row.completedAt)}</small></> : '未讀'}</td>
-                  <td>{row.quiz ? `${row.quiz.best_percent}%` : '—'}</td>
-                  <td>{row.quiz ? row.quiz.attempts : '—'}</td>
-                  <td>{row.quiz ? <>{`${row.quiz.last_correct} / ${row.quiz.last_total}`} <small>{dayText(row.quiz.last_at)}</small></> : '—'}</td>
-                  <td>{row.quiz ? <Pill tone={row.quiz.passed ? 'open' : 'warn'}>{row.quiz.passed ? '達標' : '未達標'}</Pill> : '尚未測驗'}</td>
-                </tr>)}</tbody></table>
-              </td></tr>}
-            </Fragment>;
-          })}</tbody></table></div> : <Empty title="尚無學員" text="這個班別還沒有學員報名。" />}
+                </div><small>{`${student.done} / ${student.total} 個單元`}</small></> },
+            { label: '學習時數', cell: student => `${student.hoursDone} / ${student.hoursTotal} 小時` },
+            { label: '通過測驗', cell: student => `${student.quiz.passed} / ${student.quiz.taken} 個單元` },
+            { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
+            { label: '最近學習', cell: student => dayText(student.lastActivity) },
+            { label: '狀態', as: 'badge', cell: student => { const [statusLabel, statusTone] = PROGRESS_STATUS[student.status]; return <Pill tone={statusTone}>{statusLabel}</Pill>; } },
+          ]} actions={student => { const key = `${cls.id}:${student.workerId}`; return <button type="button" className={styles.smallButton} disabled={!student.total} onClick={() => setOpenStudent(openStudent === key ? '' : key)}>{openStudent === key ? '收合明細' : '查看明細'}</button>; }}
+          expanded={student => openStudent === `${cls.id}:${student.workerId}` && <HrRecordTable rows={student.units} rowKey={row => row.unit.id} columns={[
+            { label: '單元', as: 'title', cell: row => <strong>{pick(row.unit.name, row.unit.name_en)}</strong> },
+            { label: '學習狀態', cell: row => row.completed ? <>{'已讀完'} <small>{dayText(row.completedAt)}</small></> : '未讀' },
+            { label: '最佳成績', cell: row => row.quiz ? `${row.quiz.best_percent}%` : '—' },
+            { label: '作答次數', cell: row => row.quiz ? row.quiz.attempts : '—' },
+            { label: '最近一次', cell: row => row.quiz ? <>{`${row.quiz.last_correct} / ${row.quiz.last_total}`} <small>{dayText(row.quiz.last_at)}</small></> : '—' },
+            { label: '測驗結果', as: 'badge', cell: row => row.quiz ? <Pill tone={row.quiz.passed ? 'open' : 'warn'}>{row.quiz.passed ? '達標' : '未達標'}</Pill> : '尚未測驗' },
+          ]} />} /> : <Empty title="尚無學員" text="這個班別還沒有學員報名。" />}
         </section>) : <section className={styles.panel}><Empty title="尚無班別" text="請先到「開班與日期」建立班別。" /></section>}
       </>;
     })()}

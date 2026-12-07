@@ -315,3 +315,12 @@
 .viewTab,.viewTabActive{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:7px;padding:8px 16px;font-size:14px;cursor:pointer;background:transparent;color:#52626b}
 .viewTabActive{background:#fff;color:#12313f;font-weight:600;box-shadow:0 1px 3px rgba(18,49,63,.15)}
 .viewTab b,.viewTabActive b{font-size:12px;min-width:20px;text-align:center;padding:1px 6px;border-radius:999px;background:rgba(18,49,63,.08)}
+
+/* 訓練中心工作區（HrRecordTable）：沒有「操作」欄的表格不固定最後一欄；手機上標題列換行、統計卡改兩欄。 */
+.desktopRecordTable.plainLast th:last-child,.desktopRecordTable.plainLast td:last-child{position:static;box-shadow:none}
+.mobileRecordCard .mobileRecords{grid-template-columns:minmax(0,1fr);padding:0;margin-top:12px}
+.statGrid.progressStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){
+  .statGrid.progressStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tcWorkspace .panelHeader{flex-wrap:wrap;gap:10px}
+}

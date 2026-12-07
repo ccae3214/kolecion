@@ -34,8 +34,8 @@ test('課程資料表有費用與幣別欄位，API 預設幣別為披索並保�
 
 test('課程畫面可編輯並顯示費用，新增的文字都有英文翻譯', () => {
   assert.match(ui, /name: 'fee', label: '課程費用', type: 'number', step: '0\.01'/);
-  assert.match(ui, /<th>課程費用<\/th>/);
-  assert.match(ui, /<td>\{feeText\(row\)\}<\/td>/);
+  assert.match(ui, /\{ label: '課程費用', cell: row => feeText\(row\) \}/);
+  assert.match(ui, /<HrRecordTable rows=\{courses\}/);
   for (const text of ['課程費用', '幣別', '菲律賓披索 (PHP)', '新台幣 (TWD)', '美元 (USD)', '課程費用必須是 0 以上的數字。']) {
     assert.ok(TRAINING_CENTER_EN[text], `missing English translation: ${text}`);
   }

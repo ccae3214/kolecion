@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import HrRecordTable from '@/components/HrRecordTable';
 import styles from './HrManagement.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { TC_AUDIT_ACTION_ZH, TC_AUDIT_ACTION_EN, TC_AUDIT_TYPE_ZH, TC_AUDIT_TYPE_EN, tcAuditSummaryEn } from '@/lib/hr-tc-audit-shared';
@@ -94,15 +95,12 @@ export default function HrTrainingCenterAuditLog({ centerId, centerName }) {
     </div>
     {error && <p className={`${styles.message} ${styles.messageError}`} role="alert">{t[error]}</p>}
     {rows === null && !error && <Empty title={t.loading} text={t.loadingText} />}
-    {rows && rows.length > 0 && <div className={styles.tableWrap}><table>
-      <thead><tr><th>{t.time}</th><th>{t.action}</th><th>{t.item}</th><th>{t.details}</th></tr></thead>
-      <tbody>{rows.map(row => <tr key={row.id}>
-        <td style={{ whiteSpace: 'nowrap' }}>{timeText(row.created_at)}</td>
-        <td><Pill action={row.action}>{(en ? TC_AUDIT_ACTION_EN : TC_AUDIT_ACTION_ZH)[row.action] || row.action}</Pill></td>
-        <td>{(en ? TC_AUDIT_TYPE_EN : TC_AUDIT_TYPE_ZH)[row.target_type] || row.target_type || '—'}</td>
-        <td>{en ? tcAuditSummaryEn(row) : row.summary}</td>
-      </tr>)}</tbody>
-    </table></div>}
+    {rows && rows.length > 0 && <HrRecordTable rows={rows} columns={[
+      { label: t.time, nowrap: true, cell: row => timeText(row.created_at) },
+      { label: t.action, as: 'badge', cell: row => <Pill action={row.action}>{(en ? TC_AUDIT_ACTION_EN : TC_AUDIT_ACTION_ZH)[row.action] || row.action}</Pill> },
+      { label: t.item, as: 'title', cell: row => (en ? TC_AUDIT_TYPE_EN : TC_AUDIT_TYPE_ZH)[row.target_type] || row.target_type || '—' },
+      { label: t.details, wide: true, cell: row => en ? tcAuditSummaryEn(row) : row.summary },
+    ]} />}
     {rows && rows.length === 0 && !error && <Empty title={t.empty} text={t.emptyText} />}
     {next && <div style={{ padding: '12px 4px' }}><button type="button" className={styles.secondaryButton} disabled={loading} onClick={() => void load(next)}>{t.loadMore}</button></div>}
   </section>;

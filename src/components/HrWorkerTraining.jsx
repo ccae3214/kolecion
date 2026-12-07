@@ -22,7 +22,8 @@ export default function HrWorkerTraining({ courses = [] }) {
       return <div className="worker-case" key={course.id}>
         <h3>{course.certification_name} · {course.class_name}</h3>
         <p>{course.center_name}{course.course_name ? ` · ${course.course_name}` : ''}{course.hours ? ` · ${course.hours} 小時` : ''}</p>
-        {course.course_id && <p><button type="button" className="table-action" onClick={() => setLearningCourseId(course.course_id)}>開始學習</button></p>}
+        {course.course_id && course.payment_status === 'paid' && <p><button type="button" className="table-action" onClick={() => setLearningCourseId(course.course_id)}>開始學習</button></p>}
+        {course.course_id && course.payment_status !== 'paid' && <p><strong>{pickLang(lang, '尚未收到學費', 'Tuition not received yet', 'Hindi pa natatanggap ang bayad')}</strong>{' · '}{pickLang(lang, '收到學費後才能開始上課，請聯絡訓練中心或 Kolecion。', 'You can start studying once the tuition is received. Please contact the training center or Kolecion.', 'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Makipag-ugnayan sa training center o sa Kolecion.')}</p>}
         <div className="hr-member-table-wrap"><table><thead><tr><th>項目</th><th>日期</th><th>提醒</th></tr></thead><tbody>
           {events.map(event => {
             const days = daysUntil(event.date);

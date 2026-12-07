@@ -32,11 +32,16 @@ async function readableCourse(ctx, courseId) {
   const base = `SELECT co.id, co.name, co.hours, c.name AS certification_name, ctr.display_name AS center_name
     FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`;
   if (ctx.role === 'worker') {
-    return (await query(`${base} AND EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$2 AND cl.course_id=co.id)`, [courseId, ctx.workerId]))[0] || null;
+    return (await query(`${base} AND EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$2 AND cl.course_id=co.id AND e.payment_status='paid')`, [courseId, ctx.workerId]))[0] || null;
   }
   if (ctx.role === 'training_center') return (await query(`${base} AND co.center_id=$2`, [courseId, ctx.centerId]))[0] || null;
   return (await query(base, [courseId]))[0] || null;
 }
+
+// 已報名但學費還沒收到：不能上課，回應要告訴工人原因（而不是「沒有報名」）。
+const UNPAID_MESSAGE = '尚未收到學費，收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。';
+const unpaidEnrollment = async (ctx, courseId) => ctx.role === 'worker' && validId(courseId) && Boolean((await query(
+  `SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$1 AND cl.course_id=$2 LIMIT 1`, [ctx.workerId, courseId]))[0]);
 
 const UNIT_COLUMNS = 'id, course_id, position, name, name_en, category, category_en, hours, topics, topics_en, examples, vocabulary, dialogue';
 const completedIdsOf = async (ctx, courseId) => ctx.role !== 'worker' ? [] : (await query(
@@ -50,7 +55,7 @@ export async function GET(request) {
     await ensureTrainingCenterSchema();
     const courseId = new URL(request.url).searchParams.get('courseId');
     const course = await readableCourse(ctx, courseId);
-    if (!course) return fail('找不到這門課程，或您沒有報名這門課程。', 404);
+    if (!course) return (await unpaidEnrollment(ctx, courseId)) ? fail(UNPAID_MESSAGE, 402) : fail('找不到這門課程，或您沒有報名這門課程。', 404);
     const units = await query(`SELECT ${UNIT_COLUMNS} FROM hr_tc_course_units WHERE course_id=$1 ORDER BY position, id`, [course.id]);
     return NextResponse.json({ course, units, completedUnitIds: await completedIdsOf(ctx, course.id), readOnly: ctx.role !== 'worker' });
   } catch (error) {
@@ -74,6 +79,7 @@ export async function POST(request) {
     await ensureTrainingCenterSchema();
     const unit = (await query('SELECT id, course_id, name, name_en FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
     // 單元所屬課程必須是這位工人已報名的課程。
+    if (unit && !(await readableCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) return fail(UNPAID_MESSAGE, 402);
     if (!unit || !(await readableCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
     if (isQuiz) {
       await pool.query('INSERT INTO hr_tc_quiz_results(worker_id, unit_id, correct, total, percent, passed) VALUES($1,$2,$3,$4,$5,$6)',

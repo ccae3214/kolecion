@@ -10,6 +10,7 @@ import { documentEntryName, documentsManifest, safeFileName, workerDocumentsAcce
 const route = await readFile(new URL('../src/app/api/hr/workers/[id]/documents-zip/route.js', import.meta.url), 'utf8');
 const link = await readFile(new URL('../src/components/HrWorkerDocumentsZipLink.jsx', import.meta.url), 'utf8');
 const portal = await readFile(new URL('../src/components/HrMemberPortal.jsx', import.meta.url), 'utf8');
+const employerRecords = await readFile(new URL('../src/components/HrEmployerRecords.jsx', import.meta.url), 'utf8');
 const textSource = await readFile(new URL('../src/lib/hr-worker-documents-zip-text.js', import.meta.url), 'utf8');
 
 // 用系統上的 Python zipfile 獨立驗證 ZIP。WSL／Linux 是 python3，Windows 常是 python 或 py -3；
@@ -109,7 +110,9 @@ test('API：只取適用且已核准文件的最新核准版本，驗證完整�
 });
 
 test('畫面：雇主與仲介的工作者列表都有打包下載按鈕，且有英文翻譯', () => {
-  assert.equal((portal.match(/<HrWorkerDocumentsZipLink /g) || []).length, 3);
+  assert.equal((portal.match(/<HrWorkerDocumentsZipLink /g) || []).length, 1);
+  // 雇主的兩個列表（案件、工作者）在 HrEmployerRecords。
+  assert.equal((employerRecords.match(/<HrWorkerDocumentsZipLink /g) || []).length, 2);
   assert.match(portal, /import HrWorkerDocumentsZipLink from/);
   assert.match(link, /documents-zip/);
   for (const text of [

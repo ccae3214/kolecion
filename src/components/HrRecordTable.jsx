@@ -6,7 +6,7 @@ import styles from './HrManagement.module.css';
 // 和系統管理列表同一套版面：寬螢幕顯示表格，手機與平板（1024px 以下）改成卡片列表，欄位不會被切掉。
 // columns：{ label, cell(row), cardCell(row), as: 'title' | 'badge' | 'body', wide, cardOnly, nowrap }
 // 'body' 放按鈕或長內容，展開卡片後才顯示（放在 summary 裡點按鈕會連帶收合卡片）。
-export default function HrRecordTable({ columns, rows, rowKey = row => row.id, actions, cardActions = actions, expanded }) {
+export default function HrRecordTable({ columns, rows, rowKey = row => row.id, actions, cardActions = actions, expanded, wrapClassName = styles.tableWrap }) {
   const tableColumns = columns.filter(column => !column.cardOnly);
   const title = columns.find(column => column.as === 'title');
   const badge = columns.find(column => column.as === 'badge');
@@ -16,7 +16,7 @@ export default function HrRecordTable({ columns, rows, rowKey = row => row.id, a
   const field = (column, row) => <span className={styles.mobileRecordField} key={column.label} style={column.wide ? { gridColumn: '1 / -1' } : undefined}><span className={styles.mobileRecordLabel}>{column.label}</span><span className={styles.mobileRecordValue}>{value(column, row)}</span></span>;
 
   return <>
-    <div className={`${styles.tableWrap} ${styles.desktopRecordTable} ${actions ? '' : styles.plainLast}`}><table>
+    <div className={`${wrapClassName} ${styles.desktopRecordTable} ${actions ? '' : styles.plainLast}`}><table>
       <thead><tr>{tableColumns.map(column => <th key={column.label}>{column.label}</th>)}{actions && <th>操作</th>}</tr></thead>
       <tbody>{rows.map(row => { const detail = expanded?.(row); return <Fragment key={rowKey(row)}>
         <tr>{tableColumns.map(column => <td key={column.label} style={column.nowrap ? { whiteSpace: 'nowrap' } : undefined}>{column.cell(row)}</td>)}{actions && <td><div className={styles.rowActions}>{actions(row)}</div></td>}</tr>

@@ -1,5 +1,5 @@
-// 中文 A1 課程（菲律賓移工版）單元 16–20。每行：中文 | 拼音 | English | Filipino
-// 總複習（第 20 單元）的詞彙只列中文（reviewWords），拼音與意思由產生腳本從前面單元帶過來。
+// 中文 A1 課程（菲律賓移工版）單元 16–19 與總複習（第 23 單元，排在補充單元 20–22 後面）。每行：中文 | 拼音 | English | Filipino
+// 總複習的詞彙只列中文（reviewWords），拼音與意思由產生腳本從前面單元帶過來。
 export default [
   {
     position: 16, hours: 12,
@@ -280,7 +280,7 @@ A：好，救護車馬上到。不要移動他。 | Hǎo, jiùhùchē mǎshàng 
 B：好，謝謝！拜託快一點！ | Hǎo, xièxie! Bàituō kuài yìdiǎn! | Okay, thank you! Please hurry! | Sige po, salamat! Pakibilisan po!`,
   },
   {
-    position: 20, hours: 10,
+    position: 23, hours: 10,
     name: '總複習與模擬測驗', name_en: 'Review & Mock Test', name_tl: 'Pagbabalik-aral at Pagsasanay na Pagsusulit',
     category: '複習', category_en: 'Review', category_tl: 'Pagbabalik-aral',
     topics: '目標：複習全部單元最重要的詞彙與句型；完成仿 TOCFL 入門級的聽力與閱讀題；完成口說任務（自我介紹、說上班時間、說明緊急狀況、反映薪水問題）。測驗方式：看標示選意思（危險、禁止吸菸、出口）、聽句子選圖片、看拼音唸句子、兩人角色扮演。拼音重點回顧：三聲連讀照標原調；「不」「一」依後面的聲調變調；輕聲不標；j、q、x、y 後的 ü 寫成 u；a、o、e 開頭的音節前加隔音符號。文化：考試只是開始，在台灣每天多說一點中文，不懂就問「請再說一次」，大家都會願意幫你。',

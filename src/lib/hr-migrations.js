@@ -11,6 +11,7 @@ import { ensureProgressSchema } from '@/lib/hr-agency-auth-progress-store';
 import { ensureAgencyProfileSchema } from '@/lib/hr-agency-profile';
 import { ensureAgencyRecordsSchema } from '@/lib/hr-agency-records';
 import { ensureBillingSchema } from '@/lib/hr-billing-store';
+import { ensureStudentConsentSchema } from '@/lib/hr-student-consent-store';
 import { ensurePlacementSchema } from '@/lib/hr-placement-store';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { ensureFollowupSchema } from '@/lib/hr-welfare-followups';
@@ -47,6 +48,8 @@ export const MIGRATION_STEPS = [
   ['agency-records', () => ensureAgencyRecordsSchema(pool)],
   // 費用與請款：請款單與收款（見 hr-billing-store.js）。
   ['billing', () => ensureBillingSchema(pool)],
+  // 學員報名及同意書：工人線上簽署（見 hr-student-consent-store.js）。
+  ['student-consent', () => ensureStudentConsentSchema(pool)],
   // 在台工作者管理：聘僱許可期限、續聘進度與在台聘僱結束紀錄（見 hr-placement-store.js）。
   ['placements', () => ensurePlacementSchema(pool)],
   ['training-center', () => ensureTrainingCenterSchema()],

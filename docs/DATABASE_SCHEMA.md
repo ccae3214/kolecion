@@ -77,6 +77,12 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - 真資料庫驗證：`scripts/test-placement-store.mjs`（跑完整啟動遷移後，對虛構資料實際執行名單與四個寫入操作，含並發；只肯連庫名以 `_test` 結尾的資料庫）。
 - 畫面測試：`scripts/test-post-arrival-ui.mjs`（獨立 Chromium 元件測試、假 HTTP，不是登入後的完整 E2E）。
 
+## 學員報名及同意書 / Student consent form
+
+- `hr_worker_consents`：工人線上簽署的「學員報名及同意書」（表單編號 `KLC-CLT-001`）。`data` 存填寫的資料（姓名、護照號碼、聯絡方式、緊急聯絡人、課程類別、四個區塊的同意勾選），`signature_name` 是打字簽名、`signature_image` 是手寫簽名（PNG data URL），`lang` 是簽署時的介面語言。
+- 同一位工人同一版表單只有一筆（`UNIQUE(worker_id, form_code, form_version)`）；簽署後**不提供修改或刪除**，只會隨工人資料一起刪除。表單改版時調高 `FORM_VERSION`，工人再簽新版。
+- 只有工人本人可以簽署；系統管理者與訓練中心可以查看。程式在 `src/lib/hr-student-consent*.js`、`src/app/api/hr/student-consent/route.js`。
+
 ## 封存的舊表 / Archived tables (`hr_archive`)
 
 PR #106 把確認不再使用的表移到 `hr_archive` schema。**資料沒有刪除**，備份與還原也會一起包含。

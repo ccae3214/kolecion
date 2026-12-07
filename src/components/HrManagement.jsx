@@ -27,6 +27,7 @@ import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
 import HrBilling from '@/components/HrBilling';
+import { HrStudentConsentViewer } from '@/components/HrStudentConsent';
 import { HIRE_REVERT_TEXT } from '@/lib/hr-hire-revert-text';
 import { copyFor } from '@/lib/language';
 import HrPostArrival from '@/components/HrPostArrival';
@@ -123,6 +124,7 @@ export default function HrManagement({ actor }) {
   const [modal, setModal] = useState('');
   const [editingRecord, setEditingRecord] = useState(null);
   const [resumeWorker, setResumeWorker] = useState(null);
+  const [consentWorker, setConsentWorker] = useState(null);
   const [interviewWorker, setInterviewWorker] = useState(null);
   const [selectedCase, setSelectedCase] = useState(null);
   const [docsEmployer, setDocsEmployer] = useState(null);
@@ -149,7 +151,7 @@ export default function HrManagement({ actor }) {
 
   // 回到此分頁／視窗時自動更新資料；有彈窗、案件抽屜、編輯中或儲存中時略過，避免覆蓋使用者正在處理的內容。
   useAutoRefresh(() => load({ silent: true }), {
-    shouldSkip: () => saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker),
+    shouldSkip: () => saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker) || Boolean(consentWorker),
   });
 
   function openModal(type, record = null) { setEditingRecord(record); setModal(type); }
@@ -183,7 +185,7 @@ export default function HrManagement({ actor }) {
   }
 
   const memberNavigationBlocked = useRef(false);
-  useEffect(() => { memberNavigationBlocked.current = saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker); });
+  useEffect(() => { memberNavigationBlocked.current = saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker) || Boolean(consentWorker); });
   async function openMemberRequest(id) {
     if (memberNavigationBlocked.current) return;
     try {
@@ -377,7 +379,7 @@ export default function HrManagement({ actor }) {
           {active==='workflow'&&<WorkflowList rows={filteredWorkflow} requirements={data.requirements} steps={data.applicationSteps||[]} enrollments={data.trainingEnrollments||[]} certifications={data.certifications||[]} update={update} saving={saving} search={search} setSearch={setSearch}/>}
           {active==='tasks'&&<TaskList rows={quickFilter==='pendingTasks'?filteredTasks.filter(row=>row.status!=='done'):filteredTasks} cases={data.cases} search={search} setSearch={setSearch} update={update} saving={saving} add={()=>openModal('task')}/>}
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
-          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
+          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} consent={data.role==='admin'?setConsentWorker:undefined} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
@@ -391,6 +393,7 @@ export default function HrManagement({ actor }) {
     {modal&&data&&<EntryModal type={modal} data={data} record={editingRecord} defaultCaseId={selectedCase?.id} isRootAdmin={data.isRootAdmin} close={()=>{setModal('');setEditingRecord(null)}} submit={submit} saving={saving}/>}
     {orderModal&&data&&<HrAdminJobOrderModal record={orderModal.record} employers={(data.employers||[]).filter(item=>item.status==='active'&&item.agency_id)} agencyContacts={data.agencyContacts||[]} close={()=>setOrderModal(null)} onSubmit={saveOrder}/>}
     {resumeWorker&&<WorkerResumeModal worker={resumeWorker} update={update} close={()=>setResumeWorker(null)}/>}
+    {consentWorker&&<HrStudentConsentViewer workerId={consentWorker.id} workerName={consentWorker.name} onClose={()=>setConsentWorker(null)}/>}
     {interviewWorker&&data?.role==='admin'&&<WorkerInterviewModal worker={interviewWorker} close={()=>setInterviewWorker(null)} onSent={text=>setMessage({type:'success',text})}/>}
     {docsEmployer&&data&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)setDocsEmployer(null)}}><section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="employer-docs-title"><header className={styles.modalHeader}><div><span className={styles.kicker}>雇主文件</span><h2 id="employer-docs-title">{docsEmployer.name}</h2></div><button type="button" className={styles.iconButton} onClick={()=>setDocsEmployer(null)} aria-label="關閉">×</button></header><HrEmployerDocuments employers={[docsEmployer]} embedded/></section></div>}
     {selectedCase&&data&&<CaseDrawer item={selectedCase} data={data} close={()=>setSelectedCase(null)} update={update} addTask={()=>setModal('task')} saving={saving} remove={data.role==='admin'?async record=>{if(await deleteRecord('case',record))setSelectedCase(null);}:undefined} revertHire={data.role==='admin'?async record=>{if(await revertHire(record))setSelectedCase(null);}:undefined}/>}
@@ -490,16 +493,16 @@ function ContactList({kind,rows,search,setSearch,update,add,edit,remove,document
     </> : <Empty title={`尚無${kind}資料`} text="建立資料後可在新增案件時選用。" action={`新增${kind}`} onClick={add}/>}
   </section>;
 }
-function WorkerList({rows,search,setSearch,update,add,edit,resume,interview,remove}) {
+function WorkerList({rows,search,setSearch,update,add,edit,resume,interview,consent,remove}) {
   return <section className={styles.panel}>
     <div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋姓名、國籍、聯絡方式"/><span className={styles.rowCount}>{rows.length} 位工作者</span></div>
     {rows.length ? <>
-      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
+      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
       <ul className={styles.mobileRecords}>{rows.map(row=><li className={styles.mobileRecordItem} key={`mobile-${row.id}`}><details className={styles.mobileRecordCard}>
         <summary className={styles.mobileRecordSummary}><span className={styles.mobileRecordHeader}><span className={styles.mobileRecordName}>{row.name}</span><Status value={row.status} options={RECORD_STATUSES}/><span aria-hidden="true" className={styles.mobileDisclosureIcon}>⌄</span></span>
           <span className={styles.mobileRecordDetails}><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>國籍</span><span className={styles.mobileRecordValue}>{row.nationality||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>聯絡電話</span><span className={styles.mobileRecordValue}>{row.phone||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>Email</span><span className={styles.mobileRecordValue}>{row.email||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>工作意向</span><span className={styles.mobileRecordValue}>{row.job_preference||'—'}</span></span></span>
         </summary>
-        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
+        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
       </details></li>)}</ul>
     </> : <Empty title="尚無工作者資料" text="新增工作者後可建立案件並追蹤進度。" action="新增工作者" onClick={add}/>}
   </section>;

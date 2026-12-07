@@ -22,13 +22,11 @@ const filipinoUnitMediaUrls = position => ({
   captions: `/videos/mandarin-a1-unit-${position}-fil.vtt`,
 });
 
-// A1 講解影片的檔案序號：第 1–19 單元與單元位置相同；總複習原本是第 20 單元，現在排在補充單元後面，
-// 仍用 20 號影片；補充單元（雇主面試、廚房、到雇主家第一天）沒有影片。
-const A1_REVIEW_VIDEO = 20;
+// A1 講解影片依單元位置命名：第 1–23 單元（20–22 是補充單元，23 是總複習）。
+const A1_VIDEO_UNITS = 23;
 const a1VideoNumber = unit => {
-  if (unit.category === '複習') return A1_REVIEW_VIDEO;
   const position = Number(unit.position);
-  return Number.isInteger(position) && position >= 1 && position < A1_REVIEW_VIDEO ? position : null;
+  return Number.isInteger(position) && position >= 1 && position <= A1_VIDEO_UNITS ? position : null;
 };
 
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。

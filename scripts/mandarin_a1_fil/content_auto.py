@@ -21,7 +21,8 @@ ORDINAL = {1: "unang", 2: "ikalawang", 3: "ikatlong", 4: "ikaapat na", 5: "ikali
            7: "ikapitong", 8: "ikawalong", 9: "ikasiyam na", 10: "ikasampung", 11: "ikalabing-isang",
            12: "ikalabindalawang", 13: "ikalabintatlong", 14: "ikalabing-apat na", 15: "ikalabinlimang",
            16: "ikalabing-anim na", 17: "ikalabimpitong", 18: "ikalabingwalong", 19: "ikalabinsiyam na",
-           20: "ikadalawampung"}
+           20: "ikadalawampung", 21: "ikadalawampu't isang", 22: "ikadalawampu't dalawang",
+           23: "ikadalawampu't tatlong"}
 ZH_NUM = "一二三四五六七八九十"
 
 
@@ -30,7 +31,7 @@ def zh_number(n):
         return ZH_NUM[n - 1]
     if n < 20:
         return "十" + ZH_NUM[n - 11]
-    return "二十"
+    return "二十" + (ZH_NUM[n - 21] if n > 20 else "")
 
 
 def load_units():
@@ -50,6 +51,10 @@ SPEAK = {
     "140 ang blood pressure ni Lola, medyo mataas.": "Isang daan at apatnapu ang blood pressure ni Lola, medyo mataas.",
     "May serbisyo sa English ang 1955.": "May serbisyo sa English ang one nine five five.",
     "Nandito ako sa No. 100, Zhongshan Road.": "Nandito ako sa number one hundred, Zhongshan Road.",
+    "Ako si Anna, 32 taong gulang, may asawa at dalawang anak.":
+        "Ako si Anna, tatlumpu't dalawang taong gulang, may asawa at dalawang anak.",
+    "158 sentimetro ang taas ko at 55 kilo ang timbang ko.":
+        "Isang daan at limampu't walong sentimetro ang taas ko, at limampu't limang kilo ang timbang ko.",
 }
 
 

@@ -8,11 +8,11 @@ import units01 from './mandarin-a1/units-01-05.mjs';
 import units06 from './mandarin-a1/units-06-10.mjs';
 import units11 from './mandarin-a1/units-11-15.mjs';
 import units16 from './mandarin-a1/units-16-20.mjs';
-import units21 from './mandarin-a1/units-21-23.mjs';
+import unitsExtra from './mandarin-a1/units-extra.mjs';
 import { TOPIC_PINYIN, annotateChinese } from './mandarin-a1/topic-pinyin.mjs';
 
 const root = new URL('../', import.meta.url);
-const units = [...units01, ...units06, ...units11, ...units16, ...units21];
+const units = [...units01, ...units06, ...units11, ...units16, ...unitsExtra].sort((a, b) => a.position - b.position);
 const problems = [];
 
 function rowsOf(unit, field) {
@@ -95,7 +95,7 @@ ALTER TABLE hr_tc_course_units ADD COLUMN IF NOT EXISTS category TEXT NOT NULL D
 ALTER TABLE hr_tc_course_units ADD COLUMN IF NOT EXISTS category_en TEXT NOT NULL DEFAULT '';`;
 
 const seed = `-- 中文 A1 課程（Mandarin A1 Course (Kolecion)）：專為在台灣工作的菲律賓移工（看護、家庭幫傭、工廠、農工）設計，CEFR A1／TOCFL 入門～Level 1。
--- 共 ${built.length} 個單元、${totalHours} 小時：基礎（發音、問候、數字）→ 到台灣生活 → 工作基本（指令、安全、薪水請假）→ 依職別（看護、幫傭、工廠、農業）→ 生活服務與求助 → 總複習 → 補充單元（雇主面試、廚房與家常菜、到雇主家的第一天）。
+-- 共 ${built.length} 個單元、${totalHours} 小時：基礎（發音、問候、數字）→ 到台灣生活 → 工作基本（指令、安全、薪水請假）→ 依職別（看護、幫傭、工廠、農業）→ 生活服務與求助 → 補充單元（雇主面試、廚房與家常菜、到雇主家的第一天）→ 總複習。
 -- 每個單元都有學習重點（目標、發音、句型、台灣文化提醒）、詞彙、例句與對話（中文 | 拼音 | 英文），不重複詞彙 ${uniqueWords} 個。
 -- 用台灣繁體中文與台灣讀音（例如 垃圾 lèsè、星期 xīngqí）；拼音標注規則見 docs/MANDARIN_A1_REDESIGN.md，可用 node scripts/check-mandarin-pinyin.mjs 檢查。
 -- Filipino 說明在 src/data/tl-mandarin-a1.js（學習頁在 Filipino 介面顯示）。
@@ -187,6 +187,13 @@ ${columnsDdl}
 CREATE TEMP TABLE a1_units(${columns.replace(/(\w+)/g, (name) => `${name} ${['position', 'hours'].includes(name) ? 'INTEGER' : 'TEXT'}`)}) ON COMMIT DROP;
 INSERT INTO a1_units(${columns}) VALUES
 ${values};
+
+-- 總複習固定排最後：舊版的總複習在別的位置（例如第 20 單元）時，先移到新版的位置，
+-- 單元 ID 不變，學員的總複習進度與測驗紀錄跟著走，空出來的位置再由下面新增。
+UPDATE hr_tc_course_units u SET position = v.position
+FROM a1_units v
+WHERE u.course_id = :course_id AND v.category = '複習' AND (u.category = '複習' OR u.name = v.name) AND u.position <> v.position
+  AND NOT EXISTS (SELECT 1 FROM hr_tc_course_units o WHERE o.course_id = :course_id AND o.position = v.position);
 
 -- 先把要更新的單元改成暫時名稱，避免新名稱和其他位置的舊名稱撞到「同課程名稱不可重複」的限制。
 UPDATE hr_tc_course_units u SET name = u.name || ' #' || u.id

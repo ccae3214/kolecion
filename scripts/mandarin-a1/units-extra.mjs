@@ -1,9 +1,9 @@
-// 中文 A1 課程（菲律賓移工版）補充單元 21–23。每行：中文 | 拼音 | English | Filipino
-// 排在總複習（單元 20）後面：單元影片依位置 1–20 對應，學習紀錄跟著單元 ID，所以新單元只能接在最後，不能插進中間。
+// 中文 A1 課程（菲律賓移工版）補充單元 20–22（雇主面試、廚房、到雇主家第一天）。每行：中文 | 拼音 | English | Filipino
+// 排在第 19 單元後面、總複習（第 23 單元）前面。這三個單元沒有講解影片；總複習沿用原本的 20 號影片（見 HrWorkerLearning.jsx）。
 // 改完執行 node scripts/build-mandarin-a1-course.mjs 重新產生 SQL 與 Filipino 字典，再跑 node scripts/check-mandarin-pinyin.mjs。
 export default [
   {
-    position: 21, hours: 4,
+    position: 20, hours: 4,
     name: '雇主面試與自我介紹', name_en: 'Employer Interviews & Introducing Yourself', name_tl: 'Panayam sa Employer at Pagpapakilala',
     category: '補充單元', category_en: 'Extra Units', category_tl: 'Karagdagang Aralin',
     topics: '目標：回答雇主面試常問的問題：年齡、婚姻與小孩、學歷、身高體重、工作經驗和會做的事，最後有禮貌地提問和道謝。句型：我今年＋數字＋歲、我＋動作＋過（我照顧過）、我有＋時間＋的經驗、請您多多照顧。發音：「一百五十八」唸 yìbǎi wǔshíbā；「第一次」唸 dì-yī cì；「照顧過」的「過」唸輕聲。文化：台灣雇主常用視訊面試，要找安靜、光線好的地方，穿整齊；聽不懂就說「請再說一次」；最後問一個和工作有關的問題，雇主會覺得你很認真。',
@@ -42,7 +42,7 @@ A：好。你有什麼問題要問我嗎？ | Hǎo. Nǐ yǒu shénme wèntí yà
 B：請問阿公幾歲？我第一次來台灣工作，請您多多照顧。 | Qǐngwèn āgōng jǐ suì? Wǒ dì-yī cì lái Táiwān gōngzuò, qǐng nín duōduō zhàogù. | May I ask how old Grandpa is? This is my first time working in Taiwan. I hope you will look after me. | Ilang taon na po si Lolo? Unang beses kong magtrabaho sa Taiwan. Sana po ay gabayan ninyo ako.`,
   },
   {
-    position: 22, hours: 4,
+    position: 21, hours: 4,
     name: '廚房與家常菜', name_en: 'Home Cooking & the Kitchen', name_tl: 'Pagluluto sa Bahay at Kusina',
     category: '補充單元', category_en: 'Extra Units', category_tl: 'Karagdagang Aralin',
     topics: '目標：認識調味料和廚具，聽懂洗、切、蒸、煎、滷的指令，配合家人的口味，請雇主試味道，保存剩菜。句型：……用＋煮法＋的（魚用蒸的）、……少放一點、您吃吃看、先……再……。發音：「吃吃看」的第二個「吃」唸輕聲 chīchi kàn；「盛飯」的「盛」唸 chéng，不唸 shèng；「滷」lǔ 是三聲。文化：台灣的家常菜常有一道湯，飯菜要趁熱上桌；長輩常要少鹽、少油、軟一點；盛飯先給長輩；生肉和煮好的菜要分開放，剩菜要蓋好再放冰箱。',
@@ -79,7 +79,7 @@ A：味道剛好。剩下的菜放冰箱，明天中午吃。 | Wèidào gāngh�
 B：好的，我先盛飯給阿公。 | Hǎo de, wǒ xiān chéng fàn gěi āgōng. | OK, I will serve rice to Grandpa first. | Sige po, sasandukan ko muna ng kanin si Lolo.`,
   },
   {
-    position: 23, hours: 4,
+    position: 22, hours: 4,
     name: '到雇主家的第一天', name_en: 'First Day at the Employer\'s Home', name_tl: 'Unang Araw sa Bahay ng Amo',
     category: '補充單元', category_en: 'Extra Units', category_tl: 'Karagdagang Aralin',
     topics: '目標：第一天到雇主家會打招呼、放好行李，記住雇主交代的事（吃藥時間、家裡的規定）；要出門時會先問，說好幾點回來。句型：我可以＋動作＋嗎？（我可以出去一下嗎？）、……以前＋動作（十點以前回來）、先確定……、不要忘記……。發音：「出去一下」唸 chūqù yíxià；「睡著」的「著」唸 zháo；「忘記」wàngjì 是兩個四聲。文化：住在雇主家，出門前一定要先說去哪裡、幾點回來；照雇主家的習慣做事，不懂就問；契約裡有休假的規定，休假怎麼安排可以和雇主、仲介先說清楚。',

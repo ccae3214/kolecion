@@ -62,6 +62,7 @@ test('A1 課程：每一行英文說明都有 Filipino 翻譯（Filipino 介面�
 
 test('A1 課程更新腳本：依單元位置更新、單元 ID 不變、不刪資料，內容與 seed 相同', () => {
   assert.match(update, /u\.position = v\.position/);
+  assert.match(update, /SET position = v\.position[\s\S]*v\.category = '複習'/, '舊版總複習先移到最後，單元 ID 不變');
   assert.doesNotMatch(update, /DELETE FROM|TRUNCATE|DROP TABLE/i);
   assert.match(update, /BEGIN;[\s\S]*COMMIT;/);
   const valuesOf = sql => sql.split('\n').filter(line => /^\s+\(\d+, E'/.test(line)).map(line => line.trim().replace(/,$/, '').replace(/;$/, ''));

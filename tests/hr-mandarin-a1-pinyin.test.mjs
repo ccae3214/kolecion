@@ -65,14 +65,14 @@ test('A1 課程更新腳本：依單元位置更新、單元 ID 不變、不刪�
   assert.doesNotMatch(update, /DELETE FROM|TRUNCATE|DROP TABLE/i);
   assert.match(update, /BEGIN;[\s\S]*COMMIT;/);
   const valuesOf = sql => sql.split('\n').filter(line => /^\s+\(\d+, E'/.test(line)).map(line => line.trim().replace(/,$/, '').replace(/;$/, ''));
-  assert.equal(valuesOf(update).length, 20);
+  assert.equal(valuesOf(update).length, 23);
   assert.deepEqual(valuesOf(update), valuesOf(seed));
 });
 
 test('A1 課程：English／Filipino 學習重點裡的中文都附拼音，拼音也通過檢查', async () => {
   const { TOPIC_PINYIN, chineseWithoutPinyin } = await import('../scripts/mandarin-a1/topic-pinyin.mjs');
   const topics = seed.split('\n').filter(line => /^\s+\(\d+, E'/.test(line)).map(line => [...line.matchAll(/E'((?:[^']|'')*)'/g)][3][1].replace(/''/g, "'"));
-  assert.equal(topics.length, 20);
+  assert.equal(topics.length, 23);
   const bare = topics.flatMap((text, i) => [text, MANDARIN_A1_TL[text] || ''].flatMap(t => chineseWithoutPinyin(t).map(run => `Unit ${i + 1}：${run}`)));
   assert.deepEqual(bare, []);
   assert.ok(topics.every(text => MANDARIN_A1_TL[text]), '每個單元的學習重點都要有 Filipino 版');

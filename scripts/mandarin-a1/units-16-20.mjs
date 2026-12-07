@@ -79,7 +79,9 @@ B：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 請帶健保卡來掛號。 | Qǐng dài jiànbǎokǎ lái guàhào. | Please bring your NHI card to register. | Pakidala ang NHI card para magpa-register.
 這個藥一天三次，飯後吃。 | Zhège yào yì tiān sān cì, fànhòu chī. | Take this medicine three times a day after meals. | Inumin ang gamot na ito nang tatlong beses sa isang araw, pagkatapos kumain.
 我對海鮮過敏。 | Wǒ duì hǎixiān guòmǐn. | I am allergic to seafood. | Allergic ako sa pagkaing-dagat.
-多休息，多喝水。 | Duō xiūxí, duō hē shuǐ. | Get plenty of rest and drink lots of water. | Magpahinga nang mabuti at uminom ng maraming tubig.`,
+多休息，多喝水。 | Duō xiūxí, duō hē shuǐ. | Get plenty of rest and drink lots of water. | Magpahinga nang mabuti at uminom ng maraming tubig.
+我的腿抽筋了。 | Wǒ de tuǐ chōujīn le. | My leg has a cramp. | Pinupulikat ang binti ko.
+我搬東西以後，肩膀很痛。 | Wǒ bān dōngxi yǐhòu, jiānbǎng hěn tòng. | My shoulder hurts after carrying things. | Masakit ang balikat ko pagkatapos magbuhat.`,
     vocabulary: `醫院 | yīyuàn | hospital | ospital
 診所 | zhěnsuǒ | clinic | klinika
 醫生 | yīshēng | doctor | doktor
@@ -123,7 +125,14 @@ B：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 症狀 | zhèngzhuàng | symptom | sintomas
 部分負擔 | bùfèn fùdān | co-payment | co-payment
 掛號費 | guàhàofèi | registration fee | registration fee
-最好 | zuìhǎo | had better; best | mas mabuti kung`,
+最好 | zuìhǎo | had better; best | mas mabuti kung
+頭髮 | tóufǎ | hair | buhok
+手臂 | shǒubì | arm | braso
+腿 | tuǐ | leg | binti
+膝蓋 | xīgài | knee | tuhod
+肩膀 | jiānbǎng | shoulder | balikat
+心臟 | xīnzàng | heart | puso
+抽筋 | chōujīn | cramp | pulikat`,
     dialogue: `A：您好，我要掛號。 | Nín hǎo, wǒ yào guàhào. | Hello, I would like to register. | Magandang araw po, gusto ko pong magpa-register.
 B：請給我健保卡。你哪裡不舒服？ | Qǐng gěi wǒ jiànbǎokǎ. Nǐ nǎlǐ bù shūfu? | Please give me your NHI card. What is wrong? | Pakibigay ang NHI card. Ano ang nararamdaman mo?
 A：我喉嚨痛，咳嗽，流鼻水。 | Wǒ hóulong tòng, késòu, liú bíshuǐ. | I have a sore throat, a cough and a runny nose. | Masakit ang lalamunan ko, inuubo ako at may sipon.
@@ -146,7 +155,8 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
 請問無線網路的密碼是什麼？ | Qǐngwèn wúxiàn wǎnglù de mìmǎ shì shénme? | Excuse me, what is the Wi-Fi password? | Mawalang-galang na po, ano po ang password ng Wi-Fi?
 晚上我跟家人視訊。 | Wǎnshang wǒ gēn jiārén shìxùn. | I video call my family in the evening. | Nagvi-video call kami ng pamilya ko sa gabi.
 明天有颱風，要停班停課。 | Míngtiān yǒu táifēng, yào tíngbān tíngkè. | A typhoon is coming tomorrow, so work and school are suspended. | May bagyo bukas, kaya walang pasok sa trabaho at paaralan.
-要下雨了，記得帶雨傘。 | Yào xiàyǔ le, jìde dài yǔsǎn. | It is going to rain. Remember to take an umbrella. | Uulan na. Huwag kalimutang magdala ng payong.`,
+要下雨了，記得帶雨傘。 | Yào xiàyǔ le, jìde dài yǔsǎn. | It is going to rain. Remember to take an umbrella. | Uulan na. Huwag kalimutang magdala ng payong.
+我姊姊也在台灣工作。 | Wǒ jiějie yě zài Táiwān gōngzuò. | My older sister also works in Taiwan. | Nagtatrabaho rin sa Taiwan ang ate ko.`,
     vocabulary: `手機 | shǒujī | cell phone | cellphone
 充電 | chōngdiàn | to charge (a battery) | mag-charge
 充電器 | chōngdiànqì | charger | charger
@@ -188,7 +198,11 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
 可能 | kěnéng | maybe; possibly | baka; posible
 真的 | zhēn de | really | talaga
 冬天 | dōngtiān | winter | taglamig
-夏天 | xiàtiān | summer | tag-init`,
+夏天 | xiàtiān | summer | tag-init
+哥哥 | gēge | older brother | kuya
+姊姊 | jiějie | older sister | ate
+弟弟 | dìdi | younger brother | nakababatang kapatid na lalaki
+妹妹 | mèimei | younger sister | nakababatang kapatid na babae`,
     dialogue: `A：安娜，你看新聞了嗎？明天有颱風。 | Ānnà, nǐ kàn xīnwén le ma? Míngtiān yǒu táifēng. | Anna, have you seen the news? A typhoon is coming tomorrow. | Anna, napanood mo ba ang balita? May bagyo bukas.
 B：真的嗎？要上班嗎？ | Zhēn de ma? Yào shàngbān ma? | Really? Do we have to work? | Talaga? May pasok ba?
 A：台北停班停課，不用上班。 | Táiběi tíngbān tíngkè, búyòng shàngbān. | Work and school are suspended in Taipei, so no work. | Walang pasok sa Taipei, hindi kailangang pumasok.

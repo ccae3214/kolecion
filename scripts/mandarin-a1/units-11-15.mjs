@@ -141,14 +141,16 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
     position: 13, hours: 14,
     name: '看護（二）：洗澡、如廁、翻身與量血壓', name_en: 'Caregiving 2: Bathing, Toileting, Turning & Blood Pressure', name_tl: 'Pag-aalaga 2: Pagpapaligo, Pagbabanyo, Pagbaling at Blood Pressure',
     category: '看護', category_en: 'Caregiving', category_tl: 'Pag-aalaga',
-    topics: '目標：會幫長輩洗澡、換尿布、上廁所、翻身拍背；會量血壓、體溫並記錄；會跟家屬報告身體狀況。句型：我幫您＋動作、……有點＋形容詞（有點高）、要不要＋動作？、如果……，就……。發音：「一百四十」唸 yìbǎi sìshí；「有點」yǒudiǎn 兩個三聲連在一起，前面唸二聲；「咳嗽」台灣唸 késòu。台灣讀音：「血壓」「血糖」台灣口語唸 xiě，字典讀音也有 xuè。文化：幫長輩洗澡前先試水溫、關好門窗，保護長輩隱私；翻身大約兩個小時一次，可以預防褥瘡；長輩跌倒不要馬上拉起來，先看有沒有受傷，再叫家屬或打一一九。',
-    topics_en: 'Goals: help an older person bathe, change diapers, use the toilet, turn over and get back pats, measure and record blood pressure and temperature, and report their condition to the family. Patterns: 我幫您 + action, …… + 有點 + adjective (有點高), 要不要 + action？, 如果……，就……. Pronunciation: 一百四十 is yìbǎi sìshí; yǒudiǎn has two 3rd tones, so the first is said as a 2nd tone; 咳嗽 is késòu in Taiwan. Taiwan reading: 血 in 血壓 and 血糖 is xiě in everyday speech, and the dictionary also gives xuè. Culture: test the water and close doors and windows before a bath to protect the person\'s privacy. Turn bedridden people about every two hours to prevent bedsores. If an older person falls, do not pull them up right away; check for injuries first, then call the family or 119.',
-    topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, magbanyo, ibaling at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Ibaling ang nakaratay mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119.',
+    topics: '目標：會幫長輩洗澡、換尿布、上廁所、翻身拍背；會量血壓、體溫並記錄；會跟家屬報告身體狀況。句型：我幫您＋動作、……有點＋形容詞（有點高）、要不要＋動作？、如果……，就……。發音：「一百四十」唸 yìbǎi sìshí；「有點」yǒudiǎn 兩個三聲連在一起，前面唸二聲；「咳嗽」台灣唸 késòu。台灣讀音：「血壓」「血糖」台灣口語唸 xiě，字典讀音也有 xuè。文化：幫長輩洗澡前先試水溫、關好門窗，保護長輩隱私；翻身大約兩個小時一次，可以預防褥瘡；長輩跌倒不要馬上拉起來，先看有沒有受傷，再叫家屬或打一一九；失智的長輩可能一直問同樣的問題，要有耐心，不要跟他吵。',
+    topics_en: 'Goals: help an older person bathe, change diapers, use the toilet, turn over and get back pats, measure and record blood pressure and temperature, and report their condition to the family. Patterns: 我幫您 + action, …… + 有點 + adjective (有點高), 要不要 + action？, 如果……，就……. Pronunciation: 一百四十 is yìbǎi sìshí; yǒudiǎn has two 3rd tones, so the first is said as a 2nd tone; 咳嗽 is késòu in Taiwan. Taiwan reading: 血 in 血壓 and 血糖 is xiě in everyday speech, and the dictionary also gives xuè. Culture: test the water and close doors and windows before a bath to protect the person\'s privacy. Turn bedridden people about every two hours to prevent bedsores. If an older person falls, do not pull them up right away; check for injuries first, then call the family or 119. Older people with dementia may ask the same question again and again; be patient and do not argue with them.',
+    topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, magbanyo, ibaling at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Ibaling ang nakaratay mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119. Ang matandang may dementia ay maaaring paulit-ulit na magtanong ng parehong tanong; maging mapagpasensya at huwag makipagtalo sa kanya.',
     examples: `阿公，我幫您翻身。 | Āgōng, wǒ bāng nín fānshēn. | Grandpa, I will help you turn over. | Lolo, tutulungan ko po kayong bumaling.
 水溫可以嗎？ | Shuǐwēn kěyǐ ma? | Is the water temperature okay? | Ayos lang po ba ang init ng tubig?
 阿嬤的血壓一百四十，有點高。 | Ámà de xiěyā yìbǎi sìshí, yǒudiǎn gāo. | Grandma\'s blood pressure is 140, a bit high. | 140 ang blood pressure ni Lola, medyo mataas.
 要上廁所嗎？ | Yào shàng cèsuǒ ma? | Do you need to use the toilet? | Kailangan po ba ninyong mag-CR?
-阿公今天沒有大便，我要跟家屬說。 | Āgōng jīntiān méiyǒu dàbiàn, wǒ yào gēn jiāshǔ shuō. | Grandpa has not had a bowel movement today; I must tell the family. | Hindi pa dumudumi si Lolo ngayon, sasabihin ko sa pamilya.`,
+阿公今天沒有大便，我要跟家屬說。 | Āgōng jīntiān méiyǒu dàbiàn, wǒ yào gēn jiāshǔ shuō. | Grandpa has not had a bowel movement today; I must tell the family. | Hindi pa dumudumi si Lolo ngayon, sasabihin ko sa pamilya.
+阿公有糖尿病，不可以吃太甜。 | Āgōng yǒu tángniàobìng, bù kěyǐ chī tài tián. | Grandpa has diabetes and must not eat food that is too sweet. | May diabetes si Lolo, kaya bawal siyang kumain ng masyadong matamis.
+阿嬤失智了，常常忘記吃飯。 | Ámà shīzhì le, chángcháng wàngjì chīfàn. | Grandma has dementia and often forgets to eat. | May dementia si Lola at madalas niyang makalimutang kumain.`,
     vocabulary: `洗頭 | xǐtóu | to wash hair | maghugas ng buhok; mag-shampoo
 水溫 | shuǐwēn | water temperature | init ng tubig
 冷 | lěng | cold | malamig
@@ -194,7 +196,12 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 如果 | rúguǒ | if | kung
 回報 | huíbào | to report back | mag-report pabalik
 褥瘡 | rùchuāng | bedsore | bedsore
-隱私 | yǐnsī | privacy | privacy`,
+隱私 | yǐnsī | privacy | privacy
+糖尿病 | tángniàobìng | diabetes | diabetes
+高血壓 | gāoxiěyā | high blood pressure | altapresyon
+中風 | zhòngfēng | stroke | stroke
+失智 | shīzhì | dementia | dementia
+氣喘 | qìchuǎn | asthma | hika`,
     dialogue: `A：陳小姐，阿嬤今天體溫三十八度。 | Chén xiǎojiě, ámà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, Grandma\'s temperature is 38 degrees today. | Ms. Chen, 38 degrees po ang temperatura ni Lola ngayon.
 B：發燒了？她有咳嗽嗎？ | Fāshāo le? Tā yǒu késòu ma? | She has a fever? Is she coughing? | May lagnat siya? Inuubo ba siya?
 A：有一點咳嗽，痰很多。我幫她拍背了。 | Yǒu yìdiǎn késòu, tán hěn duō. Wǒ bāng tā pāibèi le. | A little cough, with a lot of phlegm. I patted her back. | Medyo inuubo po, maraming plema. Tinapik ko na po ang likod niya.
@@ -209,14 +216,16 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
     position: 14, hours: 14,
     name: '家事：打掃、洗衣、煮飯與照顧小孩', name_en: 'Housework: Cleaning, Laundry, Cooking & Childcare', name_tl: 'Gawaing-bahay: Paglilinis, Paglalaba, Pagluluto at Pag-aalaga ng Bata',
     category: '家庭幫傭', category_en: 'Domestic Work', category_tl: 'Kasambahay',
-    topics: '目標：聽懂雇主交代的家事；會說做完了什麼；會問衣服怎麼洗、晚餐煮什麼；會接送小孩。句型：先……再……、……要＋動作＋在＋地方（衣服要晾在陽台）、……好了（掃好了）、……還是……？。發音：「掃地」sǎodì、「掃把」sàobǎ 的「掃」聲調不同；「和」台灣口語常唸 hàn；「寶寶」bǎobǎo 是兩個三聲，第一個唸二聲。文化：台灣家庭進門要脫鞋；不同的抹布分開用（廚房、廁所不混用）；台灣常下雨，衣服常晾在陽台或用烘衣機；照顧小孩時不要讓他一個人在家，也不要給陌生人開門；用瓦斯煮飯，離開廚房前要關火。',
-    topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; 寶寶 is bǎobǎo, two 3rd tones, so the first is said as a 2nd tone. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen.',
-    topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; dalawang ika-3 tono ang 寶寶 (bǎobǎo), kaya ang una ay binibigkas na ika-2. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina.',
+    topics: '目標：聽懂雇主交代的家事；會說做完了什麼；會問衣服怎麼洗、晚餐煮什麼；會接送小孩。句型：先……再……、……要＋動作＋在＋地方（衣服要晾在陽台）、……好了（掃好了）、……還是……？。發音：「掃地」sǎodì、「掃把」sàobǎ 的「掃」聲調不同；「和」台灣口語常唸 hàn；「寶寶」bǎobǎo 是兩個三聲，第一個唸二聲。文化：台灣家庭進門要脫鞋；不同的抹布分開用（廚房、廁所不混用）；台灣常下雨，衣服常晾在陽台或用烘衣機；照顧小孩時不要讓他一個人在家，也不要給陌生人開門；用瓦斯煮飯，離開廚房前要關火；燙完衣服要拔掉熨斗的插頭。',
+    topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; 寶寶 is bǎobǎo, two 3rd tones, so the first is said as a 2nd tone. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen, and unplug the iron when you finish ironing.',
+    topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; dalawang ika-3 tono ang 寶寶 (bǎobǎo), kaya ang una ay binibigkas na ika-2. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina, at hugutin sa saksakan ang plantsa pagkatapos mamalantsa.',
     examples: `太太，客廳我掃好了。 | Tàitai, kètīng wǒ sǎohǎo le. | Ma\'am, I have finished sweeping the living room. | Ma\'am, tapos ko na pong walisin ang sala.
 衣服要晾在陽台。 | Yīfu yào liàng zài yángtái. | Hang the clothes on the balcony. | Isampay ang damit sa balkonahe.
 我四點去學校接小孩。 | Wǒ sì diǎn qù xuéxiào jiē xiǎohái. | I pick up the children at school at four. | Susunduin ko ang bata sa school nang alas kuwatro.
 今天晚上煮什麼？ | Jīntiān wǎnshang zhǔ shénme? | What shall I cook tonight? | Ano po ang lulutuin ngayong gabi?
-白色的衣服要分開洗。 | Báisè de yīfu yào fēnkāi xǐ. | Wash white clothes separately. | Labhan nang hiwalay ang puting damit.`,
+白色的衣服要分開洗。 | Báisè de yīfu yào fēnkāi xǐ. | Wash white clothes separately. | Labhan nang hiwalay ang puting damit.
+床單濕了，我換新的。 | Chuángdān shī le, wǒ huàn xīn de. | The bedsheet is wet, so I will change it. | Basa ang sapin ng kama, kaya papalitan ko.
+我先鋪床，再上樓打掃。 | Wǒ xiān pūchuáng, zài shànglóu dǎsǎo. | I will make the bed first, then go upstairs to clean. | Aayusin ko muna ang kama, saka aakyat para maglinis.`,
     vocabulary: `打掃 | dǎsǎo | to clean | maglinis
 掃地 | sǎodì | to sweep the floor | magwalis
 拖地 | tuōdì | to mop the floor | mag-mop
@@ -261,7 +270,21 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
 整理 | zhěnglǐ | to tidy up | ayusin; magligpit
 分開 | fēnkāi | separately; to separate | hiwalay; paghiwalayin
 陌生人 | mòshēngrén | stranger | hindi kilala; estranghero
-脫鞋 | tuōxié | to take off shoes | maghubad ng sapatos`,
+脫鞋 | tuōxié | to take off shoes | maghubad ng sapatos
+樓梯 | lóutī | stairs | hagdan
+電梯 | diàntī | elevator | elevator
+上樓 | shànglóu | to go upstairs | umakyat sa itaas
+下樓 | xiàlóu | to go downstairs | bumaba sa ibaba
+床單 | chuángdān | bedsheet | sapin ng kama
+鋪床 | pūchuáng | to make the bed | mag-ayos ng kama
+窗簾 | chuānglián | curtain | kurtina
+櫃子 | guìzi | cabinet | kabinet
+抽屜 | chōutì | drawer | drawer
+畚箕 | běnjī | dustpan | pandakot
+熨斗 | yùndǒu | iron (for clothes) | plantsa
+澆花 | jiāohuā | to water the plants | magdilig ng halaman
+濕 | shī | wet | basa
+乾 | gān | dry | tuyo`,
     dialogue: `A：太太，今天要做什麼？ | Tàitai, jīntiān yào zuò shénme? | Ma\'am, what should I do today? | Ma\'am, ano po ang gagawin ko ngayon?
 B：先打掃客廳，再洗衣服。 | Xiān dǎsǎo kètīng, zài xǐ yīfu. | Clean the living room first, then do the laundry. | Linisin mo muna ang sala, saka maglaba.
 A：好。白色的衣服要分開洗嗎？ | Hǎo. Báisè de yīfu yào fēnkāi xǐ ma? | Okay. Should I wash white clothes separately? | Sige po. Lalabhan ko po ba nang hiwalay ang puting damit?

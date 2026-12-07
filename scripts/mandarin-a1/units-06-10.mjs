@@ -4,14 +4,15 @@ export default [
     position: 6, hours: 12,
     name: '吃飯與便利商店', name_en: 'Meals & Convenience Stores', name_tl: 'Pagkain at Convenience Store',
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
-    topics: '目標：會在便利商店和小吃店點餐、說出不吃的東西；會說內用或外帶、要不要加熱。句型：我要＋數量＋量詞＋東西（我要一個便當）、……還是……？、我不吃＋東西、請幫我＋動作。發音：「一個」唸 yí ge（「個」輕聲，前面的「一」照四聲變調）；「一杯」唸 yì bēi；「不辣」唸 bú là。台灣讀音：「微波」台灣唸 wéibō。文化：台灣便利商店很多，可以買便當、繳費、儲值；店員會問「要微波嗎？」「要袋子嗎？」，塑膠袋要另外付錢；不吃豬肉或吃素可以直接說「我不吃豬肉」「我吃素」。',
-    topics_en: 'Goals: order at convenience stores and small eateries, say what you do not eat, and say whether to eat in or take out and whether to heat food. Patterns: 我要 + number + measure word + thing (我要一個便當), ……還是……？, 我不吃 + food, 請幫我 + action. Pronunciation: 一個 is yí ge (個 is neutral, and 一 changes as before a 4th tone); 一杯 is yì bēi; 不辣 is bú là. Taiwan reading: 微波 is wéibō. Culture: convenience stores are everywhere in Taiwan. You can buy meals, pay bills and top up cards there. Clerks ask 要微波嗎？ (heat it up?) and 要袋子嗎？ (need a bag?), and plastic bags cost extra. If you do not eat pork or you are vegetarian, just say 我不吃豬肉 or 我吃素.',
-    topics_tl: 'Layunin: umorder sa convenience store at maliliit na kainan, sabihin ang hindi mo kinakain, at sabihin kung kakain dito o take-out at kung iinitin. Pattern: 我要 + bilang + measure word + bagay (我要一個便當), ……還是……？, 我不吃 + pagkain, 請幫我 + gawain. Bigkas: ang 一個 ay yí ge (neutral ang 個, at nagbabago ang 一 na parang bago ang ika-4 na tono); ang 一杯 ay yì bēi; ang 不辣 ay bú là. Bigkas sa Taiwan: ang 微波 ay wéibō. Kultura: napakaraming convenience store sa Taiwan. Puwedeng bumili ng pagkain, magbayad ng bill at mag-top up doon. Tatanungin ka ng 要微波嗎？ (iinitin ba?) at 要袋子嗎？ (kailangan ng supot?), at may bayad ang plastik na supot. Kung hindi ka kumakain ng baboy o vegetarian ka, sabihin lang ang 我不吃豬肉 o 我吃素.',
+    topics: '目標：會在便利商店和小吃店點餐、說出不吃的東西；會說內用或外帶、要不要加熱。句型：我要＋數量＋量詞＋東西（我要一個便當）、……還是……？、我不吃＋東西、請幫我＋動作。發音：「一個」唸 yí ge（「個」輕聲，前面的「一」照四聲變調）；「一杯」唸 yì bēi；「不辣」唸 bú là。台灣讀音：「微波」台灣唸 wéibō；台灣水果很多，芭樂、芒果、鳳梨、西瓜都很常見。文化：台灣便利商店很多，可以買便當、繳費、儲值；店員會問「要微波嗎？」「要袋子嗎？」，塑膠袋要另外付錢；不吃豬肉或吃素可以直接說「我不吃豬肉」「我吃素」。',
+    topics_en: 'Goals: order at convenience stores and small eateries, say what you do not eat, and say whether to eat in or take out and whether to heat food. Patterns: 我要 + number + measure word + thing (我要一個便當), ……還是……？, 我不吃 + food, 請幫我 + action. Pronunciation: 一個 is yí ge (個 is neutral, and 一 changes as before a 4th tone); 一杯 is yì bēi; 不辣 is bú là. Taiwan reading: 微波 is wéibō. Taiwan has lots of fruit, and 芭樂, 芒果, 鳳梨 and 西瓜 are very common. Culture: convenience stores are everywhere in Taiwan. You can buy meals, pay bills and top up cards there. Clerks ask 要微波嗎？ (heat it up?) and 要袋子嗎？ (need a bag?), and plastic bags cost extra. If you do not eat pork or you are vegetarian, just say 我不吃豬肉 or 我吃素.',
+    topics_tl: 'Layunin: umorder sa convenience store at maliliit na kainan, sabihin ang hindi mo kinakain, at sabihin kung kakain dito o take-out at kung iinitin. Pattern: 我要 + bilang + measure word + bagay (我要一個便當), ……還是……？, 我不吃 + pagkain, 請幫我 + gawain. Bigkas: ang 一個 ay yí ge (neutral ang 個, at nagbabago ang 一 na parang bago ang ika-4 na tono); ang 一杯 ay yì bēi; ang 不辣 ay bú là. Bigkas sa Taiwan: ang 微波 ay wéibō. Maraming prutas sa Taiwan, at karaniwan ang 芭樂, 芒果, 鳳梨 at 西瓜. Kultura: napakaraming convenience store sa Taiwan. Puwedeng bumili ng pagkain, magbayad ng bill at mag-top up doon. Tatanungin ka ng 要微波嗎？ (iinitin ba?) at 要袋子嗎？ (kailangan ng supot?), at may bayad ang plastik na supot. Kung hindi ka kumakain ng baboy o vegetarian ka, sabihin lang ang 我不吃豬肉 o 我吃素.',
     examples: `我要一個雞肉便當。 | Wǒ yào yí ge jīròu biàndāng. | I want one chicken lunch box. | Isang chicken lunch box po.
 請幫我微波。 | Qǐng bāng wǒ wéibō. | Please heat it in the microwave for me. | Paki-microwave po.
 我不吃豬肉。 | Wǒ bù chī zhūròu. | I do not eat pork. | Hindi po ako kumakain ng baboy.
 內用還是外帶？ | Nèiyòng háishì wàidài? | For here or to go? | Dito kakain o take-out?
-我要一杯熱咖啡。 | Wǒ yào yì bēi rè kāfēi. | I want a cup of hot coffee. | Isang tasang mainit na kape po.`,
+我要一杯熱咖啡。 | Wǒ yào yì bēi rè kāfēi. | I want a cup of hot coffee. | Isang tasang mainit na kape po.
+我要一瓶牛奶，不要冰的。 | Wǒ yào yì píng niúnǎi, búyào bīng de. | I would like a bottle of milk, not a cold one. | Isang bote ng gatas po, hindi malamig.`,
     vocabulary: `吃飯 | chīfàn | to have a meal | kumain (ng pagkain)
 便當 | biàndāng | lunch box | baon; lunch box
 飯 | fàn | cooked rice | kanin
@@ -59,7 +60,23 @@ export default [
 午餐 | wǔcān | lunch | tanghalian
 晚餐 | wǎncān | dinner | hapunan
 夜市 | yèshì | night market | night market
-一共 | yígòng | in total | lahat-lahat`,
+一共 | yígòng | in total | lahat-lahat
+蘋果 | píngguǒ | apple | mansanas
+芒果 | mángguǒ | mango | mangga
+西瓜 | xīguā | watermelon | pakwan
+鳳梨 | fènglí | pineapple | pinya
+葡萄 | pútáo | grapes | ubas
+芭樂 | bālè | guava | bayabas
+牛奶 | niúnǎi | milk | gatas
+果汁 | guǒzhī | juice | juice
+紅蘿蔔 | hóngluóbo | carrot | karot
+洋蔥 | yángcōng | onion | sibuyas
+大蒜 | dàsuàn | garlic | bawang
+薑 | jiāng | ginger | luya
+蔥 | cōng | green onion | dahon ng sibuyas
+馬鈴薯 | mǎlíngshǔ | potato | patatas
+小黃瓜 | xiǎohuángguā | cucumber | pipino
+地瓜 | dìguā | sweet potato | kamote`,
     dialogue: `A：歡迎光臨！ | Huānyíng guānglín! | Welcome! | Maligayang pagdating!
 B：你好，我要這個便當。 | Nǐ hǎo, wǒ yào zhège biàndāng. | Hello, I want this lunch box. | Hello po, ito pong lunch box ang gusto ko.
 A：要微波嗎？ | Yào wéibō ma? | Do you want it microwaved? | Iinitin po ba?
@@ -73,14 +90,15 @@ B：不用，謝謝。 | Búyòng, xièxie. | No need, thanks. | Hindi na po, sa
     position: 7, hours: 12,
     name: '交通與問路', name_en: 'Transportation & Directions', name_tl: 'Transportasyon at Pagtatanong ng Direksiyon',
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
-    topics: '目標：會搭公車、捷運、火車；會用悠遊卡；會問路和聽懂簡單的方向。句型：請問，……在哪裡？、……怎麼走？、往前直走，在……左轉／右轉、坐／搭＋交通工具＋去＋地方。發音：「遠不遠」中間的「不」唸 bù；「綠」lǜ 要嘟嘴；「捷運」jiéyùn 的 j、y 後面寫 u 其實唸 ü。文化：台灣搭捷運不可以吃東西、喝水；博愛座要讓給老人、孕婦和需要的人；機車很多，過馬路要看紅綠燈，走斑馬線。',
-    topics_en: 'Goals: take the bus, MRT and train, use the EasyCard, ask for directions and understand simple ones. Patterns: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + transport + 去 + place. Pronunciation: 不 in 遠不遠 is bù; round your lips for lǜ; in jiéyùn the u after j and y is said like ü. Culture: no eating or drinking on the MRT in Taiwan. Give priority seats to older people, pregnant women and anyone who needs them. There are many scooters, so cross at the crosswalk when the light is green.',
-    topics_tl: 'Layunin: sumakay ng bus, MRT at tren, gumamit ng EasyCard, magtanong ng direksiyon at maintindihan ang simpleng sagot. Pattern: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + sasakyan + 去 + lugar. Bigkas: ang 不 sa 遠不遠 ay bù; ngumuso para sa lǜ; sa jiéyùn ang u pagkatapos ng j at y ay binibigkas na parang ü. Kultura: bawal kumain at uminom sa MRT sa Taiwan. Ibigay ang priority seat sa matatanda, buntis at nangangailangan. Maraming motorsiklo, kaya tumawid sa pedestrian lane kapag berde ang ilaw.',
+    topics: '目標：會搭公車、捷運、火車；會用悠遊卡；會問路和聽懂簡單的方向。句型：請問，……在哪裡？、……怎麼走？、往前直走，在……左轉／右轉、坐／搭＋交通工具＋去＋地方、……離……多遠？。發音：「遠不遠」中間的「不」唸 bù；「綠」lǜ 要嘟嘴；「捷運」jiéyùn 的 j、y 後面寫 u 其實唸 ü。文化：台灣搭捷運不可以吃東西、喝水；博愛座要讓給老人、孕婦和需要的人；機車很多，過馬路要看紅綠燈，走斑馬線。',
+    topics_en: 'Goals: take the bus, MRT and train, use the EasyCard, ask for directions and understand simple ones. Patterns: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + transport + 去 + place, ……離……多遠？. Pronunciation: 不 in 遠不遠 is bù; round your lips for lǜ; in jiéyùn the u after j and y is said like ü. Culture: no eating or drinking on the MRT in Taiwan. Give priority seats to older people, pregnant women and anyone who needs them. There are many scooters, so cross at the crosswalk when the light is green.',
+    topics_tl: 'Layunin: sumakay ng bus, MRT at tren, gumamit ng EasyCard, magtanong ng direksiyon at maintindihan ang simpleng sagot. Pattern: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + sasakyan + 去 + lugar, ……離……多遠？. Bigkas: ang 不 sa 遠不遠 ay bù; ngumuso para sa lǜ; sa jiéyùn ang u pagkatapos ng j at y ay binibigkas na parang ü. Kultura: bawal kumain at uminom sa MRT sa Taiwan. Ibigay ang priority seat sa matatanda, buntis at nangangailangan. Maraming motorsiklo, kaya tumawid sa pedestrian lane kapag berde ang ilaw.',
     examples: `請問，捷運站在哪裡？ | Qǐngwèn, jiéyùnzhàn zài nǎlǐ? | Excuse me, where is the MRT station? | Mawalang-galang na po, saan po ang MRT station?
 往前直走，在路口右轉。 | Wǎng qián zhízǒu, zài lùkǒu yòu zhuǎn. | Go straight ahead and turn right at the intersection. | Dumiretso po, tapos kumanan sa kanto.
 我坐公車去市場。 | Wǒ zuò gōngchē qù shìcháng. | I take the bus to the market. | Sumasakay ako ng bus papunta sa palengke.
 走路十分鐘。 | Zǒulù shí fēnzhōng. | It is a ten-minute walk. | Sampung minutong lakad.
-悠遊卡要儲值。 | Yōuyóukǎ yào chǔzhí. | The EasyCard needs to be topped up. | Kailangang i-top up ang EasyCard.`,
+悠遊卡要儲值。 | Yōuyóukǎ yào chǔzhí. | The EasyCard needs to be topped up. | Kailangang i-top up ang EasyCard.
+捷運站離這裡多遠？ | Jiéyùnzhàn lí zhèlǐ duō yuǎn? | How far is the MRT station from here? | Gaano kalayo ang MRT station mula rito?`,
     vocabulary: `公車 | gōngchē | bus | bus
 公車站 | gōngchēzhàn | bus stop | sakayan ng bus
 捷運 | jiéyùn | MRT (metro) | MRT
@@ -125,7 +143,9 @@ B：不用，謝謝。 | Búyòng, xièxie. | No need, thanks. | Hindi na po, sa
 多久 | duōjiǔ | how long | gaano katagal
 分鐘 | fēnzhōng | minute (duration) | minuto (tagal)
 市場 | shìcháng | market | palengke
-博愛座 | bó'àizuò | priority seat | priority seat`,
+博愛座 | bó'àizuò | priority seat | priority seat
+多遠 | duō yuǎn | how far | gaano kalayo
+離 | lí | away from | layo mula sa`,
     dialogue: `A：不好意思，請問火車站怎麼走？ | Bù hǎoyìsi, qǐngwèn huǒchēzhàn zěnme zǒu? | Excuse me, how do I get to the train station? | Pasensya na po, paano po pumunta sa istasyon ng tren?
 B：往前直走，到紅綠燈左轉。 | Wǎng qián zhízǒu, dào hónglǜdēng zuǒ zhuǎn. | Go straight and turn left at the traffic light. | Dumiretso ka, tapos kumaliwa sa traffic light.
 A：遠不遠？ | Yuǎn bù yuǎn? | Is it far? | Malayo po ba?
@@ -139,14 +159,16 @@ B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care!
     position: 8, hours: 12,
     name: '購物、錢與匯款', name_en: 'Shopping, Money & Remittance', name_tl: 'Pamimili, Pera at Pagpapadala ng Pera',
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
-    topics: '目標：會問價錢、殺價、付錢；會用提款機；會到匯款店把錢寄回菲律賓。句型：……多少錢？、太貴了，可以便宜一點嗎？、我要匯款回菲律賓、……是多少？。發音：「一千」唸 yìqiān、「一百」唸 yìbǎi（「一」在一聲、三聲前唸 yì）；「一次」唸 yí cì；「匯率」huìlǜ 的 l 後面要寫 ü。台灣讀音：「多少」台灣唸 duōshǎo；「便宜」台灣唸 piányi。文化：台灣說錢常用「塊」，寫的是「元」；買東西會拿到「發票」，要留好，可以對獎；匯款要找合法的銀行或匯款公司，收據要留著；提款卡密碼不可以告訴別人，仲介或雇主也不行。',
-    topics_en: 'Goals: ask prices, bargain and pay, use an ATM, and send money home to the Philippines. Patterns: ……多少錢？, 太貴了，可以便宜一點嗎？, 我要匯款回菲律賓, ……是多少？. Pronunciation: 一千 is yìqiān and 一百 is yìbǎi (一 is yì before 1st and 3rd tones); 一次 is yí cì; write ü after l in huìlǜ. Taiwan readings: 多少 is duōshǎo and 便宜 is piányi. Culture: people say 塊 for dollars and write 元. Keep your receipts (發票); they are also lottery tickets. Send money only through licensed banks or remittance companies and keep the receipts. Never tell anyone your ATM PIN, not even your broker or employer.',
-    topics_tl: 'Layunin: magtanong ng presyo, tumawad at magbayad, gumamit ng ATM, at magpadala ng pera sa Pilipinas. Pattern: ……多少錢？, 太貴了，可以便宜一點嗎？, 我要匯款回菲律賓, ……是多少？. Bigkas: ang 一千 ay yìqiān at ang 一百 ay yìbǎi (yì ang 一 bago ang ika-1 at ika-3 na tono); ang 一次 ay yí cì; isulat ang ü pagkatapos ng l sa huìlǜ. Bigkas sa Taiwan: ang 多少 ay duōshǎo at ang 便宜 ay piányi. Kultura: 塊 ang sinasabi para sa dolyar at 元 ang isinusulat. Itago ang resibo (發票); lottery ticket din ito. Magpadala lang ng pera sa lisensyadong bangko o remittance company at itago ang resibo. Huwag sabihin kaninuman ang PIN ng ATM, kahit sa ahente o amo.',
+    topics: '目標：會問價錢、殺價、付錢；會用提款機；會到匯款店把錢寄回菲律賓。句型：……多少錢？、太貴了，可以便宜一點嗎？、我要匯款回菲律賓、……是多少？。發音：「一千」唸 yìqiān、「一百」唸 yìbǎi（「一」在一聲、三聲前唸 yì）；「一次」唸 yí cì；「匯率」huìlǜ 的 l 後面要寫 ü。台灣讀音：「多少」台灣唸 duōshǎo；「便宜」台灣唸 piányi；「薄」口語唸 báo。文化：台灣說錢常用「塊」，寫的是「元」；買東西會拿到「發票」，要留好，可以對獎；匯款要找合法的銀行或匯款公司，收據要留著；提款卡密碼不可以告訴別人，仲介或雇主也不行。',
+    topics_en: 'Goals: ask prices, bargain and pay, use an ATM, and send money home to the Philippines. Patterns: ……多少錢？, 太貴了，可以便宜一點嗎？, 我要匯款回菲律賓, ……是多少？. Pronunciation: 一千 is yìqiān and 一百 is yìbǎi (一 is yì before 1st and 3rd tones); 一次 is yí cì; write ü after l in huìlǜ. Taiwan readings: 多少 is duōshǎo and 便宜 is piányi; 薄 is báo in everyday speech. Culture: people say 塊 for dollars and write 元. Keep your receipts (發票); they are also lottery tickets. Send money only through licensed banks or remittance companies and keep the receipts. Never tell anyone your ATM PIN, not even your broker or employer.',
+    topics_tl: 'Layunin: magtanong ng presyo, tumawad at magbayad, gumamit ng ATM, at magpadala ng pera sa Pilipinas. Pattern: ……多少錢？, 太貴了，可以便宜一點嗎？, 我要匯款回菲律賓, ……是多少？. Bigkas: ang 一千 ay yìqiān at ang 一百 ay yìbǎi (yì ang 一 bago ang ika-1 at ika-3 na tono); ang 一次 ay yí cì; isulat ang ü pagkatapos ng l sa huìlǜ. Bigkas sa Taiwan: ang 多少 ay duōshǎo at ang 便宜 ay piányi; ang 薄 ay báo sa karaniwang usapan. Kultura: 塊 ang sinasabi para sa dolyar at 元 ang isinusulat. Itago ang resibo (發票); lottery ticket din ito. Magpadala lang ng pera sa lisensyadong bangko o remittance company at itago ang resibo. Huwag sabihin kaninuman ang PIN ng ATM, kahit sa ahente o amo.',
     examples: `這件衣服多少錢？ | Zhè jiàn yīfu duōshǎo qián? | How much is this piece of clothing? | Magkano po ang damit na ito?
 太貴了，可以便宜一點嗎？ | Tài guì le, kěyǐ piányi yìdiǎn ma? | It is too expensive. Can you make it cheaper? | Masyadong mahal. Puwede po bang bawasan?
 我要匯款回菲律賓。 | Wǒ yào huìkuǎn huí Fēilǜbīn. | I want to send money to the Philippines. | Gusto kong magpadala ng pera sa Pilipinas.
 今天的匯率是多少？ | Jīntiān de huìlǜ shì duōshǎo? | What is today\'s exchange rate? | Magkano ang palitan ngayon?
-密碼不可以告訴別人。 | Mìmǎ bù kěyǐ gàosù biérén. | Do not tell anyone your PIN. | Huwag sabihin sa iba ang PIN.`,
+密碼不可以告訴別人。 | Mìmǎ bù kěyǐ gàosù biérén. | Do not tell anyone your PIN. | Huwag sabihin sa iba ang PIN.
+這件衣服有綠色的嗎？ | Zhè jiàn yīfu yǒu lǜsè de ma? | Does this shirt come in green? | Mayroon po ba nito na kulay berde?
+有沒有薄一點的外套？ | Yǒu méiyǒu báo yìdiǎn de wàitào? | Do you have a thinner jacket? | Mayroon po ba kayong mas manipis na jacket?`,
     vocabulary: `買 | mǎi | to buy | bumili
 賣 | mài | to sell | magbenta
 錢 | qián | money | pera
@@ -193,7 +215,15 @@ B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care!
 告訴 | gàosù | to tell | sabihin
 別人 | biérén | other people | ibang tao
 換 | huàn | to exchange; to change | palitan
-大約 | dàyuē | about; around | mga; humigit-kumulang`,
+大約 | dàyuē | about; around | mga; humigit-kumulang
+綠色 | lǜsè | green | berde
+黃色 | huángsè | yellow | dilaw
+灰色 | huīsè | gray | kulay-abo
+咖啡色 | kāfēisè | brown | kulay-kape
+橘色 | júsè | orange (color) | kahel
+紫色 | zǐsè | purple | lila
+厚 | hòu | thick | makapal
+薄 | báo | thin | manipis`,
     dialogue: `A：您好，我要寄錢給我家人。 | Nín hǎo, wǒ yào jìqián gěi wǒ jiārén. | Hello, I want to send money to my family. | Magandang araw po, gusto ko pong magpadala ng pera sa pamilya ko.
 B：好。請給我你的居留證。 | Hǎo. Qǐng gěi wǒ nǐ de jūliúzhèng. | Okay. Please give me your residence permit. | Sige. Pakibigay ang ARC mo.
 A：在這裡。今天的匯率是多少？ | Zài zhèlǐ. Jīntiān de huìlǜ shì duōshǎo? | Here it is. What is today\'s exchange rate? | Heto po. Magkano po ang palitan ngayon?
@@ -207,14 +237,16 @@ B：請在這裡簽名。這是你的收據。 | Qǐng zài zhèlǐ qiānmíng. 
     position: 9, hours: 14,
     name: '上班、班別與聽懂指令', name_en: 'Shifts & Understanding Instructions', name_tl: 'Shift sa Trabaho at Pag-unawa sa Utos',
     category: '工作基本', category_en: 'Work Basics', category_tl: 'Mga Batayan sa Trabaho',
-    topics: '目標：會說上下班時間和班別；聽懂主管簡單的指令並回答；聽不懂時會請對方再說一次。句型：請＋動作、先……再……、……完了（我做完了）、等一下。發音：「等一下」唸 děng yíxià；「再一次」唸 zài yí cì；「組長」zǔzhǎng 的 z 不捲舌、zh 要捲舌。文化：台灣職場很重視準時，上班前先打卡，遲到要先打電話說；主管交代事情，回答「好的」「知道了」，做完要回報；聽不懂一定要問，不要猜，猜錯更危險；下班時同事常說「辛苦了」，你也可以說。',
-    topics_en: 'Goals: talk about working hours and shifts, follow and answer simple instructions from a supervisor, and ask the speaker to repeat. Patterns: 請 + action, 先……再……, …… + 完了 (我做完了), 等一下. Pronunciation: 等一下 is děng yíxià; 再一次 is zài yí cì; the z in zǔzhǎng is not curled, the zh is. Culture: Taiwan workplaces value punctuality. Clock in before work, and call ahead if you will be late. When a supervisor gives a task, answer 好的 or 知道了 and report back when it is done. If you do not understand, ask instead of guessing, because guessing wrong is more dangerous. Coworkers often say 辛苦了 at the end of the day, and you can say it too.',
-    topics_tl: 'Layunin: masabi ang oras ng pasok at uwi at ang shift, maintindihan at masagot ang simpleng utos ng supervisor, at hilingin na ulitin kapag hindi naintindihan. Pattern: 請 + gawain, 先……再……, …… + 完了 (我做完了), 等一下. Bigkas: ang 等一下 ay děng yíxià; ang 再一次 ay zài yí cì; hindi binabaluktot ang dila sa z ng zǔzhǎng, pero binabaluktot sa zh. Kultura: mahalaga ang pagiging nasa oras sa trabaho sa Taiwan. Mag-clock in bago magsimula, at tumawag muna kung mahuhuli. Kapag may utos ang supervisor, sumagot ng 好的 o 知道了 at mag-report kapag tapos na. Kung hindi naintindihan, magtanong at huwag manghula, dahil mas delikado ang maling hula. Madalas sabihin ng mga katrabaho ang 辛苦了 sa pag-uwi, at puwede mo rin itong sabihin.',
+    topics: '目標：會說上下班時間和班別；聽懂主管簡單的指令並回答；聽不懂時會請對方再說一次。句型：請＋動作、先……再……、……完了（我做完了）、等一下、時間詞＋動作＋了（我昨天加班了）、會＋動作（明天會早一點來）。中文的動詞不變形，過去和以後靠時間詞、「了」「會」來表示。發音：「等一下」唸 děng yíxià；「再一次」唸 zài yí cì；「組長」zǔzhǎng 的 z 不捲舌、zh 要捲舌。文化：台灣職場很重視準時，上班前先打卡，遲到要先打電話說；主管交代事情，回答「好的」「知道了」，做完要回報；聽不懂一定要問，不要猜，猜錯更危險；下班時同事常說「辛苦了」，你也可以說。',
+    topics_en: 'Goals: talk about working hours and shifts, follow and answer simple instructions from a supervisor, and ask the speaker to repeat. Patterns: 請 + action, 先……再……, …… + 完了 (我做完了), 等一下, time word + verb + 了 (我昨天加班了), 會 + verb (明天會早一點來). Chinese verbs never change form; time words, 了 and 會 show the past and the future. Pronunciation: 等一下 is děng yíxià; 再一次 is zài yí cì; the z in zǔzhǎng is not curled, the zh is. Culture: Taiwan workplaces value punctuality. Clock in before work, and call ahead if you will be late. When a supervisor gives a task, answer 好的 or 知道了 and report back when it is done. If you do not understand, ask instead of guessing, because guessing wrong is more dangerous. Coworkers often say 辛苦了 at the end of the day, and you can say it too.',
+    topics_tl: 'Layunin: masabi ang oras ng pasok at uwi at ang shift, maintindihan at masagot ang simpleng utos ng supervisor, at hilingin na ulitin kapag hindi naintindihan. Pattern: 請 + gawain, 先……再……, …… + 完了 (我做完了), 等一下, salitang oras + pandiwa + 了 (我昨天加班了), 會 + pandiwa (明天會早一點來). Hindi nagbabago ang anyo ng pandiwa sa Chinese; ang salitang oras, 了 at 會 ang nagsasabi kung nakaraan o hinaharap. Bigkas: ang 等一下 ay děng yíxià; ang 再一次 ay zài yí cì; hindi binabaluktot ang dila sa z ng zǔzhǎng, pero binabaluktot sa zh. Kultura: mahalaga ang pagiging nasa oras sa trabaho sa Taiwan. Mag-clock in bago magsimula, at tumawag muna kung mahuhuli. Kapag may utos ang supervisor, sumagot ng 好的 o 知道了 at mag-report kapag tapos na. Kung hindi naintindihan, magtanong at huwag manghula, dahil mas delikado ang maling hula. Madalas sabihin ng mga katrabaho ang 辛苦了 sa pag-uwi, at puwede mo rin itong sabihin.',
     examples: `我早上八點上班。 | Wǒ zǎoshang bā diǎn shàngbān. | I start work at eight in the morning. | Pumapasok ako sa trabaho nang alas otso ng umaga.
 上班要打卡。 | Shàngbān yào dǎkǎ. | You must clock in when you start work. | Kailangang mag-clock in pagpasok.
 請等一下，我馬上來。 | Qǐng děng yíxià, wǒ mǎshàng lái. | Please wait a moment, I am coming right away. | Sandali lang po, darating na ako.
 組長，我做完了。 | Zǔzhǎng, wǒ zuòwán le. | Team leader, I am finished. | Team leader, tapos na po ako.
-對不起，我聽不懂，請再說一次。 | Duìbuqǐ, wǒ tīng bù dǒng, qǐng zài shuō yí cì. | Sorry, I do not understand. Please say it again. | Pasensya na po, hindi ko naintindihan. Pakiulit po.`,
+對不起，我聽不懂，請再說一次。 | Duìbuqǐ, wǒ tīng bù dǒng, qǐng zài shuō yí cì. | Sorry, I do not understand. Please say it again. | Pasensya na po, hindi ko naintindihan. Pakiulit po.
+我昨天加班了，明天會早一點來。 | Wǒ zuótiān jiābān le, míngtiān huì zǎo yìdiǎn lái. | I worked overtime yesterday; tomorrow I will come a little earlier. | Nag-overtime ako kahapon; bukas, darating ako nang mas maaga.
+這個工作不難。 | Zhège gōngzuò bù nán. | This job is not difficult. | Hindi mahirap ang trabahong ito.`,
     vocabulary: `上班 | shàngbān | to go to work | pumasok sa trabaho
 下班 | xiàbān | to get off work | umuwi galing trabaho
 打卡 | dǎkǎ | to clock in or out | mag-clock in o out
@@ -260,7 +292,10 @@ B：請在這裡簽名。這是你的收據。 | Qǐng zài zhèlǐ qiānmíng. 
 沒問題 | méi wèntí | no problem | walang problema
 先 | xiān | first | muna
 然後 | ránhòu | then; after that | pagkatapos
-跟 | gēn | with; to (someone) | kasama; sa (tao)`,
+跟 | gēn | with; to (someone) | kasama; sa (tao)
+會 | huì | will (future) | gagawin (sa hinaharap)
+難 | nán | difficult | mahirap
+容易 | róngyì | easy | madali`,
     dialogue: `A：馬克，你今天上早班還是晚班？ | Mǎkè, nǐ jīntiān shàng zǎobān háishì wǎnbān? | Mark, are you on the morning or evening shift today? | Mark, morning shift ka ba o evening shift ngayon?
 B：我上早班，八點到五點。 | Wǒ shàng zǎobān, bā diǎn dào wǔ diǎn. | I am on the morning shift, eight to five. | Morning shift po ako, alas otso hanggang alas singko.
 A：好。你先把這些箱子放這裡。 | Hǎo. Nǐ xiān bǎ zhèxiē xiāngzi fàng zhèlǐ. | Okay. First put these boxes here. | Sige. Ilagay mo muna dito ang mga kahong ito.

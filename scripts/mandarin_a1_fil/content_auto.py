@@ -53,8 +53,6 @@ SPEAK = {
     "Nandito ako sa No. 100, Zhongshan Road.": "Nandito ako sa number one hundred, Zhongshan Road.",
     "Ako si Anna, 32 taong gulang, may asawa at dalawang anak.":
         "Ako si Anna, tatlumpu't dalawang taong gulang, may asawa at dalawang anak.",
-    "158 sentimetro ang taas ko at 55 kilo ang timbang ko.":
-        "Isang daan at limampu't walong sentimetro ang taas ko, at limampu't limang kilo ang timbang ko.",
 }
 
 

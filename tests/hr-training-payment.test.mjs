@@ -89,8 +89,8 @@ test('操作紀錄：學費收費有中英文類型與英文敘述', () => {
 });
 
 test('「報名工作者」按鈕放在班別欄，學員欄再寬也不會被擠出畫面', () => {
-  const row = ui.match(/\{classes\.map\(row => \{ const list = enrollments[\s\S]*?<\/tr>; \}\)\}/)[0];
-  const firstCell = row.match(/<tr key=\{row\.id\}><td>([\s\S]*?)<\/td><td>/)[1];
-  assert.match(firstCell, /onClick=\{\(\) => enrollModal\(row\)\}>報名工作者<\/button>/);
-  assert.equal((row.match(/報名工作者<\/button>/g) || []).length, 1);
+  // 表格的班別欄與手機卡片的按鈕列都使用同一顆按鈕。
+  assert.match(ui, /const enrollButton = row => <button[^\n]*onClick=\{\(\) => enrollModal\(row\)\}>報名工作者<\/button>;/);
+  assert.match(ui, /label: '班別', as: 'title', cell: row => [^\n]*\{enrollButton\(row\)\}/);
+  assert.match(ui, /cardActions=\{row => <>\{enrollButton\(row\)\}/);
 });

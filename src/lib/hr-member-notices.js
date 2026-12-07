@@ -80,6 +80,23 @@ const COPY = {
     en: 'Please be on time and have your resume and IDs ready. If you have questions, contact your agency or the administrator.',
     tl: 'Pakidating nang maaga at ihanda ang iyong resume at ID. Kung may tanong, makipag-ugnayan sa iyong ahensya o sa administrator.',
   },
+  // ---- 訓練中心報名班別 ----
+  enrollHeader: { zh: '🎓 報名班別通知', en: '🎓 Class enrollment notice', tl: '🎓 Abiso sa pagpapa-enroll sa klase' },
+  enrollIntro: {
+    zh: name => `你已被報名到訓練班「${name}」：`, en: name => `You have been enrolled in the training class "${name}":`,
+    tl: name => `Na-enroll ka sa training class na "${name}":`,
+  },
+  enrollCenter: { zh: '訓練中心', en: 'Training center', tl: 'Training center' },
+  enrollCourse: { zh: '證照', en: 'Certification', tl: 'Sertipikasyon' },
+  enrollStart: { zh: '開課日', en: 'Training starts', tl: 'Simula ng training' },
+  enrollEnd: { zh: '結訓日', en: 'Training ends', tl: 'Katapusan ng training' },
+  enrollExam: { zh: '考試日', en: 'Exam date', tl: 'Petsa ng exam' },
+  enrollExamPlace: { zh: '考試地點', en: 'Exam location', tl: 'Lugar ng exam' },
+  enrollFooter: {
+    zh: '開課與考試當天早上會再提醒你。你也可以在 Kolecion 的工作者頁面查看訓練日期。如有問題請聯絡你的仲介或訓練中心。',
+    en: 'We will remind you again on the morning of the training start and exam days. You can also see the dates on your Kolecion worker page. If you have questions, contact your agency or the training center.',
+    tl: 'Ipapaalala ulit namin sa umaga ng simula ng training at araw ng exam. Makikita mo rin ang mga petsa sa iyong Kolecion worker page. Kung may tanong, makipag-ugnayan sa iyong ahensya o sa training center.',
+  },
   // ---- 帳號 ----
   accountDisabled: {
     zh: '⚠️ 你的帳號已被管理員停用，暫時無法使用系統。如有疑問，請聯絡你的仲介或管理員。',
@@ -258,6 +275,31 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
     if (String(location || '').trim()) lines.push(`${COPY.interviewPlace[language]}：${short(location, 200)}`);
     if (String(note || '').trim()) lines.push(`${COPY.interviewNote[language]}：${short(note, 500)}`);
     lines.push('', COPY.interviewFooter[language]);
+    return lines.join('\n');
+  };
+  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps);
+}
+
+/**
+ * 訓練中心把工作者報名到班別後，通知工作者本人（LINE，沒綁 LINE 的改寄 email；語言依收件人設定）。盡力而為：查不到班別或工作者沒有可接收通知的帳號時回傳 0。
+ * @returns {Promise<number>} 實際發出的通知數
+ */
+export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
+  const run = deps.run || query;
+  const cls = (await run(`SELECT c.name, c.exam_location, cert.name AS certification_name, m.display_name AS center_name,
+      to_char(c.training_start_date,'YYYY/MM/DD') AS start_on, to_char(c.training_end_date,'YYYY/MM/DD') AS end_on, to_char(c.exam_date,'YYYY/MM/DD') AS exam_on
+    FROM hr_tc_classes c LEFT JOIN hr_tc_certifications cert ON cert.id=c.certification_id LEFT JOIN hr_members m ON m.id=c.center_id WHERE c.id=$1`, [classId]))?.[0];
+  if (!cls) return 0;
+  const recipients = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [workerId]);
+  const build = language => {
+    const lines = [COPY.enrollHeader[language], COPY.enrollIntro[language](short(cls.name, 80))];
+    if (cls.center_name) lines.push(`${COPY.enrollCenter[language]}：${short(cls.center_name, 80)}`);
+    if (cls.certification_name) lines.push(`${COPY.enrollCourse[language]}：${short(cls.certification_name, 80)}`);
+    if (cls.start_on) lines.push(`${COPY.enrollStart[language]}：${cls.start_on}`);
+    if (cls.end_on) lines.push(`${COPY.enrollEnd[language]}：${cls.end_on}`);
+    if (cls.exam_on) lines.push(`${COPY.enrollExam[language]}：${cls.exam_on}`);
+    if (String(cls.exam_location || '').trim()) lines.push(`${COPY.enrollExamPlace[language]}：${short(cls.exam_location, 120)}`);
+    lines.push('', COPY.enrollFooter[language]);
     return lines.join('\n');
   };
   return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps);

@@ -7,6 +7,7 @@ import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { entryGateClosedSql } from '@/lib/hr-requirements';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordTrainingCenterAction } from '@/lib/hr-tc-audit';
+import { notifyWorkerEnrolled } from '@/lib/hr-member-notices';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
 export const runtime = 'nodejs';
@@ -277,6 +278,8 @@ export async function POST(request) {
       }
       const saved = await one('INSERT INTO hr_tc_enrollments(class_id, worker_id) VALUES($1,$2) ON CONFLICT(class_id, worker_id) DO NOTHING RETURNING id', [cls.id, worker.id]);
       if (saved) await record(ctx, { centerId: cls.center_id, action: 'enroll', resource: 'enrollment', id: saved.id, name: worker.name, detail: cls.name, phrase: `將${worker.name}報名到${cls.name}班` });
+      // 通知工作者本人（只有這次真的新增報名才發；失敗只寫 log，不影響報名）。
+      if (saved) await notifyWorkerEnrolled({ classId: cls.id, workerId: worker.id }).catch(error => console.error('hr_tc_enroll_notice_failed', error?.message || 'Error'));
       return NextResponse.json({ ok: true, id: saved?.id || null });
     }
     if (!TABLES[resource]) throw new Refuse('不支援的項目。');

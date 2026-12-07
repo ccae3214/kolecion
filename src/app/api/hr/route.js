@@ -13,6 +13,7 @@ import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
 import { refreshCaseStage as refreshStage } from '@/lib/hr-case-stage';
 import { isWithdrawnRecommendation, CASE_DELETED_MARKER } from '@/lib/hr-candidate-withdrawal';
+import { autoMatchNote } from '@/lib/hr-hire-revert';
 import { withdrawRecommendation } from '@/lib/hr-candidate-withdrawal-store';
 import { recordCandidateDeposit } from '@/lib/hr-candidate-deposit-store';
 import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency-certification-store';
@@ -491,7 +492,7 @@ async function handlePatch(request) {
             await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
               VALUES($1,'match_date',NULL,COALESCE(($2::timestamptz AT TIME ZONE 'Asia/Taipei')::date,(NOW() AT TIME ZONE 'Asia/Taipei')::date),$3,'',$4,NOW())
               ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=NULL,completed_on=EXCLUDED.completed_on,note=EXCLUDED.note,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-            [item.worker_id,item.interview_at||null,`由需求單 #${item.job_order_id} 面試錄用自動帶入`,actor]);
+            [item.worker_id,item.interview_at||null,autoMatchNote(item.job_order_id),actor]);
           }
         }
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);

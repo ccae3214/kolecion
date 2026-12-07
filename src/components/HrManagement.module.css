@@ -324,3 +324,12 @@
   .statGrid.progressStats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tcWorkspace .panelHeader{flex-wrap:wrap;gap:10px}
 }
+
+/* 會員頁（雇主工作區）裡的卡片列表：卡片已在 hr-member-card 內，不再加外距；按鈕放大好點。 */
+:global(.hr-member-card) .mobileRecords{padding:0}
+:global(.hr-member-shell) .mobileRecordCard{--muted:#6b7c73}
+:global(.hr-member-shell) .mobileRecordCard :global(.table-action){min-height:44px;margin:0 6px 6px 0;white-space:normal}
+:global(.hr-member-shell) .mobileRecordActions :global(.table-action){flex:1 1 130px;margin:0}
+/* 蓋掉會員頁 .hr-member-card>ul 的清單樣式：否則卡片多一層框，桌機上也會和表格同時出現。 */
+:global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords>li{padding:0;border:0;background:none}
+@media(min-width:1025px){:global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords{display:none}}

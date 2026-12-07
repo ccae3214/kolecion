@@ -64,3 +64,25 @@ test('PDF 交給解析器；tesseract 不存在時回報 ocr_unavailable', async
   const missing = await ocrDocument(await image(), 'image/jpeg', { tesseract: async () => { throw Object.assign(new Error('x'), { code: 'ocr_unavailable' }); } });
   assert.deepEqual({ ok: missing.ok, code: missing.code }, { ok: false, code: 'ocr_unavailable' });
 });
+
+test('字很多但沒有本類表頭（例如照片倒置）：換方向讀到表頭才採用', async () => {
+  const garbage = 'SSO1 YBNoIy1 WY ¥S:££:80 9ZOT L0 190 U0 sem uiBo| 1se| INoA ubls wojrewBE|pououzUBIo) Y89£1Y-5660 MoUNd SS2IPpYV lew3 suiipue uoneuwoju 10e3uo0D';
+  const upright = 'SOCIAL SECURITY SYSTEM MEMBER INFORMATION CONTRIBUTIONS HISTORY DELA CRUZ MARIA';
+  const tesseract = fakeTesseract([garbage, upright]);
+  const result = await ocrDocument(await image(1600, 1200), 'image/jpeg', { typeKey: 'sss_contribution', tesseract });
+  assert.equal(result.text, upright);
+  assert.equal(tesseract.calls.length, 2, '第二次（轉 180 度）就讀到表頭，不再試其他方向');
+  const none = fakeTesseract([garbage, 'x', 'y', 'z']);
+  const kept = await ocrDocument(await image(1600, 1200), 'image/jpeg', { typeKey: 'sss_contribution', tesseract: none });
+  assert.equal(kept.text, garbage, '各方向都讀不到表頭時保留原本的結果');
+  const noFingerprint = fakeTesseract([garbage]);
+  await ocrDocument(await image(1600, 1200), 'image/jpeg', { typeKey: 'health_card', tesseract: noFingerprint });
+  assert.equal(noFingerprint.calls.length, 1, '沒有表頭指紋的類型不多試');
+});
+
+test('簽證：主文字沒有 V 開頭的 MRZ 時，跑 MRZ 專用流程', async () => {
+  const visa = `${'V<TWNDELA<CRUZ<<MARIA'.padEnd(44, '<')}\n${`${doc}${mrzCheckDigit(doc)}PHL${birth}${mrzCheckDigit(birth)}F${expiry}${mrzCheckDigit(expiry)}`.padEnd(44, '<')}`;
+  const tesseract = fakeTesseract((n, args) => (n === 1 ? `${LONG_TEXT}\n${VALID_MRZ}` : args.includes('6') ? visa : ''));
+  const result = await ocrDocument(await image(1600, 1200), 'image/jpeg', { typeKey: 'visa', tesseract });
+  assert.equal(result.mrzText, visa, '主文字裡只有護照 MRZ，不算簽證的');
+});

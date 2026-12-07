@@ -71,3 +71,15 @@ test('沒有 MRZ 的文字回傳 null', () => {
 test('normalizeMrzLine：大寫、去空白、角括號統一', () => {
   assert.equal(normalizeMrzLine(' p<utoeriksson « anna '), 'P<UTOERIKSSON<ANNA');
 });
+
+test('簽證 MRZ：kind V 只認 V 開頭的第 1 行，掃描裡同時有護照 MRZ 時不會讀成護照的', () => {
+  const expiry = '270305';
+  const visaLine2 = `P1234567A${mrzCheckDigit('P1234567A')}PHL900305${mrzCheckDigit('900305')}F${expiry}${mrzCheckDigit(expiry)}`.padEnd(44, '<');
+  const passportLine2 = `P1234567A${mrzCheckDigit('P1234567A')}PHL900305${mrzCheckDigit('900305')}F310304${mrzCheckDigit('310304')}`.padEnd(44, '<');
+  const text = `${'P<PHLDELA<CRUZ<<MARIA'.padEnd(44, '<')}\n${passportLine2}\nVISA\n${'V<TWNDELA<CRUZ<<MARIA'.padEnd(44, '<')}\n${visaLine2}`;
+  const visa = findMrz(text, { kind: 'V' });
+  assert.equal(visa.valid, true);
+  assert.equal(visa.expiryDate, '2027-03-05');
+  assert.equal(visa.surname, 'DELA CRUZ');
+  assert.equal(findMrz(`${'P<PHLDELA<CRUZ<<MARIA'.padEnd(44, '<')}\n${passportLine2}`, { kind: 'V' }), null, '只有護照 MRZ 時，簽證找不到');
+});

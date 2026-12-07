@@ -15,6 +15,7 @@ const STALE_RUNNING = '15 minutes';
 export const AUTOFILL_TYPES = new Set(['passport_new']); // 舊護照的到期日不是目前護照的到期日，不自動填
 export const AUTOFILL_STEP = 'passport_expiry';
 export const AUTOFILL_ACTOR = 'OCR 預檢（護照 MRZ）';
+const SHEET_TYPES = new Set(['e_registration', 'dmw_info_sheet']);
 
 export const documentPrecheckEnabled = (env = process.env) => env.HR_DOCUMENT_PRECHECK !== 'off';
 
@@ -105,6 +106,43 @@ export async function autofillPassportExpiry(db, { typeKey, workerId, extracted 
   return { stepKey: AUTOFILL_STEP, date, result: 'filled' };
 }
 
+// 這位工人新護照最近一次讀出的號碼（遮蔽後，只留後 3 碼）
+async function latestPassportNumber(db, workerId) {
+  const { rows } = await db.query(`SELECT c.extracted->>'documentNumberMasked' AS masked FROM hr_document_checks c
+    JOIN hr_document_submissions s ON s.id=c.submission_id JOIN hr_worker_documents d ON d.id=s.requirement_id
+    WHERE d.worker_id=$1 AND d.type_key='passport_new' AND c.extracted ? 'documentNumberMasked'
+    ORDER BY s.id DESC LIMIT 1`, [workerId]);
+  return rows[0]?.masked || null;
+}
+
+// 跨文件比對（需要讀其他資料，所以不放在純函式裡）：
+// - E-registration／DMW Info Sheet 上登記的護照 vs. 新護照號碼與進度上的「護照到期日」→ DMW 線上資料可能還是舊護照
+// - 簽證上的護照號碼 vs. 新護照號碼 → 可能是用舊護照申請
+// 回傳要加進 findings 的提示；比對不到（還沒有新護照資料）就不提示。
+export async function crossCheckDocument(db, { typeKey, workerId, extracted = {} }) {
+  const out = [];
+  if (SHEET_TYPES.has(typeKey) && (extracted.passportNumberMasked || extracted.passportExpiry)) {
+    const [passportNumber, recordedDate] = await Promise.all([latestPassportNumber(db, workerId), currentStepDate(db, workerId, AUTOFILL_STEP)]);
+    const numberDiffers = passportNumber && extracted.passportNumberMasked && passportNumber !== extracted.passportNumberMasked;
+    const dateDiffers = recordedDate && extracted.passportExpiry && recordedDate !== extracted.passportExpiry;
+    if (numberDiffers || dateDiffers) {
+      out.push({ code: 'sheet_passport_mismatch', level: 'warn', data: {
+        sheetNumber: extracted.passportNumberMasked || null, sheetDate: extracted.passportExpiry || null,
+        passportNumber: passportNumber || null, recordedDate: recordedDate || null,
+      } });
+    }
+  }
+  if (typeKey === 'visa' && extracted.passportNumberMasked) {
+    const passportNumber = await latestPassportNumber(db, workerId);
+    if (passportNumber) {
+      out.push(passportNumber === extracted.passportNumberMasked
+        ? { code: 'visa_passport_match', level: 'pass' }
+        : { code: 'visa_passport_mismatch', level: 'warn', data: { visaNumber: extracted.passportNumberMasked, passportNumber } });
+    }
+  }
+  return out;
+}
+
 // 處理一筆。ocr 可注入（測試用）。回傳 'done'｜'retry'｜'failed'｜'missing'
 export async function runDocumentCheck(db, { submissionId, attempts }, { ocr, today = taipeiToday() } = {}) {
   const row = await loadSubmission(db, submissionId);
@@ -138,6 +176,8 @@ export async function runDocumentCheck(db, { submissionId, attempts }, { ocr, to
   catch (error) { console.error('hr_document_check_autofill_failed', error?.code || error?.name || 'Error'); }
   if (autofill?.result === 'mismatch') check.findings.push({ code: 'passport_expiry_mismatch', level: 'warn', data: { documentDate: autofill.date, recordedDate: autofill.existing } });
   if (autofill?.result === 'filled') check.findings.push({ code: 'passport_expiry_filled', level: 'info', data: { date: autofill.date } });
+  try { if (result.ok) check.findings.push(...await crossCheckDocument(db, { typeKey: row.type_key, workerId: row.worker_id, extracted: check.extracted })); }
+  catch (error) { console.error('hr_document_check_cross_failed', error?.code || error?.name || 'Error'); }
   await db.query(`UPDATE hr_document_checks SET status=$2, level=$3, findings=$4::jsonb, extracted=$5::jsonb, autofill=$6::jsonb,
       version=$7, ocr_ms=$8, updated_at=NOW() WHERE submission_id=$1`,
   [submissionId, result.ok ? 'done' : 'failed', precheckLevel(check.findings), JSON.stringify(check.findings), JSON.stringify(check.extracted),

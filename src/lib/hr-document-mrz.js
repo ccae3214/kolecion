@@ -81,7 +81,7 @@ function parseLine2(raw) {
 
 // 第 1 行：P?發照國 姓<<名。尾端連續的填充字元（< 或被讀成 K/C）去掉。
 function parseLine1(raw) {
-  const line = raw.replace(/^P[A-Z<0-9]?/, '');
+  const line = raw.replace(/^[PV][A-Z<0-9]?/, '');
   const issuing = letters(line.slice(0, 3)).replace(/</g, '');
   let names = line.slice(3).replace(/[<KC]{3,}$/, '').replace(/<+$/, '');
   const [surname = '', given = ''] = names.split(/<<+/);
@@ -97,7 +97,9 @@ const LINE2_SHAPE = /^[A-Z0-9<]{9}[0-9OIZSBGQDL][A-Z0-9<]{3}[0-9OIZSBGQDLT]{6}[0
 
 // 從一段 OCR 文字裡找出 MRZ。回傳 null 表示沒找到第 2 行（找不到 MRZ）。
 // valid：號碼、生日、到期日三個檢查碼都對（可信任）。
-export function findMrz(text) {
+// kind：'V' 只認第 1 行以 V 開頭的簽證 MRZ（同一張掃描常連護照資料頁一起掃進來，避免讀成護照的 MRZ）。
+// 簽證（MRV）第 2 行的版面與護照相同，到期日欄位就是簽證效期。
+export function findMrz(text, { kind } = {}) {
   // 第 2 行前 28 字就含號碼、國籍、生日、性別、到期日；後半段（選填欄位）沒讀到也沒關係
   const lines = String(text || '').split(/\r?\n/).map(normalizeMrzLine).filter(line => line.length >= 28);
   let best = null;
@@ -108,8 +110,11 @@ export function findMrz(text) {
     const score = Number(parsed.documentNumberValid) + Number(parsed.birthDateValid) + Number(parsed.expiryDateValid);
     if (best && score <= best.score) continue;
     // 第 1 行通常就在上一行；以 P 開頭、含 << 的最像
-    const line1 = [lines[i - 1], lines[i - 2]].find(candidate => candidate && /^P/.test(candidate) && /<</.test(candidate))
-      || [lines[i - 1]].find(candidate => candidate && /<</.test(candidate)) || '';
+    const line1 = kind
+      ? [lines[i - 1], lines[i - 2]].find(candidate => candidate && candidate.startsWith(kind) && /<</.test(candidate)) || ''
+      : [lines[i - 1], lines[i - 2]].find(candidate => candidate && /^P/.test(candidate) && /<</.test(candidate))
+        || [lines[i - 1]].find(candidate => candidate && /<</.test(candidate)) || '';
+    if (kind && !line1) continue;
     best = { score, ...parsed, ...(line1 ? parseLine1(line1) : { issuingState: null, surname: '', givenNames: '', namesRaw: '' }) };
   }
   if (!best) return null;

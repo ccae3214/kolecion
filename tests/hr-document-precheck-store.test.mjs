@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCipheriv, randomBytes } from 'node:crypto';
-import { attachDocumentChecks, autofillPassportExpiry, precheckAudience, runDocumentCheck, AUTOFILL_ACTOR } from '../src/lib/hr-document-precheck-store.js';
+import { attachDocumentChecks, autofillPassportExpiry, crossCheckDocument, precheckAudience, runDocumentCheck, AUTOFILL_ACTOR } from '../src/lib/hr-document-precheck-store.js';
 import { precheckForAudience } from '../src/lib/hr-document-precheck.js';
 import { mrzCheckDigit } from '../src/lib/hr-document-mrz.js';
 
@@ -135,4 +135,25 @@ test('誰看得到：管理者與所屬菲律賓仲介看完整提示，工人�
   assert.equal(out.requirements[0].precheck_level, 'warn');
   const employer = await attachDocumentChecks(db, { principal: { role: 'employer' }, submissions: [{ id: 11 }] });
   assert.equal(employer.submissions[0].precheck, undefined);
+});
+
+test('跨文件：E-registration 上的護照號碼或到期日與新護照不同 → 提醒 DMW 資料可能還是舊護照', async () => {
+  const db = passportNumber => fakeDb([
+    [/documentNumberMasked/, { rows: passportNumber ? [{ masked: passportNumber }] : [] }],
+    [/completed_on/, { rows: [{ completed_on: '2031-03-04' }] }],
+  ]);
+  const extracted = { passportNumberMasked: '••••••67A', passportExpiry: '2031-03-04' };
+  assert.deepEqual(await crossCheckDocument(db('••••••67A'), { typeKey: 'e_registration', workerId: 7, extracted }), []);
+  const [old] = await crossCheckDocument(db('••••••12B'), { typeKey: 'dmw_info_sheet', workerId: 7, extracted: { passportNumberMasked: '••••••99X', passportExpiry: '2024-01-01' } });
+  assert.deepEqual(old, { code: 'sheet_passport_mismatch', level: 'warn', data: { sheetNumber: '••••••99X', sheetDate: '2024-01-01', passportNumber: '••••••12B', recordedDate: '2031-03-04' } });
+  assert.deepEqual(await crossCheckDocument(db(null), { typeKey: 'peos', workerId: 7, extracted }), [], '其他文件不比對');
+});
+
+test('跨文件：簽證上的護照號碼與新護照比對；還沒有新護照資料就不提示', async () => {
+  const db = masked => fakeDb([[/documentNumberMasked/, { rows: masked ? [{ masked }] : [] }]]);
+  const extracted = { passportNumberMasked: '••••••67A' };
+  assert.deepEqual(await crossCheckDocument(db('••••••67A'), { typeKey: 'visa', workerId: 7, extracted }), [{ code: 'visa_passport_match', level: 'pass' }]);
+  assert.deepEqual(await crossCheckDocument(db('••••••12B'), { typeKey: 'visa', workerId: 7, extracted }),
+    [{ code: 'visa_passport_mismatch', level: 'warn', data: { visaNumber: '••••••67A', passportNumber: '••••••12B' } }]);
+  assert.deepEqual(await crossCheckDocument(db(null), { typeKey: 'visa', workerId: 7, extracted }), []);
 });

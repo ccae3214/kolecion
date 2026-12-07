@@ -91,6 +91,31 @@ test('進度 3（面試確認）以後、額滿、取消的需求單不能再挑
   assert.equal(allows(6), false);
 });
 
+test('需求 2 人以上：已有人選面試或錄用，只要還沒額滿就能繼續挑選；額滿或取消不行', () => {
+  const four = { id: 20, status: 'open', headcount: 4 };
+  const people = status => [{ id: 1, job_order_id: 20, status }];
+  assert.equal(orderAllowsPicking(four, [], [], []), true);
+  assert.equal(orderAllowsPicking(four, [], [], people('proposed')), true);
+  assert.equal(orderAllowsPicking(four, [], [], people('scheduled')), true, '第 1 位安排面試後仍可挑其餘名額');
+  assert.equal(orderAllowsPicking(four, [], [], people('passed')), true, '第 1 位錄用後仍可挑其餘名額');
+  const hired = n => Array.from({ length: n }, (_, index) => ({ id: index + 1, job_order_id: 20, status: 'passed' }));
+  assert.equal(orderAllowsPicking(four, [], [], hired(3)), true, '還差 1 位');
+  assert.equal(orderAllowsPicking(four, [], [], hired(4)), false, '錄用滿 4 位');
+  assert.equal(orderAllowsPicking({ ...four, status: 'filled' }, [], [], hired(4)), false);
+  assert.equal(orderAllowsPicking({ ...four, status: 'cancelled' }, [], [], []), false);
+  // 需求 1 人的規則不變：已安排面試或錄用就不能再挑。
+  const one = { id: 21, status: 'open', headcount: 1 };
+  assert.equal(orderAllowsPicking(one, [], [], [{ id: 2, job_order_id: 21, status: 'scheduled' }]), false);
+  assert.equal(orderAllowsPicking(one, [], [], [{ id: 3, job_order_id: 21, status: 'proposed' }]), true);
+});
+
+test('伺服器：需求 2 人以上不因面試或錄用中的人選而拒絕挑選，需求 1 人仍拒絕', async () => {
+  const api = await read('../src/app/api/hr/_post/job-orders.js');
+  assert.ok(api.includes('o.id,o.job_type,o.status,o.headcount,'), '挑選時要讀需求人數');
+  assert.ok(api.includes("if(advanced.rowCount&&Number(orderItem.headcount)<=1)"));
+  assert.ok(api.includes("if(orderItem.status!=='open')"), '額滿或取消仍由狀態檢查擋下');
+});
+
 test('前端只在可挑選時顯示挑選區，伺服器也拒絕已進入面試的需求單', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(portal.includes('const pickAllowed=orderAllowsPicking('));

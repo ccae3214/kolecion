@@ -1474,7 +1474,14 @@ CREATE TABLE public.hr_tc_enrollments (
     id bigint NOT NULL,
     class_id bigint NOT NULL,
     worker_id bigint NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    payment_status text DEFAULT 'unpaid'::text NOT NULL,
+    amount_paid numeric(12,2),
+    payment_currency text DEFAULT 'PHP'::text NOT NULL,
+    paid_date date,
+    payment_method text DEFAULT ''::text NOT NULL,
+    payment_note text DEFAULT ''::text NOT NULL,
+    CONSTRAINT hr_tc_enrollments_payment_status_check CHECK ((payment_status = ANY (ARRAY['unpaid'::text, 'paid'::text])))
 );
 
 

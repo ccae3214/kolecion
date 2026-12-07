@@ -13,11 +13,11 @@ export const TC_AUDIT_ACTION_EN = {
 };
 export const TC_AUDIT_TYPE_ZH = {
   certification: '證照', teacher: '老師', course: '課程', unit: '課程單元', class: '班別', batch: '證照批次',
-  'teacher-certification': '老師證照', enrollment: '學員報名',
+  'teacher-certification': '老師證照', enrollment: '學員報名', 'enrollment-payment': '學費收費',
 };
 export const TC_AUDIT_TYPE_EN = {
   certification: 'Certification', teacher: 'Teacher', course: 'Course', unit: 'Course unit', class: 'Class', batch: 'Certification batch',
-  'teacher-certification': 'Teacher certification', enrollment: 'Enrollment',
+  'teacher-certification': 'Teacher certification', enrollment: 'Enrollment', 'enrollment-payment': 'Tuition payment',
 };
 const BATCH_STATUS_EN = { preparing: 'Preparing', submitted: 'Submitted', issued: 'Issued' };
 
@@ -44,6 +44,10 @@ export function tcAuditSummaryEn(row) {
   if (row.target_type === 'enrollment') {
     const cls = detail ? ` ${row.action === 'unenroll' ? 'from' : 'in'} class "${detail}"` : '';
     return `${who} ${row.action === 'unenroll' ? 'cancelled the enrollment of' : 'enrolled'} worker ${name}${cls}`.trim();
+  }
+  if (row.target_type === 'enrollment-payment') {
+    const cls = detail ? ` in class "${detail}"` : '';
+    return `${who} updated the tuition payment record of worker ${name}${cls}`.trim();
   }
   if (row.target_type === 'teacher-certification') {
     const cert = detail ? ` "${detail}"` : '';

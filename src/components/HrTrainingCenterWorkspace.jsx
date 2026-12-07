@@ -15,6 +15,7 @@ import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
 import { pickLang } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { hrConfirm } from '@/components/HrConfirmDialog';
+import { isPaid } from '@/lib/hr-tc-payment';
 
 // 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
 
@@ -26,6 +27,8 @@ const TAB_ICONS = { overview: LayoutDashboard, teachers: UserRound, courses: Boo
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
 // 課程費用顯示：幣別代碼 + 千分位，例如「PHP 35,000」；沒填費用顯示「—」。
+const PAYMENT_METHOD_OPTIONS = [['cash', '現金'], ['bank_transfer', '銀行轉帳'], ['gcash', 'GCash'], ['other', '其他']];
+const moneyText = (amount, currency) => `${currency || 'PHP'} ${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 const feeText = row => row.fee == null ? '—' : `${row.currency || 'PHP'} ${Number(row.fee).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 // 例句每行一句：「中文 | 拼音 | 英文」。拼音與英文可省略。
 const exampleLines = text => String(text || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => line.split(/\s*[|｜]\s*/));
@@ -186,6 +189,29 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       fields: [{ name: 'workerId', label: '工作者', type: 'select', required: true, options: available.map(item => [item.id, item.name]) }],
       initial: { workerId: '' },
       submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工作者'),
+    });
+  };
+  // 學費收費紀錄：只有系統管理者可以記錄；選「未收費」會撤銷已收費並重新擋住學習頁。
+  const paymentModal = item => {
+    const cls = classes.find(row => Number(row.id) === Number(item.class_id));
+    const course = courses.find(row => Number(row.id) === Number(cls?.course_id));
+    setModal({
+      title: pickLang(lang, `${item.worker_name} 的學費收費`, `Tuition payment: ${item.worker_name}`, `Bayad sa matrikula: ${item.worker_name}`),
+      hint: course?.fee == null ? '這門課程還沒設定費用，請填寫實際收到的金額。收到學費後，工作者才能進入學習頁上課。' : pickLang(lang, `課程費用：${feeText(course)}。收到學費後，工作者才能進入學習頁上課。`, `Course fee: ${feeText(course)}. The worker can only start studying after the tuition is received.`, `Bayad sa kurso: ${feeText(course)}. Makakapag-aral lamang ang manggagawa kapag natanggap na ang bayad.`),
+      fields: [
+        { name: 'paid', label: '收費狀態', type: 'select', noEmpty: true, options: [['yes', '已收費（可上課）'], ['no', '未收費（不能上課）']] },
+        { name: 'amountPaid', label: '收到的金額', type: 'number', step: '0.01' },
+        { name: 'currency', label: '幣別', type: 'select', noEmpty: true, options: CURRENCY_OPTIONS },
+        { name: 'paidDate', label: '收費日期', type: 'date' },
+        { name: 'method', label: '收費方式', type: 'select', noEmpty: true, options: PAYMENT_METHOD_OPTIONS },
+        { name: 'note', label: '備註', type: 'textarea', maxLength: 300 },
+      ],
+      initial: {
+        paid: 'yes',
+        amountPaid: item.amount_paid != null ? Number(item.amount_paid) : (course?.fee == null ? '' : Number(course.fee)),
+        currency: item.payment_currency || course?.currency || 'PHP', paidDate: item.paid_date || today(), method: item.payment_method || 'cash', note: item.payment_note || '',
+      },
+      submit: values => save('PATCH', { resource: 'enrollment-payment', id: item.id, paid: values.paid === 'yes', amountPaid: values.amountPaid, currency: values.currency, paidDate: values.paidDate, method: values.method, note: values.note }, values.paid === 'yes' ? '已記錄收費' : '已改為未收費'),
     });
   };
   const certModal = record => setModal({
@@ -352,9 +378,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     </section>}
 
     {tab === 'students' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。</p></div></div>
+      <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（由系統管理者記錄），工作者才能進入學習頁上課。</p></div></div>
       {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
-      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>訓練日期</th><th>報名人數</th><th>學員</th><th>操作</th></tr></thead><tbody>{classes.map(row => { const list = enrollments.filter(item => Number(item.class_id) === Number(row.id)); const full = Boolean(row.capacity) && list.length >= row.capacity; return <tr key={row.id}><td><strong>{row.name}</strong><br />{row.certification_name}</td><td>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</td><td>{list.length}{row.capacity ? ` / ${row.capacity}` : ''}</td><td>{list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 8 }}>{item.worker_name} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'}</td><td><button type="button" className={styles.primaryButton} disabled={saving || !students.length || full} onClick={() => enrollModal(row)}>報名工作者</button>{full && <><br /><small>已額滿</small></>}</td></tr>; })}</tbody></table></div>
+      {classes.length ? <div className={styles.tableWrap}><table><thead><tr><th>班別</th><th>訓練日期</th><th>報名人數</th><th>學員</th><th>操作</th></tr></thead><tbody>{classes.map(row => { const list = enrollments.filter(item => Number(item.class_id) === Number(row.id)); const full = Boolean(row.capacity) && list.length >= row.capacity; return <tr key={row.id}><td><strong>{row.name}</strong><br />{row.certification_name}</td><td>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</td><td>{list.length}{row.capacity ? ` / ${row.capacity}` : ''}</td><td>{list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 12, marginBottom: 6 }}>{item.worker_name} <Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>{isPaid(item) && item.amount_paid != null && <small>{` ${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>} {!self && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'}</td><td><button type="button" className={styles.primaryButton} disabled={saving || !students.length || full} onClick={() => enrollModal(row)}>報名工作者</button>{full && <><br /><small>已額滿</small></>}</td></tr>; })}</tbody></table></div>
         : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
     </section>}
 

@@ -87,3 +87,10 @@ test('操作紀錄：學費收費有中英文類型與英文敘述', () => {
   const row = { actor_name: 'Admin', actor_kind: 'system_admin', action: 'update', target_type: 'enrollment-payment', target_name: 'Maria', detail: 'Class 1' };
   assert.equal(tcAuditSummaryEn(row), 'Admin (system administrator) updated the tuition payment record of worker "Maria" in class "Class 1"');
 });
+
+test('「報名工作者」按鈕放在班別欄，學員欄再寬也不會被擠出畫面', () => {
+  const row = ui.match(/\{classes\.map\(row => \{ const list = enrollments[\s\S]*?<\/tr>; \}\)\}/)[0];
+  const firstCell = row.match(/<tr key=\{row\.id\}><td>([\s\S]*?)<\/td><td>/)[1];
+  assert.match(firstCell, /onClick=\{\(\) => enrollModal\(row\)\}>報名工作者<\/button>/);
+  assert.equal((row.match(/報名工作者<\/button>/g) || []).length, 1);
+});

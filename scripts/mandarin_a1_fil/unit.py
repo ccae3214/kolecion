@@ -28,8 +28,8 @@ NUMBER = _unit_from_argv()
 if NUMBER in UNITS:
     SLIDES = importlib.import_module(UNITS[NUMBER]["module"]).SLIDES
     BASE = UNITS[NUMBER]["base"]
-elif 3 <= NUMBER <= 20:
-    # units 3-20: generated from the course data + units_notes.py
+elif 3 <= NUMBER <= 23:
+    # units 3-23: generated from the course data + units_notes.py
     import re
     import unicodedata
     from content_auto import build, load_units

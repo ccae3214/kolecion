@@ -7,8 +7,10 @@ import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { entryGateClosedSql } from '@/lib/hr-requirements';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordTrainingCenterAction } from '@/lib/hr-tc-audit';
+import { notifyWorkerEnrolled } from '@/lib/hr-member-notices';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
+import { paymentFieldsOf } from '@/lib/hr-tc-payment';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -105,7 +107,8 @@ export async function GET(request) {
              WHERE cl.center_id=$1 ORDER BY cl.training_start_date DESC, cl.id DESC`, [center.id]),
       query(`SELECT b.*, cl.name AS class_name FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id
              WHERE cl.center_id=$1 ORDER BY b.applied_date DESC NULLS LAST, b.id DESC`, [center.id]),
-      query(`SELECT e.id, e.class_id, e.worker_id, w.name AS worker_name FROM hr_tc_enrollments e
+      query(`SELECT e.id, e.class_id, e.worker_id, w.name AS worker_name, e.payment_status, e.amount_paid, e.payment_currency,
+               to_char(e.paid_date,'YYYY-MM-DD') AS paid_date, e.payment_method, e.payment_note FROM hr_tc_enrollments e
              JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_workers w ON w.id=e.worker_id
              WHERE cl.center_id=$1 ORDER BY w.name, e.id`, [center.id]),
       query(ELIGIBLE_WORKERS_SQL),
@@ -277,6 +280,8 @@ export async function POST(request) {
       }
       const saved = await one('INSERT INTO hr_tc_enrollments(class_id, worker_id) VALUES($1,$2) ON CONFLICT(class_id, worker_id) DO NOTHING RETURNING id', [cls.id, worker.id]);
       if (saved) await record(ctx, { centerId: cls.center_id, action: 'enroll', resource: 'enrollment', id: saved.id, name: worker.name, detail: cls.name, phrase: `將${worker.name}報名到${cls.name}班` });
+      // 通知工作者本人（只有這次真的新增報名才發；失敗只寫 log，不影響報名）。
+      if (saved) await notifyWorkerEnrolled({ classId: cls.id, workerId: worker.id }).catch(error => console.error('hr_tc_enroll_notice_failed', error?.message || 'Error'));
       return NextResponse.json({ ok: true, id: saved?.id || null });
     }
     if (!TABLES[resource]) throw new Refuse('不支援的項目。');
@@ -298,6 +303,25 @@ export async function POST(request) {
   } catch (error) { return friendly(error); }
 }
 
+// 記錄或撤銷某位學員的學費收費；沒收到錢（未收費）的學員不能進入學習頁。
+async function updatePayment(ctx, body) {
+  if (ctx.self) throw new Refuse('只有系統管理者可以記錄學費收費。', 403);
+  const row = await one(`SELECT e.id, e.class_id, cl.center_id, cl.name AS class_name, co.fee, co.currency, w.name AS worker_name
+    FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_workers w ON w.id=e.worker_id
+    WHERE e.id=$1`, [validId(body.id) ? body.id : 0]);
+  if (!row) throw new Refuse('找不到這筆報名。', 404);
+  const today = new Date();
+  const todayText = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const { fields, error } = paymentFieldsOf(body, row, todayText);
+  if (error) throw new Refuse(error);
+  const keys = Object.keys(fields);
+  await pool.query(`UPDATE hr_tc_enrollments SET ${keys.map((key, i) => `${key}=$${i + 2}`).join(',')} WHERE id=$1`, [row.id, ...keys.map(key => fields[key])]);
+  const paid = fields.payment_status === 'paid';
+  await record(ctx, { centerId: row.center_id, action: 'update', resource: 'enrollment-payment', id: row.id, name: row.worker_name, detail: row.class_name,
+    phrase: paid ? `記錄${row.worker_name}在${row.class_name}班已收學費 ${fields.payment_currency} ${fields.amount_paid}` : `將${row.worker_name}在${row.class_name}班的學費改為未收費` });
+  return NextResponse.json({ ok: true });
+}
+
 export async function PATCH(request) {
   if (!requestIsSameOrigin(request)) return fail('Invalid request origin', 403);
   const ctx = await accessContext();
@@ -307,6 +331,8 @@ export async function PATCH(request) {
   const resource = body?.resource;
   try {
     await ensureTrainingCenterSchema();
+    // 學費收費紀錄：只有 Kolecion 系統管理者可以記錄（訓練中心會員只能查看）。
+    if (resource === 'enrollment-payment') return await updatePayment(ctx, body);
     if (!TABLES[resource]) throw new Refuse('不支援的項目。');
     if (!validId(body.id)) throw new Refuse('資料編號不正確。');
     const existing = await one(`SELECT * FROM ${TABLES[resource]} WHERE id=$1`, [body.id]);

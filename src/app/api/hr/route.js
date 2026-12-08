@@ -13,6 +13,7 @@ import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
 import { refreshCaseStage as refreshStage } from '@/lib/hr-case-stage';
 import { isWithdrawnRecommendation, CASE_DELETED_MARKER } from '@/lib/hr-candidate-withdrawal';
+import { autoMatchNote } from '@/lib/hr-hire-revert';
 import { withdrawRecommendation } from '@/lib/hr-candidate-withdrawal-store';
 import { recordCandidateDeposit } from '@/lib/hr-candidate-deposit-store';
 import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency-certification-store';
@@ -142,7 +143,7 @@ export async function GET() {
         trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, co.hours, ctr.display_name AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, to_char(cl.certificate_issue_date,'YYYY-MM-DD') AS certificate_issue_date,
-            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, b.status AS batch_status
+            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, b.status AS batch_status, e.payment_status
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
           JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
           LEFT JOIN LATERAL (SELECT applied_date,status FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
@@ -491,7 +492,7 @@ async function handlePatch(request) {
             await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
               VALUES($1,'match_date',NULL,COALESCE(($2::timestamptz AT TIME ZONE 'Asia/Taipei')::date,(NOW() AT TIME ZONE 'Asia/Taipei')::date),$3,'',$4,NOW())
               ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=NULL,completed_on=EXCLUDED.completed_on,note=EXCLUDED.note,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-            [item.worker_id,item.interview_at||null,`由需求單 #${item.job_order_id} 面試錄用自動帶入`,actor]);
+            [item.worker_id,item.interview_at||null,autoMatchNote(item.job_order_id),actor]);
           }
         }
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);

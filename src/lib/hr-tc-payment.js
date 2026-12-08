@@ -1,0 +1,40 @@
+// 學費收費紀錄：Kolecion 管理者記錄學員是否已繳費，沒收到錢的學員不能上課。
+// 純函式、不依賴資料庫，後端、畫面與測試共用。
+
+export const PAYMENT_STATUSES = ['unpaid', 'paid'];
+export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'gcash', 'other'];
+export const PAYMENT_CURRENCIES = new Set(['PHP', 'TWD', 'USD']);
+
+export const isPaid = row => row?.payment_status === 'paid';
+
+const dateOf = value => {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const d = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? undefined : value;
+};
+// 金額：空白＝未填（null）；0 以上、最多兩位小數；格式不對回傳 undefined。
+const moneyOf = value => {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 && n <= 100000000 ? Math.round(n * 100) / 100 : undefined;
+};
+
+// 把管理者送來的收費資料整理成要寫入 hr_tc_enrollments 的欄位；格式不對回傳 { error }。
+// course：該班別所屬課程（用來帶入預設金額與幣別）；today：YYYY-MM-DD（預設收費日期）。
+export function paymentFieldsOf(body, course, today) {
+  if (typeof body?.paid !== 'boolean') return { error: '請選擇已收費或未收費。' };
+  if (!body.paid) {
+    return { fields: { payment_status: 'unpaid', amount_paid: null, payment_currency: course?.currency || 'PHP', paid_date: null, payment_method: '', payment_note: noteOf(body.note) } };
+  }
+  const amount = moneyOf(body.amountPaid);
+  if (amount === undefined) return { error: '收到的金額必須是 0 以上的數字。' };
+  const paidAmount = amount === null ? (course?.fee == null ? null : Number(course.fee)) : amount;
+  if (paidAmount === null || paidAmount <= 0) return { error: '請輸入收到的金額。' };
+  const paidDate = dateOf(body.paidDate ?? '');
+  if (paidDate === undefined) return { error: '收費日期格式不正確。' };
+  const method = PAYMENT_METHODS.includes(body.method) ? body.method : 'cash';
+  const currency = PAYMENT_CURRENCIES.has(body.currency) ? body.currency : (course?.currency || 'PHP');
+  return { fields: { payment_status: 'paid', amount_paid: paidAmount, payment_currency: currency, paid_date: paidDate || today, payment_method: method, payment_note: noteOf(body.note) } };
+}
+const noteOf = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';

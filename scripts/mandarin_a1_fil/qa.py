@@ -275,8 +275,9 @@ def _edit_distance(a, b):
     return d[-1]
 
 
-def forced_choice(audio, rate, expected_char, expected_syl):
-    """Score the expected character against characters of similar-sounding syllables.
+def forced_choice(audio, rate, expected_char, expected_syl, before="", after="", extra=()):
+    """Score the expected character against characters of similar-sounding syllables, inside the rest of
+    the word (before + char + after) when one is given; `extra` adds rivals (e.g. what Whisper heard).
     Returns (passed, best_other_char, margin_in_nats)."""
     import torch
     from pinyin_tts import valid_syllables
@@ -288,6 +289,7 @@ def forced_choice(audio, rate, expected_char, expected_syl):
     reps = _representative_chars()
     exp = expected_syl.replace("ü", "v")
     rivals = {reps[s]: s for s in valid_syllables() if s != exp and s in reps and _edit_distance(s, exp) <= 2}
+    rivals.update({c: "" for c in extra if c and c != expected_char})
     with torch.no_grad():
         enc = model.model.encoder(feats).last_hidden_state
 
@@ -297,8 +299,8 @@ def forced_choice(audio, rate, expected_char, expected_syl):
             logp = torch.log_softmax(logits.float(), dim=-1)
             return float(sum(logp[i, ids[i + 1]] for i in range(len(prefix) - 1, len(ids) - 1)))
 
-        mine = score(expected_char)
-        best_char, best = max(((c, score(c)) for c in rivals), key=lambda x: x[1])
+        mine = score(before + expected_char + after)
+        best_char, best = max(((c, score(before + c + after)) for c in rivals), key=lambda x: x[1])
     return mine >= best, best_char, round(mine - best, 2)
 
 
@@ -411,6 +413,10 @@ def syllable_contour(audio, rate, baseline_hz, span):
     seg = f0[int((a + pad) / 0.005):int((b - pad) / 0.005)]
     return contour_from_f0(seg, baseline_hz, min_frames=8)
 
+# a word-level forced choice must win clearly: a small margin is too weak to call the syllable right
+WORD_CHOICE_MARGIN = 2.0
+
+
 def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
     sylls = expected_syllables(tts)
     pauses = tts.count("|")
@@ -463,6 +469,25 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
             problems = []
         else:
             problems.append(f"forced choice: {zh_char} loses to {rival} by {-margin} nats")
+    hanzi = [c for c in (zh_text or "") if "\u3400" <= c <= "\u9fff"]
+    wrong = [i for i, (e, g) in enumerate(zip(sylls, got)) if e != g] if len(got) == n else []
+    if (fallback is None and 1 < n <= 4 and len(hanzi) == n and len(wrong) == 1 and asr_problems
+            and len(asr_problems) == len(problems)):
+        # a short word with exactly one syllable misheard, everything else passed (博愛座 -> 不愛座: Whisper
+        # prefers the common 不): score the expected character against similar-sounding ones in the word
+        i = wrong[0]
+        # the character Whisper actually wrote there is always a rival, however different it is (衣架 -> 以上)
+        heard_hanzi = [c for c in heard if "\u3400" <= c <= "\u9fff"]
+        extra = [heard_hanzi[i]] if len(heard_hanzi) == n else []
+        extra.append(_representative_chars().get(got[i].replace("ü", "v"), ""))
+        ok, rival, margin = forced_choice(audio, rate, hanzi[i], sylls[i], "".join(hanzi[:i]), "".join(hanzi[i + 1:]),
+                                          extra=extra)
+        ok = ok and margin >= WORD_CHOICE_MARGIN
+        fallback = {"rival": rival, "margin": margin, "passed": ok, "position": i}
+        if ok:
+            problems = []
+        else:
+            problems.append(f"forced choice: {hanzi[i]} vs {rival} in the word, margin {margin} < {WORD_CHOICE_MARGIN} nats")
     return problems, {"heard": heard, "score": round(score, 3), "contour": contour, "forced_choice": fallback,
                       "word_match": word_match}
 

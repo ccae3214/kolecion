@@ -22,6 +22,13 @@ const filipinoUnitMediaUrls = position => ({
   captions: `/videos/mandarin-a1-unit-${position}-fil.vtt`,
 });
 
+// A1 講解影片依單元位置命名：第 1–23 單元（20–22 是補充單元，23 是總複習）。
+const A1_VIDEO_UNITS = 23;
+const a1VideoNumber = unit => {
+  const position = Number(unit.position);
+  return Number.isInteger(position) && position >= 1 && position <= A1_VIDEO_UNITS ? position : null;
+};
+
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
 // 單元內容可朗讀：每個詞彙／例句／對話旁有播放鈕，也可以朗讀整個單元（瀏覽器內建語音）。
@@ -109,9 +116,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
     const dialogue = parseLessonLines(unit.dialogue, { speaker: true });
     const topics = pick(unit.topics, unit.topics_en);
 
-    const unitPosition = Number(unit.position);
-    const isAvailableA1Video = isMandarinA1Course && Number.isInteger(unitPosition) && unitPosition >= 1 && unitPosition <= 20;
-    const videoUnitPosition = isAvailableA1Video ? unitPosition : null;
+    const videoUnitPosition = isMandarinA1Course ? a1VideoNumber(unit) : null;
     const unitMedia = videoUnitPosition ? filipinoUnitMediaUrls(videoUnitPosition) : null;
     const unitVideoUrl = unitMedia?.video || null;
     const unitAudioUrl = unitMedia?.audio || null;
@@ -145,7 +150,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       </div>}
       {unitVideoUrl && showVideo && <div className={styles.videoCard}>
         <div className={styles.videoHeader}>
-          <h4>🎬 {pickLang(lang, `華語 A1 第 ${videoUnitPosition} 單元教學影片（菲律賓語講解＋華語例句）`, `Mandarin A1 Unit ${videoUnitPosition} - Filipino explanations with Mandarin examples`, `Mandarin A1 Yunit ${videoUnitPosition} - Paliwanag sa Filipino na may halimbawang Mandarin`)}</h4>
+          <h4>🎬 {pickLang(lang, `華語 A1 第 ${unit.position} 單元教學影片（菲律賓語講解＋華語例句）`, `Mandarin A1 Unit ${unit.position} - Filipino explanations with Mandarin examples`, `Mandarin A1 Yunit ${unit.position} - Paliwanag sa Filipino na may halimbawang Mandarin`)}</h4>
           <button type="button" className={styles.button} style={{ padding: '4px 10px', fontSize: 13 }} onClick={() => setShowVideo(false)}>✕ {pickLang(lang, '關閉', 'Close')}</button>
         </div>
         <video key={unitVideoUrl} src={unitVideoUrl} controls autoPlay playsInline className={styles.videoPlayer}>

@@ -4,8 +4,9 @@ import units01 from '../mandarin-a1/units-01-05.mjs';
 import units06 from '../mandarin-a1/units-06-10.mjs';
 import units11 from '../mandarin-a1/units-11-15.mjs';
 import units16 from '../mandarin-a1/units-16-20.mjs';
+import unitsExtra from '../mandarin-a1/units-extra.mjs';
 
-const units = [...units01, ...units06, ...units11, ...units16];
+const units = [...units01, ...units06, ...units11, ...units16, ...unitsExtra].sort((a, b) => a.position - b.position);
 const rowsOf = (unit, field) => String(unit[field] || '').split('\n').map(l => l.trim()).filter(Boolean)
   .map(l => { const [zh, pinyin, en, tl] = l.split(/\s*\|\s*/); return { zh, pinyin, en, tl }; });
 const lexicon = new Map();

@@ -136,6 +136,14 @@ export function ensureTrainingCenterSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(class_id, worker_id)
     )`);
+    // 學費收費紀錄（Kolecion 管理者記錄）：沒收到錢（unpaid）的學員不能進入學習頁；舊報名預設為未收費。
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+    await pool.query("DO $$ BEGIN ALTER TABLE hr_tc_enrollments ADD CONSTRAINT hr_tc_enrollments_payment_status_check CHECK (payment_status IN ('unpaid','paid')); EXCEPTION WHEN duplicate_object THEN NULL; END $$");
+    await pool.query('ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS amount_paid NUMERIC(12,2)');
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_currency TEXT NOT NULL DEFAULT 'PHP'");
+    await pool.query('ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS paid_date DATE');
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_note TEXT NOT NULL DEFAULT ''");
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_enrollments_worker ON hr_tc_enrollments(worker_id)');
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_classes_center ON hr_tc_classes(center_id, training_start_date)');
   });

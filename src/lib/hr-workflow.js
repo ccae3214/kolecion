@@ -57,11 +57,14 @@ export function filterOrdersByProgress(orders = [], filter = 'all', assignments 
   if (filter === 'all') return orders;
   return orders.filter(order => orderProgressGroup(order, assignments, routes, candidates) === filter);
 }
-// 雇主只能在「面試確認」之前為需求單挑選人選：已有人選安排面試或錄用（進度 2 以後）、額滿或取消就不能再挑。
+// 雇主挑選人選的規則：
+// - 需求 1 人：只能在「面試確認」之前挑選，已有人選安排面試或錄用（進度 2 以後）就不能再挑。
+// - 需求 2 人以上：只要還沒額滿就能繼續挑選；其中幾位已安排面試或錄用，不影響挑選其餘名額。
+// 額滿或取消的需求單一律不能再挑。伺服器（_post/job-orders.js）用同一套規則把關。
 export const ORDER_PICK_CLOSED_MESSAGE = '此需求單已進入面試或錄用階段，無法再挑選工作者。';
 export function orderAllowsPicking(order, assignments = [], routes = [], candidates = []) {
   const flow = orderJourney(order, assignments, routes, candidates);
-  return flow.actionable && flow.step < 2;
+  return flow.actionable && (flow.step < 2 || Number(order?.headcount) > 1);
 }
 export function agencySnapshot(agency, data) {
   const members = (data.members || []).filter(row => sameId(row.agency_id, agency.id));

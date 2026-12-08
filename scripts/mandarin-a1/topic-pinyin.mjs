@@ -81,13 +81,34 @@ export const TOPIC_PINYIN = {
   '明天有颱風': 'míngtiān yǒu táifēng',
   '我的……被偷了': 'wǒ de … bèi tōu le',
   '這裡是': 'zhèlǐ shì',
+  '……離……多遠？': '… lí … duō yuǎn?',
+  '我昨天加班了': 'wǒ zuótiān jiābān le',
+  '明天會早一點來': 'míngtiān huì zǎo yìdiǎn lái',
+  '您想不想': 'nín xiǎng bù xiǎng',
+  '就好': 'jiù hǎo',
+  '吃一點點就好': 'chī yìdiǎndiǎn jiù hǎo',
+  '我今年': 'wǒ jīnnián',
+  '過': 'guo', // 「照顧過」的「過」
+  '我照顧過': 'wǒ zhàogùguo',
+  '我有': 'wǒ yǒu',
+  '的經驗': 'de jīngyàn',
+  '請您多多照顧': 'qǐng nín duōduō zhàogù',
+  '用': 'yòng',
+  '魚用蒸的': 'yú yòng zhēng de',
+  '……少放一點': '… shǎo fàng yìdiǎn',
+  '您吃吃看': 'nín chīchi kàn',
+  '我可以': 'wǒ kěyǐ',
+  '我可以出去一下嗎？': 'Wǒ kěyǐ chūqù yíxià ma?',
+  '十點以前回來': 'shí diǎn yǐqián huílái',
+  '先確定……': 'xiān quèdìng …',
+  '不要忘記……': 'búyào wàngjì …',
 };
 
 // 一段中文（可含「……」與標點）。
 export const CHINESE_RUN = /[…一-鿿、，？！。]*[一-鿿][…一-鿿、，？！。]*/g;
 // 中文後面已經有拼音：「(拼音」「is 拼音」「ay 拼音」或直接接拼音。
 // 輕聲音節（de、ma、le…）沒有聲調符號，另外列出。
-const PINYIN_AFTER = /^\s*(?:\(|is\s+|ay\s+)?\s*…?\s*(?:[A-Za-z'ü-]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]|(?:de|ma|le|ge|ne|zhe|ba|me|men|zi)(?![a-z]))/i;
+const PINYIN_AFTER = /^\s*(?:\(|is\s+|ay\s+)?\s*…?\s*(?:[A-Za-z'ü-]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]|(?:de|ma|le|ge|ne|zhe|ba|me|men|zi|guo)(?![a-z]))/i;
 
 const trimRun = run => run.replace(/^[，、。]+|[，、]+$/g, '');
 

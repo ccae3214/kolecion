@@ -1,4 +1,5 @@
-"""Hand-written Filipino teaching notes per unit (units 3-20), from each unit's topics_tl.
+"""Hand-written Filipino teaching notes per unit (units 3-23), from each unit's topics_tl.
+Units 20-22 are the extra units (employer interview, kitchen, first day); the review is unit 23.
 
 On-slide text (cover, goals, points[].lines, culture.lines) may contain Chinese and tone-marked Pinyin.
 Narration (cover_narr, points[].narr, scene, culture.narr, goal narration) is plain Filipino; numbers are
@@ -403,6 +404,80 @@ NOTES = {
                             "mo, humingi ng tulong. Huwag matakot."},
     },
     20: {
+        "cover": ["Sagutin ang tanong ng employer sa panayam", "Edad · Pamilya · Pinag-aralan · Karanasan"],
+        "cover_narr": "Sa yunit na ito, matututo kang sumagot sa mga karaniwang tanong ng employer sa panayam: ang iyong "
+                      "edad, pamilya, pinag-aralan, taas at timbang, at karanasan sa trabaho. Matututo ka ring magtanong "
+                      "nang magalang at magpasalamat.",
+        "goals": ["Magpakilala: pangalan, edad at nasyonalidad", "Sagutin ang tanong tungkol sa asawa at mga anak",
+                  "Sabihin ang pinag-aralan, taas, timbang at karanasan", "Magtanong nang magalang at magpasalamat sa dulo"],
+        "points": [
+            {"title": "Pattern", "lines": ["我今年 + numero + 歲  ·  我照顧過……", "我有三年的經驗  ·  請您多多照顧"],
+             "narr": "Ito ang mga pattern: ako ay ilang taong gulang ngayong taon, naalagaan ko na ang isang tao, may "
+                     "tatlong taon akong karanasan, at sana po ay gabayan ninyo ako."},
+            {"title": "Bigkas", "lines": ["一百五十八 yìbǎi wǔshíbā  ·  第一次 dì-yī cì", "照顧過 zhàogùguo: neutral ang 過"],
+             "narr": "Pansinin: sa yi bai wu shi ba, ikaapat na tono ang yi. Sa di yi ci, unang tono ang yi dahil "
+                     "pagkakasunod-sunod ito. Neutral ang guo sa zhao gu guo."},
+        ],
+        "roles": "A = Ma'am (employer)   B = Anna",
+        "scene": "Pakinggan ang panayam. Ini-interview ng employer si Anna sa video call. "
+                 "Ulitin ang bawat linya pagkatapos ng dalawang beses.",
+        "culture": {"lines": ["Video call: tahimik at maliwanag na lugar · maayos na damit",
+                              "Hindi naintindihan? Sabihin: 請再說一次",
+                              "Sa dulo, magtanong tungkol sa trabaho."],
+                    "narr": "Paalala. Madalas mag-interview sa video call ang mga employer sa Taiwan. Pumili ng tahimik at "
+                            "maliwanag na lugar, at magbihis nang maayos. Kapag hindi mo naintindihan ang tanong, sabihin ang "
+                            "qing zai shuo yi ci. At sa dulo, magtanong ng isang bagay tungkol sa trabaho. Makikita ng "
+                            "employer na seryoso ka."},
+    },
+    21: {
+        "cover": ["Pampalasa, gamit sa kusina at paraan ng pagluluto", "Panlasa ng pamilya · Tirang pagkain"],
+        "cover_narr": "Sa yunit na ito, matututo kang makilala ang mga pampalasa at gamit sa kusina, umintindi ng utos sa "
+                      "pagluluto, magluto ayon sa panlasa ng pamilya, at magtabi ng tirang pagkain.",
+        "goals": ["Makilala ang mga pampalasa at gamit sa kusina", "Maintindihan ang utos: hugasan, hiwain, pasingawan, iprito",
+                  "Magluto ayon sa panlasa at ipatikim sa amo", "Itabi nang tama ang tirang pagkain"],
+        "points": [
+            {"title": "Pattern", "lines": ["魚用蒸的  ·  鹽少放一點", "您吃吃看  ·  先洗再切"],
+             "narr": "Ito ang mga pattern: pasingawan ang isda, bawasan ang asin, tikman po ninyo, at hugasan muna bago "
+                     "hiwain."},
+            {"title": "Bigkas", "lines": ["吃吃看 chīchi kàn  ·  盛飯 chéng fàn (hindi shèng)", "滷 lǔ: ikatlong tono  ·  醬油 jiàngyóu"],
+             "narr": "Pansinin: sa chi chi kan, neutral ang ikalawang chi. Sa cheng fan, cheng ang basa at hindi sheng. "
+                     "Ikatlong tono ang lu."},
+        ],
+        "roles": "A = Ma'am   B = Anna",
+        "scene": "Pakinggan ang usapan sa kusina. Pinag-uusapan ni Ma'am at ni Anna ang lulutuin para sa hapunan. "
+                 "Ulitin ang bawat linya pagkatapos ng dalawang beses.",
+        "culture": {"lines": ["Karaniwang may sabaw · ihain nang mainit", "Matatanda: kaunting asin at mantika, malambot",
+                              "Hilaw na karne, ihiwalay sa luto · takpan ang tira"],
+                    "narr": "Paalala. Karaniwang may sabaw ang lutong-bahay sa Taiwan, at dapat ihain nang mainit. "
+                            "Kadalasang kailangan ng matatanda ang mas kaunting asin at mantika, at mas malambot na pagkain. "
+                            "Unahing sandukan ng kanin ang matatanda. Ihiwalay ang hilaw na karne sa lutong pagkain, at "
+                            "takpan ang tira bago ilagay sa ref."},
+    },
+    22: {
+        "cover": ["Unang araw sa bahay ng amo", "Mga bilin · Magpaalam bago lumabas"],
+        "cover_narr": "Sa yunit na ito, matututo kang bumati sa pamilya sa unang araw, itabi ang iyong bagahe, tandaan ang "
+                      "mga bilin ng amo, at magpaalam bago lumabas.",
+        "goals": ["Bumati at itabi ang bagahe sa unang araw", "Tandaan ang mga bilin: oras ng gamot at patakaran sa bahay",
+                  "Magpaalam bago lumabas ng bahay", "Sabihin kung anong oras ka babalik"],
+        "points": [
+            {"title": "Pattern", "lines": ["我可以出去一下嗎？  ·  十點以前回來", "先確定……  ·  不要忘記……"],
+             "narr": "Ito ang mga pattern: puwede po ba akong lumabas sandali, bumalik bago mag-alas-diyes, siguraduhin "
+                     "muna, at huwag kalimutan."},
+            {"title": "Bigkas", "lines": ["出去一下 chūqù yíxià  ·  不要 búyào", "睡著 shuìzháo  ·  忘記 wàngjì: dalawang ikaapat na tono"],
+             "narr": "Pansinin: sa yi xia at bu yao, ikalawang tono ang yi at bu dahil ikaapat na tono ang kasunod. Sa "
+                     "shui zhao, zhao ang basa. Dalawang ikaapat na tono ang wang ji."},
+        ],
+        "roles": "A = Ma'am   B = Anna",
+        "scene": "Pakinggan ang usapan. Unang araw ni Anna sa bahay ng amo, at ipinapakita ni Ma'am ang kuwarto at ang "
+                 "mga bilin. Ulitin ang bawat linya pagkatapos ng dalawang beses.",
+        "culture": {"lines": ["Bago lumabas: sabihin kung saan at anong oras babalik",
+                              "Sundin ang nakasanayan ng pamilya · magtanong",
+                              "Day off: nasa kontrata · makipag-usap sa amo at ahensya"],
+                    "narr": "Paalala. Kapag nakatira ka sa bahay ng amo, laging sabihin kung saan ka pupunta at anong oras "
+                            "ka babalik bago lumabas. Sundin ang nakasanayan ng pamilya, at magtanong kapag hindi sigurado. "
+                            "May day off sa iyong kontrata. Makipag-usap sa amo at sa ahensya para malinaw ang ayos."},
+    },
+    23: {
         "vocab_intro": "Narito ang mahahalagang salitang babalikan natin mula sa lahat ng yunit. Pakinggan at ulitin.",
         "cover": ["Balik-aral sa mahahalagang salita at pattern", "Pagsasanay para sa TOCFL Novice"],
         "cover_narr": "Ito ang huling yunit. Babalikan natin ang pinakamahahalagang salita at pattern, at magsasanay tayo "

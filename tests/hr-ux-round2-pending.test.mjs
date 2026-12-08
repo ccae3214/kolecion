@@ -90,7 +90,7 @@ test('菲律賓語：含數字的句型也翻譯；訓練課程說明與案件�
   assert.equal(translateEmployerPattern('由需求單 #9 面試錄用自動帶入', v => v), 'Filled in automatically from the hire on job order #9');
   assert.equal(translateEmployerPattern('另有 3 項機構資料待補', v => v), '3 agency profile items still missing');
   assert.ok(read('../src/components/HrWorkerTraining.jsx').includes('Ipinapakita ang mga petsa'));
-  assert.ok(portal.includes("pickLang(lang,`${caseCount} 件`,"));
+  assert.ok(read('../src/components/HrMemberAgencyRecords.jsx').includes('pickLang(lang, `${count} 件`,'));
 });
 
 test('切換分頁時第一批翻譯在重畫前完成，並依文件順序處理', () => {

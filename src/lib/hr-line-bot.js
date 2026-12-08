@@ -1,4 +1,5 @@
 import { getAdminEmails, getHrPrincipal } from '@/lib/hr-access';
+import { isGuestPrompt, isLineCommand } from '@/lib/hr-line-command';
 import { LinkedRecordError, updateLinkedRecord } from '@/lib/hr-linked-record-store';
 import { query } from '@/lib/db';
 import pool from '@/lib/db';
@@ -1427,7 +1428,9 @@ export async function replyForHrLineEvent(event) {
     const adminReply = await handleAdminManagement(lineUserId,text,principal,activeLanguage);
     if (adminReply !== null) return adminReply;
   }
-  if (!principal) return memberWebsiteReply(activeLanguage, true);
+  // 一般聊天內容（不是指令）不自動回覆：會員只是想回訊息時，不要一直被送登入／身分驗證。
+  if (!principal) return isGuestPrompt(text, MENU_COMMAND_TEXTS) ? memberWebsiteReply(activeLanguage, true) : '';
+  if (!isLineCommand(text, MENU_COMMAND_TEXTS)) return '';
   if (['測試','test','ping'].includes(lower)) return helpText(principal, activeLanguage);
   if (/會員網站|人力網站|網站|登入|註冊|加入會員|website|register|sign ?in|portal/.test(lower)) return memberWebsiteReply(activeLanguage, false);
   if (/會員類型|會員身分|我的類型|member type|membership type|my role|rich menu|圖文選單|選單|^menu$/.test(lower)) {

@@ -333,3 +333,7 @@
 /* 蓋掉會員頁 .hr-member-card>ul 的清單樣式：否則卡片多一層框，桌機上也會和表格同時出現。 */
 :global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords>li{padding:0;border:0;background:none}
 @media(min-width:1025px){:global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords{display:none}}
+.mobileRecordActions:empty{display:none}
+:global(.hr-member-shell) .mobileRecordActions a:global(.table-action){display:inline-flex;align-items:center;justify-content:center;text-align:center}
+:global(.hr-member-shell) .mobileRecordActions a:global(.table-action){min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink-2);font-size:13px;font-weight:700;text-decoration:none}
+.mobileRecordHeader .status{flex-shrink:0;white-space:nowrap}

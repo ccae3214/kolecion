@@ -275,9 +275,10 @@ def _edit_distance(a, b):
     return d[-1]
 
 
-def forced_choice(audio, rate, expected_char, expected_syl, before="", after=""):
+def forced_choice(audio, rate, expected_char, expected_syl, before="", after="", extra=()):
     """Score the expected character against characters of similar-sounding syllables, inside the rest of
-    the word (before + char + after) when one is given. Returns (passed, best_other_char, margin_in_nats)."""
+    the word (before + char + after) when one is given; `extra` adds rivals (e.g. what Whisper heard).
+    Returns (passed, best_other_char, margin_in_nats)."""
     import torch
     from pinyin_tts import valid_syllables
     asr = _get_asr()
@@ -288,6 +289,7 @@ def forced_choice(audio, rate, expected_char, expected_syl, before="", after="")
     reps = _representative_chars()
     exp = expected_syl.replace("ü", "v")
     rivals = {reps[s]: s for s in valid_syllables() if s != exp and s in reps and _edit_distance(s, exp) <= 2}
+    rivals.update({c: "" for c in extra if c and c != expected_char})
     with torch.no_grad():
         enc = model.model.encoder(feats).last_hidden_state
 
@@ -474,7 +476,12 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
         # a short word with exactly one syllable misheard, everything else passed (博愛座 -> 不愛座: Whisper
         # prefers the common 不): score the expected character against similar-sounding ones in the word
         i = wrong[0]
-        ok, rival, margin = forced_choice(audio, rate, hanzi[i], sylls[i], "".join(hanzi[:i]), "".join(hanzi[i + 1:]))
+        # the character Whisper actually wrote there is always a rival, however different it is (衣架 -> 以上)
+        heard_hanzi = [c for c in heard if "\u3400" <= c <= "\u9fff"]
+        extra = [heard_hanzi[i]] if len(heard_hanzi) == n else []
+        extra.append(_representative_chars().get(got[i].replace("ü", "v"), ""))
+        ok, rival, margin = forced_choice(audio, rate, hanzi[i], sylls[i], "".join(hanzi[:i]), "".join(hanzi[i + 1:]),
+                                          extra=extra)
         ok = ok and margin >= WORD_CHOICE_MARGIN
         fallback = {"rival": rival, "margin": margin, "passed": ok, "position": i}
         if ok:

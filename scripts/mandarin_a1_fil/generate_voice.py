@@ -46,7 +46,7 @@ FIL_VOICE = ("A clear, warm, friendly adult Filipina teacher speaking Tagalog wi
              "pronunciation, at a calm, moderate pace.")
 FIL_REFERENCE_TEXT = ("Magandang araw sa inyong lahat. Ako ang inyong guro. "
                       "Makinig nang mabuti at ulitin ang bawat salita.")
-ZH_REFERENCE = ROOT / "tmp" / "unit1_fil" / "ref" / "mandarin_demo_voice_reference.wav"
+ZH_REFERENCE = HERE / "voices" / "mandarin_reference_zh.wav"  # the Mandarin voice MOSS-TTS clones for every clip
 
 
 def key_of(kind, text):
@@ -151,7 +151,7 @@ def run_filipino(texts, work, manifest):
 
     ref_path = FIL_REFERENCE if shared_ref else work / "fil" / "teacher_reference.wav"
     if shared_ref:
-        log(f"Using the shared teacher voice from unit 1: {FIL_REFERENCE}")
+        log(f"Using the shared teacher voice: {FIL_REFERENCE}")
     elif not manifest.done("fil-reference", work):
         for attempt in range(1, FIL_ATTEMPTS + 1):
             torch.manual_seed(1000 + attempt)

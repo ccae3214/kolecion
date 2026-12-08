@@ -101,3 +101,20 @@ test('文字層：放寬的 OCR 打勾規則不套用，未打勾的項目不會
   const { parsed } = await importText(text, 'text-layer');
   assert.equal(parsed.cookingSkills, '菲律賓');
 });
+
+test('OCR：中文標籤字間有空格時仍能辨識（兄弟姊妹人數、子女年齡），Skin Complex 也認得', async () => {
+  const text = [
+    'Skin Complex =: Light Brown Hobby 嗜好 : Gardening',
+    'No. of Children 子女 人 數 : 6',
+    'Age of Children 子女 年 齡 : 21, 18, 17, 14, 13, 5',
+    'No. of Brother 兄弟 人 數 : 2',
+    'No. of Sisters 姊妹 人 數 : 1',
+  ].join('\n');
+  const { parsed } = await importText(text, 'ocr');
+  assert.equal(parsed.skinComplexion, '棕');
+  assert.equal(parsed.hobby, 'Gardening');
+  assert.equal(parsed.numberOfChildren, '6');
+  assert.equal(parsed.childrenAges, '21, 18, 17, 14, 13, 5');
+  assert.equal(parsed.brotherCount, '2');
+  assert.equal(parsed.sisterCount, '1');
+});

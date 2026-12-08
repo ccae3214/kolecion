@@ -411,6 +411,10 @@ def syllable_contour(audio, rate, baseline_hz, span):
     seg = f0[int((a + pad) / 0.005):int((b - pad) / 0.005)]
     return contour_from_f0(seg, baseline_hz, min_frames=8)
 
+# a word-level forced choice must win clearly: a small margin is too weak to call the syllable right
+WORD_CHOICE_MARGIN = 2.0
+
+
 def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
     sylls = expected_syllables(tts)
     pauses = tts.count("|")
@@ -471,11 +475,12 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
         # prefers the common 不): score the expected character against similar-sounding ones in the word
         i = wrong[0]
         ok, rival, margin = forced_choice(audio, rate, hanzi[i], sylls[i], "".join(hanzi[:i]), "".join(hanzi[i + 1:]))
+        ok = ok and margin >= WORD_CHOICE_MARGIN
         fallback = {"rival": rival, "margin": margin, "passed": ok, "position": i}
         if ok:
             problems = []
         else:
-            problems.append(f"forced choice: {hanzi[i]} loses to {rival} in the word by {-margin} nats")
+            problems.append(f"forced choice: {hanzi[i]} vs {rival} in the word, margin {margin} < {WORD_CHOICE_MARGIN} nats")
     return problems, {"heard": heard, "score": round(score, 3), "contour": contour, "forced_choice": fallback,
                       "word_match": word_match}
 

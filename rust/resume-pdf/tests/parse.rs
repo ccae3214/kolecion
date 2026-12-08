@@ -76,3 +76,50 @@ fn scanned_pdf_without_ocr_engine_reports_unavailable() {
     assert_eq!(result["ok"], false);
     assert_eq!(result["code"], "ocr_unavailable");
 }
+
+fn photo_size(result: &serde_json::Value) -> Option<(u32, u32)> {
+    use base64::Engine;
+    let url = result["photoDataUrl"].as_str().unwrap_or("");
+    let encoded = url.strip_prefix("data:image/jpeg;base64,")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).ok()?;
+    let image = image::load_from_memory(&bytes).ok()?;
+    Some((image.width(), image.height()))
+}
+
+// 整頁掃描檔沒有獨立的照片圖片，要在掃描圖上找人像區塊（沒有 Tesseract 時文字會失敗，但照片照常回傳）。
+#[test]
+fn full_page_scan_yields_cropped_portrait() {
+    let result = run("resume-scan-photo.pdf", &[]);
+    let (w, h) = photo_size(&result).expect("portrait extracted from the scanned page");
+    let aspect = w as f32 / h as f32;
+    assert!((0.4..0.8).contains(&aspect), "portrait aspect, got {w}x{h}");
+    assert!(w < 700 && h <= 800, "must be a crop, not the whole page: {w}x{h}");
+}
+
+#[test]
+fn scan_with_embedded_photo_block_is_found() {
+    let result = run("resume-scan.pdf", &[]);
+    assert!(photo_size(&result).is_some(), "photo block on the scanned page");
+}
+
+#[test]
+fn scan_without_photo_returns_no_photo() {
+    let result = run("resume-scan-nophoto.pdf", &[]);
+    assert_eq!(result["photoDataUrl"], "");
+}
+
+// 表格式的掃描頁：渲染出的 PNG 沒有 DPI 資訊，若沒明確傳 --dpi，Tesseract 會猜錯解析度而漏掉整列文字。
+#[test]
+fn scanned_table_page_keeps_every_row() {
+    if !tesseract_ready() {
+        eprintln!("skipped: tesseract (eng) not installed");
+        return;
+    }
+    let result = run("resume-scan-photo.pdf", &[]);
+    assert_eq!(result["ok"], true);
+    let text = result["text"].as_str().unwrap();
+    assert!(text.contains("Reference No: TEST-0001"), "{text}");
+    for row in 0..12 {
+        assert!(text.contains(&format!("Sample field {row}:")), "row {row} missing: {text}");
+    }
+}

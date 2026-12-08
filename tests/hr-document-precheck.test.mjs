@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findDates, findNbiValidUntil, matchName, maskDocumentNumber, precheckDocument, precheckLevel } from '../src/lib/hr-document-precheck.js';
+import { findDates, findNbiValidUntil, matchName, maskDocumentNumber, precheckDocument, precheckForAudience, precheckLevel } from '../src/lib/hr-document-precheck.js';
 import { mrzCheckDigit } from '../src/lib/hr-document-mrz.js';
 
 const TODAY = '2026-12-06';
@@ -52,7 +52,7 @@ test('護照：不滿 6 個月、已過期、生日不符都會提醒', () => {
   const expired = precheckDocument({ typeKey: 'passport_old', ocr: ok('', { mrzText: passportMrz({ expiry: '260101' }) }), today: TODAY });
   assert.ok(codes(expired).includes('passport_expired'));
   const mismatch = precheckDocument({ typeKey: 'passport_new', ocr: ok('', { mrzText: passportMrz() }), worker: { birthDate: '1990-05-03' }, today: TODAY });
-  assert.deepEqual(finding(mismatch, 'birth_date_mismatch').data, { documentDate: '1990-03-05', profileDate: '1990-05-03' });
+  assert.deepEqual(finding(mismatch, 'birth_date_mismatch').data, { documentDate: '1990-03-05', profileDate: '1990-05-03', source: 'passport' });
 });
 
 test('護照：讀不到 MRZ 只提示人工確認，不會亂填到期日', () => {
@@ -129,4 +129,75 @@ test('整體燈號：有 warn → warn；全 pass → pass；其餘 info', () =>
   assert.equal(precheckLevel([{ level: 'pass' }]), 'pass');
   assert.equal(precheckLevel([{ level: 'pass' }, { level: 'info' }]), 'info');
   assert.equal(precheckLevel([]), 'info');
+});
+
+test('日期：也能讀 YYYY-MM-DD、DD 月份 YYYY，以及 OCR 把 October 讀成 Qctober', () => {
+  assert.deepEqual(findDates('1996-07-10 and 05 MAR 2027 and (Qctober 03, 2026').map(d => d.date), ['1996-07-10', '2027-03-05', '2026-10-03']);
+  assert.deepEqual(findDates('ENTRY BEFORE 2027/03/05').map(d => d.date), ['2027-03-05']);
+});
+
+test('A｜PEOS：讀出完成日；讀不到只提示人工確認；未來的日期當作讀錯', () => {
+  const peos = date => ok(`${filler}\nDEPARTMENT OF MIGRANT WORKERS\nPRE - EMPLOYMENT ORIENTATION SEMINAR\nNAME DELA CRUZ, MARIA CLARA\nCOMPLETION DATE ${date}\n2025112333092`);
+  const done = precheckDocument({ typeKey: 'peos', ocr: peos('September 27, 2026'), worker: { name: 'Dela Cruz / Maria Clara' }, today: TODAY });
+  assert.deepEqual(finding(done, 'peos_completed'), { code: 'peos_completed', level: 'pass', data: { date: '2026-09-27' } });
+  assert.equal(done.extracted.completedOn, '2026-09-27');
+  assert.ok(codes(precheckDocument({ typeKey: 'peos', ocr: peos('soon'), today: TODAY })).includes('peos_date_not_found'));
+  assert.ok(codes(precheckDocument({ typeKey: 'peos', ocr: peos('January 3, 2027'), today: TODAY })).includes('peos_date_not_found'));
+});
+
+const sheet = ({ birth = '1990-03-05', passport = 'P ASSPORT P1234567A 2031-03-04' } = {}) => ok(`WORKER ' S INFORMA TION SHEET\n2019012901745\nMARIA CLARA DELA CRUZ\nP ersonal Information\nDate of ${birth} Age: 36\nBi rth\nGender: Female\nIdenti fication Type Identi fication No Expi ry Date\n${passport}\nPAG-IBIG 121260021096 1900-01-01\n${filler}`);
+
+test('A｜E-registration／DMW Info Sheet：生日比對履歷、讀出登記的護照；護照已過期會提醒（工人也看得到）', () => {
+  const same = precheckDocument({ typeKey: 'e_registration', ocr: sheet(), worker: { name: 'Dela Cruz / Maria Clara', birthDate: '1990-03-05' }, today: TODAY });
+  assert.deepEqual(codes(same).sort(), ['birth_date_match', 'name_match', 'type_match']);
+  assert.deepEqual(same.extracted, { birthDate: '1990-03-05', passportExpiry: '2031-03-04', passportNumberMasked: '••••••67A' });
+  const differs = precheckDocument({ typeKey: 'dmw_info_sheet', ocr: sheet({ birth: '1990-03-06' }), worker: { birthDate: '1990-03-05' }, today: TODAY });
+  assert.deepEqual(finding(differs, 'birth_date_mismatch').data, { documentDate: '1990-03-06', profileDate: '1990-03-05', source: 'sheet' });
+  const old = precheckDocument({ typeKey: 'e_registration', ocr: sheet({ passport: 'PASSPORT EB1234567 2019-05-01' }), today: TODAY });
+  assert.deepEqual(finding(old, 'sheet_passport_expired'), { code: 'sheet_passport_expired', level: 'warn', data: { expiryDate: '2019-05-01' } });
+  assert.deepEqual(precheckForAudience({ status: 'done', findings: old.findings }, 'worker').findings.map(f => f.code), ['sheet_passport_expired']);
+});
+
+test('A｜資料表交成護照照片：判為交錯文件', () => {
+  const result = precheckDocument({ typeKey: 'e_registration', ocr: ok(`${filler}\n${passportMrz()}`), today: TODAY });
+  assert.deepEqual(finding(result, 'type_mismatch').data, { detected: 'passport_new' });
+});
+
+function visaMrz({ expiry = '270305', doc = 'P1234567A' } = {}) {
+  return `${'V<TWNDELA<CRUZ<<MARIA<CLARA'.padEnd(44, '<')}\n${`${doc}${mrzCheckDigit(doc)}PHL900305${mrzCheckDigit('900305')}F${expiry}${mrzCheckDigit(expiry)}`.padEnd(44, '<')}`;
+}
+
+test('C｜簽證：MRZ 讀出效期、生日、護照號碼；30 天內到期與過期會提醒', () => {
+  const result = precheckDocument({ typeKey: 'visa', ocr: ok(`${filler}\nRESIDENT VISA`, { mrzText: visaMrz() }), worker: { name: 'Dela Cruz / Maria Clara', birthDate: '1990-03-05' }, today: TODAY });
+  assert.deepEqual(codes(result).sort(), ['birth_date_match', 'name_match', 'type_match', 'visa_valid']);
+  assert.deepEqual(result.extracted, { expiryDate: '2027-03-05', expirySource: 'visa_mrz', birthDate: '1990-03-05', passportNumberMasked: '••••••67A' });
+  assert.equal(finding(precheckDocument({ typeKey: 'visa', ocr: ok(filler, { mrzText: visaMrz({ expiry: '261220' }) }), today: TODAY }), 'visa_expiring').data.days, 14);
+  assert.ok(codes(precheckDocument({ typeKey: 'visa', ocr: ok(filler, { mrzText: visaMrz({ expiry: '261201' }) }), today: TODAY })).includes('visa_expired'));
+});
+
+test('C｜簽證：沒有 MRZ 時讀 ENTRY BEFORE；只有護照 MRZ 不會被當成簽證效期', () => {
+  const text = ok(`${filler}\n中華民國簽證 VISA\nENTRY BEFORE 入境限期\n2027/02/01\nPASSPORT NO. P7654321B`);
+  const result = precheckDocument({ typeKey: 'visa', ocr: text, today: TODAY });
+  assert.equal(finding(result, 'visa_valid').data.validUntil, '2027-02-01');
+  assert.equal(result.extracted.expirySource, 'visa_text');
+  assert.equal(result.extracted.passportNumberMasked, '••••••21B');
+  const passportOnly = precheckDocument({ typeKey: 'visa', ocr: ok(`${filler}\nVISA`, { mrzText: passportMrz() }), today: TODAY });
+  assert.ok(codes(passportOnly).includes('visa_date_not_found'));
+});
+
+test('C｜合約：表頭相符；簽證交到合約項目判為交錯', () => {
+  const contract = ok(`${filler}\nEMPLOYMENT CONTRACT FOR FOREIGN WORKERS\nMONTHLY SALARY NTD 29,500\nVISA FEE AND AIRFARE`);
+  assert.ok(codes(precheckDocument({ typeKey: 'contract', ocr: contract, today: TODAY })).includes('type_match'));
+  const visa = ok(`${filler}\nRESIDENT VISA\nENTRY BEFORE 2027/02/01`);
+  assert.deepEqual(finding(precheckDocument({ typeKey: 'contract', ocr: visa, today: TODAY }), 'type_mismatch').data, { detected: 'visa' });
+});
+
+test('D｜OEC：有 VALID UNTIL 用它；只有簽發日推估 60 天；OFW Pass 不推估', () => {
+  const oec = body => ok(`${filler}\nDEPARTMENT OF MIGRANT WORKERS\nOVERSEAS EMPLOYMENT CERTIFICATE\n${body}`);
+  assert.deepEqual(finding(precheckDocument({ typeKey: 'oec', ocr: oec('VALID UNTIL: 01/31/2027'), today: TODAY }), 'oec_valid').data, { validUntil: '2027-01-31', estimated: false });
+  const estimated = precheckDocument({ typeKey: 'oec', ocr: oec('DATE ISSUED: October 15, 2026'), today: TODAY });
+  assert.deepEqual(finding(estimated, 'oec_expiring').data, { validUntil: '2026-12-14', estimated: true, issuedOn: '2026-10-15', days: 8 });
+  assert.equal(estimated.extracted.expirySource, 'oec_issued');
+  assert.ok(codes(precheckDocument({ typeKey: 'oec', ocr: oec('DATE ISSUED: August 1, 2026'), today: TODAY })).includes('oec_expired'));
+  assert.ok(codes(precheckDocument({ typeKey: 'oec', ocr: ok(`${filler}\nOFW PASS\nDATE ISSUED: August 1, 2026`), today: TODAY })).includes('oec_date_not_found'));
 });

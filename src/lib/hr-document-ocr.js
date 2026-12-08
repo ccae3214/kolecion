@@ -5,11 +5,12 @@
 // 用既有 212 份文件校準過的做法（2026-12）：
 // - 一般文件：灰階、長邊縮放到 1600～2400、拉對比，tesseract --psm 3。
 // - 讀出的字太少（NBI 常見：A4 掃描裡只有一小張，字太小）→ 放大 2 倍再讀一次，最後才試其他方向。
-// - 護照：另外裁下底部 40%（MRZ 所在），四個方向各試，限定 MRZ 字元，讀到檢查碼正確就停。
+// - 護照：另外裁下底部 40%（MRZ 所在），四個方向各試，限定 MRZ 字元，讀到檢查碼正確就停。簽證（貼紙底部也有 MRZ）同樣處理。
+// - 字夠多但讀不到這類文件自己的表頭（例如照片上下顛倒，讀出一堆亂碼）→ 再試其他方向，讀到表頭就停。
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
 import { findMrz } from './hr-document-mrz.js';
-import { MIN_TEXT_CHARS, textChars } from './hr-document-precheck.js';
+import { MIN_TEXT_CHARS, matchesOwnType, textChars } from './hr-document-precheck.js';
 
 const TESSERACT_TIMEOUT_MS = 120_000;
 const MRZ_WHITELIST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<';
@@ -17,6 +18,7 @@ const MAX_ENLARGED_EDGE = 6000;
 const MAX_TEXT_CHARS = 200_000;
 
 export const PASSPORT_TYPES = new Set(['passport_new', 'passport_old']);
+const MRZ_TYPES = new Set([...PASSPORT_TYPES, 'visa']);
 
 // 預設：本機 tesseract，從 stdin 讀圖、輸出到 stdout。找不到執行檔時丟出 code=ocr_unavailable。
 export function runTesseract(png, args, { bin = process.env.HR_OCR_TESSERACT_BIN || 'tesseract', timeoutMs = TESSERACT_TIMEOUT_MS } = {}) {
@@ -65,13 +67,15 @@ async function prepare(buffer, { rotate = 0, scale = 1, minEdge = 1600, maxEdge 
   return pipeline.normalize().png({ compressionLevel: 1 }).toBuffer();
 }
 
-async function ocrMrz(buffer, tesseract) {
+const mrzKind = typeKey => (typeKey === 'visa' ? { kind: 'V' } : {});
+
+async function ocrMrz(buffer, tesseract, typeKey) {
   let fallback = null;
   for (const rotate of [0, 180, 90, 270]) {
     const png = await prepare(buffer, { rotate, bottom: 0.4, minEdge: 1800, maxEdge: 2400 });
     for (const psm of ['6', '11']) {
       const text = await tesseract(png, ['-l', 'eng', '--psm', psm, '-c', `tessedit_char_whitelist=${MRZ_WHITELIST}`]);
-      const mrz = findMrz(text);
+      const mrz = findMrz(text, mrzKind(typeKey));
       if (mrz?.valid) return text;
       if (mrz?.expiryDateValid && !fallback) fallback = text;
     }
@@ -95,10 +99,17 @@ async function ocrImage(buffer, { typeKey, tesseract }) {
       if (textChars(rotated) > textChars(text)) text = rotated;
       if (textChars(text) >= MIN_TEXT_CHARS) break;
     }
+  } else if (matchesOwnType(typeKey, text) === false && !MRZ_TYPES.has(typeKey)) {
+    // 字很多卻沒有表頭：可能是倒置或橫放的照片。換方向讀到表頭才採用，否則保留原本的結果
+    for (const rotate of [180, 90, 270]) {
+      const rotated = await read(await prepare(buffer, { rotate }));
+      passes += 1;
+      if (matchesOwnType(typeKey, rotated)) { text = rotated; break; }
+    }
   }
-  // 護照：主文字裡就讀得到有效 MRZ 時不必再跑 MRZ 專用流程
+  // 護照、簽證：主文字裡就讀得到有效 MRZ 時不必再跑 MRZ 專用流程
   let mrzText = '';
-  if (PASSPORT_TYPES.has(typeKey) && !findMrz(text)?.valid) mrzText = await ocrMrz(buffer, tesseract);
+  if (MRZ_TYPES.has(typeKey) && !findMrz(text, mrzKind(typeKey))?.valid) mrzText = await ocrMrz(buffer, tesseract, typeKey);
   return { text, mrzText, passes };
 }
 

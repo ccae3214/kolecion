@@ -24,6 +24,8 @@ pub fn extract(doc: &PdfDocument) -> Option<String> {
 
     let mut embedded: Vec<Candidate> = Vec::new();
     let mut shown: Vec<Candidate> = Vec::new();
+    // 接近整頁的圖片（整頁掃描檔）：不當照片，但最後可在上面找人像。
+    let mut full_page: Option<DynamicImage> = None;
     for image in &images {
         let (w, h) = (image.width() as f32, image.height() as f32);
         let aspect = w / h.max(1.0);
@@ -31,6 +33,9 @@ pub fn extract(doc: &PdfDocument) -> Option<String> {
         if let Some((_, _, bw, bh)) = bbox {
             // 顯示尺寸接近整頁的是背景或掃描底圖，不是照片。
             if bw > page_w * 0.72 && bh > page_h * 0.72 {
+                if full_page.is_none() {
+                    full_page = image.to_dynamic_image().ok();
+                }
                 continue;
             }
             let area = (bw * bh) / (page_w * page_h);
@@ -56,7 +61,10 @@ pub fn extract(doc: &PdfDocument) -> Option<String> {
 
     // 退路：渲染頁面，依圖片顯示位置裁切（涵蓋 JBIG2/特殊編碼而無法直接解碼的圖片）。
     shown.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
-    let best = shown.into_iter().next()?;
+    let Some(best) = shown.into_iter().next() else {
+        // 沒有任何獨立的照片圖片：若第 1 頁是整頁掃描圖，就在掃描圖上找人像區塊。
+        return full_page.and_then(|page| crate::scan_photo::find_portrait(&page)).and_then(|portrait| encode(portrait, 88));
+    };
     let (bw, bh, left, bottom) = best.bbox;
     let rendered = render_page(doc, 0, &RenderOptions::with_dpi(144)).ok()?;
     let page_image = image::load_from_memory(rendered.as_bytes()).ok()?;

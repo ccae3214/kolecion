@@ -9,6 +9,9 @@ test('Mandarin A1 learning player only offers Filipino-narrated lesson videos', 
   assert.match(component, /mandarin-a1-unit-\$\{position\}-fil\.mp3/);
   assert.match(component, /mandarin-a1-unit-\$\{position\}-fil\.vtt/);
   assert.match(component, /filipinoUnitMediaUrls\(videoUnitPosition\)/);
+  // 影片依單元位置對應第 1–23 單元（補充單元 20–22、總複習 23 都有影片）。
+  assert.match(component, /const A1_VIDEO_UNITS = 23;/);
+  assert.match(component, /position <= A1_VIDEO_UNITS/);
   // 中文旁白影片已從網站移除（檔案仍保留在 public/videos）。
   assert.doesNotMatch(component, /mandarin-a1-unit-\$\{position\}\.mp4/);
   assert.doesNotMatch(component, /\/videos\/mandarin-a1-unit-1\.mp4/);

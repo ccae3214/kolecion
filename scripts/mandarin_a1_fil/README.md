@@ -6,7 +6,7 @@
 ## 一鍵跑一個或多個單元
 
 ```bash
-bash scripts/mandarin_a1_fil/run_units.sh 3 20   # 依序做第 3–20 單元，一個單元完整做完才做下一個
+bash scripts/mandarin_a1_fil/run_units.sh 3 23   # 依序做第 3–23 單元，一個單元完整做完才做下一個
 ```
 
 每個單元依序執行：
@@ -57,7 +57,7 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 20   # 依序做第 3–20 單元，
 ## 單元內容
 
 - 第 1、2 單元：`content.py`、`content_unit2.py`（手寫講稿與版面）。
-- 第 3–20 單元：`content_auto.py` 由課程資料（`export_units.mjs` 匯出）自動排版，搭配 `units_notes.py` 的各單元菲律賓語說明（目標、句型與發音、對話情境、文化提醒）。
+- 第 3–23 單元（20–22 是補充單元，23 是總複習）：`content_auto.py` 由課程資料（`export_units.mjs` 匯出）自動排版，搭配 `units_notes.py` 的各單元菲律賓語說明（目標、句型與發音、對話情境、文化提醒）。
 - `unit.py` 依 `--unit N` 選擇單元內容與輸出路徑。
 
 ## 需求

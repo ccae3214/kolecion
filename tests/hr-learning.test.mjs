@@ -26,7 +26,7 @@ test('學習進度：已讀單元數、百分比、時數與下一個要讀的�
 
 test('學習 API：工作者只能讀自己報名的課程，標記進度要同源，管理者與訓練中心唯讀', async () => {
   const route = await read('../src/app/api/hr/learning/route.js');
-  assert.match(route, /EXISTS\(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl\.id=e\.class_id WHERE e\.worker_id=\$2 AND cl\.course_id=co\.id\)/);
+  assert.match(route, /EXISTS\(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl\.id=e\.class_id WHERE e\.worker_id=\$2 AND cl\.course_id=co\.id AND e\.payment_status='paid'\)/);
   assert.match(route, /co\.center_id=\$2/);
   assert.match(route, /if \(!requestIsSameOrigin\(request\)\) return fail\('Invalid origin', 403\);/);
   assert.match(route, /if \(ctx\.role !== 'worker'\) return fail\('只有工作者可以記錄學習進度。', 403\);/);

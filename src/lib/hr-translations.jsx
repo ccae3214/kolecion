@@ -12,6 +12,7 @@ import { EMPLOYER_PROFILE_EN, translateEmployerPattern } from '@/lib/hr-translat
 import { MEMBER_TRASH_EN } from '@/lib/hr-member-trash-text';
 import { DEPOSIT_EN, translateDepositPattern } from '@/lib/hr-translations-deposit';
 import { BILLING_EN } from '@/lib/hr-translations-billing';
+import { STUDENT_CONSENT_EN } from '@/lib/hr-translations-student-consent';
 import { WORKER_MESSAGES_EN, translateWorkerMessagePattern } from '@/lib/hr-translations-worker-messages';
 import { ADMIN_CALENDAR_EN } from '@/lib/hr-translations-calendar';
 import { ORDER_FILTER_EN, translateInterviewTimePattern } from '@/lib/hr-translations-order-filter';
@@ -490,7 +491,7 @@ export function translateHrText(value, lang = 'zh') {
   }
   if (lang !== 'en' || typeof value !== 'string') return value;
   const trimmed = value.trim();
-  let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || BILLING_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
+  let translated = FLOW_EN[trimmed] || EN[trimmed] || EN_EXTRA[trimmed] || EN_MORE[trimmed] || WORKER_STAGE_EN[trimmed] || TRAINING_CENTER_EN[trimmed] || EMPLOYER_PROFILE_EN[trimmed] || NATIONALITY_EN[trimmed] || DEPOSIT_EN[trimmed] || BILLING_EN[trimmed] || STUDENT_CONSENT_EN[trimmed] || WORKER_MESSAGES_EN[trimmed];
   if (!translated) translated = POST_ARRIVAL_EN[trimmed] || MEMBER_TRASH_EN[trimmed] || ADMIN_CALENDAR_EN[trimmed] || ORDER_FILTER_EN[trimmed] || TC_MEMBER_EN[trimmed] || ADMIN_ORDER_EN[trimmed] || REGISTRATION_EN[trimmed] || PH_ONBOARDING_EN[trimmed] || EMPLOYER_REVIEW_EN[trimmed] || ADMIN_INTERVIEW_EN[trimmed] || translateAdminOrderPattern(trimmed) || translateAdminInterviewPattern(trimmed) || translateInterviewTimePattern(trimmed);
   if (!translated) {
     const experience = trimmed.match(/^(海外工作|國內工作)\s*(\d+)$/);

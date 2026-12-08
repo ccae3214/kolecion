@@ -315,3 +315,25 @@
 .viewTab,.viewTabActive{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:7px;padding:8px 16px;font-size:14px;cursor:pointer;background:transparent;color:#52626b}
 .viewTabActive{background:#fff;color:#12313f;font-weight:600;box-shadow:0 1px 3px rgba(18,49,63,.15)}
 .viewTab b,.viewTabActive b{font-size:12px;min-width:20px;text-align:center;padding:1px 6px;border-radius:999px;background:rgba(18,49,63,.08)}
+
+/* 訓練中心工作區（HrRecordTable）：沒有「操作」欄的表格不固定最後一欄；手機上標題列換行、統計卡改兩欄。 */
+.desktopRecordTable.plainLast th:last-child,.desktopRecordTable.plainLast td:last-child{position:static;box-shadow:none}
+.mobileRecordCard .mobileRecords{grid-template-columns:minmax(0,1fr);padding:0;margin-top:12px}
+.statGrid.progressStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){
+  .statGrid.progressStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tcWorkspace .panelHeader{flex-wrap:wrap;gap:10px}
+}
+
+/* 會員頁（雇主工作區）裡的卡片列表：卡片已在 hr-member-card 內，不再加外距；按鈕放大好點。 */
+:global(.hr-member-card) .mobileRecords{padding:0}
+:global(.hr-member-shell) .mobileRecordCard{--muted:#6b7c73}
+:global(.hr-member-shell) .mobileRecordCard :global(.table-action){min-height:44px;margin:0 6px 6px 0;white-space:normal}
+:global(.hr-member-shell) .mobileRecordActions :global(.table-action){flex:1 1 130px;margin:0}
+/* 蓋掉會員頁 .hr-member-card>ul 的清單樣式：否則卡片多一層框，桌機上也會和表格同時出現。 */
+:global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords>li{padding:0;border:0;background:none}
+@media(min-width:1025px){:global(.hr-member-shell) :global(.hr-member-card)>ul.mobileRecords{display:none}}
+.mobileRecordActions:empty{display:none}
+:global(.hr-member-shell) .mobileRecordActions a:global(.table-action){display:inline-flex;align-items:center;justify-content:center;text-align:center}
+:global(.hr-member-shell) .mobileRecordActions a:global(.table-action){min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink-2);font-size:13px;font-weight:700;text-decoration:none}
+.mobileRecordHeader .status{flex-shrink:0;white-space:nowrap}

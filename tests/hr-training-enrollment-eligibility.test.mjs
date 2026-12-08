@@ -27,8 +27,8 @@ test('報名資格與訓練中心名單（trainingRoster）使用同一條件', 
 });
 
 test('報名畫面：沒有可報名工作者時說明原因，額滿班別停用報名，說明文字有英文翻譯', () => {
-  assert.match(ui, /const full = Boolean\(row\.capacity\) && list\.length >= row\.capacity;/);
-  assert.match(ui, /disabled=\{saving \|\| !students\.length \|\| full\}/);
+  assert.match(ui, /const isFull = row => Boolean\(row\.capacity\) && enrolledIn\(row\)\.length >= row\.capacity;/);
+  assert.match(ui, /disabled=\{saving \|\| !students\.length \|\| isFull\(row\)\}/);
   assert.match(ui, /\{!students\.length && <p className=\{styles\.formHint\}>/);
   assert.match(ui, /if \(!available\.length\)/);
   for (const text of [

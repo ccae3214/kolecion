@@ -94,7 +94,8 @@ export async function POST(request) {
         // 桌面 App 的「LINE 聊天室傳驗證碼登入」：驗證碼訊息由這裡處理，不交給一般機器人流程。
         let text = await loginCodeReplyForEvent(event);
         if (text === null) text = await replyForHrLineEvent(withLegacyCommandTerms(event));
-        if (text === null) {
+        // 會員傳貼圖、照片、語音等非文字訊息時不自動回覆；只有其他事件（例如加入群組）才回預設說明。
+        if (text === null && event.type !== 'message') {
           text = '克雷迅人力仲介 LINE 服務。輸入「說明」查看查詢方式，輸入「會員網站」登入；新會員可輸入「註冊」。';
         }
         if (text && event.replyToken) {

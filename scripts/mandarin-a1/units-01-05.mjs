@@ -64,14 +64,15 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
     position: 2, hours: 10,
     name: '問候、禮貌與自我介紹', name_en: 'Greetings, Politeness & Introductions', name_tl: 'Pagbati, Paggalang at Pagpapakilala',
     category: '基礎', category_en: 'Basics', category_tl: 'Mga Batayan',
-    topics: '目標：會打招呼、道謝與道歉；會說自己的名字、國籍和工作；會稱呼雇主家人。句型：我是＋國籍／工作（我是菲律賓人）、我叫＋名字、你叫什麼名字？、……呢？。發音：「不客氣」的「不」在四聲前唸 bú；「不好意思」的「不」在三聲前唸 bù；「早安」「晚安」要寫隔音符號 zǎo\'ān、wǎn\'ān。台灣讀音：「誰」多唸 shéi。文化：台灣人見面不一定握手，點頭微笑就很有禮貌；麻煩別人或要開口問問題時，先說「不好意思」；稱呼長輩用「阿公」「阿嬤」，稱呼雇主用「先生」「太太」「老闆」。',
-    topics_en: 'Goals: greet people, say thank you and sorry, say your name, nationality and job, and address your employer\'s family. Patterns: 我是 + nationality or job (我是菲律賓人), 我叫 + name, 你叫什麼名字？, ……呢？. Pronunciation: 不 in 不客氣 is bú before a 4th tone; 不 in 不好意思 is bù before a 3rd tone; write the apostrophe in zǎo\'ān and wǎn\'ān. Taiwan reading: 誰 is usually shéi. Culture: people in Taiwan often nod and smile instead of shaking hands; say 不好意思 before you ask for help or a favor; call older people 阿公 and 阿嬤, and your employer 先生, 太太 or 老闆.',
-    topics_tl: 'Layunin: bumati, magpasalamat at humingi ng paumanhin, sabihin ang iyong pangalan, nasyonalidad at trabaho, at tawagin nang tama ang pamilya ng amo. Pattern: 我是 + nasyonalidad o trabaho (我是菲律賓人), 我叫 + pangalan, 你叫什麼名字？, ……呢？. Bigkas: ang 不 sa 不客氣 ay bú bago ang ika-4 na tono; ang 不 sa 不好意思 ay bù bago ang ika-3 na tono; isulat ang kudlit sa zǎo\'ān at wǎn\'ān. Bigkas sa Taiwan: ang 誰 ay karaniwang shéi. Kultura: sa Taiwan, madalas tumango at ngumiti sa halip na makipagkamay; sabihin ang 不好意思 bago humingi ng tulong o magtanong; tawagin ang matatanda na 阿公 at 阿嬤, at ang amo na 先生, 太太 o 老闆.',
+    topics: '目標：會打招呼、道謝與道歉；會說自己的名字、國籍和工作；會稱呼雇主家人。句型：我是＋國籍／工作（我是菲律賓人）、我叫＋名字、你叫什麼名字？、……呢？。發音：「不客氣」的「不」在四聲前唸 bú；「不好意思」的「不」在三聲前唸 bù；「早安」「晚安」要寫隔音符號 zǎo\'ān、wǎn\'ān。台灣讀音：「誰」多唸 shéi。文化：台灣人見面不一定握手，點頭微笑就很有禮貌；麻煩別人或要開口問問題時，先說「不好意思」；稱呼長輩用「阿公」「阿嬤」，稱呼雇主用「先生」「太太」「老闆」；「阿公」「阿嬤」是台語的叫法，說國語的家庭常叫「爺爺」「奶奶」，媽媽那邊的長輩叫「外公」「外婆」，照雇主家的習慣叫。',
+    topics_en: 'Goals: greet people, say thank you and sorry, say your name, nationality and job, and address your employer\'s family. Patterns: 我是 + nationality or job (我是菲律賓人), 我叫 + name, 你叫什麼名字？, ……呢？. Pronunciation: 不 in 不客氣 is bú before a 4th tone; 不 in 不好意思 is bù before a 3rd tone; write the apostrophe in zǎo\'ān and wǎn\'ān. Taiwan reading: 誰 is usually shéi. Culture: people in Taiwan often nod and smile instead of shaking hands; say 不好意思 before you ask for help or a favor; call older people 阿公 and 阿嬤, and your employer 先生, 太太 or 老闆. 阿公 and 阿嬤 come from Taiwanese; Mandarin-speaking families often say 爺爺 and 奶奶, and 外公 and 外婆 for the mother\'s parents, so follow the family\'s habit.',
+    topics_tl: 'Layunin: bumati, magpasalamat at humingi ng paumanhin, sabihin ang iyong pangalan, nasyonalidad at trabaho, at tawagin nang tama ang pamilya ng amo. Pattern: 我是 + nasyonalidad o trabaho (我是菲律賓人), 我叫 + pangalan, 你叫什麼名字？, ……呢？. Bigkas: ang 不 sa 不客氣 ay bú bago ang ika-4 na tono; ang 不 sa 不好意思 ay bù bago ang ika-3 na tono; isulat ang kudlit sa zǎo\'ān at wǎn\'ān. Bigkas sa Taiwan: ang 誰 ay karaniwang shéi. Kultura: sa Taiwan, madalas tumango at ngumiti sa halip na makipagkamay; sabihin ang 不好意思 bago humingi ng tulong o magtanong; tawagin ang matatanda na 阿公 at 阿嬤, at ang amo na 先生, 太太 o 老闆. Galing sa Taiwanese ang 阿公 at 阿嬤; ang mga pamilyang nagsasalita ng Mandarin ay madalas magsabi ng 爺爺 at 奶奶, at 外公 at 外婆 para sa mga magulang ng nanay, kaya sundin ang nakasanayan ng pamilya.',
     examples: `我是菲律賓人。 | Wǒ shì Fēilǜbīnrén. | I am Filipino. | Pilipino ako.
 我叫安娜。 | Wǒ jiào Ānnà. | My name is Anna. | Ang pangalan ko ay Anna.
 我不是台灣人。 | Wǒ bú shì Táiwānrén. | I am not Taiwanese. | Hindi ako Taiwanese.
 你叫什麼名字？ | Nǐ jiào shénme míngzi? | What is your name? | Ano ang pangalan mo?
-我是看護，她是幫傭。 | Wǒ shì kānhù, tā shì bāngyōng. | I am a caregiver, she is a domestic helper. | Caregiver ako, kasambahay naman siya.`,
+我是看護，她是幫傭。 | Wǒ shì kānhù, tā shì bāngyōng. | I am a caregiver, she is a domestic helper. | Caregiver ako, kasambahay naman siya.
+阿嬤也可以叫奶奶。 | Ámà yě kěyǐ jiào nǎinai. | Grandma can also be called nǎinai. | Puwede ring tawaging nǎinai si Lola.`,
     vocabulary: `你好 | nǐ hǎo | hello | kumusta
 您好 | nín hǎo | hello (polite) | magandang araw po
 早安 | zǎo'ān | good morning | magandang umaga
@@ -123,7 +124,12 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
 歲 | suì | years old | taong gulang
 我們 | wǒmen | we; us | tayo; kami
 你們 | nǐmen | you (plural) | kayo
-他們 | tāmen | they; them | sila`,
+他們 | tāmen | they; them | sila
+爺爺 | yéye | grandpa (father's father) | lolo (ama ng tatay)
+奶奶 | nǎinai | grandma (father's mother) | lola (ina ng tatay)
+外公 | wàigōng | grandpa (mother's father) | lolo (ama ng nanay)
+外婆 | wàipó | grandma (mother's mother) | lola (ina ng nanay)
+年輕 | niánqīng | young | bata pa`,
     dialogue: `A：您好！我叫安娜，我是菲律賓人。 | Nín hǎo! Wǒ jiào Ānnà, wǒ shì Fēilǜbīnrén. | Hello! My name is Anna. I am Filipino. | Magandang araw po! Ako po si Anna, Pilipino po ako.
 B：你好！歡迎你來台灣。 | Nǐ hǎo! Huānyíng nǐ lái Táiwān. | Hello! Welcome to Taiwan. | Kumusta! Maligayang pagdating sa Taiwan.
 A：謝謝！請問您貴姓？ | Xièxie! Qǐngwèn nín guìxìng? | Thank you! May I ask your surname? | Salamat po! Ano po ang apelyido ninyo?
@@ -138,14 +144,16 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
     position: 3, hours: 12,
     name: '數字、時間與日期', name_en: 'Numbers, Time & Dates', name_tl: 'Mga Numero, Oras at Petsa',
     category: '基礎', category_en: 'Basics', category_tl: 'Mga Batayan',
-    topics: '目標：會說 0 到 10000 的數字和電話號碼；會問時間、星期和日期；會約時間。句型：現在幾點？、今天星期幾？、……是多少？、幾月幾號。發音：「一」數數和唸號碼時唸 yī（一一九 yī yī jiǔ），在量詞前要變調（一個 yí ge、一天 yì tiān）；「十二」要寫隔音符號 shí\'èr；「兩」用在量詞前（兩個人），「二」用在數數和號碼。台灣讀音：「星期」台灣唸 xīngqí，口語也常說「禮拜」lǐbài；「多少」台灣唸 duōshǎo。文化：台灣手機號碼是 09 開頭的十位數；約時間要準時，晚到要先打電話說「不好意思，我會晚一點到」。',
-    topics_en: 'Goals: say numbers from 0 to 10,000 and phone numbers, ask the time, the day and the date, and agree on a time. Patterns: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號. Pronunciation: 一 is yī when counting or reading numbers (一一九 yī yī jiǔ) but changes before measure words (一個 yí ge, 一天 yì tiān); write the apostrophe in shí\'èr; use 兩 before measure words (兩個人) and 二 for counting and numbers. Taiwan readings: 星期 is xīngqí, and people also say 禮拜 lǐbài; 多少 is duōshǎo. Culture: Taiwan mobile numbers have ten digits and start with 09; be on time, and call ahead if you will be late.',
-    topics_tl: 'Layunin: masabi ang mga numero mula 0 hanggang 10,000 at numero ng telepono, magtanong ng oras, araw at petsa, at magkasundo sa oras. Pattern: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號. Bigkas: ang 一 ay yī kapag nagbibilang o nagbabasa ng numero (一一九 yī yī jiǔ) pero nagbabago bago ang measure word (一個 yí ge, 一天 yì tiān); isulat ang kudlit sa shí\'èr; gamitin ang 兩 bago ang measure word (兩個人) at ang 二 sa pagbibilang at numero. Bigkas sa Taiwan: ang 星期 ay xīngqí, at sinasabi rin ang 禮拜 lǐbài; ang 多少 ay duōshǎo. Kultura: ang mobile number sa Taiwan ay sampung digit at nagsisimula sa 09; maging nasa oras, at tumawag muna kung mahuhuli.',
+    topics: '目標：會說 0 到 10000 的數字和電話號碼；會問時間、星期和日期；會約時間。句型：現在幾點？、今天星期幾？、……是多少？、幾月幾號、總是／有時候／從來不＋動作（放在動詞前面）。發音：「一」數數和唸號碼時唸 yī（一一九 yī yī jiǔ），在量詞前要變調（一個 yí ge、一天 yì tiān）；「十二」要寫隔音符號 shí\'èr；「兩」用在量詞前（兩個人），「二」用在數數和號碼。台灣讀音：「星期」台灣唸 xīngqí，口語也常說「禮拜」lǐbài；「多少」台灣唸 duōshǎo。文化：台灣手機號碼是 09 開頭的十位數；約時間要準時，晚到要先打電話說「不好意思，我會晚一點到」。',
+    topics_en: 'Goals: say numbers from 0 to 10,000 and phone numbers, ask the time, the day and the date, and agree on a time. Patterns: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號, 總是／有時候／從來不 + action (they go before the verb). Pronunciation: 一 is yī when counting or reading numbers (一一九 yī yī jiǔ) but changes before measure words (一個 yí ge, 一天 yì tiān); write the apostrophe in shí\'èr; use 兩 before measure words (兩個人) and 二 for counting and numbers. Taiwan readings: 星期 is xīngqí, and people also say 禮拜 lǐbài; 多少 is duōshǎo. Culture: Taiwan mobile numbers have ten digits and start with 09; be on time, and call ahead if you will be late.',
+    topics_tl: 'Layunin: masabi ang mga numero mula 0 hanggang 10,000 at numero ng telepono, magtanong ng oras, araw at petsa, at magkasundo sa oras. Pattern: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號, 總是／有時候／從來不 + gawain (nauuna sa pandiwa). Bigkas: ang 一 ay yī kapag nagbibilang o nagbabasa ng numero (一一九 yī yī jiǔ) pero nagbabago bago ang measure word (一個 yí ge, 一天 yì tiān); isulat ang kudlit sa shí\'èr; gamitin ang 兩 bago ang measure word (兩個人) at ang 二 sa pagbibilang at numero. Bigkas sa Taiwan: ang 星期 ay xīngqí, at sinasabi rin ang 禮拜 lǐbài; ang 多少 ay duōshǎo. Kultura: ang mobile number sa Taiwan ay sampung digit at nagsisimula sa 09; maging nasa oras, at tumawag muna kung mahuhuli.',
     examples: `現在幾點？ | Xiànzài jǐ diǎn? | What time is it now? | Anong oras na?
 現在下午三點半。 | Xiànzài xiàwǔ sān diǎn bàn. | It is half past three in the afternoon. | Alas tres y medya na ng hapon.
 今天星期五。 | Jīntiān xīngqíwǔ. | Today is Friday. | Biyernes ngayon.
 我的電話號碼是零九一二，三四五，六七八。 | Wǒ de diànhuà hàomǎ shì líng jiǔ yī èr, sān sì wǔ, liù qī bā. | My phone number is 0912-345-678. | Ang numero ng telepono ko ay 0912-345-678.
-我十月一號來台灣。 | Wǒ shí yuè yī hào lái Táiwān. | I come to Taiwan on October 1st. | Darating ako sa Taiwan sa Oktubre 1.`,
+我十月一號來台灣。 | Wǒ shí yuè yī hào lái Táiwān. | I come to Taiwan on October 1st. | Darating ako sa Taiwan sa Oktubre 1.
+後天是我的生日。 | Hòutiān shì wǒ de shēngrì. | The day after tomorrow is my birthday. | Sa makalawa ang kaarawan ko.
+我總是早上六點起床。 | Wǒ zǒngshì zǎoshang liù diǎn qǐchuáng. | I always get up at six in the morning. | Palagi akong bumabangon nang alas-sais ng umaga.`,
     vocabulary: `零 | líng | zero | sero
 一 | yī | one | isa
 二 | èr | two | dalawa
@@ -194,7 +202,12 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
 下午 | xiàwǔ | afternoon | hapon
 晚上 | wǎnshang | evening | gabi
 什麼時候 | shénme shíhòu | when | kailan
-第 | dì | ordinal prefix (first, second) | pang- (pang-una, pangalawa)`,
+第 | dì | ordinal prefix (first, second) | pang- (pang-una, pangalawa)
+前天 | qiántiān | the day before yesterday | noong isang araw
+後天 | hòutiān | the day after tomorrow | sa makalawa
+總是 | zǒngshì | always | palagi
+有時候 | yǒu shíhòu | sometimes | minsan
+從來不 | cónglái bù | never | hindi kailanman`,
     dialogue: `A：請問，現在幾點？ | Qǐngwèn, xiànzài jǐ diǎn? | Excuse me, what time is it now? | Mawalang-galang na po, anong oras na po?
 B：現在早上八點十分。 | Xiànzài zǎoshang bā diǎn shí fēn. | It is ten past eight in the morning. | Alas otso diyes na ng umaga.
 A：謝謝。今天星期幾？ | Xièxie. Jīntiān xīngqí jǐ? | Thanks. What day is today? | Salamat. Anong araw ngayon?
@@ -286,7 +299,8 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
 寶特瓶要資源回收。 | Bǎotèpíng yào zīyuán huíshōu. | Plastic bottles go to recycling. | Ang mga plastik na bote ay para sa recycling.
 房間的冷氣壞了。 | Fángjiān de lěngqì huài le. | The air conditioner in the room is broken. | Sira ang aircon sa kuwarto.
 宿舍裡不可以抽菸。 | Sùshè lǐ bù kěyǐ chōuyān. | No smoking in the dormitory. | Bawal manigarilyo sa loob ng dormitoryo.
-請關燈。 | Qǐng guān dēng. | Please turn off the light. | Pakipatay po ang ilaw.`,
+請關燈。 | Qǐng guān dēng. | Please turn off the light. | Pakipatay po ang ilaw.
+垃圾袋滿了，要拿去丟。 | Lèsèdài mǎn le, yào ná qù diū. | The garbage bag is full; take it out. | Puno na ang supot ng basura; itapon na.`,
     vocabulary: `房間 | fángjiān | room | kuwarto
 床 | chuáng | bed | kama
 棉被 | miánbèi | blanket; quilt | kumot
@@ -331,7 +345,9 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
 不可以 | bù kěyǐ | not allowed | bawal
 抽菸 | chōuyān | to smoke | manigarilyo
 洗澡 | xǐzǎo | to take a bath | maligo
-桶子 | tǒngzi | bucket; bin | timba; basurahan`,
+桶子 | tǒngzi | bucket; bin | timba; basurahan
+滿 | mǎn | full | puno
+空 | kōng | empty | walang laman`,
     dialogue: `A：安娜，這是你的房間。 | Ānnà, zhè shì nǐ de fángjiān. | Anna, this is your room. | Anna, ito ang kuwarto mo.
 B：謝謝！請問，廁所在哪裡？ | Xièxie! Qǐngwèn, cèsuǒ zài nǎlǐ? | Thank you! Excuse me, where is the toilet? | Salamat po! Saan po ang CR?
 A：在那裡。洗衣機在外面。 | Zài nàlǐ. Xǐyījī zài wàimiàn. | Over there. The washing machine is outside. | Nandoon. Nasa labas ang washing machine.

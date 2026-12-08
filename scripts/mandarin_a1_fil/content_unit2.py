@@ -189,6 +189,19 @@ SLIDES.append({
     + practice(family[5:]),
 })
 
+# ---------------------------------------------------------------- 8b Grandparents (father's / mother's side)
+grand = [("f_yeye", "爺爺", "yéye", "lolo (ama ng tatay)", "ye2 ye"),
+         ("f_nainai", "奶奶", "nǎinai", "lola (ina ng tatay)", "nai3 nai"),
+         ("f_waigong", "外公", "wàigōng", "lolo (ama ng nanay)", "wai4 gong1"),
+         ("f_waipo", "外婆", "wàipó", "lola (ina ng nanay)", "wai4 po2")]
+SLIDES.append({
+    "elements": header("Lolo at Lola sa Panig ng Tatay at Nanay", "爺爺、奶奶、外公、外婆") + grid(grand, 4),
+    "segments": [N("title", "May iba pang tawag sa lolo at lola. Ang ye ye at nai nai ay ang mga magulang ng tatay.")]
+    + practice(grand[:2])
+    + [N("f_waigong", "Ang wai gong at wai po naman ay ang mga magulang ng nanay.")]
+    + practice(grand[2:]),
+})
+
 # ---------------------------------------------------------------- 9 Useful words
 useful = [("u_hen", "很", "hěn", "napaka-", "hen3"),
           ("u_gaoxing", "高興", "gāoxìng", "masaya", "gao1 xing4"),
@@ -198,7 +211,8 @@ useful = [("u_hen", "很", "hěn", "napaka-", "hen3"),
           ("u_sui", "歲", "suì", "taong gulang", "sui4"),
           ("u_women", "我們", "wǒmen", "tayo; kami", "wo3 men"),
           ("u_nimen", "你們", "nǐmen", "kayo", "ni3 men"),
-          ("u_tamen", "他們", "tāmen", "sila", "ta1 men")]
+          ("u_tamen", "他們", "tāmen", "sila", "ta1 men"),
+          ("u_nianqing", "年輕", "niánqīng", "bata pa", "nian2 qing1")]
 SLIDES.append({
     "elements": header("Iba Pang Mahahalagang Salita", "其他常用詞") + grid(useful, 5, height=230),
     "segments": [N("title", "Narito ang iba pang salitang madalas gamitin sa pagpapakilala. Makinig at ulitin.")]
@@ -231,21 +245,26 @@ examples = [("ex1", "我是菲律賓人。", "Wǒ shì Fēilǜbīnrén.", "Pilip
             ("ex3", "我不是台灣人。", "Wǒ bú shì Táiwānrén.", "Hindi ako Taiwanese.", "wo3 bu2 shi4 tai2 wan1 ren2"),
             ("ex4", "你叫什麼名字？", "Nǐ jiào shénme míngzi?", "Ano ang pangalan mo?", "ni3 jiao4 shen2 me ming2 zi"),
             ("ex5", "我是看護，她是幫傭。", "Wǒ shì kānhù, tā shì bāngyōng.", "Caregiver ako, kasambahay naman siya.",
-             "wo3 shi4 kan1 hu4 | ta1 shi4 bang1 yong1")]
+             "wo3 shi4 kan1 hu4 | ta1 shi4 bang1 yong1"),
+            ("ex6", "阿嬤也可以叫奶奶。", "Ámà yě kěyǐ jiào nǎinai.", "Puwede ring tawaging nǎinai si Lola.",
+             "a2 ma4 ye2 ke2 yi3 jiao4 nai3 nai")]
 narr = {
     "ex1": "Pilipino ako.",
     "ex2": "Ang pangalan ko ay Anna. Palitan ang Anna ng sarili mong pangalan.",
     "ex3": "Hindi ako Taiwanese. Ang bu ay nagiging ikalawang tono bago ang shi.",
     "ex4": "Ano ang pangalan mo?",
     "ex5": "Caregiver ako, kasambahay naman siya.",
+    "ex6": "Puwede ring tawaging nai nai si Lola.",
 }
-els = header("Mga Halimbawang Pangungusap", "例句")
-segs = [N("title", "Pakinggan ang mga halimbawang pangungusap. Ulitin ang bawat isa pagkatapos ng dalawang beses.")]
-for i, (eid, zh, py, tl, tts) in enumerate(examples):
-    els.append(E(eid, 48, 160 + i * 102, 1184, 90, [L(zh, 28, WHITE, True), L(f"{py}   —   {tl}", 20, PINYIN)],
-                 fill=CARD if i % 2 == 0 else CARD_ALT, pad=24))
-    segs += [N(eid, narr[eid]), P(M(zh, py, tts, eid))]
-SLIDES.append({"elements": els, "segments": segs})
+for part, (lo, hi) in enumerate(((0, 3), (3, 6))):
+    els = header(f"Mga Halimbawang Pangungusap ({part + 1}/2)", "例句")
+    segs = [N("title", "Pakinggan ang mga halimbawang pangungusap. Ulitin ang bawat isa pagkatapos ng dalawang beses."
+              if part == 0 else "Ituloy natin ang mga halimbawang pangungusap. Makinig at ulitin.")]
+    for j, (eid, zh, py, tl, tts) in enumerate(examples[lo:hi]):
+        els.append(E(eid, 48, 160 + j * 102, 1184, 90, [L(zh, 28, WHITE, True), L(f"{py}   —   {tl}", 20, PINYIN)],
+                     fill=CARD if j % 2 == 0 else CARD_ALT, pad=24))
+        segs += [N(eid, narr[eid]), P(M(zh, py, tts, eid))]
+    SLIDES.append({"elements": els, "segments": segs})
 
 # ---------------------------------------------------------------- 12/13 Dialogue
 dialogue = [

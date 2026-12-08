@@ -21,7 +21,8 @@ ORDINAL = {1: "unang", 2: "ikalawang", 3: "ikatlong", 4: "ikaapat na", 5: "ikali
            7: "ikapitong", 8: "ikawalong", 9: "ikasiyam na", 10: "ikasampung", 11: "ikalabing-isang",
            12: "ikalabindalawang", 13: "ikalabintatlong", 14: "ikalabing-apat na", 15: "ikalabinlimang",
            16: "ikalabing-anim na", 17: "ikalabimpitong", 18: "ikalabingwalong", 19: "ikalabinsiyam na",
-           20: "ikadalawampung"}
+           20: "ikadalawampung", 21: "ikadalawampu't isang", 22: "ikadalawampu't dalawang",
+           23: "ikadalawampu't tatlong"}
 ZH_NUM = "一二三四五六七八九十"
 
 
@@ -30,7 +31,7 @@ def zh_number(n):
         return ZH_NUM[n - 1]
     if n < 20:
         return "十" + ZH_NUM[n - 11]
-    return "二十"
+    return "二十" + (ZH_NUM[n - 21] if n > 20 else "")
 
 
 def load_units():
@@ -50,6 +51,8 @@ SPEAK = {
     "140 ang blood pressure ni Lola, medyo mataas.": "Isang daan at apatnapu ang blood pressure ni Lola, medyo mataas.",
     "May serbisyo sa English ang 1955.": "May serbisyo sa English ang one nine five five.",
     "Nandito ako sa No. 100, Zhongshan Road.": "Nandito ako sa number one hundred, Zhongshan Road.",
+    "Ako si Anna, 32 taong gulang, may asawa at dalawang anak.":
+        "Ako si Anna, tatlumpu't dalawang taong gulang, may asawa at dalawang anak.",
 }
 
 
@@ -163,15 +166,22 @@ def build(number):
         segs.append(N(f"pt{i + 1}", pt["narr"]))
     slides.append({"elements": els, "segments": segs})
 
-    # examples
-    els = header("Mga Halimbawang Pangungusap", "例句")
-    segs = [N("title", "Ngayon, pakinggan ang mga halimbawang pangungusap. Ulitin ang bawat isa.")]
-    for i, row in enumerate(u["examples"]):
-        eid = f"ex{i + 1}"
-        lines = fitted([L(row["zh"], 28, WHITE, True), L(f"{row['pinyin']}   —   {row['tl']}", 20, PINYIN)], 1184, 90, 24)
-        els.append(E(eid, 48, 160 + i * 102, 1184, 90, lines, fill=CARD if i % 2 == 0 else CARD_ALT, pad=24))
-        segs += [N(eid, speakable(row["tl"])), P(M(row["zh"], row["pinyin"], to_tts(row["zh"], row["pinyin"]), eid))]
-    slides.append({"elements": els, "segments": segs})
+    # examples, at most 5 per slide (split evenly, like the dialogue)
+    exs = u["examples"]
+    e_parts = (len(exs) + 4) // 5
+    e_size = (len(exs) + e_parts - 1) // e_parts
+    for part in range(e_parts):
+        lo, hi = part * e_size, min(len(exs), (part + 1) * e_size)
+        title = "Mga Halimbawang Pangungusap" + (f" ({part + 1}/{e_parts})" if e_parts > 1 else "")
+        els = header(title, "例句")
+        segs = [N("title", "Ngayon, pakinggan ang mga halimbawang pangungusap. Ulitin ang bawat isa." if part == 0
+                  else "Ituloy natin ang mga halimbawang pangungusap. Makinig at ulitin.")]
+        for j, row in enumerate(exs[lo:hi]):
+            eid = f"ex{lo + j + 1}"
+            lines = fitted([L(row["zh"], 28, WHITE, True), L(f"{row['pinyin']}   —   {row['tl']}", 20, PINYIN)], 1184, 90, 24)
+            els.append(E(eid, 48, 160 + j * 102, 1184, 90, lines, fill=CARD if j % 2 == 0 else CARD_ALT, pad=24))
+            segs += [N(eid, speakable(row["tl"])), P(M(row["zh"], row["pinyin"], to_tts(row["zh"], row["pinyin"]), eid))]
+        slides.append({"elements": els, "segments": segs})
 
     # dialogue
     dlg = u["dialogue"]

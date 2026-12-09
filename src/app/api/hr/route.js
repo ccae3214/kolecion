@@ -29,6 +29,7 @@ import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssue
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
+import { hrReadScope } from '@/lib/hr-read-scope';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
@@ -66,35 +67,42 @@ export async function GET() {
       return NextResponse.json({ role: 'pending', pendingApproval: !!principal.requested_role, requestedRole: principal.requested_role || null, requestedAgencyId: principal.requested_agency_id || null, requestedAgencyName: principal.requested_agency_name || null, requestedAgencyType: principal.requested_agency_type || null, requestedInfo: principal.requested_info || null, agencies, actor: { name: principal.name || session.user.name || '會員', email: principal.email || '' } });
     }
     const isRootAdmin = isHrRootAdminSession(session);
-    const [allEmployers, allWorkers, allCases, allTasks, allRequirements, allSubmissions, allActivity, agencies, members, allApplicationSteps, allJobOrders, allOrderAgencies, allRoutes, allCandidates, allAgencyContacts, allCertifications] = await Promise.all([
-      query('SELECT e.* FROM hr_employers e WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_employer_id=e.id AND m.employer_id IS NULL) ORDER BY e.status, e.name'),
-      query('SELECT w.* FROM hr_workers w WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_worker_id=w.id AND m.worker_id IS NULL) ORDER BY w.status, w.name'),
-      query(`SELECT c.*, e.name AS employer_name, e.agency_id AS employer_agency_id, ${caseTaiwanAgencySql()} AS case_taiwan_agency_id, e.employer_type,
+    // 依身分只讀會用到的資料列：條件寬於或等於下方 JS 過濾（見 hr-read-scope.js），JS 過濾仍保留當最後把關。
+    const scope = hrReadScope(principal, { needsMembers: principal.role === 'admin' || !!principal.is_agency_admin || canReviewEmployerRequests(principal) });
+    const load = (key, sql) => (scope.skip[key] ? Promise.resolve([]) : query(sql));
+    const [allEmployers, allWorkers, allCases, allTasks, allRequirements, allSubmissions, allActivity, agencies, members, allApplicationSteps, allJobOrders, allOrderAgencies, allRoutes, allCandidates, allAgencyContacts, allCertifications, workerIdsWithCases] = await Promise.all([
+      load('employers', `SELECT e.* FROM hr_employers e WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_employer_id=e.id AND m.employer_id IS NULL)${scope.where.employers} ORDER BY e.status, e.name, e.id`),
+      load('workers', `SELECT w.* FROM hr_workers w WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_worker_id=w.id AND m.worker_id IS NULL)${scope.where.workers} ORDER BY w.status, w.name, w.id`),
+      load('cases', `SELECT c.*, e.name AS employer_name, e.agency_id AS employer_agency_id, ${caseTaiwanAgencySql()} AS case_taiwan_agency_id, e.employer_type,
         (SELECT m.display_name FROM hr_job_order_candidates jc JOIN hr_job_order_routes jr ON jr.id=jc.route_id JOIN hr_job_order_agencies ja ON ja.id=jr.order_agency_id JOIN hr_members m ON m.id=ja.broker_member_id WHERE jc.case_id=c.id ORDER BY jc.id LIMIT 1) AS broker_name,
         w.name AS worker_name, w.agency_id AS worker_agency_id, assigned_member.display_name AS assigned_member_name,
         COUNT(t.id)::int AS task_count, COUNT(t.id) FILTER (WHERE t.status <> 'done')::int AS open_task_count
         FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id JOIN hr_workers w ON w.id=c.worker_id
         LEFT JOIN hr_members assigned_member ON assigned_member.id=c.assigned_member_id LEFT JOIN hr_case_tasks t ON t.case_id=c.id
-        GROUP BY c.id,e.name,e.agency_id,e.employer_type,w.name,w.agency_id,assigned_member.display_name ORDER BY c.updated_at DESC`),
-      query(`SELECT t.*, c.case_number, w.name AS worker_name FROM hr_case_tasks t
+        WHERE TRUE${scope.where.cases}
+        GROUP BY c.id,e.name,e.agency_id,e.employer_type,w.name,w.agency_id,assigned_member.display_name ORDER BY c.updated_at DESC, c.id DESC`),
+      load('tasks', `SELECT t.*, c.case_number, w.name AS worker_name FROM hr_case_tasks t
         JOIN hr_cases c ON c.id=t.case_id JOIN hr_workers w ON w.id=c.worker_id
-        ORDER BY CASE WHEN t.status='done' THEN 1 ELSE 0 END, t.due_date NULLS LAST, t.updated_at DESC`),
-      query(`SELECT r.*, w.name AS worker_name, w.agency_id AS worker_agency_id,
+        WHERE TRUE${scope.where.tasks}
+        ORDER BY CASE WHEN t.status='done' THEN 1 ELSE 0 END, t.due_date NULLS LAST, t.updated_at DESC, t.id`),
+      load('requirements', `SELECT r.*, w.name AS worker_name, w.agency_id AS worker_agency_id,
         (SELECT s.id FROM hr_document_submissions s WHERE s.requirement_id=r.id ORDER BY s.version_number DESC LIMIT 1) AS latest_submission_id,
         (SELECT s.filename FROM hr_document_submissions s WHERE s.requirement_id=r.id ORDER BY s.version_number DESC LIMIT 1) AS latest_filename,
         (SELECT s.created_at FROM hr_document_submissions s WHERE s.requirement_id=r.id ORDER BY s.version_number DESC LIMIT 1) AS latest_submission_at
         FROM hr_worker_documents r JOIN hr_workers w ON w.id=r.worker_id
-        ORDER BY CASE r.status WHEN 'submitted' THEN 0 WHEN 'returned' THEN 1 WHEN 'missing' THEN 2 ELSE 3 END, r.updated_at DESC`),
-      query(`SELECT s.*, r.name AS requirement_name, r.worker_id, w.name AS worker_name, w.agency_id AS worker_agency_id,
+        WHERE TRUE${scope.where.requirements}
+        ORDER BY CASE r.status WHEN 'submitted' THEN 0 WHEN 'returned' THEN 1 WHEN 'missing' THEN 2 ELSE 3 END, r.updated_at DESC, r.id`),
+      load('submissions', `SELECT s.*, r.name AS requirement_name, r.worker_id, w.name AS worker_name, w.agency_id AS worker_agency_id,
         v.decision, v.reason AS review_reason, v.reviewer, v.created_at AS reviewed_at,
         f.original_filename,f.size_bytes,f.content_type
         FROM hr_document_submissions s JOIN hr_worker_documents r ON r.id=s.requirement_id
         JOIN hr_workers w ON w.id=r.worker_id
         LEFT JOIN hr_document_reviews v ON v.submission_id=s.id LEFT JOIN hr_document_files f ON f.submission_id=s.id
-        ORDER BY s.created_at DESC LIMIT 200`),
-      query(`SELECT a.*, c.case_number FROM hr_case_activity a JOIN hr_cases c ON c.id=a.case_id ORDER BY a.created_at DESC LIMIT 100`),
-      query('SELECT * FROM hr_agencies ORDER BY agency_type,name'),
-      query(`SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
+        WHERE TRUE${scope.where.submissions}
+        ORDER BY s.created_at DESC, s.id DESC LIMIT 200`),
+      load('activity', `SELECT a.*, c.case_number FROM hr_case_activity a JOIN hr_cases c ON c.id=a.case_id WHERE TRUE${scope.where.activity} ORDER BY a.created_at DESC, a.id DESC LIMIT 100`),
+      load('agencies', 'SELECT * FROM hr_agencies ORDER BY agency_type,name'),
+      load('members', `SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
         a.name AS agency_name,a.agency_type,w.name AS worker_name,w.agency_id AS worker_agency_id,worker_agency.name AS worker_agency_name,
         e.name AS employer_name,e.agency_id AS employer_agency_id,employer_agency.name AS employer_agency_name,
         COALESCE((SELECT array_agg(DISTINCT case_taiwan_agency.name ORDER BY case_taiwan_agency.name)
@@ -107,16 +115,18 @@ export async function GET() {
         LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_agencies worker_agency ON worker_agency.id=w.agency_id
         LEFT JOIN hr_employers e ON e.id=m.employer_id LEFT JOIN hr_agencies employer_agency ON employer_agency.id=e.agency_id
         ORDER BY m.role NULLS FIRST,m.created_at DESC,m.display_name`),
-      query('SELECT * FROM hr_application_steps ORDER BY case_id,id'),
-      query(`SELECT o.*,e.name employer_name,e.employer_type,e.agency_id employer_agency_id,ea.name employer_agency_name
-        FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id LEFT JOIN hr_agencies ea ON ea.id=e.agency_id ORDER BY o.created_at DESC`),
-      query(`SELECT oa.*,a.name taiwan_agency_name,m.id broker_id,m.display_name broker_name FROM hr_job_order_agencies oa JOIN hr_agencies a ON a.id=oa.taiwan_agency_id LEFT JOIN hr_members m ON m.id=oa.broker_member_id AND m.role='agency' AND m.agency_id=oa.taiwan_agency_id AND m.active=TRUE`),
-      query(`SELECT r.*,a.name philippines_agency_name,oa.job_order_id,oa.taiwan_agency_id FROM hr_job_order_routes r JOIN hr_agencies a ON a.id=r.philippines_agency_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id`),
-      query(`SELECT c.*,(c.proposed_by IS NULL OR EXISTS(SELECT 1 FROM hr_members proposer WHERE proposer.id=c.proposed_by AND proposer.role='agency' AND proposer.agency_id=r.philippines_agency_id)) AS agency_recommendation,w.name worker_name,w.nationality,w.job_preference,w.agency_id worker_agency_id,r.philippines_agency_id,oa.job_order_id,oa.taiwan_agency_id,ca.name philippines_agency_name FROM hr_job_order_candidates c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_agencies ca ON ca.id=r.philippines_agency_id`),
-      query(`SELECT m.id,m.display_name,m.agency_id,a.name AS agency_name FROM hr_members m JOIN hr_agencies a ON a.id=m.agency_id WHERE m.role='agency' AND m.active=TRUE AND a.active=TRUE AND a.agency_type='taiwan' ORDER BY a.name,m.display_name`),
-      query(`SELECT k.*,c.case_number,c.worker_id,c.job_type,w.name AS worker_name FROM hr_case_certifications k
+      load('steps', `SELECT * FROM hr_application_steps${scope.where.steps} ORDER BY case_id,id`),
+      load('jobOrders', `SELECT o.*,e.name employer_name,e.employer_type,e.agency_id employer_agency_id,ea.name employer_agency_name
+        FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id LEFT JOIN hr_agencies ea ON ea.id=e.agency_id WHERE TRUE${scope.where.jobOrders} ORDER BY o.created_at DESC, o.id DESC`),
+      load('orderAgencies', `SELECT oa.*,a.name taiwan_agency_name,m.id broker_id,m.display_name broker_name FROM hr_job_order_agencies oa JOIN hr_agencies a ON a.id=oa.taiwan_agency_id LEFT JOIN hr_members m ON m.id=oa.broker_member_id AND m.role='agency' AND m.agency_id=oa.taiwan_agency_id AND m.active=TRUE${scope.where.orderAgencies} ORDER BY oa.id`),
+      load('orderRoutes', `SELECT r.*,a.name philippines_agency_name,oa.job_order_id,oa.taiwan_agency_id FROM hr_job_order_routes r JOIN hr_agencies a ON a.id=r.philippines_agency_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id${scope.where.orderRoutes} ORDER BY r.id`),
+      load('orderCandidates', `SELECT c.*,(c.proposed_by IS NULL OR EXISTS(SELECT 1 FROM hr_members proposer WHERE proposer.id=c.proposed_by AND proposer.role='agency' AND proposer.agency_id=r.philippines_agency_id)) AS agency_recommendation,w.name worker_name,w.nationality,w.job_preference,w.agency_id worker_agency_id,r.philippines_agency_id,oa.job_order_id,oa.taiwan_agency_id,ca.name philippines_agency_name FROM hr_job_order_candidates c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_agencies ca ON ca.id=r.philippines_agency_id${scope.where.orderCandidates} ORDER BY c.id`),
+      load('agencyContacts', `SELECT m.id,m.display_name,m.agency_id,a.name AS agency_name FROM hr_members m JOIN hr_agencies a ON a.id=m.agency_id WHERE m.role='agency' AND m.active=TRUE AND a.active=TRUE AND a.agency_type='taiwan' ORDER BY a.name,m.display_name`),
+      load('certifications', `SELECT k.*,c.case_number,c.worker_id,c.job_type,w.name AS worker_name FROM hr_case_certifications k
         JOIN hr_cases c ON c.id=k.case_id JOIN hr_workers w ON w.id=c.worker_id
-        ORDER BY (k.status='obtained'),k.updated_at DESC`),
+        WHERE TRUE${scope.where.certifications}
+        ORDER BY (k.status='obtained'),k.updated_at DESC, k.id`),
+      scope.needsWorkersWithCases ? query('SELECT DISTINCT worker_id FROM hr_cases') : Promise.resolve([]),
     ]);
     let employers = allEmployers;
     let workers = allWorkers;
@@ -165,7 +175,7 @@ export async function GET() {
       const employerCandidateWorkerIds = new Set(allCandidates.filter(row=>employerOrderIds.has(Number(row.job_order_id))).map(row=>Number(row.worker_id)));
       const certifiedPhilippinesAgencyIdSet = await certifiedPhilippinesAgencyIds(pool, employerAgencyId);
       const activePhilippinesAgencyIds = new Set(agencies.filter(item=>item.active&&item.agency_type==='philippines'&&certifiedPhilippinesAgencyIdSet.has(Number(item.id))).map(item=>Number(item.id)));
-      const workersWithCases = new Set(allCases.map(item=>Number(item.worker_id)));
+      const workersWithCases = new Set(workerIdsWithCases.map(item=>Number(item.worker_id)));
       employerAvailableWorkers = employerAgencyId ? allWorkers.filter(item=>item.status==='active'&&activePhilippinesAgencyIds.has(Number(item.agency_id))&&!workersWithCases.has(Number(item.id))) : [];
       workers = allWorkers.filter(item => ownWorkerIds.has(Number(item.id)) || employerCandidateWorkerIds.has(Number(item.id)));
       employers = allEmployers.filter(item => Number(item.id) === Number(principal.employer_id));

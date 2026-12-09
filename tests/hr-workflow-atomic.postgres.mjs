@@ -1,5 +1,5 @@
 // Real PostgreSQL transaction regressions against already initialized fictional
-// tk_saas_review only. No schema/trigger changes; fixtures are retained inactive.
+// kolecion_review only. No schema/trigger changes; fixtures are retained inactive.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { WORKER_PROGRESS_STEPS, isValidDateText, statusSetFor } from '../src/lib
 import { canManageStep, OWNER_LABELS, STEP_OWNERS } from '../src/lib/hr-case-flow.js';
 
 if (process.env.LOCAL_REVIEW_ONLY !== '1' || !process.env.REVIEW_DB_PASSWORD) throw new Error('Explicit local review credentials required');
-const pool = new pg.Pool({ host: 'review-postgres', database: 'tk_saas_review', user: 'review', password: process.env.REVIEW_DB_PASSWORD, ssl: false });
+const pool = new pg.Pool({ host: 'review-postgres', database: 'kolecion_review', user: 'review', password: process.env.REVIEW_DB_PASSWORD, ssl: false });
 const query = async (sql, params) => (await pool.query(sql, params)).rows;
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const main = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');

@@ -38,7 +38,7 @@
 
 ## 本輪可重跑指令（唯一現行流程）
 
-需要既有已授權的 .env.review.local、已初始化的 tk_saas_review DB，以及 npm ci 的鎖定依賴。不是空 DB bootstrap，不要使用舊的 reseed／reset volume 指令。以下已實際執行，日後也可直接交由 Agent 重跑，不必你逐條操作。
+需要既有已授權的 .env.review.local、已初始化的 kolecion_review DB，以及 npm ci 的鎖定依賴。不是空 DB bootstrap，不要使用舊的 reseed／reset volume 指令。以下已實際執行，日後也可直接交由 Agent 重跑，不必你逐條操作。
 
 【WSL】repository root
 ```bash
@@ -75,7 +75,7 @@ npm audit --omit=dev 回報 15 項（3 moderate／8 high／4 critical），未�
 
 ## PR #12 候選（歷史，已合併）
 
-已整合 main `e0e5a71` 到 `feature/local-review-onboarding`；PR #12：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。未合併到 main、未部署。Node 55 項／Chromium 既有 26 項＋撤回專項 15 項通過，證據與限制看 VERIFICATION_REPORT.md。
+已整合 main `e0e5a71` 到 `feature/local-review-onboarding`；PR #12：https://github.com/ccae3214/kolecion/pull/12 。未合併到 main、未部署。Node 55 項／Chromium 既有 26 項＋撤回專項 15 項通過，證據與限制看 VERIFICATION_REPORT.md。
 
 Windows 只使用瀏覽器：http://localhost:8088/hr/login 。這是 Docker Desktop 的隔離虛構資料，不連真實 LINE／Google；不要啟動原部署 compose 來驗本 PR。
 
@@ -127,10 +127,10 @@ main 已不再提供台灣仲介手動轉交；不要照舊版步驟尋找該按
 
 ## 容器、資料與啟停
 
-- Compose project：tk-saas-local-review。
-- app：tk-saas-review-app，只發布 127.0.0.1:8088。
-- DB：tk-saas-review-postgres／tk_saas_review，不發布主機 DB port。
-- Volume：tk_saas_review_postgres_data，禁止 `down -v`。
+- Compose project：kolecion-local-review。
+- app：kolecion-review-app，只發布 127.0.0.1:8088。
+- DB：kolecion-review-postgres／kolecion_review，不發布主機 DB port。
+- Volume：kolecion_review_postgres_data，禁止 `down -v`。
 - 既有隨機 DB、session、文件金鑰與登入密碼在忽略檔 `.env.review.local`，不得重新產生覆蓋。
 - 本輪經使用者批准做備份／實際還原驗證，再讓 main 自動 migration 改隔離 DB。dump 不進 Git，還原驗證 DB 保留；正式 DB 沒有變更。
 

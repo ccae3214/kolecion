@@ -19,7 +19,7 @@
 
 1. Node 20 專項：27 通過、0 失敗、0 跳過（新測試加既有仲介與遷移守門）。
 2. Node 20.20.2／Python 3.12.16／ffmpeg：完整 `npm run test:hr`，459 通過、0 失敗、0 跳過。
-3. Docker build：`tk-saas-sales-demo-review:organization-audit` 成功，Next.js 15.5.29。既有設定跳過 lint／型別；不能列為通過。安裝回報 9 項依賴警告（7 moderate、2 high），沒有自動升級或修復；不是本輪獨立 production audit。
+3. Docker build：`kolecion-review:organization-audit` 成功，Next.js 15.5.29。既有設定跳過 lint／型別；不能列為通過。安裝回報 9 項依賴警告（7 moderate、2 high），沒有自動升級或修復；不是本輪獨立 production audit。
 4. Chromium 元件測試（Playwright image 的 Node 26.13.1）：1280px／390px × 中／英文，各檢查分頁、來源切換、搜尋空結果、錯誤、恢復，共 20 項檢查通過、0 失敗，各組 pageerror=0。
 5. `git diff --check` 通過。PR #62 首輪 CI 的 HR 測試 458 通過／1 失敗（缺 ffprobe），雲端 build 未執行；記帳 Bot job 通過。已在 `.github/workflows/ci.yml` 明確安裝 ffmpeg／Python／unzip，保留所有測試及 build；更新後結果以精確 PR head 讀回為準。
 
@@ -33,7 +33,7 @@
 
 ```bash
 docker run --rm -v "$PWD:/work:ro" -w /work node:20-alpine sh -c 'apk add --no-cache python3 ffmpeg >/dev/null && node --version && python3 --version && npm run test:hr'
-docker build -t tk-saas-sales-demo-review:organization-audit .
+docker build -t kolecion-review:organization-audit .
 ```
 
 元件瀏覽器測試需要 repository 的鎖定 npm 依賴（`npm ci`）及主機外部可寫 scratch 目錄。`<scratch>` 改為自己的外部目錄，不可使用正式資料目錄。

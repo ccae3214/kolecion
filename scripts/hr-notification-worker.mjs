@@ -5,7 +5,7 @@ if (process.env.HR_NOTIFICATION_WORKER_ENABLED !== '1') {
   console.log('hr_notification_worker_disabled');
 } else {
   const url = new URL(process.env.DATABASE_URL);
-  if (process.env.LOCAL_REVIEW_ONLY === '1' && (url.pathname !== '/tk_saas_review' || url.hostname !== 'review-postgres')) {
+  if (process.env.LOCAL_REVIEW_ONLY === '1' && (url.pathname !== '/kolecion_review' || url.hostname !== 'review-postgres')) {
     throw new Error('Local notification worker refuses a non-review database');
   }
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: false });

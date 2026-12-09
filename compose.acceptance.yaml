@@ -6,12 +6,12 @@ services:
     environment:
       POSTGRES_USER: review
       POSTGRES_PASSWORD: ${ACCEPTANCE_DB_PASSWORD:?}
-      POSTGRES_DB: tk_saas_acceptance
+      POSTGRES_DB: kolecion_acceptance
     volumes:
       - acceptance_data:/var/lib/postgresql/data
     networks: [isolated]
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U review -d tk_saas_acceptance]
+      test: [CMD-SHELL, pg_isready -U review -d kolecion_acceptance]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -29,7 +29,7 @@ services:
       NEXTAUTH_SECRET: ${ACCEPTANCE_AUTH_SECRET:?}
       HR_DOCUMENT_ENCRYPTION_KEY: ${ACCEPTANCE_DOCUMENT_KEY:?}
       ADMIN_EMAILS: acceptance.admin@example.invalid
-      DATABASE_URL: postgresql://review:${ACCEPTANCE_DB_PASSWORD:?}@review-postgres:5432/tk_saas_acceptance
+      DATABASE_URL: postgresql://review:${ACCEPTANCE_DB_PASSWORD:?}@review-postgres:5432/kolecion_acceptance
       LOCAL_REVIEW_ONLY: "1"
       HR_EXPIRY_REMINDERS: "off"
     networks: [isolated]
@@ -51,7 +51,7 @@ services:
     working_dir: /work
     volumes: [".:/work"]
     environment:
-      DATABASE_URL: postgresql://review:${ACCEPTANCE_DB_PASSWORD:?}@review-postgres:5432/tk_saas_acceptance
+      DATABASE_URL: postgresql://review:${ACCEPTANCE_DB_PASSWORD:?}@review-postgres:5432/kolecion_acceptance
       ACCEPTANCE_LOGIN_PASSWORD: ${ACCEPTANCE_LOGIN_PASSWORD:?}
       ACCEPTANCE_BASE_URL: http://localhost:8092
       LOCAL_REVIEW_ONLY: "1"

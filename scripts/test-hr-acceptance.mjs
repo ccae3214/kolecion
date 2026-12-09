@@ -7,7 +7,7 @@ import { LANGUAGES, tlText, normalizeLanguage, pick } from '../src/lib/language.
 import { workspaceTasks } from '../src/lib/hr-workflow.js';
 const baseURL='http://localhost:8092';
 const url=new URL(process.env.DATABASE_URL||'http://invalid');
-if(process.env.LOCAL_REVIEW_ONLY!=='1'||url.hostname!=='review-postgres'||url.pathname!=='/tk_saas_acceptance'||process.env.ACCEPTANCE_BASE_URL!==baseURL)throw new Error('Acceptance guard');
+if(process.env.LOCAL_REVIEW_ONLY!=='1'||url.hostname!=='review-postgres'||url.pathname!=='/kolecion_acceptance'||process.env.ACCEPTANCE_BASE_URL!==baseURL)throw new Error('Acceptance guard');
 const f=JSON.parse(await readFile('test-results/acceptance/fixtures.json','utf8'));
 const runId=randomUUID().slice(0,8),out=`test-results/acceptance/${runId}`;
 await mkdir(out,{recursive:true});

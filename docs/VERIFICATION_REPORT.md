@@ -65,7 +65,7 @@
 - 已 fetch main `52b0d7c`，於 feature 分支執行 `git merge --no-commit --no-ff origin/main`；三個衝突已在本機解決並 stage：`.gitignore` 保留測試／私密產物排除；`HrManagement.jsx` 保留新版新手導覽及通知修復的側欄語言入口；`hr-translations.jsx` 合併 inline 模式與 `data-tour`。
 - `git diff --name-only --diff-filter=U` 已無未解衝突；Docker Node 20 `npm run test:hr` 實跑 110 通過／0 失敗／0 跳過。
 - `git diff --check` 工作區通過；`git diff --cached --check` exit 2，指出上游 `src/app/demo/page.jsx` 搬移內容既有尾端空白，未擅自修改上游頁面來掩蓋結果。
-- 啟動前比對 initializer：main 新增 `hr_members.onboarding_seen JSONB NOT NULL DEFAULT '{}'::jsonb`；隔離 DB catalog 唯讀確認目前無此欄位。新 app 尚未建置／啟動，避免自動 schema 異動。等待使用者批准先備份／驗證還原，再只對 `tk_saas_review` 套用此 main 既有新增欄位。
+- 啟動前比對 initializer：main 新增 `hr_members.onboarding_seen JSONB NOT NULL DEFAULT '{}'::jsonb`；隔離 DB catalog 唯讀確認目前無此欄位。新 app 尚未建置／啟動，避免自動 schema 異動。等待使用者批准先備份／驗證還原，再只對 `kolecion_review` 套用此 main 既有新增欄位。
 - 尚未重跑整合後 DB／E2E／CI、未提交 merge、未 push 更新 PR；原已驗證 app 仍運作，非整合後新版。正式環境、權限與 secrets 未變；教育程度資料轉換腳本未執行。
 
 ## PR 發佈候選與上游差異
@@ -142,9 +142,9 @@
 發佈讀回：候選 `78565a9` 已 push，GitHub commit API 確認第二個 parent 就是 main `aaab5fa`，compare API 為 ahead、behind_by=0，merge_base 同 main；但 PR 當次讀回仍回 mergeable=false／dirty 且沒有 checks。這是 GitHub PR 狀態與已讀回 ancestry 不一致的現象，尚未確認原因，不把它宣稱為 CI 通過或可合併。此紀錄只描述當次觀察，後續最新狀態以 PR 讀回為準。
 
 
-PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。已在 feature 分支解決五個內容衝突並整合 main `6caf5df`，再納入測試期間新增的 main `aaab5fa`（操作稽核與會員類型保護），未合併到 main、未部署；GitHub head／CI／Draft 狀態以 PR 讀回為準。下方較早的「有衝突／等待遷移授權／沒有 workflows／19 或 20 項測試」都是歷史紀錄。
+PR：https://github.com/ccae3214/kolecion/pull/12 。已在 feature 分支解決五個內容衝突並整合 main `6caf5df`，再納入測試期間新增的 main `aaab5fa`（操作稽核與會員類型保護），未合併到 main、未部署；GitHub head／CI／Draft 狀態以 PR 讀回為準。下方較早的「有衝突／等待遷移授權／沒有 workflows／19 或 20 項測試」都是歷史紀錄。
 
-- 使用者明確批准先備份再遷移，只操作 Docker `tk-saas-local-review` 的 `tk_saas_review`。
+- 使用者明確批准先備份再遷移，只操作 Docker `kolecion-local-review` 的 `kolecion_review`。
 - 停止 app 後 `pg_dump -Fc` 備份到 Agent profile 的獨立 backups 目錄（不進 Git）；實際 `createdb`／`pg_restore --exit-on-error` 至獨立驗證 DB，6 組關鍵計數一致：會員 18、工人 10、案件 10、需求 7、必要文件 220、送件 0。保留原 dump 與還原驗證 DB，不刪 volume。
 - 啟動新版後讀回：舊 `hr_case_requirements` 已遷移為 `hr_worker_documents`、存在 `hr_case_certifications`；上述會員／工人／案件／需求計數不變，文件仍 220、送件仍 0。此資料集沒有已上傳文件，不能推論真實附件歷史遷移通過。
 - 保留 main：工作摘要、會員所屬仲介與訓練中心選項、送審成功提示、工作者層級文件、履歷與審核元件。相對 main 的 HR API 差異僅 pendingApproval 旗標；不重寫其 schema、權限或認證政策。
@@ -202,7 +202,7 @@ PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。已在 feature �
     docker compose --env-file .env.review.local -f compose.review.yaml up -d --no-deps --force-recreate app
 
 - Node：19 通過、0 失敗、0 跳過。覆蓋未選角色／待審／已核准、需求建立／轉介／推薦／面試、額滿／取消、額滿但尚未同步狀態、跨需求候選人不誤計、本人文件待辦及機構關係投影。
-- Docker build：通過。最終 image 為 `tk-saas-sales-demo-review:workflow-b`，build 回傳 ID `sha256:1f485712e39961523da37a1bf24c9ac68a1cd75015f6e55df6629a46034b3729`。
+- Docker build：通過。最終 image 為 `kolecion-review:workflow-b`，build 回傳 ID `sha256:1f485712e39961523da37a1bf24c9ac68a1cd75015f6e55df6629a46034b3729`。
 - 重建僅 app，原 review DB container／volume 保留；舊需求與案件仍可讀。本輪沒有重灌 DB 或改 schema 檔。
 - build 的 lint／型別檢查仍沿用原設定跳過；不能標為通過。Browserslist 過時警告仍在。
 

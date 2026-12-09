@@ -79,7 +79,7 @@ repository root、有鎖定 npm 依賴；不需要 DB URL 或 provider secrets�
 
 ```bash
 docker run --rm -v "$PWD:/work:ro" -w /work node:20-alpine sh -c 'apk add --no-cache python3 ffmpeg >/dev/null && node --version && python3 --version && npm run test:hr'
-docker build -t tk-saas-sales-demo-review:employer-shortlist .
+docker build -t kolecion-review:employer-shortlist .
 docker run --rm --network none --ipc=host -v "$PWD:/work:ro" -v "<scratch>:/scratch" -e TMPDIR=/scratch -w /work mcr.microsoft.com/playwright:v1.65.0-noble node scripts/test-employer-shortlist-ui.mjs
 ```
 

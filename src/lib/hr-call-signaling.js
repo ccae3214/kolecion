@@ -15,7 +15,7 @@ const MAX_CONNECTIONS = 500;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 
 // 參加者的麥克風／鏡頭／喇叭狀態：mic、cam 是 'on'（開啟）、'off'（已關閉）、'none'（沒有這個裝置）；speaker 是 'on'／'off'。
-// 只轉送這三個欄位，其他內容一律丟掉；沒有提供就用預設值（麥克風開、鏡頭依通話類型、喇叭開）。
+// 分享螢幕中另外帶 screen: 'on'。只轉送這幾個欄位，其他內容一律丟掉；沒有提供就用預設值（麥克風開、鏡頭依通話類型、喇叭開）。
 export function cleanMedia(value, video = false) {
   const pickState = (input, allowed, fallback) => (allowed.includes(input) ? input : fallback);
   const source = value && typeof value === 'object' ? value : {};
@@ -23,6 +23,7 @@ export function cleanMedia(value, video = false) {
     mic: pickState(source.mic, ['on', 'off', 'none'], 'on'),
     cam: pickState(source.cam, ['on', 'off', 'none'], video ? 'on' : 'none'),
     speaker: pickState(source.speaker, ['on', 'off'], 'on'),
+    ...(source.screen === 'on' ? { screen: 'on' } : {}),
   };
 }
 

@@ -276,4 +276,4 @@ docker-compose logs certbot | Select-String Warning
 ---
 
 **上次更新**：2026-04-07  
-**維護者**：TK SaaS Sales Demo Team
+**維護者**：Kolecion Team

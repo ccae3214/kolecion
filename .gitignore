@@ -58,6 +58,7 @@ backups/
 deliverables/mandarin-a1-unit1-voxcpm2-tone-audition.txt
 /deliverables
 *.mp4
+*.wav
 
 *.mp3
 *.vtt

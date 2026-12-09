@@ -186,7 +186,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     const available = students.filter(item => !enrolled.has(Number(item.id)));
     if (!available.length) { setMessage({ type: 'error', text: '符合資格的工作者都已報名這個班別，沒有可再報名的工作者。' }); return; }
     setModal({
-      title: `報名到「${cls.name}」`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
+      title: `報名到「${cls.name}」${cls.course_name ? `（${cls.certification_name} · ${cls.course_name}）` : ''}`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
       fields: [{ name: 'workerId', label: '工作者', type: 'select', required: true, options: available.map(item => [item.id, item.name]) }],
       initial: { workerId: '' },
       submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工作者'),
@@ -438,8 +438,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（由系統管理者記錄），工作者才能進入學習頁上課。</p></div></div>
       {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
       {classes.length ? <HrRecordTable rows={classes} columns={[
-        { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },
-        { label: '證照', cardOnly: true, wide: true, cell: row => row.certification_name },
+        { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },
+        { label: '證照／課程', cardOnly: true, wide: true, cell: row => <>{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}</> },
         { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</> },
         { label: '報名人數', cell: row => <>{enrolledIn(row).length}{row.capacity ? ` / ${row.capacity}` : ''}</> },
         { label: '學員', as: 'body', cell: row => { const list = enrolledIn(row); return list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 12, marginBottom: 6 }}>{item.worker_name} <Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>{isPaid(item) && item.amount_paid != null && <small>{` ${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>} {!self && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'; } },

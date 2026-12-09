@@ -358,7 +358,7 @@ const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 // 含變數的句型：依序比對，第一個符合的規則產生英文。
 // 每條規則是 [正規式, (match, translate) => 英文]；translate 用來翻譯句型裡包含的子字串（例如「今天」「3 天後」）。
 const PATTERN_RULES = [
-  [/^報名到「(.+)」$/, m => `Enroll in "${m[1]}"`],
+  [/^報名到「(.+?)」(?:（(.+)）)?$/, m => `Enroll in "${m[1]}"${m[2] ? ` (${m[2]})` : ''}`],
   [/^課程單元：(.+)$/, m => `Course units: ${m[1]}`],
   [/^課程單元（(\d+)）$/, m => `Course units (${m[1]})`],
   [/^學習：(.*)$/, m => `Learning: ${m[1]}`],

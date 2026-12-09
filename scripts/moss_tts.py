@@ -172,7 +172,10 @@ class MossTTS:
         batch = self.processor([[message]], mode="generation")
         input_ids = batch["input_ids"].to(self.device)
         attention_mask = batch["attention_mask"].to(self.device)
-        max_new_tokens = max(64, min(512, 32 * text_units + 32))
+        # 12.5 audio tokens per second; real speech needs under 0.7 s per syllable (A1 clips use at most 41% of
+        # this cap), so a take that never stops is cut off within seconds instead of running to 512 tokens
+        # (on a CPU-offloaded GPU one runaway take took two hours)
+        max_new_tokens = max(64, min(512, 6 * text_units + 25))
         max_duration = max(4.5, 1.5 * text_units + 2.0)
         if seed is not None:
             torch.manual_seed(seed)

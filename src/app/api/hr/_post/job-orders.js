@@ -8,6 +8,7 @@ import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssue
 import { clean, validId, validDate } from '../_shared';
 import { parseOrderFields } from '../_order-fields';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
+import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 
 export const createJobOrder = {
   types: ["job-order"],
@@ -151,8 +152,8 @@ export const recommendCandidate = {
     const routeId=Number(body.routeId),workerId=Number(body.workerId);
     if(String(body.notes||'').includes(WITHDRAWAL_MARKER.trim()))return NextResponse.json({error:'推薦說明包含保留的系統標記。'},{status:400});
     if(!validId(routeId)||!validId(workerId))return NextResponse.json({error:'請選擇工作需求與所屬工作者。'},{status:400});
-    const result=await query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,notes,proposed_by) SELECT r.id,w.id,$3,$5 FROM hr_job_order_routes r JOIN hr_workers w ON w.id=$2 JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id WHERE r.id=$1 AND r.philippines_agency_id=$4 AND w.agency_id=$4 AND o.status='open' AND w.status='active' AND EXISTS(SELECT 1 FROM hr_agency_certifications ac WHERE ac.taiwan_agency_id=oa.taiwan_agency_id AND ac.philippines_agency_id=r.philippines_agency_id AND ac.status='certified') AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id) ON CONFLICT(route_id,worker_id) DO UPDATE SET notes=EXCLUDED.notes,updated_at=NOW() WHERE hr_job_order_candidates.status='proposed' AND hr_job_order_candidates.interview_at IS NULL AND hr_job_order_candidates.case_id IS NULL RETURNING *`,[routeId,workerId,clean(body.notes,2000),principal.agency_id,principal.id]);
-    if(!result.length)return NextResponse.json({error:'只能推薦所屬菲律賓仲介、尚未建立任何案件，且已與該台灣仲介完成相互認證的工作者。'},{status:403});return NextResponse.json(result[0],{status:201});
+    const result=await query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,notes,proposed_by) SELECT r.id,w.id,$3,$5 FROM hr_job_order_routes r JOIN hr_workers w ON w.id=$2 JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id WHERE r.id=$1 AND r.philippines_agency_id=$4 AND w.agency_id=$4 AND o.status='open' AND w.status='active' AND ${jobTypeMatchSql('w.job_preference','o.job_type')} AND EXISTS(SELECT 1 FROM hr_agency_certifications ac WHERE ac.taiwan_agency_id=oa.taiwan_agency_id AND ac.philippines_agency_id=r.philippines_agency_id AND ac.status='certified') AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id) ON CONFLICT(route_id,worker_id) DO UPDATE SET notes=EXCLUDED.notes,updated_at=NOW() WHERE hr_job_order_candidates.status='proposed' AND hr_job_order_candidates.interview_at IS NULL AND hr_job_order_candidates.case_id IS NULL RETURNING *`,[routeId,workerId,clean(body.notes,2000),principal.agency_id,principal.id]);
+    if(!result.length)return NextResponse.json({error:'只能推薦所屬菲律賓仲介、工作意向與需求單職類相符（家庭看護與家庭幫傭可互挑）、尚未建立任何案件，且已與該台灣仲介完成相互認證的工作者。'},{status:403});return NextResponse.json(result[0],{status:201});
   },
 };
 
@@ -189,10 +190,10 @@ export const employerPickCandidate = {
       orderItem.taiwan_agency_name=dispatch.rows[0].taiwan_agency_name;
       const worker=await client.query(`SELECT w.id,w.name,w.agency_id,a.name philippines_agency_name
         FROM hr_workers w JOIN hr_agencies a ON a.id=w.agency_id AND a.active=TRUE AND a.agency_type='philippines'
-        WHERE w.id=$1 AND w.status='active' AND w.job_preference=$2
+        WHERE w.id=$1 AND w.status='active' AND w.job_preference=ANY($2::text[])
           AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id)
-        FOR UPDATE OF w`,[workerId,orderItem.job_type]);
-      if(!worker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此工作者不符合工作類型、已停用或已建立案件。'},{status:409});}
+        FOR UPDATE OF w`,[workerId,pickableWorkerJobTypes(orderItem.job_type)]);
+      if(!worker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此工作者不符合工作類型（家庭看護與家庭幫傭可互挑）、已停用或已建立案件。'},{status:409});}
       if(!(await isAgencyPairCertified(client,orderItem.agency_id,worker.rows[0].agency_id))){await client.query('ROLLBACK');return NextResponse.json({error:'您的台灣仲介尚未與此工作者所屬的菲律賓仲介完成相互認證，無法挑選。'},{status:403});}
       const selectedRoute=await client.query(`INSERT INTO hr_job_order_routes(order_agency_id,philippines_agency_id,notes)
         VALUES($1,$2,'雇主直接挑選工作者') ON CONFLICT(order_agency_id,philippines_agency_id)

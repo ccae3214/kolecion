@@ -37,7 +37,7 @@ test('unknown workers and decisions are not accepted; independent histories isol
 test('portal uses existing eligibility and API, returns failures, and keys drafts by request and job type', async () => {
   const portal = await readFile(new URL('../src/components/HrMemberPortal.jsx',import.meta.url),'utf8');
   assert.match(portal,/orderJourney\(order,data.orderAgencies,data.orderRoutes,data.orderCandidates\).actionable/);
-  assert.match(portal,/worker.job_preference===order.job_type&&!selectedWorkerIds.has/);
+  assert.match(portal,/workerJobTypeMatchesOrder\(worker.job_preference,order.job_type\)&&!selectedWorkerIds.has/);
   assert.match(portal,/async function selectOrderWorker\(order,worker\)\{return submitWorkflow\(\{type:'job-order-employer-candidate',orderId:order.id,workerId:worker.id\}\);\}/);
   assert.ok(portal.includes('key={`${order.id}:${order.job_type}`}'));
   const component = await readFile(new URL('../src/components/HrEmployerShortlist.jsx',import.meta.url),'utf8');

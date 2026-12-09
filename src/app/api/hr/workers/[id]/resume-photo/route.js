@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
+import { jobTypeMatchSql } from '@/lib/hr-job-type-match';
 import pool, { query } from '@/lib/db';
 import { ensureWorkerPhotoSchema, readWorkerPhotoDataUrl } from '@/lib/hr-worker-photo';
 
@@ -44,7 +45,7 @@ export async function GET(_request, { params }) {
             JOIN hr_job_order_routes r ON r.order_agency_id=oa.id
             JOIN hr_workers available ON available.id=w.id AND available.agency_id=r.philippines_agency_id
             WHERE o.employer_id=$5 AND o.status='open' AND available.status='active'
-              AND available.job_preference=o.job_type
+              AND ${jobTypeMatchSql('available.job_preference','o.job_type')}
               AND NOT EXISTS(SELECT 1 FROM hr_cases any_case WHERE any_case.worker_id=available.id))
         ))
       )`, [Number(rawId), principal.role, Number(principal.worker_id)||null, Number(principal.agency_id)||null, Number(principal.employer_id)||null]);

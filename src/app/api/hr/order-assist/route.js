@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { canActOnOrder, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
+import { pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,13 +25,13 @@ export async function GET(request) {
     }
     const workers = (await pool.query(`SELECT w.id,w.name,w.nationality,a.name AS agency_name
       FROM hr_workers w JOIN hr_agencies a ON a.id=w.agency_id AND a.active=TRUE AND a.agency_type='philippines'
-      WHERE w.status='active' AND w.job_preference=$2
+      WHERE w.status='active' AND w.job_preference=ANY($2::text[])
         AND EXISTS(SELECT 1 FROM hr_agency_certifications ac WHERE ac.taiwan_agency_id=$3 AND ac.philippines_agency_id=w.agency_id
           AND ac.status='certified' AND ac.taiwan_confirmed_at IS NOT NULL AND ac.philippines_confirmed_at IS NOT NULL)
         AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id)
         AND NOT EXISTS(SELECT 1 FROM hr_job_order_candidates jc JOIN hr_job_order_routes r ON r.id=jc.route_id
           JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND jc.worker_id=w.id)
-      ORDER BY w.name`, [orderId, order.job_type, order.agency_id])).rows;
+      ORDER BY w.name`, [orderId, pickableWorkerJobTypes(order.job_type), order.agency_id])).rows;
     return NextResponse.json({ workers });
   } catch (error) {
     console.error('hr_order_assist_read_failed', error?.code || error?.name || 'Error');

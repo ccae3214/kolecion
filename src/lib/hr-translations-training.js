@@ -3,6 +3,12 @@
 // 這裡的詞彙：證照 = certification、班別 = class、批次 = batch、取證 = certificate issue、考證 = certification exam。
 
 export const TRAINING_CENTER_EN = {
+  // 學員報名：搜尋與報名視窗的工作者清單
+  '搜尋工作者姓名或編號': 'Search worker name or ID',
+  '沒有符合的工作者': 'No matching workers',
+  '搜尋班別或學員姓名': 'Search classes or student names',
+  '找不到符合的班別或學員': 'No matching classes or students',
+  '換個關鍵字試試，或清除搜尋。': 'Try another keyword, or clear the search.',
   // 工作區標題與說明
   '管理訓練中心老師持有的證照、證照課程、依證照開班的訓練／考證／取證日期，以及班別的證照批次。': 'Manage the certifications held by training center teachers, certification courses, the training / exam / certificate issue dates of classes by certification, and each class\'s certification batches.',
   '正在載入訓練中心資料。': 'Loading training center data.',

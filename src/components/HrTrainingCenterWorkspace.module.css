@@ -1,0 +1,25 @@
+/* 訓練中心：報名視窗的工作者搜尋清單、學員報名頁的搜尋列與每班學員區塊。 */
+.picker{display:grid;gap:8px;grid-column:1/-1;min-width:0}
+.pickerLabel{color:#4b5d55;font-size:12px;font-weight:700}
+.picker .searchInput{width:100%;min-width:0;min-height:40px;padding:6px 12px;border:1px solid #cfdad4;border-radius:9px;background:#fff;color:#263a32;font:inherit;font-size:14px}
+.pickerMeta{display:flex;justify-content:space-between;gap:8px;color:#829089;font-size:11px}
+.pickerList{max-height:min(320px,42vh);overflow:auto;border:1px solid #dfe8e3;border-radius:10px;background:#fff}
+.option{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f0f3f1;color:#263a32;font-size:13px;cursor:pointer}
+.option:last-child{border-bottom:0}
+.option:hover{background:#f4faf7}
+.option input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.option .dot{flex:none;width:16px;height:16px;border:2px solid #b5c9bf;border-radius:50%;background:#fff}
+.option small{margin-left:auto;color:#95a29b;font-size:11px}
+.optionOn{background:#e7f3ed;color:#176b54;font-weight:700}
+.optionOn .dot{border-color:#176f5b;background:radial-gradient(#176f5b 0 45%,#fff 50%)}
+.option:has(input:focus-visible){outline:2px solid #176f5b;outline-offset:-2px}
+.pickerEmpty{margin:0;padding:18px 12px;color:#829089;font-size:12px;text-align:center}
+
+/* 學員報名頁：表格預設不換行，學員一多就會排成一長條橫線看不到；改成固定高度、可捲動的直式清單。 */
+.students{display:grid;gap:6px;min-width:280px;max-width:640px;max-height:240px;padding-right:4px;overflow:auto;white-space:normal}
+.student{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border:1px solid #e5ece8;border-radius:8px;background:#fff;font-size:12px}
+.student strong{color:#263a32;font-size:13px}
+.studentMeta{color:#829089;font-size:11px}
+.studentActions{display:flex;gap:6px;margin-left:auto}
+.matchNote{display:block;margin-bottom:6px;color:#176b54;font-size:11px;font-weight:700}
+@media(max-width:720px){.students{min-width:0;max-width:none;max-height:300px}.studentActions{margin-left:0;width:100%}}

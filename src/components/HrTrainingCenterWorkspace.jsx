@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './HrManagement.module.css';
+import tc from './HrTrainingCenterWorkspace.module.css';
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
@@ -9,7 +10,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { Award, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, LayoutDashboard, MessagesSquare, ScrollText, UserRound } from 'lucide-react';
+import { Award, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, LayoutDashboard, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
@@ -79,6 +80,30 @@ function TrainingIntroVideoModal({ close }) {
   </div>;
 }
 
+// 報名視窗的工作者選擇：搜尋框（姓名或 #編號）＋固定高度可捲動清單，人數再多也能很快找到。
+// 只剩一位符合時按 Enter 直接選取；單選用 radio，鍵盤與螢幕報讀器都能操作。
+function WorkerPicker({ field, options, value, onChange }) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase().replace(/^#/, '');
+  const shown = q ? options.filter(([id, name]) => String(name).toLowerCase().includes(q) || String(id) === q) : options;
+  return <div className={tc.picker} role="group" aria-label={field.label}>
+    <span className={tc.pickerLabel}>{field.label}</span>
+    <input className={tc.searchInput} type="search" autoComplete="off" placeholder="搜尋工作者姓名或編號" aria-label="搜尋工作者" value={query}
+      onChange={event => setQuery(event.target.value)}
+      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); if (shown.length === 1) onChange(String(shown[0][0])); } }} />
+    <div className={tc.pickerMeta}><span>{`${shown.length} / ${options.length}`}</span></div>
+    <div className={tc.pickerList}>
+      {shown.length ? shown.map(([id, name]) => {
+        const on = String(value) === String(id);
+        return <label key={id} className={`${tc.option} ${on ? tc.optionOn : ''}`}>
+          <input type="radio" name={field.name} value={id} checked={on} required={field.required} onChange={() => onChange(String(id))} />
+          <span className={tc.dot} aria-hidden="true" /><span translate="no">{name}</span><small>{`#${id}`}</small>
+        </label>;
+      }) : <p className={tc.pickerEmpty}>沒有符合的工作者</p>}
+    </div>
+  </div>;
+}
+
 function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSubmit, close, saving }) {
   const dialogRef = useRef(null);
   const handleKeyDown = useHrDialog(dialogRef, close);
@@ -91,6 +116,7 @@ function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSub
         <div className={styles.formGrid}>
           {fields.map(field => {
             const options = typeof field.options === 'function' ? field.options(values) : field.options;
+            if (field.type === 'workerPicker') return <WorkerPicker key={field.name} field={field} options={options} value={values[field.name] ?? ''} onChange={value => setValue(field.name, value)} />;
             return <label className={styles.field} key={field.name}>{field.label}
               {field.type === 'select'
                 ? <select name={field.name} required={field.required} value={values[field.name] ?? ''} onChange={event => setValue(field.name, event.target.value)}>{!field.noEmpty && <option value="">{field.emptyLabel || '請選擇'}</option>}{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
@@ -124,6 +150,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   // 學習與成績分頁：目前篩選的班別（空字串＝全部）與展開明細的學員。
   const [progressClassId, setProgressClassId] = useState('');
   const [openStudent, setOpenStudent] = useState('');
+  // 學員報名分頁的搜尋字（班別、證照、課程或學員姓名）。
+  const [studentQuery, setStudentQuery] = useState('');
   // 學習預覽：用工人看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
   const [learningCourseId, setLearningCourseId] = useState(null);
   const learningRef = useRef(null);
@@ -187,7 +215,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     if (!available.length) { setMessage({ type: 'error', text: '符合資格的工作者都已報名這個班別，沒有可再報名的工作者。' }); return; }
     setModal({
       title: `報名到「${cls.name}」${cls.course_name ? `（${cls.certification_name} · ${cls.course_name}）` : ''}`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
-      fields: [{ name: 'workerId', label: '工作者', type: 'select', required: true, options: available.map(item => [item.id, item.name]) }],
+      fields: [{ name: 'workerId', label: '工作者', type: 'workerPicker', required: true, options: available.map(item => [item.id, item.name]) }],
       initial: { workerId: '' },
       submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工作者'),
     });
@@ -218,6 +246,12 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const enrolledIn = row => enrollments.filter(item => Number(item.class_id) === Number(row.id));
   const isFull = row => Boolean(row.capacity) && enrolledIn(row).length >= row.capacity;
   const enrollButton = row => <button type="button" className={styles.primaryButton} style={{ marginTop: 6 }} disabled={saving || !students.length || isFull(row)} onClick={() => enrollModal(row)}>報名工作者</button>;
+  // 學員報名分頁的搜尋：班別／證照／課程名稱符合就顯示整班；否則只留有符合學員的班別，並只列出符合的學員。
+  const sq = studentQuery.trim().toLowerCase();
+  const textHit = (...parts) => parts.some(part => String(part || '').toLowerCase().includes(sq));
+  const classHit = row => textHit(row.name, row.certification_name, row.course_name);
+  const classStudents = row => { const list = enrolledIn(row); return !sq || classHit(row) ? list : list.filter(item => textHit(item.worker_name)); };
+  const studentClasses = sq ? classes.filter(row => classHit(row) || enrolledIn(row).some(item => textHit(item.worker_name))) : classes;
   const certModal = record => setModal({
     title: record ? '編輯證照' : '新增證照', fields: [{ name: 'name', label: '證照名稱', required: true }, { name: 'description', label: '說明', type: 'textarea' }],
     initial: { name: record?.name || '', description: record?.description || '' },
@@ -437,12 +471,22 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     {tab === 'students' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（由系統管理者記錄），工作者才能進入學習頁上課。</p></div></div>
       {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。</p>}
-      {classes.length ? <HrRecordTable rows={classes} columns={[
+      {classes.length > 0 && <div className={styles.listToolbar}>
+        <label className={styles.searchBox}><Search size={15} aria-hidden="true" /><input type="search" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} placeholder="搜尋班別或學員姓名" aria-label="搜尋班別或學員姓名" />{studentQuery && <button type="button" onClick={() => setStudentQuery('')} aria-label="清除搜尋"><X size={14} /></button>}</label>
+        <span className={styles.rowCount}>{pickLang(lang, `${studentClasses.length} 個班別`, `${studentClasses.length} classes`, `${studentClasses.length} klase`)}</span>
+      </div>}
+      {classes.length && !studentClasses.length ? <Empty title="找不到符合的班別或學員" text="換個關鍵字試試，或清除搜尋。" /> : classes.length ? <HrRecordTable rows={studentClasses} columns={[
         { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },
         { label: '證照／課程', cardOnly: true, wide: true, cell: row => <>{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}</> },
         { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ~ {dateText(row.training_end_date)}</> },
         { label: '報名人數', cell: row => <>{enrolledIn(row).length}{row.capacity ? ` / ${row.capacity}` : ''}</> },
-        { label: '學員', as: 'body', cell: row => { const list = enrolledIn(row); return list.length ? list.map(item => <span key={item.id} style={{ display: 'inline-block', marginRight: 12, marginBottom: 6 }}>{item.worker_name} <Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>{isPaid(item) && item.amount_paid != null && <small>{` ${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>} {!self && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>} <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>) : '—'; } },
+        { label: '學員', as: 'body', cell: row => { const list = classStudents(row); const total = enrolledIn(row).length; return list.length ? <>
+          {sq && list.length < total && <small className={tc.matchNote}>{pickLang(lang, `符合 ${list.length} / ${total} 位`, `${list.length} of ${total} match`, `${list.length} sa ${total} ang tugma`)}</small>}
+          <div className={tc.students}>{list.map(item => <div className={tc.student} key={item.id}>
+            <strong translate="no">{item.worker_name}</strong><Pill tone={isPaid(item) ? 'open' : 'warn'}>{isPaid(item) ? '已收費' : '未收費'}</Pill>
+            {isPaid(item) && item.amount_paid != null && <small className={tc.studentMeta}>{`${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>}
+            <span className={tc.studentActions}>{!self && <button type="button" className={styles.smallButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>
+          </div>)}</div></> : '—'; } },
       ]} cardActions={row => <>{enrollButton(row)}{isFull(row) && <small>已額滿</small>}</>} />
         : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
     </section>}

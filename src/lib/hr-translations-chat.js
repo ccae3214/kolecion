@@ -7,7 +7,7 @@ import { tlText } from './language.js';
 // 這個檔案不引用 '@/…'，方便 node --test 直接載入測試。
 
 const ASSIGNED = /^管理者已將媒合需求單 #(\d+)（(.+)）直接指派給台灣仲介 (.+?) 與菲律賓仲介 (.+)，請雙方直接聯繫媒合。$/;
-const PICKED = /^雇主 (.+) 已從需求單 #(\d+) 挑選工作者 (.+)（([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
+const PICKED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已從需求單 #(\d+) 挑選工作者 (.+)（([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
 
 // translate：把工作類型之類的固定詞再翻成英文（例如「家庭幫傭」→ Domestic helper），可省略。
 export function translateChatSystemPattern(text, translate = value => value) {
@@ -19,7 +19,9 @@ export function translateChatSystemPattern(text, translate = value => value) {
   }
   const picked = trimmed.match(PICKED);
   if (picked) {
-    return `Employer ${picked[1]} selected worker ${picked[3]} (${translate(picked[4])}) from job order #${picked[2]}. The Taiwan and Philippines agencies should get in touch to arrange the next interview.`;
+    const [, behalf, employer, orderId, worker, jobType] = picked;
+    const actor = !behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`;
+    return `${actor} selected worker ${worker} (${translate(jobType)}) from job order #${orderId}. The Taiwan and Philippines agencies should get in touch to arrange the next interview.`;
   }
   return '';
 }

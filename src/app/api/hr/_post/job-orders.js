@@ -7,6 +7,7 @@ import { isAgencyPairCertified, assertPhilippinesAgenciesCertified } from '@/lib
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { clean, validId, validDate } from '../_shared';
 import { parseOrderFields } from '../_order-fields';
+import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 
 export const createJobOrder = {
   types: ["job-order"],
@@ -157,18 +158,19 @@ export const recommendCandidate = {
 
 export const employerPickCandidate = {
   types: ["job-order-employer-candidate"],
-  allow: principal => principal.role === 'employer',
+  allow: principal => principal.role === 'employer' || principal.role === 'admin' || (principal.role === 'agency' && principal.agency_type === 'taiwan'),
   async run({ principal, session, body, actor }) {
     const orderId=Number(body.orderId),workerId=Number(body.workerId);
     if(!validId(orderId)||!validId(workerId))return NextResponse.json({error:'工作需求或工作者資料不正確。'},{status:400});
     const client=await pool.connect();
     try{
       await client.query('BEGIN');
-      const order=await client.query(`SELECT o.id,o.job_type,o.status,o.headcount,e.agency_id,e.name employer_name
+      const order=await client.query(`SELECT o.id,o.job_type,o.status,o.headcount,o.employer_id,e.agency_id,e.name employer_name
         FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id
-        WHERE o.id=$1 AND o.employer_id=$2 FOR UPDATE OF o,e`,[orderId,principal.employer_id]);
+        WHERE o.id=$1 FOR UPDATE OF o,e`,[orderId]);
       if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到需求單或尚未指派台灣仲介。'},{status:404});}
       const orderItem=order.rows[0];
+      if(!canActOnOrder(principal,{employerId:orderItem.employer_id,employerAgencyId:orderItem.agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_ASSIST_FORBIDDEN},{status:403});}
       if(orderItem.status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已額滿或取消，無法再挑選工作者。'},{status:409});}
       const advanced=await client.query(`SELECT 1 FROM hr_job_order_candidates c
         JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
@@ -197,16 +199,17 @@ export const employerPickCandidate = {
         DO UPDATE SET notes=hr_job_order_routes.notes RETURNING id`,
       [orderItem.order_agency_id,worker.rows[0].agency_id]);
       const selected=await client.query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,proposed_by,notes)
-        VALUES($1,$2,$3,'由雇主直接挑選') ON CONFLICT(route_id,worker_id) DO NOTHING RETURNING *`,
-      [selectedRoute.rows[0].id,workerId,principal.id||null]);
+        VALUES($1,$2,$3,$4) ON CONFLICT(route_id,worker_id) DO NOTHING RETURNING *`,
+      [selectedRoute.rows[0].id,workerId,principal.id||null,principal.role==='employer'?'由雇主直接挑選':'代雇主挑選']);
       if(!selected.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'這位工作者已加入此需求單。'},{status:409});}
 
       const message=`雇主 ${orderItem.employer_name} 已從需求單 #${orderId} 挑選工作者 ${worker.rows[0].name}（${orderItem.job_type}）。請台灣仲介與菲律賓仲介聯繫安排後續面試。`;
+      const chatBody=pickActorPrefix(principal.role)+message;
       for(const agencyId of [Number(orderItem.agency_id),Number(worker.rows[0].agency_id)]){
         const room=await client.query(`INSERT INTO hr_chat_rooms(room_type,agency_id) VALUES('agency',$1)
           ON CONFLICT(agency_id) WHERE room_type='agency' DO UPDATE SET agency_id=EXCLUDED.agency_id RETURNING id`,[agencyId]);
         await client.query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
-          VALUES($1,$2,$3,'employer',$4)`,[room.rows[0].id,principal.id||null,principal.name||session.user.name||'雇主',message]);
+          VALUES($1,$2,$3,$5,$4)`,[room.rows[0].id,principal.id||null,principal.name||session.user.name||'雇主',chatBody,principal.role]);
       }
       await client.query('COMMIT');
       return NextResponse.json(selected.rows[0],{status:201});

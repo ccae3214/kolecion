@@ -28,7 +28,19 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 23   # 依序做第 3–23 單元，
 - 中文：MOSS-TTS-Local-Transformer（`scripts/moss_tts.py`），**只輸入拼音＋聲調數字**，不輸入漢字。每次最多產生「6 × 音節數 + 25」個音訊 token（每秒 12.5 個；現有音檔最多只用到 41%），模型停不下來時幾秒內就截斷，不會跑到 512 個（曾經一次跑了 2 小時）。
 - 聲音參考檔放在 `voices/`（進 git）：`teacher_reference_fil.wav` 是菲律賓語老師、`mandarin_reference_zh.wav` 是中文聲音。所有單元都用這兩個檔，換掉會讓新產生的音檔跟現有影片聲音不一樣。
 - 分段產生的中文句子（標點處切開，以 0.35 秒靜音接起來）在 `render_video.py` 合成影片時由 `join_fix.py` 處理接縫：停頓前淡出、停頓後淡入，停頓填入很輕的背景音，避免標點處有喀聲。存起來的音檔不改，之後重做某一段時仍找得到接縫。
-- 檢查：whisper-small（語音辨識）。
+- 檢查：whisper-small（語音辨識，以 bf16 載入，約 0.83 GB；`KOLECION_WHISPER_DTYPE=float32` 改回 1.69 GB 的 fp32）。2026-12-09 在 36 段中文上 bf16 與 fp32 的辨識和限定選擇結果相同、菲律賓語 10 段都通過；whisper-base 雖然更小，但 23 個好的單音節有 8 個判不通過、「腳」會無限重複，不能用。單音節 whisper 寫不出來時改問 Cohere Transcribe 2 Nano（`CohereLabs/cohere-transcribe-2.0-nano`，450M，以 bf16 載入）。
+  - Transcribe 2 需要 Python 3.11+ 與 GitHub 主線版 transformers（`cohere_asr_v2`），所以裝在獨立的 venv，不動上面這組套件：
+    `py -3.14 -m venv %USERPROFILE%\venvs\cohere-transcribe2`，裝 `torch`（CPU 版）、`transformers[audio] @ git+https://github.com/huggingface/transformers`、`soundfile`、`librosa`、`accelerate`，再 `hf download CohereLabs/cohere-transcribe-2.0-nano`。
+  - `qa.py` 第一次需要時才啟動 `t2_worker.py`（模型常駐約 1.4 GB，之後每個單音節約 0.12 秒）。venv 在別處就設 `KOLECION_T2_PYTHON` 指向它的 `python.exe`；`KOLECION_T2=0` 或找不到 venv 時跳過這一步，行為和以前一樣。
+  - 換模型或精度：`KOLECION_T2_MODEL`（例如 `CohereLabs/cohere-transcribe-2.0`，2B 標準版）、`KOLECION_T2_DTYPE`（`bfloat16`／`float32`）。2026-12-09 在 23 個單音節上比較：
+
+    | 組合 | 常駐記憶體 | 每段 | whisper 聽不出的 11 個認出 |
+    |---|---|---|---|
+    | Nano bf16（預設） | 1.4 GB | 0.12 秒 | 9（錯 半、往） |
+    | 標準版 bf16 | 4.5 GB | 0.31 秒 | 8（錯 點、半、滿） |
+    | 標準版 fp32 | 8.4 GB | 0.38 秒 | 8 |
+
+    bf16 與 fp32 的辨識結果逐字相同。Nano 的句子辨識比標準版差（灌食→钻石），但句子不送 Transcribe 2。
 
 ## 拼音（`pinyin_tts.py`）
 
@@ -43,7 +55,8 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 23   # 依序做第 3–23 單元，
 3. 尾音：語音一結束就切掉並淡出（`finish_mandarin`）；最後約 150 ms 不能有高頻雜訊／破音。只有尾音問題時，先切到最後有聲處再完整重檢一次。
 4. 內容：whisper 辨識後比對拼音，**每個音節都要聽到、不能多也不能少**（擋下「移工过」「阿嬷嬷」「認識你／您」），聲母與鼻音韻尾必須相同。
    - whisper 寫成英文字母或同音英文字（E→yi、Bye→bai）時換回對應拼音；阿拉伯數字換成中文數字。
-   - 寫不出單字時，改在發音相近的真實字之間打分，正確字必須最高（限定選擇，報告標「建議人工聽」）。
+   - 單音節寫不出來時，先交給 Transcribe 2 辨識，用同樣的規則比對（manifest 記在 `second_asr`）；它寫出漢字時拼音必須完全相同（不套用上面的近似拼寫，否則 滿 man→门 men 會通過）。whisper 直接通過的字 Transcribe 2 反而會錯幾個（Nano：大→爸、擦→草），所以只當備援、不取代 whisper。
+   - 兩個都寫不出來時，改在發音相近的真實字之間打分，正確字必須最高（限定選擇，報告標「建議人工聽」）。
    - 寫出正確的詞但分不出台灣讀音（垃圾 lèsè）時通過並標記。
 5. 單字試完仍唸不清楚時，改練含該字的短詞（數字＋個、課程詞彙或 `PHRASE_CARRIERS`），單字卡不變、字幕顯示實際唸的短詞。
 

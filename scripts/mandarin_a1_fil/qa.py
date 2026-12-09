@@ -3,13 +3,19 @@
 1. Signal integrity: finite samples, not silent, no clipping, no long dropouts, not noise,
    plausible duration for the text.
 2. Content: local Whisper (openai/whisper-small) transcribes the clip and it is compared with the
-   expected text (Filipino words, or toneless Pinyin syllables for Mandarin).
+   expected text (Filipino words, or toneless Pinyin syllables for Mandarin). An isolated Mandarin syllable
+   Whisper cannot spell goes to Cohere Transcribe 2 (t2_worker.py) before the forced choice.
 3. Tone: for single-syllable Mandarin items in tones 1-4 the F0 contour must match the tone.
 """
+import atexit
 import difflib
+import json
 import os
 import re
+import subprocess
+import tempfile
 import unicodedata
+from pathlib import Path
 
 import numpy as np
 
@@ -17,6 +23,12 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 ASR_RATE = 16_000
 _asr = None
+# Cohere Transcribe 2 needs Python 3.11+ and transformers from git main, so it runs in its own venv;
+# KOLECION_T2_PYTHON points at that venv's python, KOLECION_T2=0 turns the second ASR off
+T2_PYTHON = os.environ.get("KOLECION_T2_PYTHON",
+                           str(Path.home() / "venvs" / "cohere-transcribe2" / "Scripts" / "python.exe"))
+_t2 = None  # worker process; False once it is known to be unavailable
+_t2_model = None  # "model dtype" the worker reported, recorded in each clip's second_asr
 
 
 def syllable_nuclei(audio, rate):
@@ -39,8 +51,13 @@ def speaker_baseline(audio, rate):
 def _get_asr():
     global _asr
     if _asr is None:
+        import torch
         from transformers import pipeline
-        _asr = pipeline("automatic-speech-recognition", model="openai/whisper-small", device="cpu")
+        # bfloat16 halves whisper-small (0.83 GB instead of 1.69 GB) and on 36 A1 Mandarin clips gave the same
+        # transcripts and forced-choice results as float32 (2026-12-09); KOLECION_WHISPER_DTYPE=float32 to go back.
+        # whisper-base is not an option: it failed 8 of 23 good syllables and looped on 腳 (驾驾驾…)
+        dtype = getattr(torch, os.environ.get("KOLECION_WHISPER_DTYPE", "bfloat16"))
+        _asr = pipeline("automatic-speech-recognition", model="openai/whisper-small", device="cpu", dtype=dtype)
     return _asr
 
 
@@ -54,6 +71,56 @@ def transcribe(audio, rate, language):
     out = _get_asr()({"raw": _to_16k(audio, rate), "sampling_rate": ASR_RATE},
                      generate_kwargs={"language": language, "task": "transcribe"})
     return out["text"].strip()
+
+
+def _get_t2():
+    global _t2, _t2_model
+    if _t2 is None:
+        _t2 = False
+        if os.environ.get("KOLECION_T2", "1") == "0" or not Path(T2_PYTHON).is_file():
+            return None
+        worker = Path(__file__).with_name("t2_worker.py")
+        try:
+            proc = subprocess.Popen([T2_PYTHON, str(worker)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
+            ready = json.loads(proc.stdout.readline() or "{}")
+            if ready.get("ready"):
+                _t2 = proc
+                _t2_model = f"{ready.get('model', '?').split('/')[-1]} {ready.get('dtype', '?')}"
+                atexit.register(proc.kill)
+            else:
+                proc.kill()
+                print("[qa] Transcribe 2 worker did not start; second ASR off", flush=True)
+        except (OSError, ValueError) as exc:
+            print(f"[qa] Transcribe 2 worker failed ({exc}); second ASR off", flush=True)
+    return _t2 or None
+
+
+def transcribe_t2(audio, rate, language="zh"):
+    """Cohere Transcribe 2's transcript, or None when the worker is unavailable."""
+    global _t2
+    proc = _get_t2()
+    if proc is None:
+        return None
+    import soundfile as sf
+    fd, path = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    try:
+        sf.write(path, _to_16k(audio, rate), ASR_RATE)
+        proc.stdin.write(json.dumps({"wav": path, "language": language}) + "\n")
+        proc.stdin.flush()
+        reply = json.loads(proc.stdout.readline() or "{}")
+    except (OSError, ValueError):
+        reply = {}
+    finally:
+        os.remove(path)
+    if "text" not in reply:
+        if not reply:  # the worker died: stop asking it
+            proc.kill()
+            _t2 = False
+        print(f"[qa] Transcribe 2: {reply.get('error', 'no reply')}", flush=True)
+        return None
+    return reply["text"]
 
 
 def signal_problems(audio, rate, min_dur, max_dur, max_gap):
@@ -417,6 +484,21 @@ def syllable_contour(audio, rate, baseline_hz, span):
 WORD_CHOICE_MARGIN = 2.0
 
 
+def single_syllable_score(tts, heard):
+    """mandarin_score for one expected syllable, also accepting a close spelling (e.g. "maw" for "ma");
+    the tone is checked by F0 separately. Returns (score, heard syllables)."""
+    score, got = mandarin_score(tts, heard)
+    if score < 1.0 and len(got) == 1:  # an extra heard syllable never passes here
+        exp_s, got_s = expected_syllables(tts)[0].replace("v", "u"), got[0].replace("v", "u")
+        initial = lambda x: re.match(r"(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw]?)", x).group(1)
+        letters = difflib.SequenceMatcher(None, exp_s, got_s).ratio()
+        # never forgive a different initial (chi/shi) or nasal ending (man/ma, tang/ta)
+        nasal = lambda x: "ng" if x.endswith("ng") else ("n" if x.endswith("n") else "")
+        if initial(exp_s) == initial(got_s) and nasal(exp_s) == nasal(got_s) and letters >= 0.66:
+            score = 1.0
+    return score, got
+
+
 def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
     sylls = expected_syllables(tts)
     pauses = tts.count("|")
@@ -427,18 +509,9 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
                                max_gap=0.8)
     problems += tail_problems(audio, rate)
     heard = transcribe(audio, rate, "chinese")
-    score, got = mandarin_score(tts, heard)
     # every syllable must be heard, in order, with nothing extra (catches 移工→移工过, 阿嬤→阿嬷嬷, 您→你)
     need = 1.0
-    if n == 1 and score < need and len(got) == 1:  # one syllable expected: an extra heard syllable never passes here
-        # isolated syllables: accept a close spelling (e.g. "maw" for "ma"); the tone is checked by F0 below
-        exp_s, got_s = sylls[0].replace("v", "u"), got[0].replace("v", "u")
-        initial = lambda x: re.match(r"(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw]?)", x).group(1)
-        letters = difflib.SequenceMatcher(None, exp_s, got_s).ratio()
-        # never forgive a different initial (chi/shi) or nasal ending (man/ma, tang/ta)
-        nasal = lambda x: "ng" if x.endswith("ng") else ("n" if x.endswith("n") else "")
-        if initial(exp_s) == initial(got_s) and nasal(exp_s) == nasal(got_s) and letters >= 0.66:
-            score = 1.0
+    score, got = single_syllable_score(tts, heard) if n == 1 else mandarin_score(tts, heard)
     if score < need:
         problems.append(f"ASR mismatch: heard {heard!r} -> {got}, expected {sylls} (score {score:.2f})")
     if n == 1:
@@ -460,9 +533,24 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
         word_match = True
     asr_problems = [p for p in problems if p.startswith("ASR mismatch")]
     fallback = None
-    if n == 1 and zh_char and asr_problems and len(asr_problems) == len(problems):
-        # Whisper often cannot spell an isolated vowel-like syllable (五 -> 嗯); everything else passed,
-        # so check that the expected character beats every similar-sounding syllable instead
+    second_asr = None
+    if n == 1 and asr_problems and len(asr_problems) == len(problems):
+        # Whisper often writes an isolated syllable as English (路 -> LOO, 哭 -> Cool); everything else passed,
+        # so ask Cohere Transcribe 2, which spells most of them as the right syllable
+        heard2 = transcribe_t2(audio, rate)
+        if heard2 is not None:
+            # the close-spelling allowance is for English-like spellings ("maw"); a character Transcribe 2
+            # writes is an exact syllable, and a near one is a different word (滿 man -> 门 men must not pass)
+            has_hanzi = re.search(r"[㐀-鿿]", heard2)
+            score2, got2 = mandarin_score(tts, heard2) if has_hanzi else single_syllable_score(tts, heard2)
+            second_asr = {"model": _t2_model, "heard": heard2, "passed": score2 >= need}
+            if second_asr["passed"]:
+                problems = []
+            else:
+                problems.append(f"Transcribe 2 heard {heard2!r} -> {got2}")
+    if n == 1 and zh_char and problems and all(p.startswith(("ASR mismatch", "Transcribe 2")) for p in problems):
+        # neither ASR spells it (五 -> 嗯); everything else passed, so check that the expected character
+        # beats every similar-sounding syllable instead
         ok, rival, margin = forced_choice(audio, rate, zh_char, sylls[0])
         fallback = {"rival": rival, "margin": margin, "passed": ok}
         if ok:
@@ -489,7 +577,7 @@ def check_mandarin(audio, rate, tts, baseline_hz, zh_char=None, zh_text=None):
         else:
             problems.append(f"forced choice: {hanzi[i]} vs {rival} in the word, margin {margin} < {WORD_CHOICE_MARGIN} nats")
     return problems, {"heard": heard, "score": round(score, 3), "contour": contour, "forced_choice": fallback,
-                      "word_match": word_match}
+                      "word_match": word_match, "second_asr": second_asr}
 
 
 def check_filipino(audio, rate, text):

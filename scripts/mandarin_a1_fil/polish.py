@@ -10,8 +10,13 @@ Spec: tmp/polish_round.json
             "contours": [[part, start_s, end_s, [hz gentle..], [hz strong..], stretch?]], "new_tts": "..."}]}
 Each fixed clip gets two variants (A gentler, B stronger) for re-listening; originals are kept in zh/round1/.
 
-Usage: python scripts/mandarin_a1_fil/polish.py [--spec polish_round.json] [--dry]
+--paste FILE instead of a spec: the text copied from a listening page ("第 N 單元 | 句子 | 選 X | 備註" per line).
+  選 A–F uses that take of a regenerated clip (make_review.py --flagged); 選 新1/新2/新（未通過） uses that
+  whole-sentence take (whole_takes.py, tmp/whole_test/results.json); 選 現有 and anything else changes nothing.
+
+Usage: python scripts/mandarin_a1_fil/polish.py [--spec polish_round.json | --paste picks.txt] [--dry]
 """
+import re
 import json
 import shutil
 import sys
@@ -152,9 +157,45 @@ def backup(work, files):
             shutil.copy2(work / f, dst)
 
 
+def spec_from_paste(path):
+    """Picks from a listening page's copied result; lines that keep the current clip are skipped."""
+    spec = {"id": f"paste-{Path(path).stem}", "picks": [], "fix": [], "whole": []}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\s*第\s*(\d+)\s*單元\s*\|\s*(.+?)\s*\|\s*選\s*(\S+)\s*(?:\|(.*))?$", line)
+        if not m:
+            continue
+        unit, zh, pick, note = int(m[1]), m[2], m[3], (m[4] or "").strip()
+        if re.fullmatch(r"[A-F]", pick):
+            spec["picks"].append({"unit": unit, "zh": zh, "take": pick})
+        elif pick.startswith("新"):
+            spec["whole"].append({"unit": unit, "zh": zh, "take": pick, "note": note})
+    return spec
+
+
+def use_whole(work, e, w):
+    """Replace the joined clip with the whole-sentence take the listener chose."""
+    results = json.loads((ROOT / "tmp" / "whole_test" / "results.json").read_text(encoding="utf-8"))
+    r = next(r for r in results if (r["unit"], r["zh"]) == (w["unit"], w["zh"]))
+    take = r["fail_sample"] if "未通過" in w["take"] else r["takes"][int(w["take"][1:]) - 1]
+    backup(work, [e["file"]])
+    shutil.copy2(ROOT / "tmp" / "whole_test" / take["file"], work / e["file"])
+    passed = "未通過" not in w["take"]
+    note = "整句產生，通過檢查" if passed else "整句產生，未通過自動檢查，聆聽確認沒問題"
+    e.update({"duration": round(sf.info(work / e["file"]).duration, 3), "whole_sentence": True,
+              "model_input": r["model_input"], "picked": w["take"],
+              "review_note": note + (f"；{w['note']}" if w.get("note") else ""),
+              "parts": [{"tts": r["model_input"], "attempts": take.get("attempt", 1),
+                         "qa": {"heard": take["heard"], "whole_sentence": True, "passed": passed}}],
+              "candidates": [e["file"]]})
+    e.pop("redone_parts", None)
+
+
 def main():
     dry = "--dry" in sys.argv
-    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    if "--paste" in sys.argv:
+        spec = spec_from_paste(sys.argv[sys.argv.index("--paste") + 1])
+    else:
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
     by_unit = {}
     for p in spec["picks"]:
         by_unit.setdefault(p["unit"], {"picks": [], "fix": [], "choose": []})["picks"].append(p)
@@ -162,6 +203,8 @@ def main():
         by_unit.setdefault(f["unit"], {"picks": [], "fix": [], "choose": []})["fix"].append(f)
     for c in spec.get("choose", []):
         by_unit.setdefault(c["unit"], {"picks": [], "fix": [], "choose": []})["choose"].append(c)
+    for w in spec.get("whole", []):
+        by_unit.setdefault(w["unit"], {"picks": [], "fix": [], "choose": []}).setdefault("whole", []).append(w)
     for unit in sorted(by_unit):
         g, work, manifest = unit_ctx(unit)
         _, items = g.collect()
@@ -172,7 +215,8 @@ def main():
             print(f"u{unit} {p['zh']}: use take {p['take']} ({src})")
             if not dry:
                 backup(work, files)
-                shutil.copy2(work / "zh" / "round1" / Path(src).name, work / e["file"])
+                if src != e["file"]:  # copy the take itself: zh/round1/ may hold an older file of the same name
+                    shutil.copy2(work / src, work / e["file"])
                 e["picked"] = p["take"]
                 e["candidates"] = [e["file"]]
                 e["duration"] = round(sf.info(work / e["file"]).duration, 3)
@@ -186,6 +230,11 @@ def main():
                 e["polish"]["chosen"] = c["variant"]
                 e["candidates"] = [e["file"]]
                 e["duration"] = round(sf.info(work / e["file"]).duration, 3)
+        for w in by_unit[unit].get("whole", []):
+            key, e, _ = entry_for(manifest, w["zh"], g, items)
+            print(f"u{unit} {w['zh']}: use whole-sentence take {w['take']}")
+            if not dry:
+                use_whole(work, e, w)
         for fx in by_unit[unit]["fix"]:
             key, e, item = entry_for(manifest, fx["zh"], g, items)
             files = e.get("candidates") or [e["file"]]

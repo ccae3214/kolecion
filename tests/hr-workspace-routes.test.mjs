@@ -33,7 +33,7 @@ test('/hr/[tab] 只接受分頁網址，不和 login、matching、workers 衝突
 
 test('各角色看得到的分頁與選單一致', () => {
   assert.deepEqual(workspaceTabsFor({ role: 'worker' }), ['start', 'agencyEmployer', 'documents', 'process', 'training', 'chat', 'activityLog', 'basic']);
-  assert.deepEqual(workspaceTabsFor({ role: 'employer' }), ['start', 'matching', 'agencyEmployer', 'documents', 'process', 'chat', 'basic']);
+  assert.deepEqual(workspaceTabsFor({ role: 'employer' }), ['start', 'matching', 'agencyEmployer', 'documents', 'process', 'chat', 'activityLog', 'basic']);
   assert.deepEqual(workspaceTabsFor({ role: 'agency' }), ['start', 'matching', 'agencyEmployer', 'documents', 'process', 'chat', 'basic']);
   assert.deepEqual(workspaceTabsFor({ role: 'agency', isAgencyAdmin: true }), ['start', 'matching', 'agencyEmployer', 'documents', 'process', 'chat', 'auditLog', 'basic']);
   assert.deepEqual(workspaceTabsFor({ role: 'pending' }), []);

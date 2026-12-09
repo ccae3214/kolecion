@@ -5,6 +5,7 @@ import { migrateOnce } from './migrate-once.js';
 import { describeAgencyOperation, shouldRecordAgencyAudit } from './hr-agency-audit-core.js';
 import { recordAgencyAction } from './hr-agency-audit.js';
 import { prepareWorkerLog, writeWorkerLog } from './hr-worker-log.js';
+import { prepareEmployerLog, writeEmployerLog } from './hr-employer-log.js';
 import {
   ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, adminActionParams, adminActorName, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
 } from './hr-admin-audit-core.js';
@@ -140,15 +141,21 @@ export function withAdminAudit(method, handler) {
   return async function auditedHandler(request) {
     let ctx = null;
     let workerCtx = null;
+    let employerCtx = null;
     try { ctx = await prepare(request, method); } catch (error) { console.error('hr_audit_prepare_failed', error?.name || 'Error'); }
     // 工人會員的活動紀錄：不論是誰操作（工人本人、仲介、管理者、雇主），只要對象是某位工人就記一筆。
     try { workerCtx = await prepareWorkerLog(request, method); } catch (error) { console.error('hr_worker_log_prepare_failed', error?.name || 'Error'); }
+    // 雇主會員的活動紀錄：不論是誰操作（雇主本人、仲介、管理者），只要對象是某位雇主的資料或需求單就記一筆。
+    try { employerCtx = await prepareEmployerLog(request, method); } catch (error) { console.error('hr_employer_log_prepare_failed', error?.name || 'Error'); }
     const response = await handler(request);
     if (ctx && response.status >= 200 && response.status < 300) {
       try { await write(ctx, response); } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
     }
     if (workerCtx && response.status >= 200 && response.status < 300) {
       try { await writeWorkerLog(workerCtx, response); } catch (error) { console.error('hr_worker_log_write_failed', error?.name || 'Error'); }
+    }
+    if (employerCtx && response.status >= 200 && response.status < 300) {
+      try { await writeEmployerLog(employerCtx, response); } catch (error) { console.error('hr_employer_log_write_failed', error?.name || 'Error'); }
     }
     return response;
   };

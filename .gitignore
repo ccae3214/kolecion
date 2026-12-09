@@ -70,3 +70,6 @@ coverage
 
 # Rust build output
 rust/**/target
+
+# 安裝檔／執行檔不進 repo
+*.exe

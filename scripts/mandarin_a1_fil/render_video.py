@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 from content import H, W  # noqa: E402
 from unit import BASE, OUT_DIR, SLIDES, WORK_DIR  # noqa: E402
 from generate_voice import SR, key_of  # noqa: E402
+from join_fix import smooth_joins  # noqa: E402
 
 SLIDE_LEAD = 0.5
 SLIDE_TAIL = 0.9
@@ -66,6 +67,8 @@ def main():
             raise SystemExit(f"Missing verified clip ({kind}): {text}")
         audio, rate = sf.read(work / e["file"], dtype="float32")
         assert rate == SR and audio.ndim == 1
+        if kind == "zh":  # no click at the punctuation pauses of a clip joined from parts
+            audio = smooth_joins(audio, rate)
         peak = float(np.max(np.abs(audio)))
         return audio * (0.9 / peak) if peak > 0.9 else audio
 

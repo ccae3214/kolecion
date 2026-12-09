@@ -27,6 +27,7 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 23   # 依序做第 3–23 單元，
 - 菲律賓語講解：VoxCPM2（`openbmb/VoxCPM2`），所有單元共用同一位老師聲音。
 - 中文：MOSS-TTS-Local-Transformer（`scripts/moss_tts.py`），**只輸入拼音＋聲調數字**，不輸入漢字。
 - 聲音參考檔放在 `voices/`（進 git）：`teacher_reference_fil.wav` 是菲律賓語老師、`mandarin_reference_zh.wav` 是中文聲音。所有單元都用這兩個檔，換掉會讓新產生的音檔跟現有影片聲音不一樣。
+- 分段產生的中文句子（標點處切開，以 0.35 秒靜音接起來）在 `render_video.py` 合成影片時由 `join_fix.py` 處理接縫：停頓前淡出、停頓後淡入，停頓填入很輕的背景音，避免標點處有喀聲。存起來的音檔不改，之後重做某一段時仍找得到接縫。
 - 檢查：whisper-small（語音辨識）。
 
 ## 拼音（`pinyin_tts.py`）

@@ -162,8 +162,8 @@ const update = `-- 把既有的「Mandarin A1 Course (Kolecion)」課程單元�
 -- 這個檔案由 scripts/build-mandarin-a1-course.mjs 產生，請改 scripts/mandarin-a1/*.mjs 再重新產生。
 --
 -- 用法（在專案資料夾，center_email 換成訓練中心會員的 Email；先備份：npm run db:backup）：
---   docker cp scripts/update-mandarin-a1-course.sql tk_saas_sales_demo-postgres-1:/tmp/update-a1.sql
---   docker exec -e PGCLIENTENCODING=UTF8 tk_saas_sales_demo-postgres-1 psql -U postgres -d kolecion_db -v center_email=center@example.com -f /tmp/update-a1.sql
+--   docker cp scripts/update-mandarin-a1-course.sql kolecion-postgres-1:/tmp/update-a1.sql
+--   docker exec -e PGCLIENTENCODING=UTF8 kolecion-postgres-1 psql -U postgres -d kolecion_db -v center_email=center@example.com -f /tmp/update-a1.sql
 \\set ON_ERROR_STOP on
 
 ${findCenter}

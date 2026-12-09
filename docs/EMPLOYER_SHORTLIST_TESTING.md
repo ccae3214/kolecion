@@ -33,7 +33,7 @@
 - Node 20.20.2＋Python 3.12.16＋ffmpeg：`npm run test:hr` 540 通過／0 失敗／0 跳過。
 - 真實元件及 CSS 的 Chromium 檢查：52 項通過／0 失敗；375×812 繁中、390×844 英文、844×390 繁中 reduced-motion、1280×900 英文。這組 API 是受控 fixture。
 - 實際 UI 試用伺服器 HTTP／瀏覽器：13 項通過／0 失敗；檢查警示、初選不送出、409／200、去重、重整、需求隔離、履歷／PDF 測試提示、英文、溢出、非預期路由 404、非法請求 400、大請求 413。HTTP 成功結果明確標示 previewOnly。
-- WSL 主機存取 http://localhost:8091/ 回 200；容器 `tk-saas-shortlist-ui-preview` 為 healthy，只發布 127.0.0.1:8091，不發布 DB port。
+- WSL 主機存取 http://localhost:8091/ 回 200；容器 `kolecion-shortlist-ui-preview` 為 healthy，只發布 127.0.0.1:8091，不發布 DB port。
 - Docker production build 成功；原設定跳過 lint／型別，不列為通過。GitHub 精確 head CI 另以 PR checks 為準。
 - 未執行 Windows 自動化或實體手機驗收；上述 Windows 操作是供使用者複驗的步驟。
 
@@ -45,10 +45,10 @@
 
 ```bash
 docker run --rm -v "$PWD:/work:ro" -w /work node:20-alpine sh -c 'apk add --no-cache python3 ffmpeg >/dev/null && node --version && python3 --version && npm run test:hr'
-docker build -t tk-saas-sales-demo-review:employer-shortlist .
+docker build -t kolecion-review:employer-shortlist .
 docker run --rm --network none --ipc=host -v "$PWD:/work:ro" -v "<scratch>:/scratch" -e TMPDIR=/scratch -w /work mcr.microsoft.com/playwright:v1.65.0-noble node scripts/test-employer-shortlist-ui.mjs
 docker compose -f compose.shortlist-preview.yaml up -d --wait
-docker run --rm --network container:tk-saas-shortlist-ui-preview --ipc=host -v "$PWD:/work:ro" -v "<scratch>:/scratch" -e TMPDIR=/scratch -w /work mcr.microsoft.com/playwright:v1.65.0-noble node scripts/test-shortlist-preview.http.mjs
+docker run --rm --network container:kolecion-shortlist-ui-preview --ipc=host -v "$PWD:/work:ro" -v "<scratch>:/scratch" -e TMPDIR=/scratch -w /work mcr.microsoft.com/playwright:v1.65.0-noble node scripts/test-shortlist-preview.http.mjs
 ```
 
 停止 UI 試用頁，不刪資料庫或 volume：

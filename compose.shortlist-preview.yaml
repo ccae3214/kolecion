@@ -1,9 +1,9 @@
 # Local UI-only fixture. Never starts the HR app, database, auth or external providers.
-name: tk-saas-shortlist-ui
+name: kolecion-shortlist-ui
 services:
   shortlist-ui:
     image: mcr.microsoft.com/playwright:v1.65.0-noble
-    container_name: tk-saas-shortlist-ui-preview
+    container_name: kolecion-shortlist-ui-preview
     working_dir: /work
     command: [node, scripts/test-employer-shortlist-ui.mjs, --preview]
     environment:

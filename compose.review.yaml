@@ -1,26 +1,26 @@
 # Isolated local review only; does not use the deployment compose file.
-name: tk-saas-local-review
+name: kolecion-local-review
 services:
   review-postgres:
     image: postgres:16-alpine
-    container_name: tk-saas-review-postgres
+    container_name: kolecion-review-postgres
     environment:
       POSTGRES_USER: review
       POSTGRES_PASSWORD: ${REVIEW_DB_PASSWORD:?Use --env-file .env.review.local}
-      POSTGRES_DB: tk_saas_review
+      POSTGRES_DB: kolecion_review
     volumes:
       - review_data:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U review -d tk_saas_review]
+      test: [CMD-SHELL, pg_isready -U review -d kolecion_review]
       interval: 3s
       timeout: 3s
       retries: 20
   app:
-    image: tk-saas-sales-demo-review:workflow-b
+    image: kolecion-review:workflow-b
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: tk-saas-review-app
+    container_name: kolecion-review-app
     ports:
       - 127.0.0.1:8088:3000
     environment:
@@ -31,19 +31,19 @@ services:
       NEXTAUTH_SECRET: ${REVIEW_AUTH_SECRET:?Use --env-file .env.review.local}
       HR_DOCUMENT_ENCRYPTION_KEY: ${REVIEW_DOCUMENT_KEY:?Use --env-file .env.review.local}
       ADMIN_EMAILS: review.admin@example.invalid
-      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD}@review-postgres:5432/tk_saas_review
+      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD}@review-postgres:5432/kolecion_review
       LOCAL_REVIEW_ONLY: "1"
       REVIEW_LOGIN_PASSWORD: ${REVIEW_LOGIN_PASSWORD:?Use --env-file .env.review.local}
     depends_on:
       review-postgres:
         condition: service_healthy
   notification-worker:
-    image: tk-saas-sales-demo-review:workflow-b
+    image: kolecion-review:workflow-b
     profiles: [notifications]
-    container_name: tk-saas-review-notifications
+    container_name: kolecion-review-notifications
     command: [node, scripts/hr-notification-worker.mjs]
     environment:
-      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD:?Use --env-file .env.review.local}@review-postgres:5432/tk_saas_review
+      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD:?Use --env-file .env.review.local}@review-postgres:5432/kolecion_review
       APP_ORIGIN: http://localhost:8088
       ADMIN_EMAILS: review.admin@example.invalid
       LOCAL_REVIEW_ONLY: "1"
@@ -62,7 +62,7 @@ services:
       - .:/work
     environment:
       E2E_BASE_URL: http://localhost:8088
-      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD:?Use --env-file .env.review.local}@review-postgres:5432/tk_saas_review
+      DATABASE_URL: postgresql://review:${REVIEW_DB_PASSWORD:?Use --env-file .env.review.local}@review-postgres:5432/kolecion_review
       REVIEW_LOGIN_PASSWORD: ${REVIEW_LOGIN_PASSWORD:?Use --env-file .env.review.local}
       LOCAL_REVIEW_ONLY: "1"
     command: [npm, run, test:e2e]
@@ -70,4 +70,4 @@ services:
       - app
 volumes:
   review_data:
-    name: tk_saas_review_postgres_data
+    name: kolecion_review_postgres_data

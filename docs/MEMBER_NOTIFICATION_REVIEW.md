@@ -50,7 +50,7 @@
 
 ## DB、相容性與回復邊界
 
-使用者已明確批准本輪「一張通知佇列表＋必要索引，以及僅在 tk_saas_review 套用 main 既有 schema／建立虛構資料」。先做 pg_dump，實際還原後 7 組關鍵資料計數一致，未刪 DB。證據只包含安全計數與 checksum，不公布備份實體路徑或連線資料。
+使用者已明確批准本輪「一張通知佇列表＋必要索引，以及僅在 kolecion_review 套用 main 既有 schema／建立虛構資料」。先做 pg_dump，實際還原後 7 組關鍵資料計數一致，未刪 DB。證據只包含安全計數與 checksum，不公布備份實體路徑或連線資料。
 
 與備份 DB 的 catalog 比對新增：本輪的 hr_notification_outbox，以及已批准 main 既有的 hr_agency_certifications、hr_worker_health_training、hr_worker_progress_steps；沒有移除 table。既有資料仍保留，測試產生的會員／關聯資料另以唯一虛構標記識別，結束後停用而非刪除。
 

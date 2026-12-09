@@ -85,18 +85,18 @@
 
 ### 可重跑指令
 
-先決條件：Docker Desktop、已核准且已初始化的虛構 `tk_saas_review`、既有忽略檔 `.env.review.local`、Node 鎖定依賴；沒有環境時回報缺口，不自行初始化 schema／重設 volume 或建立 secrets。網路名稱依目前 compose project 為 `tk-saas-local-review_default`。
+先決條件：Docker Desktop、已核准且已初始化的虛構 `kolecion_review`、既有忽略檔 `.env.review.local`、Node 鎖定依賴；沒有環境時回報缺口，不自行初始化 schema／重設 volume 或建立 secrets。網路名稱依目前 compose project 為 `kolecion-local-review_default`。
 
 【WSL】repository root
 
 ```bash
 docker run --rm --network none -v "$PWD:/work:ro" -w /work node:20-alpine npm run test:hr
 docker run --rm -v "$PWD/accounting-bot:/work:ro" -w /work -e PYTHONDONTWRITEBYTECODE=1 python:3.12-slim sh -c 'pip install -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider'
-docker run --rm --network tk-saas-local-review_default --env-file .env.review.local -e LOCAL_REVIEW_ONLY=1 -v "$PWD:/work:ro" -w /work node:20-alpine node --test tests/hr-workflow-atomic.postgres.mjs
+docker run --rm --network kolecion-local-review_default --env-file .env.review.local -e LOCAL_REVIEW_ONLY=1 -v "$PWD:/work:ro" -w /work node:20-alpine node --test tests/hr-workflow-atomic.postgres.mjs
 docker compose --env-file .env.review.local -f compose.review.yaml build app
 docker compose --env-file .env.review.local -f compose.review.yaml up -d --no-deps --force-recreate app
-docker run --rm --network tk-saas-local-review_default --env-file .env.review.local -e LOCAL_REVIEW_ONLY=1 -v "$PWD:/work:ro" -w /work node:20-alpine node --test tests/hr-workflow-atomic.http.mjs
-docker build -t tk-saas-accounting-review:merged-pr-review accounting-bot
+docker run --rm --network kolecion-local-review_default --env-file .env.review.local -e LOCAL_REVIEW_ONLY=1 -v "$PWD:/work:ro" -w /work node:20-alpine node --test tests/hr-workflow-atomic.http.mjs
+docker build -t kolecion-accounting-review:merged-pr-review accounting-bot
 git diff --check
 ```
 

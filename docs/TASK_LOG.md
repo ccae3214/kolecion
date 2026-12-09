@@ -1,4 +1,4 @@
-# TASK_LOG｜TK SaaS 本機接手紀錄
+# TASK_LOG｜Kolecion 本機接手紀錄
 
 ## 審查項 1、2、6、8
 
@@ -63,7 +63,7 @@
 - 已 fetch main `52b0d7c`，於 feature 分支執行 `git merge --no-commit --no-ff origin/main`；三個衝突已在本機解決並 stage：`.gitignore` 保留測試／私密產物排除；`HrManagement.jsx` 保留新版新手導覽及通知修復的側欄語言入口；`hr-translations.jsx` 合併 inline 模式與 `data-tour`。
 - `git diff --name-only --diff-filter=U` 已無未解衝突；Docker Node 20 `npm run test:hr` 實跑 110 通過／0 失敗／0 跳過。
 - `git diff --check` 工作區通過；`git diff --cached --check` exit 2，指出上游 `src/app/demo/page.jsx` 搬移內容既有尾端空白，未擅自修改上游頁面來掩蓋結果。
-- 啟動前比對 initializer：main 新增 `hr_members.onboarding_seen JSONB NOT NULL DEFAULT '{}'::jsonb`；隔離 DB catalog 唯讀確認目前無此欄位。新 app 尚未建置／啟動，避免自動 schema 異動。等待使用者批准先備份／驗證還原，再只對 `tk_saas_review` 套用此 main 既有新增欄位。
+- 啟動前比對 initializer：main 新增 `hr_members.onboarding_seen JSONB NOT NULL DEFAULT '{}'::jsonb`；隔離 DB catalog 唯讀確認目前無此欄位。新 app 尚未建置／啟動，避免自動 schema 異動。等待使用者批准先備份／驗證還原，再只對 `kolecion_review` 套用此 main 既有新增欄位。
 - 尚未重跑整合後 DB／E2E／CI、未提交 merge、未 push 更新 PR；原已驗證 app 仍運作，非整合後新版。正式環境、權限與 secrets 未變；教育程度資料轉換腳本未執行。
 
 ## PR 發佈候選與上游差異
@@ -113,7 +113,7 @@
 
 - #17 已合併，方向 main → wei，head 2d56a90、squash cded102，兩者 tree 相同（diff exit=0）；109 檔是相對舊 wei 累積差異，未發現該同步使 main 退版。最初假設 mergeCommit^2 查詢失敗，查明是 squash 後以精確 tree 比對修正判讀，不臆測人員動機。
 - 新 main=3772bcf（含 4f66df6 自動更新、CSP／nonce），從 origin/main 建 fix/hr-linked-record-consistency；使用者指定之後 PR 目標 main，不在 main 直接寫程式、不再為此同步 wei。
-- 使用者本次明確批准僅隔離 tk_saas_review：先備份／實際還原，再套用 main 既有 trigger；另批准一般工人／雇主不可改用保留管理者 Email，不變更既有合法管理者登入。7 組備份／還原計數一致，保留 dump 與驗證 DB；不進 Git。
+- 使用者本次明確批准僅隔離 kolecion_review：先備份／實際還原，再套用 main 既有 trigger；另批准一般工人／雇主不可改用保留管理者 Email，不變更既有合法管理者登入。7 組備份／還原計數一致，保留 dump 與驗證 DB；不進 Git。
 - 本次用共同 client／transaction 修正 5 個正向分支及反向 member-profile，保留原角色／機構範圍、LINE-only 與無會員空聯絡資料；移除舊分段 sync helper，補英文錯誤文字。沒有新增 DDL／migration、修改 secrets、部署或碰正式資料。
 - 最終 Node 85／既有 Chromium 26／撤回 15／新整合 20 全通過；真實 PostgreSQL 正反向故障注入皆回滾，兩個並行 HTTP 對同 Email 得 200/409 且無部分寫入；CSP、focus 更新／編輯器跳過更新亦驗。build 成功，image 讀回一致，本機 app 運作中。
 - 中途 fixture Email 同名、漏填既有必填姓氏、重整後錯分頁定位造成失敗，補足測試輸入與真實 PATCH 斷言後完整重跑，未刪斷言。自我審查將 callback 內原驗證移到交易前，補非法 name/type HTTP 無寫入及回傳 id 防護。
@@ -134,9 +134,9 @@
 
 ## 最新狀態：整合 main 756b2b8 的本機候選
 
-PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。已在 feature 分支解決五個內容衝突並整合 main `6caf5df`，再納入測試期間新增的 main `aaab5fa`（操作稽核與會員類型保護），未合併到 main、未部署；GitHub head／CI／Draft 狀態以 PR 讀回為準。下方較早的「有衝突／等待遷移授權／沒有 workflows／19 或 20 項測試」都是歷史紀錄。
+PR：https://github.com/ccae3214/kolecion/pull/12 。已在 feature 分支解決五個內容衝突並整合 main `6caf5df`，再納入測試期間新增的 main `aaab5fa`（操作稽核與會員類型保護），未合併到 main、未部署；GitHub head／CI／Draft 狀態以 PR 讀回為準。下方較早的「有衝突／等待遷移授權／沒有 workflows／19 或 20 項測試」都是歷史紀錄。
 
-- 使用者明確批准先備份再遷移，只操作 Docker `tk-saas-local-review` 的 `tk_saas_review`。
+- 使用者明確批准先備份再遷移，只操作 Docker `kolecion-local-review` 的 `kolecion_review`。
 - 停止 app 後 `pg_dump -Fc` 備份到 Agent profile 的獨立 backups 目錄（不進 Git）；實際 `createdb`／`pg_restore --exit-on-error` 至獨立驗證 DB，6 組關鍵計數一致：會員 18、工人 10、案件 10、需求 7、必要文件 220、送件 0。保留原 dump 與還原驗證 DB，不刪 volume。
 - 啟動新版後讀回：舊 `hr_case_requirements` 已遷移為 `hr_worker_documents`、存在 `hr_case_certifications`；上述會員／工人／案件／需求計數不變，文件仍 220、送件仍 0。此資料集沒有已上傳文件，不能推論真實附件歷史遷移通過。
 - 保留 main：工作摘要、會員所屬仲介與訓練中心選項、送審成功提示、工作者層級文件、履歷與審核元件。相對 main 的 HR API 差異僅 pendingApproval 旗標；不重寫其 schema、權限或認證政策。
@@ -187,7 +187,7 @@ PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。已在 feature �
 - 新增 `src/lib/hr-workflow.js`、`src/components/HrJourney.jsx`／CSS 與 `HrAgencyDirectory.jsx`；修改既有 HR 管理／會員頁、登入頁與翻譯。API 僅修正 pendingApproval 旗標，不新增核准／權限或 schema。
 - 需求額滿／取消保留唯讀紀錄，不再顯示轉交、推薦或面試／錄用操作；後端完整狀態機與安全問題不在本輪。
 - 實際 `node --test tests/hr-workflow.test.mjs`：19 通過、0 失敗、0 跳過。
-- 最終 Docker build 通過，image `tk-saas-sales-demo-review:workflow-b`；僅重建 app，保留原資料庫與 volume，網站仍為 <http://localhost:8088/hr/login>。
+- 最終 Docker build 通過，image `kolecion-review:workflow-b`；僅重建 app，保留原資料庫與 volume，網站仍為 <http://localhost:8088/hr/login>。
 - `scripts/verify-local-review.py` 最終 20 通過、0 失敗。六角色登入與角色確認；仲介搜尋／篩選／詳情；390px；由 UI 完成建立需求→轉介→推薦→面試→錄用，逐步 API 讀回；新會員 UI 選角送審與重新整理；pageerror=0。
 - 瀏覽器測試中途三次因語言載入／accessible name／select 巢狀 label 定位失敗，修正測試定位後通過；最後產品小幅補完後重新 build 並完整重跑。沒有略過產品斷言。
 - 虛構工人與 pending 會員是隔離 fixture，不把 fixture 建立宣稱成真實註冊 UI。最終讀回累計會員 16、工人 7、案件 8、需求 3；不將所有既有資料都當成本輪建立。
@@ -201,7 +201,7 @@ PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12 。已在 feature �
 - 已依使用者確認，fetch 最新 main／wei，將 origin/main 快轉合併進本機 wei：ed3c2ab → e939b40；無衝突、沒有額外 merge commit。main 未修改、未 push。
 - 本輪本機配置在 `feature/local-review-onboarding`，與本機 wei 同 HEAD；所有新文件／配置尚未 commit。前輪地圖與比較報告保留。
 - 使用者另核准產生本機隨機 secrets、獨立 PostgreSQL schema 與虛構測試帳號。新增 `compose.review.yaml`、`scripts/local-review-bootstrap.mjs`，以 `.env.review.local`（Git／Docker 排除）保存 secrets。
-- Docker Desktop 容器 `tk-saas-review-app`／`tk-saas-review-postgres` 已啟動，網站 <http://localhost:8088/hr/login>。不啟動 DDNS、notebook、Nginx，不連真實 LINE／Google。
+- Docker Desktop 容器 `kolecion-review-app`／`kolecion-review-postgres` 已啟動，網站 <http://localhost:8088/hr/login>。不啟動 DDNS、notebook、Nginx，不連真實 LINE／Google。
 - 實際 build 通過；公開 HTTP 200／200，匿名 HR API 401；6 個角色經 Chromium 登入，HR API 皆 200，捕獲 pageerror=0。
 - 已用真實隔離 PostgreSQL 與各角色登入 session API 驗證建立需求、轉介、推薦、錄用；三次 POST 201、一次 PATCH 200，逐步讀回，最終建立 case 5、需求 filled。不是全按鈕 UI E2E。
 - 測試資料目前會員 14、案件 5、需求單 1。bootstrap 防重跑測試按預期拒絕（exit 1），前後計數均 `14|5|1`。

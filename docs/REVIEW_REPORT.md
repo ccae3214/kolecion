@@ -4,7 +4,7 @@
 
 日期：2026-11-10。對象：合作開發者／PR reviewer。
 
-PR：https://github.com/ccae3214/TK_SAAS_SALES_DEMO/pull/12
+PR：https://github.com/ccae3214/kolecion/pull/12
 
 本文件是實作者的自我審查與實際驗證報告，不是另一位 reviewer 的獨立核准。精確候選 head、GitHub CI 與可合併狀態以 PR 為準；不得把本機測試通過當成正式資料或部署放行。
 

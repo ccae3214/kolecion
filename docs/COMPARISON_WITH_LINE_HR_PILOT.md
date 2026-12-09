@@ -1,4 +1,4 @@
-# TK_SAAS_SALES_DEMO 與 line-hr-pilot 比較報告
+# Kolecion 與 line-hr-pilot 比較報告
 
 > 歷史快照：本報告以合併前 ed3c2ab 為基準。後續已將 main 的 e939b40 合併進本機 wei，並實際建立隔離 PostgreSQL／啟動網站；「只有文件／未啟動」等敘述僅代表本報告當時。最新本機狀態、環境變數與畫面證據請看 [LOCAL_REVIEW.md](LOCAL_REVIEW.md) 及 [TASK_LOG.md](TASK_LOG.md)。前輪安全發現不能因 merge 或啟動成功就視為已修復。
 
@@ -14,9 +14,9 @@
 
 ## 2. 比較基準與限制
 
-| 項目 | TK_SAAS_SALES_DEMO | line-hr-pilot |
+| 項目 | Kolecion | line-hr-pilot |
 | --- | --- | --- |
-| 來源 | `https://github.com/ccae3214/TK_SAAS_SALES_DEMO.git` | 本機既有 checkout |
+| 來源 | `https://github.com/ccae3214/kolecion.git` | 本機既有 checkout |
 | 比較分支 | `wei` | `release/v0.9.0-line-ui` |
 | 精確 commit | `ed3c2ab575d79e7d142ec03516c9f0d9b561e47d` | `c0790153c5fe98034fe1fa36977650082ad8d3d0` |
 | package 版本 | 0.1.0 | 0.9.2 |
@@ -153,10 +153,10 @@ DB 與加密金鑰必須分別妥善備份；失去金鑰無法解密，兩者�
 
 【WSL】
 
-    git clone --branch wei --single-branch https://github.com/ccae3214/TK_SAAS_SALES_DEMO.git <new-repo-root>
+    git clone --branch wei --single-branch https://github.com/ccae3214/kolecion.git <new-repo-root>
     git ls-remote origin refs/heads/wei
     git switch -c docs/project-map-comparison
-    docker build -t tk-saas-sales-demo-review:wei .
+    docker build -t kolecion-review:wei .
     docker compose config --quiet
 
 - clone／遠端 SHA 核對：成功，wei=ed3c2ab575d79e7d142ec03516c9f0d9b561e47d。
@@ -166,13 +166,13 @@ DB 與加密金鑰必須分別妥善備份；失去金鑰無法解密，兩者�
 
 【WSL】
 
-    docker run --rm --user 0 --mount type=bind,source=<new-repo-root>/package-lock.json,target=/app/package-lock.json,readonly --entrypoint npm tk-saas-sales-demo-review:wei audit --omit=dev --json
+    docker run --rm --user 0 --mount type=bind,source=<new-repo-root>/package-lock.json,target=/app/package-lock.json,readonly --entrypoint npm kolecion-review:wei audit --omit=dev --json
 
 - audit：exit 1，critical 4／high 8／moderate 3；未自動修正。
 
 【WSL】
 
-    docker run --rm --network none --mount type=bind,source=<new-repo-root>/src/lib/passwords.js,target=/review/passwords.js,readonly --entrypoint node tk-saas-sales-demo-review:wei --input-type=module -e 'import {hashPassword,verifyPassword} from "/review/passwords.js"; import assert from "node:assert/strict"; const h=await hashPassword("fictional-test-only"); assert(await verifyPassword("fictional-test-only",h)); assert.equal(await verifyPassword("wrong",h),false); assert.equal(await verifyPassword("x","malformed"),false); console.log("password checks: 3 passed, 0 failed");'
+    docker run --rm --network none --mount type=bind,source=<new-repo-root>/src/lib/passwords.js,target=/review/passwords.js,readonly --entrypoint node kolecion-review:wei --input-type=module -e 'import {hashPassword,verifyPassword} from "/review/passwords.js"; import assert from "node:assert/strict"; const h=await hashPassword("fictional-test-only"); assert(await verifyPassword("fictional-test-only",h)); assert.equal(await verifyPassword("wrong",h),false); assert.equal(await verifyPassword("x","malformed"),false); console.log("password checks: 3 passed, 0 failed");'
 
 - 密碼函式：3 個斷言通過、0 失敗（正確密碼／錯誤密碼／格式錯誤 hash）。不是整體登入驗收。
 - 第一次嘗試直接從 runner image 載入 `/app/src/lib/passwords.js` 失敗，因 standalone 不保留原始 src；改用來源檔唯讀掛載後通過。這是測試工具路徑修正，不是應用程式故障。

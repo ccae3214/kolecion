@@ -114,7 +114,7 @@
 
 ## 範圍界線
 
-- DB 授權只限既有 Docker 隔離虛構資料庫 `tk_saas_review` 的備份、還原驗證與 main 既有 migration；未修改 migration SQL、正式 schema 或正式資料。
+- DB 授權只限既有 Docker 隔離虛構資料庫 `kolecion_review` 的備份、還原驗證與 main 既有 migration；未修改 migration SQL、正式 schema 或正式資料。
 - 新會員保留 main 的所屬仲介與訓練中心選項，不縮回舊版只選角色。
 - main 已移除台灣仲介手動轉交 API；採 main 現行雇主直接選工／管理者指派，不能為讓舊測試通過而恢復舊權限。
 - 不改 secrets、不啟用外部 provider 或部署、不自動合併 main。

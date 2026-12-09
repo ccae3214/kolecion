@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from '../src/lib/passwords.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 const u = new URL(process.env.DATABASE_URL || 'http://invalid');
-if(process.env.LOCAL_REVIEW_ONLY !== '1' || u.hostname !== 'review-postgres' || u.pathname !== '/tk_saas_acceptance') throw new Error('Acceptance DB only');
+if(process.env.LOCAL_REVIEW_ONLY !== '1' || u.hostname !== 'review-postgres' || u.pathname !== '/kolecion_acceptance') throw new Error('Acceptance DB only');
 const pool = new pg.Pool({connectionString:process.env.DATABASE_URL});
 const count = await pool.query('SELECT count(*)::int n FROM hr_members');
 const newCohort=process.argv.includes('--new-cohort');

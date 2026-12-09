@@ -34,7 +34,7 @@ npm run db:backup
 Run once in an administrator PowerShell (every day at 03:00):
 
 ```powershell
-schtasks /Create /SC DAILY /ST 03:00 /TN "TK_SAAS_DB_Backup" /TR "cmd /c cd /d C:\Users\ccae3\Documents\GitHub\TK_SAAS_SALES_DEMO && if not exist backups mkdir backups && npm run db:backup >> backups\backup.log 2>&1"
+schtasks /Create /SC DAILY /ST 03:00 /TN "Kolecion_DB_Backup" /TR "cmd /c cd /d C:\Users\ccae3\Documents\GitHub\Kolecion && if not exist backups mkdir backups && npm run db:backup >> backups\backup.log 2>&1"
 ```
 
 查看是否有成功：打開 `backups\backup.log`，或確認 `backups\` 裡有今天的檔案。

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from '../src/lib/passwords.js';
 
 if (process.env.LOCAL_REVIEW_ONLY !== '1' || !process.env.REVIEW_DB_PASSWORD || !process.env.REVIEW_LOGIN_PASSWORD) throw new Error('Local review credentials required');
-const pool = new pg.Pool({ host: 'review-postgres', database: 'tk_saas_review', user: 'review', password: process.env.REVIEW_DB_PASSWORD, ssl: false });
+const pool = new pg.Pool({ host: 'review-postgres', database: 'kolecion_review', user: 'review', password: process.env.REVIEW_DB_PASSWORD, ssl: false });
 const query = async (sql, values) => (await pool.query(sql, values)).rows;
 const tag = `DEMO HTTP atomic ${randomUUID()}`;
 const fixtureIds = { workers: [], employers: [], cases: [], members: [], agencies: [] };

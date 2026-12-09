@@ -4,7 +4,7 @@ import { hashPassword } from '../../src/lib/passwords.js';
 
 export function reviewPool() {
   const url = new URL(process.env.DATABASE_URL);
-  if (process.env.LOCAL_REVIEW_ONLY !== '1' || url.pathname !== '/tk_saas_review' || url.hostname !== 'review-postgres') {
+  if (process.env.LOCAL_REVIEW_ONLY !== '1' || url.pathname !== '/kolecion_review' || url.hostname !== 'review-postgres') {
     throw new Error('Fixtures refuse non-review databases');
   }
   return new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: false });

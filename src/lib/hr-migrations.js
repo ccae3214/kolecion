@@ -21,6 +21,7 @@ import { ensureAuditSchema } from '@/lib/hr-audit';
 import { ensureAgencyAuditSchema } from '@/lib/hr-agency-audit';
 import { ensureTrainingCenterAuditSchema } from '@/lib/hr-tc-audit';
 import { ensureWorkerLogSchema } from '@/lib/hr-worker-log';
+import { ensureEmployerLogSchema } from '@/lib/hr-employer-log';
 import { ensureLineLanguageSyncSchema } from '@/lib/hr-line-language-sync';
 import { ensureLogTable as ensureExpiryReminderLog } from '@/lib/hr-expiry-reminders-store';
 import { ensureScheduleLogTable } from '@/lib/hr-schedule-reminders-store';
@@ -62,6 +63,7 @@ export const MIGRATION_STEPS = [
   ['agency-audit', () => ensureAgencyAuditSchema()],
   ['training-center-audit', () => ensureTrainingCenterAuditSchema()],
   ['worker-log', () => ensureWorkerLogSchema()],
+  ['employer-log', () => ensureEmployerLogSchema()],
   ['worker-progress', () => ensureWorkerProgressSchema()],
   // 個人文件 OCR 預檢結果（只存提示，不存 OCR 全文；見 hr-document-precheck-store.js）。
   ['document-checks', () => ensureDocumentCheckSchema(pool)],

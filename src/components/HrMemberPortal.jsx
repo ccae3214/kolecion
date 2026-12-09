@@ -48,6 +48,7 @@ import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import HrEmployerShortlist from '@/components/HrEmployerShortlist';
 import HrOrderAssist from '@/components/HrOrderAssist';
 import HrWorkerActivityLog from '@/components/HrWorkerActivityLog';
+import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import HrInstallApp from '@/components/HrInstallApp';
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { WORKER_STAGES, DOCUMENT_GUIDE, STAGE_NOTICE, STAGE_HELP, DOCUMENT_STATUS_FILTERS, workerDocumentGroup, workerNeedsUpload, stageOfRequirement, stageOfStep } from '@/lib/hr-worker-stages';
@@ -1706,7 +1707,7 @@ export default function HrMemberPortal({ actor }) {
     {activeWorkspaceTab==='basic'&&data.role!=='worker'&&<section className="hr-member-card"><h2>基本資料</h2><dl className="workspace-basic-fields"><div><dt>姓名</dt><dd>{data.actor?.name||actor.name||'—'}</dd></div><div><dt>Email</dt><dd>{data.actor?.email||actor.email||'—'}</dd></div><div><dt>會員類型</dt><dd>{data.role==='agency'?(data.agencyType==='taiwan'?'台灣仲介':'菲律賓仲介'):data.roleName||'會員'}</dd></div>{data.role==='employer'&&data.employers[0]&&<div><dt>雇主／客戶</dt><dd>{data.employers[0].name}</dd></div>}{data.role==='employer'&&data.employers[0]&&<EmployerProfileItems employer={data.employers[0]}/>}{data.role==='agency'&&<><div><dt>所屬仲介</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.name||'—'}</dd></div><div><dt>國家／地區</dt><dd>{data.agencies.find(item=>Number(item.id)===Number(data.agencyId))?.country||'尚未填寫，請由仲介管理者在下方「仲介機構資料」補上'}</dd></div></>}</dl>{data.role==='employer'&&data.employers[0]&&<div className="candidate-actions" style={{marginTop:12}}><button type="button" onClick={()=>beginEmployerEdit(data.employers[0])}>編輯雇主資料</button></div>}</section>}
     {activeWorkspaceTab==='basic'&&data.role==='agency'&&<HrAgencyProfile onSaved={refresh}/>}
     {activeWorkspaceTab==='auditLog'&&data.role==='agency'&&data.isAgencyAdmin&&<HrAgencyAuditLog/>}
-    {activeWorkspaceTab==='activityLog'&&data.role==='worker'&&<HrWorkerActivityLog self/>}
+    {activeWorkspaceTab==='activityLog'&&data.role==='worker'&&<HrWorkerActivityLog self/>}{activeWorkspaceTab==='activityLog'&&data.role==='employer'&&<HrEmployerActivityLog self/>}
     {activeWorkspaceTab==='basic'&&data.role==='agency'&&<HrAgencyCertifications role={data.role} onChanged={refresh}/>}
     {/* 操作多半在頁面下方按，訊息放在頁首會被捲出畫面；改成黏在頁首下方的提示列。 */}
     {error&&<p className="hr-request-error hr-portal-toast" role="alert"><span>{error}</span><button type="button" className="hr-portal-toast-close" aria-label="關閉訊息" onClick={()=>setError('')}><X size={16} aria-hidden="true"/></button></p>}

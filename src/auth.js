@@ -127,6 +127,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       } catch (error) {
         console.error('hr_worker_log_login_failed', error?.message || 'Error');
       }
+      try {
+        // 雇主會員的活動紀錄：記一筆登入（只記雇主會員；失敗不影響登入）。
+        const lineUserId = signInLineUserId({ user, account, profile });
+        const { recordEmployerLogin } = await import('@/lib/hr-employer-log');
+        void recordEmployerLogin({ lineUserId, email: user?.email || null });
+      } catch (error) {
+        console.error('hr_employer_log_login_failed', error?.message || 'Error');
+      }
     },
   },
   callbacks: {

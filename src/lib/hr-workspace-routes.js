@@ -44,7 +44,7 @@ export function workspaceTabsFor({ role, isAgencyAdmin = false } = {}) {
     ...(role === 'worker' ? ['training'] : []),
     'chat',
     ...(role === 'agency' && isAgencyAdmin ? ['auditLog'] : []),
-    ...(role === 'worker' ? ['activityLog'] : []),
+    ...(role === 'worker' || role === 'employer' ? ['activityLog'] : []),
     'basic',
   ];
 }

@@ -11,6 +11,8 @@ import {
 import { APPROVAL_MESSAGES, validateApprovalFields } from '@/lib/hr-employer-approval';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
+import { recordEmployerLog } from '@/lib/hr-employer-log';
+import { describeEmployerDocument } from '@/lib/hr-employer-log-core';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -99,6 +101,8 @@ export async function POST(request) {
       await recordAgencyAction({ principal, session, action: 'upload', type: 'employer-document', id: inserted.rows[0].id, name: employer.name,
         zh: `為雇主「${employer.name}」上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）`, en: `Uploaded ${EMPLOYER_DOCUMENT_TYPES[docType].en} for employer "${employer.name}" (No. ${approval.number})` });
     }
+    await recordEmployerLog({ employerId, employerName: employer.name, principal, session, targetType: 'employer-document', targetName: EMPLOYER_DOCUMENT_TYPES[docType].zh,
+      entry: describeEmployerDocument({ name: EMPLOYER_DOCUMENT_TYPES[docType].zh, nameEn: EMPLOYER_DOCUMENT_TYPES[docType].en, filename }) });
     return NextResponse.json({ ok: true, id: inserted.rows[0].id }, { status: 201 });
   } catch (error) {
     console.error('hr_employer_document_upload_failed', error?.name || 'Error');
@@ -120,6 +124,9 @@ export async function DELETE(request) {
     if (!doc) return fail('找不到這份文件。', 404);
     if (!canManageEmployerDocuments(principal, { id: doc.employer_id, agency_id: doc.agency_id })) return fail('此帳號無權刪除這份文件。', 403);
     await pool.query('DELETE FROM hr_employer_documents WHERE id=$1', [id]);
+    const deletedType = EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter;
+    await recordEmployerLog({ employerId: doc.employer_id, employerName: doc.employer_name, principal, session, targetType: 'employer-document', targetName: deletedType.zh,
+      entry: describeEmployerDocument({ deleted: true, name: deletedType.zh, nameEn: deletedType.en, filename: doc.original_filename }) });
     if (principal.role === 'admin') {
       await recordAdminAction({ principal, session, action: '刪除', type: 'employer-document', id: doc.id, name: doc.employer_name,
         phrase: `刪除了${doc.employer_name}雇主的${(EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter).zh}（${doc.original_filename}）` });

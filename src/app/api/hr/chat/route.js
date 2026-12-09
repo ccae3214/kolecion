@@ -141,7 +141,9 @@ export async function POST(request) {
     await ensureTrainingCenterSchema();
     await syncRooms();
     await trackAdmin(principal,session);
-    const body=await request.json(),roomId=Number(body.roomId),message=typeof body.message==='string'?body.message.trim():'';
+    const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'訊息格式不正確。',en:'Invalid message.'},{status:400});
+    const roomId=Number(body.roomId),message=typeof body.message==='string'?body.message.trim():'';
     if(body.type==='friend'){
       // 從好友列表直接開私訊：只能對自己的好友（單獨聊天過的人），系統管理員還可以對其他系統管理員。
       const friend=(await friendsOf(principal,session)).find(item=>item.key===body.targetKey);

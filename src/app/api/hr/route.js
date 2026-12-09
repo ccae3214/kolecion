@@ -338,11 +338,13 @@ async function handlePost(request) {
     const principal = await getHrPrincipal(session);
     if (!principal || !['admin','agency','employer'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
     const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
     const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
     return await dispatchPost({ principal, session, body, actor }); // 必須 await，handler 丟出的資料庫錯誤才會被下面的 catch 轉成對應回應
   } catch (error) {
     if (error instanceof LinkedRecordError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof SyntaxError) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
+    if (error?.code === '22P02' || error?.code === '22003') return NextResponse.json({ error: '資料格式不正確。' }, { status: 400 });
     if (error?.code === '23505') return NextResponse.json({ error: '資料已存在，請檢查 Email。' }, { status: 409 });
     if (error?.code === '23503') return NextResponse.json({ error: '關聯資料不存在，請重新整理後再選擇。' }, { status: 400 });
     console.error('hr_management_create_failed', error?.name || 'Error');
@@ -360,6 +362,7 @@ async function handlePatch(request) {
     if (!principal || !['admin','agency','employer','worker'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
     const isRootAdmin = isHrRootAdminSession(session);
     const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
     const id = Number(body.id), actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入',254);
     if (body.type === 'employer-request-review') {
       if (!canReviewEmployerRequests(principal)) return NextResponse.json({ error: '只有台灣仲介可以審核所屬的新雇主。' }, { status: 403 });
@@ -660,12 +663,14 @@ async function handlePatch(request) {
     }
     if (body.type === 'member-profile' && principal.is_agency_admin) {
       const memberId=Number(body.id);
+      if (!validId(memberId)) return NextResponse.json({ error: '會員編號不正確。' }, { status: 400 });
       const inAgency=await query(`SELECT m.id FROM hr_members m LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_employers e ON e.id=m.employer_id
         WHERE m.id=$1 AND (m.agency_id=$2 OR w.agency_id=$2 OR e.agency_id=$2)`,[memberId,principal.agency_id]);
       if (!inAgency.length) return NextResponse.json({error:'仲介管理者只能編輯所屬機構的會員。'},{status:403});
     }
     if (body.type === 'member' && principal.is_agency_admin) {
       const memberId=Number(body.id);
+      if (!validId(memberId)) return NextResponse.json({ error: '會員編號不正確。' }, { status: 400 });
       const inAgency=await query(`SELECT m.id FROM hr_members m LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_employers e ON e.id=m.employer_id
         WHERE m.id=$1 AND (m.agency_id=$2 OR w.agency_id=$2 OR e.agency_id=$2)`,[memberId,principal.agency_id]);
       if (!inAgency.length || body.role !== undefined) return NextResponse.json({error:'仲介管理者只能管理所屬機構會員的啟用狀態。'},{status:403});
@@ -1165,6 +1170,8 @@ async function handlePatch(request) {
   } catch (error) {
     if (error instanceof LinkedRecordError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error?.code === '23505') return NextResponse.json({ error: 'Email、LINE User ID 或所屬資料已由其他會員使用，請確認後再試。' }, { status: 409 });
+    if (error instanceof SyntaxError) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
+    if (error?.code === '22P02' || error?.code === '22003') return NextResponse.json({ error: '資料格式不正確。' }, { status: 400 });
     if (error?.code === '23503') return NextResponse.json({ error: '關聯資料不存在，請重新整理後再選擇。' }, { status: 400 });
     console.error('hr_management_update_failed', error?.name || 'Error');
     return NextResponse.json({ error: '更新失敗，請稍後再試。' }, { status: 500 });

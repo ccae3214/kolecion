@@ -41,6 +41,7 @@ export async function POST(request) {
     await ensureChatSchema();
     await ensureTrainingCenterSchema();
     const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'資料格式不正確。',en:'Invalid request.'},{status:400});
     const key=getReaderKey(principal,session);
     const name=principal.name||session.user.name||'管理者';
     // 連線票證：讓這個瀏覽器的 WebSocket 登記成「這個人在線」，才收得到來電。

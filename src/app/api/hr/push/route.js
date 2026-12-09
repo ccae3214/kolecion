@@ -45,6 +45,7 @@ export async function POST(request) {
   if(who.response)return who.response;
   try {
     const body=await request.json();
+    if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'資料格式不正確。',en:'Invalid request.'},{status:400});
     const lang=normalizeLanguage(body.lang);
     // 關閉通知不需要推播金鑰：金鑰被移除後，使用者仍然要能把自己的訂閱清掉
     if(body.type==='unsubscribe'){

@@ -1,4 +1,5 @@
 import pkg from 'pg';
+import { poolOptions } from './db-pool-options.js';
 const { Pool } = pkg;
 
 // DATE 欄位（例如申請步驟完成日、預計到職日）直接回傳 'YYYY-MM-DD' 字串，不轉成 JavaScript Date。
@@ -18,6 +19,7 @@ const pool = connectionString
     connectionString,
     // Disable SSL for local Docker network
     ssl: false,
+    ...poolOptions(),
   })
   : new Proxy({}, {
     get(_target, property) {

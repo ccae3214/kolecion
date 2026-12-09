@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { TRAINING_EVIDENCE_SQL } from '../src/lib/hr-training-evidence.js';
 import { deriveTrainingStatus, taipeiToday } from '../src/lib/hr-training-auto-status.js';
 import { caseTaiwanAgencySql } from '../src/lib/hr-case-agency.js';
+import { hrReadScope } from '../src/lib/hr-read-scope.js';
 import { canReviewWorkerRequests } from '../src/lib/hr-agency-worker-requests.js';
 import { canReviewEmployerRequests, pendingEmployerRequests } from '../src/lib/hr-employer-request-review.js';
 
@@ -73,12 +74,13 @@ const ROUTES = [
   [/c\.proposed_by IS NULL/, () => []],
   [/WHERE m\.role='agency' AND/, () => []],
   [/FROM hr_case_certifications k/, () => []],
+  [/SELECT DISTINCT worker_id FROM hr_cases/, () => [...new Set(DATA.cases.map(row => row.worker_id))].map(worker_id => ({ worker_id }))],
   [/FROM hr_tc_enrollments/, () => []],
   [/FROM hr_case_acknowledgments/, () => []],
   [/FROM hr_workers w LEFT JOIN hr_agencies a ON a\.id=w\.agency_id LEFT JOIN hr_worker_health_training/, () => []],
 ];
 
-async function callGet(principal, user = { email: 'viewer@example.test' }) {
+async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLog = []) {
   const doubles = {
     NextResponse: { json: (body, init = {}) => ({ status: init.status || 200, body }) },
     auth: async () => ({ user }),
@@ -89,7 +91,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }) {
     ensureSchema: async () => {},
     ensureTrainingCenterSchema: async () => {},
     canReviewWorkerRequests, countPendingWorkerRequests: async () => 0,
-    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, canReviewEmployerRequests, pendingEmployerRequests,
+    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope,
     certifiedPhilippinesAgencyIds: async () => new Set([20]),
     entryGateClosedSql: () => 'FALSE',
     reminderKindsForRole: () => null,
@@ -98,6 +100,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }) {
     attachDocumentChecks: async (_db, { submissions, requirements }) => ({ submissions, requirements }),
     pool: {},
     query: async sql => {
+      sqlLog.push(String(sql));
       const route = ROUTES.find(([pattern]) => pattern.test(sql));
       if (!route) throw new Error(`測試替身沒有對應的查詢：${String(sql).slice(0, 80)}`);
       return structuredClone(route[1]());
@@ -192,4 +195,25 @@ test('訓練中心看不到工作者、雇主與案件的完整資料', async ()
   assert.deepEqual(body.cases, []);
   assert.deepEqual(body.requirements, []);
   assertNoPrivateData(body);
+});
+
+// 假資料庫不會真的套用 WHERE，所以上面所有隔離測試驗證的是「JS 過濾仍然把關」；
+// 這裡另外確認 SQL 真的依身分縮小範圍、並跳過用不到的表（效能修正：以前每次都讀全部資料表）。
+test('GET 依身分在 SQL 縮小範圍，並跳過用不到的表', async () => {
+  const worker = [];
+  await callGet({ role: 'worker', worker_id: 1, name: 'Worker One' }, undefined, worker);
+  const workerSql = worker.join('\n');
+  assert.match(workerSql, /w\.id=1/);
+  assert.match(workerSql, /r\.worker_id=1/);
+  assert.doesNotMatch(workerSql, /FROM hr_job_orders o|FROM hr_job_order_agencies oa|FROM hr_job_order_routes r|c\.proposed_by IS NULL/, '工作者不需要需求單資料');
+  assert.doesNotMatch(workerSql, /FROM hr_members m LEFT JOIN hr_agencies a ON a\.id=m\.agency_id/, '工作者不需要會員清單');
+
+  const center = [];
+  await callGet({ role: 'training_center', name: 'Center' }, undefined, center);
+  assert.doesNotMatch(center.join('\n'), /FROM hr_cases c JOIN hr_employers e|FROM hr_worker_documents r|FROM hr_case_tasks t/, '訓練中心不讀案件與文件');
+
+  const admin = [];
+  await callGet({ role: 'admin', name: 'Admin' }, undefined, admin);
+  assert.doesNotMatch(admin.join('\n'), /WHERE TRUE AND/, '管理者不縮小範圍');
+  assert.match(admin.join('\n'), /FROM hr_members m LEFT JOIN hr_agencies a/, '管理者要讀會員清單');
 });

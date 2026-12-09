@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Mic, MicOff, Phone, PictureInPicture2, PhoneOff, Video, VideoOff, Volume2, VolumeX } from 'lucide-react';
+import { MessageCircle, Mic, MicOff, MonitorOff, MonitorUp, Phone, PictureInPicture2, PhoneOff, Video, VideoOff, Volume2, VolumeX } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { CallClient } from '@/lib/hr-call-client';
@@ -19,6 +19,7 @@ export const COPY = {
   zh: {
     incomingVoice: '語音來電', incomingVideo: '視訊來電', accept: '接聽', acceptVoice: '僅語音接聽', decline: '拒絕', hangUp: '掛斷',
     mute: '關閉麥克風', unmute: '開啟麥克風', speakerOff: '關閉喇叭', speakerOn: '開啟喇叭', cameraOff: '關閉鏡頭', cameraOn: '開啟鏡頭', me: '我',
+    shareScreen: '分享螢幕', stopShare: '停止分享螢幕',
     calling: '撥號中…', waiting: '等待對方接聽…', reconnecting: '重新連線中…', connecting: '連線中…', inCall: count => `通話中 · ${count + 1} 人`,
     dismiss: '關閉', callWindow: '通話視窗',
     enlarge: '放大畫面', backToGrid: '回到並排畫面',
@@ -34,7 +35,7 @@ export const COPY = {
     notices: {
       permission: '無法使用麥克風或鏡頭。請在瀏覽器的網址列旁允許權限；如果是在 LINE 內開啟，請改用 Chrome 或 Safari 開啟本網站。',
       'no-device': '找不到麥克風，請確認裝置後再試一次。', 'device-busy': '麥克風或鏡頭正被其他程式使用，請關閉後再試一次。',
-      'no-camera': '找不到可用的鏡頭，已改用語音通話。', 'peer-hangup': '對方已掛斷，通話已結束。', 'no-mic': '找不到麥克風，已加入通話但對方聽不到你的聲音。請確認裝置後重新加入。', unsupported: '這個瀏覽器不支援通話，請改用最新版的 Chrome 或 Safari。', insecure: '目前的網址不是安全連線（https），瀏覽器會封鎖麥克風與鏡頭。請改用 https 網址開啟本網站。', 'in-app': '應用程式內建的瀏覽器（例如 LINE）不支援通話。請從選單選擇用 Safari 或 Chrome 開啟本網站。',
+      'screen-failed': '無法分享螢幕。請確認瀏覽器與系統已允許螢幕錄製，再試一次。', 'no-camera': '找不到可用的鏡頭，已改用語音通話。', 'peer-hangup': '對方已掛斷，通話已結束。', 'no-mic': '找不到麥克風，已加入通話但對方聽不到你的聲音。請確認裝置後重新加入。', unsupported: '這個瀏覽器不支援通話，請改用最新版的 Chrome 或 Safari。', insecure: '目前的網址不是安全連線（https），瀏覽器會封鎖麥克風與鏡頭。請改用 https 網址開啟本網站。', 'in-app': '應用程式內建的瀏覽器（例如 LINE）不支援通話。請從選單選擇用 Safari 或 Chrome 開啟本網站。',
       offline: '通話連線尚未就緒，請稍後再試。', session: '登入已逾時，請重新整理頁面並重新登入後再試。', service: '通話服務暫時無法使用，請稍後再試；若持續發生請聯絡管理員。', 'ws-failed': '無法連上通話伺服器，請檢查網路後再試；若持續發生請聯絡管理員。', timeout: '連線逾時，請再試一次。', 'connection-lost': '網路中斷，通話已結束。', 'peer-failed': '已接通，但影像與聲音一直連不上對方（雙方的網路可能無法直連）。請改用 Wi-Fi 或行動網路後重新撥打；若持續發生，請聯絡管理員確認通話中繼伺服器（TURN）已啟用。',
       declined: name => `${name || '對方'}已拒絕通話。`, 'no-answer': '沒有人接聽。', 'everyone-left': '其他人都已離開，通話結束。',
       full: '通話人數已滿。', 'sfu-failed': '無法連上影像伺服器，請檢查網路後再試；若持續發生請聯絡管理員。', 'bad-ticket': '通話驗證失敗，請重新整理頁面後再試。', 'already-in-call': '你已經在通話中。',
@@ -44,6 +45,7 @@ export const COPY = {
   en: {
     incomingVoice: 'Voice call', incomingVideo: 'Video call', accept: 'Answer', acceptVoice: 'Answer with voice only', decline: 'Decline', hangUp: 'Hang up',
     mute: 'Mute microphone', unmute: 'Unmute microphone', speakerOff: 'Turn speaker off', speakerOn: 'Turn speaker on', cameraOff: 'Turn camera off', cameraOn: 'Turn camera on', me: 'Me',
+    shareScreen: 'Share screen', stopShare: 'Stop sharing screen',
     calling: 'Calling…', waiting: 'Waiting for others to answer…', reconnecting: 'Reconnecting…', connecting: 'Connecting…', inCall: count => `In call · ${count + 1} people`,
     dismiss: 'Close', callWindow: 'Call window',
     enlarge: 'Enlarge video', backToGrid: 'Back to side-by-side view',
@@ -59,7 +61,7 @@ export const COPY = {
     notices: {
       permission: 'The microphone or camera cannot be used. Allow access in the browser address bar. If you opened this site inside LINE, open it in Chrome or Safari instead.',
       'no-device': 'No microphone was found. Check your device and try again.', 'device-busy': 'The microphone or camera is being used by another app. Close it and try again.',
-      'no-camera': 'No usable camera was found, so the call was started with voice only.', 'peer-hangup': 'The other person hung up, so the call ended.', 'no-mic': 'No microphone was found. You joined the call, but others cannot hear you. Check your device and rejoin.', unsupported: 'This browser does not support calls. Please use the latest Chrome or Safari.', insecure: 'This page is not on a secure (https) connection, so the browser blocks the microphone and camera. Please open the site with its https address.', 'in-app': 'In-app browsers such as LINE do not support calls. Open this site in Safari or Chrome from the menu.',
+      'screen-failed': 'Could not share the screen. Allow screen recording in your browser and system settings, then try again.', 'no-camera': 'No usable camera was found, so the call was started with voice only.', 'peer-hangup': 'The other person hung up, so the call ended.', 'no-mic': 'No microphone was found. You joined the call, but others cannot hear you. Check your device and rejoin.', unsupported: 'This browser does not support calls. Please use the latest Chrome or Safari.', insecure: 'This page is not on a secure (https) connection, so the browser blocks the microphone and camera. Please open the site with its https address.', 'in-app': 'In-app browsers such as LINE do not support calls. Open this site in Safari or Chrome from the menu.',
       offline: 'The call connection is not ready yet. Please try again shortly.', session: 'Your session has expired. Refresh the page and sign in again.', service: 'The call service is temporarily unavailable. Try again later, and contact your administrator if it keeps happening.', 'ws-failed': 'Cannot reach the call server. Check your connection and try again, and contact your administrator if it keeps happening.', timeout: 'The connection timed out. Please try again.', 'connection-lost': 'The network was interrupted and the call ended.', 'peer-failed': 'The call was answered, but video and audio could not connect to the other person (the two networks may not be able to reach each other directly). Switch between Wi-Fi and mobile data and call again, and ask your administrator to check that the call relay server (TURN) is enabled if it keeps happening.',
       declined: name => `${name || 'The other person'} declined the call.`, 'no-answer': 'No one answered.', 'everyone-left': 'Everyone else has left, so the call ended.',
       full: 'The call is full.', 'sfu-failed': 'Cannot reach the video server. Check your connection and try again, and contact your administrator if it keeps happening.', 'bad-ticket': 'Call verification failed. Refresh the page and try again.', 'already-in-call': 'You are already in a call.',
@@ -103,14 +105,16 @@ export function MediaStatus({ media, copy }) {
   </span>;
 }
 
-function Tile({ stream, name, local = false, state, speakerOff = false, media, copy, focused = false, onSelect = null }) {
+function Tile({ stream, name, local = false, state, speakerOff = false, media, copy, focused = false, onSelect = null, screen = false }) {
   const ref = useRef(null);
   useEffect(() => { if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream || null; }, [stream]);
-  const hasVideo = !!stream?.getVideoTracks().some(track => track.readyState === 'live' && (local ? track.enabled : true));
+  // 對方沒開鏡頭也沒分享螢幕時，保留的影像通道是空的，顯示頭像
+  const idle = !local && media?.cam === 'none' && media?.screen !== 'on';
+  const hasVideo = !idle && !!stream?.getVideoTracks().some(track => track.readyState === 'live' && (local ? track.enabled : true));
   // 點畫面放大這個人；已經放大的再點一次回到並排。用鍵盤（Enter／空白鍵）也可以操作。
   const label = focused ? copy.backToGrid : `${copy.enlarge} · ${name}`;
   const select = () => onSelect?.();
-  return <div className={`hr-call-tile ${local ? 'is-local' : ''} ${hasVideo ? '' : 'no-video'} ${focused ? 'is-focused' : ''} ${onSelect ? 'is-selectable' : ''}`} data-state={state || ''}
+  return <div className={`hr-call-tile ${local ? 'is-local' : ''} ${hasVideo ? '' : 'no-video'} ${focused ? 'is-focused' : ''} ${screen ? 'is-screen' : ''} ${onSelect ? 'is-selectable' : ''}`} data-state={state || ''}
     {...(onSelect ? { role: 'button', tabIndex: 0, 'aria-pressed': focused, 'aria-label': label, title: label, onClick: select, onKeyDown: event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } } } : {})}>
     {/* 沒有影像時 video 元素仍保留（聲音要靠它播放），只是看不到 */}
     <video ref={ref} autoPlay playsInline muted={local || speakerOff} className={hasVideo ? '' : 'hr-call-audio-only'} />
@@ -232,13 +236,14 @@ export function CallView({ state, lang, actions }) {
       <header className="hr-call-header hr-call-drag-handle" {...(pipWindow ? {} : { tabIndex: 0, title: copy.moveWindow, 'aria-label': `${show(call.title)} · ${copy.moveWindow}`, ...drag })}><strong>{show(call.title)}</strong><span aria-live="polite">{status}</span></header>
       {/* 所有人並排；點某個人的畫面就放大他，其他人縮成下方一排小畫面。只有自己一個人時不用放大。 */}
       <div className={`hr-call-grid count-${tileCount} ${focused ? 'has-focus' : ''}`} style={focused ? { '--hr-call-others': tileTotal - 1 } : undefined}>
-        {call.peers.map(peer => <Tile key={peer.id} stream={peer.stream} name={peer.name} state={peer.state} speakerOff={!call.speakerOn} media={peer.media} copy={copy} focused={focused === String(peer.id)} onSelect={selectable ? () => toggleFocus(String(peer.id)) : null} />)}
-        <Tile key="me" stream={call.localStream} name={copy.me} local media={call.media} copy={copy} focused={focused === 'me'} onSelect={selectable ? () => toggleFocus('me') : null} />
+        {call.peers.map(peer => <Tile key={peer.id} stream={peer.stream} name={peer.name} state={peer.state} speakerOff={!call.speakerOn} media={peer.media} screen={peer.media?.screen === 'on'} copy={copy} focused={focused === String(peer.id)} onSelect={selectable ? () => toggleFocus(String(peer.id)) : null} />)}
+        <Tile key="me" stream={call.screenSharing ? call.screenStream : call.localStream} screen={call.screenSharing} name={copy.me} local media={call.media} copy={copy} focused={focused === 'me'} onSelect={selectable ? () => toggleFocus('me') : null} />
       </div>
       <footer className="hr-call-controls">
         {call.hasMic && <button type="button" className={`hr-call-round ${call.micOn ? '' : 'is-off'}`} onClick={actions.toggleMic} aria-pressed={!call.micOn} aria-label={call.micOn ? copy.mute : copy.unmute} title={call.micOn ? copy.mute : copy.unmute}>{call.micOn ? <Mic size={22} /> : <MicOff size={22} />}</button>}
         <button type="button" className={`hr-call-round ${call.speakerOn ? '' : 'is-off'}`} onClick={actions.toggleSpeaker} aria-pressed={!call.speakerOn} aria-label={call.speakerOn ? copy.speakerOff : copy.speakerOn} title={call.speakerOn ? copy.speakerOff : copy.speakerOn}>{call.speakerOn ? <Volume2 size={22} /> : <VolumeX size={22} />}</button>
         {call.hasCamera && <button type="button" className={`hr-call-round ${call.camOn ? '' : 'is-off'}`} onClick={actions.toggleCamera} aria-pressed={!call.camOn} aria-label={call.camOn ? copy.cameraOff : copy.cameraOn} title={call.camOn ? copy.cameraOff : copy.cameraOn}>{call.camOn ? <Video size={22} /> : <VideoOff size={22} />}</button>}
+        {call.canShareScreen && call.phase === 'active' && <button type="button" className={`hr-call-round hr-call-screen-toggle ${call.screenSharing ? 'is-active' : ''}`} onClick={actions.toggleScreenShare} aria-pressed={call.screenSharing} aria-label={call.screenSharing ? copy.stopShare : copy.shareScreen} title={call.screenSharing ? copy.stopShare : copy.shareScreen}>{call.screenSharing ? <MonitorOff size={22} /> : <MonitorUp size={22} />}</button>}
         <button type="button" className={`hr-call-round hr-call-chat-toggle ${chatOpen ? 'is-active' : ''}`} onClick={() => setChatOpen(open => !open)} aria-pressed={chatOpen}
           aria-label={chatOpen ? copy.closeChat : chatUnread ? `${copy.openChat} · ${copy.chatUnread(chatUnread)}` : copy.openChat} title={chatOpen ? copy.closeChat : copy.openChat}>
           <MessageCircle size={22} />{!chatOpen && chatUnread > 0 && <span className="hr-call-chat-badge" aria-hidden="true">{chatUnread > 99 ? '99+' : chatUnread}</span>}
@@ -412,6 +417,7 @@ export default function HrCallProvider() {
     toggleMic: () => clientRef.current?.toggleMic(),
     toggleCamera: () => clientRef.current?.toggleCamera(),
     toggleSpeaker: () => clientRef.current?.toggleSpeaker(),
+    toggleScreenShare: () => void clientRef.current?.toggleScreenShare(),
     dismissNotice: () => clientRef.current?.clearNotice(),
   };
   return <CallView state={state} lang={lang} actions={actions} />;

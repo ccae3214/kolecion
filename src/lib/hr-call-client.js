@@ -49,7 +49,7 @@ export function unsupportedReason(env = globalThis) {
 export function normalizeMedia(value) {
   const pick = (input, allowed, fallback) => (allowed.includes(input) ? input : fallback);
   const source = value && typeof value === 'object' ? value : {};
-  return { mic: pick(source.mic, ['on', 'off', 'none'], 'on'), cam: pick(source.cam, ['on', 'off', 'none'], 'none'), speaker: pick(source.speaker, ['on', 'off'], 'on') };
+  return { mic: pick(source.mic, ['on', 'off', 'none'], 'on'), cam: pick(source.cam, ['on', 'off', 'none'], 'none'), speaker: pick(source.speaker, ['on', 'off'], 'on'), ...(source.screen === 'on' ? { screen: 'on' } : {}) };
 }
 
 // 信令訊息類型 → CallClient 的處理方法（以 this 呼叫）。不在表裡的類型直接忽略。
@@ -96,6 +96,8 @@ export class CallClient {
     this.peers = new Map();
     this.call = null;
     this.localStream = null;
+    this.screenTrack = null; // 分享中的螢幕畫面；有值時取代鏡頭傳給其他人
+    this.screenStream = null; // 給自己預覽用
     this.speakerOn = true; // 喇叭（聽對方的聲音）開關；每通電話開始時預設開啟
     this.notice = null;
     this.entering = false;
@@ -107,7 +109,7 @@ export class CallClient {
   // 自己的麥克風／鏡頭／喇叭狀態（'on' 開啟、'off' 已關閉、'none' 沒有這個裝置），會同步給通話中的其他人。
   localMedia(stream = this.localStream) {
     const state = tracks => (!tracks?.length ? 'none' : tracks.some(track => track.enabled) ? 'on' : 'off');
-    return { mic: state(stream?.getAudioTracks()), cam: state(stream?.getVideoTracks()), speaker: this.speakerOn ? 'on' : 'off' };
+    return { mic: state(stream?.getAudioTracks()), cam: state(stream?.getVideoTracks()), speaker: this.speakerOn ? 'on' : 'off', ...(this.screenTrack ? { screen: 'on' } : {}) };
   }
 
   sendMedia() { if (this.call) this.send({ t: 'media', media: this.localMedia() }); }
@@ -126,6 +128,9 @@ export class CallClient {
         hasCamera: !!this.localStream?.getVideoTracks().length,
         hasMic: !!this.localStream?.getAudioTracks().length,
         speakerOn: this.speakerOn,
+        canShareScreen: !!this.media?.getDisplayMedia,
+        screenSharing: !!this.screenTrack,
+        screenStream: this.screenStream,
         media: this.localMedia(),
         peers: [...this.peers.values()].map(peer => ({ id: peer.id, name: peer.name, state: peer.state, stream: peer.lk ? this.lkStreams.get(peer.lk) || null : peer.stream, media: peer.media })),
       },
@@ -329,6 +334,62 @@ export class CallClient {
   // 關喇叭只是不播放對方的聲音（畫面層把對方的 video 設為靜音），連線與麥克風都不受影響
   toggleSpeaker() { if (!this.call) return; this.speakerOn = !this.speakerOn; this.sendMedia(); this.emit(); }
 
+  // ------------------------------------------------------------ 分享螢幕
+  // 用螢幕畫面取代送出去的影像；麥克風不受影響。手機瀏覽器沒有 getDisplayMedia，只能觀看。
+  async toggleScreenShare() {
+    if (this.screenTrack) { await this.stopScreenShare(); return; }
+    const call = this.call;
+    if (!call || this.pickingScreen || !this.media?.getDisplayMedia) return;
+    this.pickingScreen = true;
+    try {
+      const stream = await this.media.getDisplayMedia({ video: { frameRate: { ideal: 15 } }, audio: false });
+      const track = stream.getVideoTracks()[0];
+      if (this.call !== call || !track) { stream.getTracks().forEach(item => item.stop()); return; }
+      this.screenTrack = track;
+      this.screenStream = stream;
+      track.onended = () => void this.stopScreenShare(); // 使用者按瀏覽器的「停止分享」
+      await this.applyOutgoingVideo();
+      this.sendMedia();
+      this.emit();
+    } catch (error) {
+      // 使用者在選擇畫面的視窗按取消：不用提示
+      if (error?.name !== 'NotAllowedError' && error?.name !== 'AbortError') this.setNotice({ type: 'screen-failed' });
+    } finally { this.pickingScreen = false; }
+  }
+
+  async stopScreenShare() {
+    const track = this.screenTrack;
+    if (!track) return;
+    this.screenTrack = null;
+    this.screenStream = null;
+    track.onended = null;
+    await this.applyOutgoingVideo(track);
+    track.stop();
+    this.sendMedia();
+    this.emit();
+  }
+
+  outgoingVideo() { return this.screenTrack || this.localStream?.getVideoTracks()[0] || null; }
+
+  videoSender(pc) { return pc?.getTransceivers?.().find(item => item.receiver?.track?.kind === 'video')?.sender || null; }
+
+  async replaceOutgoing(peer) {
+    try { await this.videoSender(peer.pc)?.replaceTrack(this.outgoingVideo()); } catch { /* 這一位更新失敗不影響其他人 */ }
+  }
+
+  async applyOutgoingVideo(previousScreen = null) {
+    for (const peer of this.peers.values()) if (peer.pc) await this.replaceOutgoing(peer);
+    const room = this.sfuRoom;
+    if (!room || !this.lk) return;
+    try {
+      const camera = this.localStream?.getVideoTracks()[0];
+      const old = this.screenTrack ? camera : previousScreen;
+      if (old) await room.localParticipant.unpublishTrack(old, false);
+      const next = this.outgoingVideo();
+      if (next) await room.localParticipant.publishTrack(next, { source: this.screenTrack ? this.lk.Track.Source.ScreenShare : this.lk.Track.Source.Camera, simulcast: !this.screenTrack });
+    } catch { this.setNotice({ type: 'screen-failed' }); }
+  }
+
   // ------------------------------------------------------------ 信令訊息
   onMessage(message) {
     const handler = Object.hasOwn(MESSAGE_HANDLERS, message.t) ? MESSAGE_HANDLERS[message.t] : null;
@@ -443,8 +504,10 @@ export class CallClient {
   async publishLocalTracks(room, lk) {
     for (const track of this.localStream?.getTracks() || []) {
       const isVideo = track.kind === 'video';
+      if (isVideo && this.screenTrack) continue;
       await room.localParticipant.publishTrack(track, { source: isVideo ? lk.Track.Source.Camera : lk.Track.Source.Microphone, simulcast: isVideo });
     }
+    if (this.screenTrack) await room.localParticipant.publishTrack(this.screenTrack, { source: lk.Track.Source.ScreenShare, simulcast: false });
   }
 
   // 加入時房間裡已經有的人：記錄在場，並接上他們已發布的影像聲音。
@@ -506,6 +569,9 @@ export class CallClient {
     this.call.everHadPeer = true;
     this.call.maxPeers = Math.max(this.call.maxPeers || 0, this.peers.size);
     for (const track of this.localStream.getTracks()) pc.addTrack(track, this.localStream);
+    // 沒開鏡頭也先保留一條影像通道，之後分享螢幕只要換上畫面，不用重新協商
+    if (initiator && !this.localStream.getVideoTracks().length) pc.addTransceiver?.('video', { direction: 'sendrecv', streams: [this.localStream] });
+    if (initiator && this.screenTrack) void this.replaceOutgoing(peer);
     pc.onicecandidate = event => { if (event.candidate) this.send({ t: 'signal', to: info.id, data: { kind: 'candidate', candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate } }); };
     pc.ontrack = event => {
       if (event.streams[0]) peer.stream = event.streams[0];
@@ -559,7 +625,14 @@ export class CallClient {
     try {
       if (data.kind === 'offer') {
         await peer.pc.setRemoteDescription({ type: 'offer', sdp: data.sdp });
-        peer.remoteSet = true; await this.flushCandidates(peer);
+        peer.remoteSet = true;
+        const video = peer.pc.getTransceivers?.().find(item => item.receiver?.track?.kind === 'video');
+        if (video) {
+          video.direction = 'sendrecv';
+          video.sender.setStreams?.(this.localStream);
+          await this.replaceOutgoing(peer);
+        }
+        await this.flushCandidates(peer);
         const answer = await peer.pc.createAnswer();
         await peer.pc.setLocalDescription(answer);
         this.send({ t: 'signal', to: from, data: { kind: 'answer', sdp: peer.pc.localDescription.sdp } });
@@ -597,6 +670,9 @@ export class CallClient {
     this.stopSfu();
     this.localStream?.getTracks().forEach(track => track.stop());
     this.localStream = null;
+    if (this.screenTrack) { this.screenTrack.onended = null; this.screenTrack.stop(); }
+    this.screenTrack = null;
+    this.screenStream = null;
     this.call = null;
     this.speakerOn = true;
     this.emit();

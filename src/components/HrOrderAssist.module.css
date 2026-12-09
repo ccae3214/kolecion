@@ -1,0 +1,36 @@
+/* 代雇主處理進度：直接展開（不用再點開），按鈕與欄位統一成同一套樣式。
+   選擇器多包一層 .assist，避免被會員頁全域的 button／select 樣式蓋掉。 */
+.assist{display:grid;gap:12px;margin-top:10px;padding:12px;border:1px solid #dfe8e3;border-radius:12px;background:#f8fbf9;text-align:left;white-space:normal;color:#34484f;font-size:12px;line-height:1.5}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.assist .title{margin:0;color:#176b54;font-size:12px;font-weight:800}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;gap:4px;min-width:0;color:#95a29b;font-size:10px;font-weight:700}
+.steps li::before{content:'';height:4px;border-radius:4px;background:#dbe5df}
+.steps li.done{color:#4f7f6e}
+.steps li.done::before{background:#8fc3ae}
+.steps li.current{color:#176b54}
+.steps li.current::before{background:#176f5b}
+.steps span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assist .next{margin:0;color:#65757b;font-size:11px}
+.candidate{display:grid;gap:8px;padding:10px;border:1px solid #e1e9e4;border-radius:10px;background:#fff}
+.candidateHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.candidateHead strong{font-size:13px;color:#263a32}
+.assist .chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;background:#e9f5ee;color:#267759;font-size:11px;font-weight:700}
+.assist .chipWarn{background:#fcf2de;color:#a17424}
+.assist .hint{color:#829089;font-size:11px}
+.row{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.field{display:grid;gap:4px;flex:1 1 190px;min-width:0;color:#829089;font-size:11px;font-weight:700}
+.assist .input,.assist .select{width:100%;min-width:0;min-height:38px;padding:6px 10px;border:1px solid #cfdad4;border-radius:9px;background:#fff;color:#263a32;font:inherit;font-size:13px}
+.assist .select{flex:1 1 190px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.assist .btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid #cfdad4;border-radius:9px;background:#fff;color:#34484f;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:none;transform:none}
+.assist .btn:hover:not(:disabled){background:#f0f6f2;border-color:#b5c9bf}
+.assist .btnPrimary{border-color:#176f5b;background:#176f5b;color:#fff}
+.assist .btnPrimary:hover:not(:disabled){background:#105d4c;border-color:#105d4c}
+.assist .btnDanger{border-color:#f0cdc9;color:#b42318}
+.assist .btnDanger:hover:not(:disabled){background:#fdecea;border-color:#f1a9a0}
+.assist .btn:disabled{opacity:.55;cursor:default}
+.pick{display:grid;gap:8px;padding-top:2px}
+.pick h5{margin:0;color:#263a32;font-size:12px;font-weight:800}
+.assist .status{margin:0;color:#176b54;font-size:12px;font-weight:700}
+@media(max-width:720px){.assist .btn{flex:1 1 auto}.actions{width:100%}}

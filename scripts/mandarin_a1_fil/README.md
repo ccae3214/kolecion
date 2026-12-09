@@ -24,8 +24,9 @@ bash scripts/mandarin_a1_fil/run_units.sh 3 23   # 依序做第 3–23 單元，
 
 ## 本機模型（都在 CPU 上跑）
 
-- 菲律賓語講解：VoxCPM2（`openbmb/VoxCPM2`），20 個單元共用第一單元產生的同一位老師聲音。
+- 菲律賓語講解：VoxCPM2（`openbmb/VoxCPM2`），所有單元共用同一位老師聲音。
 - 中文：MOSS-TTS-Local-Transformer（`scripts/moss_tts.py`），**只輸入拼音＋聲調數字**，不輸入漢字。
+- 聲音參考檔放在 `voices/`（進 git）：`teacher_reference_fil.wav` 是菲律賓語老師、`mandarin_reference_zh.wav` 是中文聲音。所有單元都用這兩個檔，換掉會讓新產生的音檔跟現有影片聲音不一樣。
 - 檢查：whisper-small（語音辨識）。
 
 ## 拼音（`pinyin_tts.py`）

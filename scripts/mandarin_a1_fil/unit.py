@@ -41,5 +41,5 @@ else:
     raise SystemExit(f"Unknown unit {NUMBER}")
 OUT_DIR = ROOT / "deliverables" / f"mandarin-a1-unit{NUMBER}-fil"
 WORK_DIR = ROOT / "tmp" / f"unit{NUMBER}_fil" / "voice"
-# one teacher voice for every unit (created by the unit 1 run)
-FIL_REFERENCE = ROOT / "tmp" / "unit1_fil" / "voice" / "fil" / "teacher_reference.wav"
+# one teacher voice for every unit (made by the first unit 1 run, kept in the repo so every unit sounds the same)
+FIL_REFERENCE = ROOT / "scripts" / "mandarin_a1_fil" / "voices" / "teacher_reference_fil.wav"

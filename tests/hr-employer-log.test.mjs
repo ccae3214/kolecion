@@ -70,7 +70,7 @@ test('接線：寫入點、API、分頁與管理畫面都已接上', () => {
   assert.match(read('src/auth.js'), /recordEmployerLogin/);
   assert.match(read('src/lib/hr-workspace-routes.js'), /role === 'worker' \|\| role === 'employer' \? \['activityLog'\]/);
   assert.match(read('src/components/HrMemberPortal.jsx'), /activeWorkspaceTab==='activityLog'&&data\.role==='employer'&&<HrEmployerActivityLog self\/>/);
-  assert.match(read('src/components/HrManagement.jsx'), /<HrEmployerActivityLog\/>/);
+  assert.match(read('src/components/HrManagement.jsx'), /<HrEmployerAuditLog\/>/);
   const api = read('src/app/api/hr/employer-log/route.js');
   assert.match(api, /principal\?\.role === 'employer'/);
   assert.match(api, /status: 403/);

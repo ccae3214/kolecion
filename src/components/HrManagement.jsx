@@ -42,7 +42,7 @@ import HrResumeFieldControl from '@/components/HrResumeFieldControl';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import HrWorkflowProgress from '@/components/HrWorkflowProgress';
 import HrOrganizationAuditLog from '@/components/HrOrganizationAuditLog';
-import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
+import HrEmployerAuditLog from '@/components/HrEmployerAuditLog';
 import HrAuditChanges from '@/components/HrAuditChanges';
 import { PortalStyles } from '@/components/HrMemberPortal';
 import { pickLang, localeFor } from '@/lib/language';
@@ -386,7 +386,7 @@ export default function HrManagement({ actor }) {
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
-          {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/><HrEmployerActivityLog/></>}<ActivityList rows={data.activity}/></>}
+          {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/><HrEmployerAuditLog/></>}<ActivityList rows={data.activity}/></>}
           </div>
           <footer className={styles.footer}>克雷迅人力管理 · <a href="/privacy" translate="no">{pickLang(lang,'隱私權政策','Privacy Policy','Patakaran sa Privacy')}</a></footer>
         </>}

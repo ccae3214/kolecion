@@ -7,6 +7,7 @@ import { isAgencyPairCertified, assertPhilippinesAgenciesCertified } from '@/lib
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { clean, validId, validDate } from '../_shared';
 import { parseOrderFields } from '../_order-fields';
+import { isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 
@@ -199,9 +200,14 @@ export const employerPickCandidate = {
         VALUES($1,$2,'雇主直接挑選工作者') ON CONFLICT(order_agency_id,philippines_agency_id)
         DO UPDATE SET notes=hr_job_order_routes.notes RETURNING id`,
       [orderItem.order_agency_id,worker.rows[0].agency_id]);
-      const selected=await client.query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,proposed_by,notes)
+      const pickNote=principal.role==='employer'?'由雇主直接挑選':'代雇主挑選';
+      // 雇主先前撤回的人選可以再挑：直接回到「待面試」（同一筆人選紀錄），不是新增第二筆。
+      const previous=await client.query('SELECT id,status,notes FROM hr_job_order_candidates WHERE route_id=$1 AND worker_id=$2 FOR UPDATE',[selectedRoute.rows[0].id,workerId]);
+      const selected=previous.rowCount&&isEmployerWithdrawn(previous.rows[0])
+        ?await client.query(`UPDATE hr_job_order_candidates SET status='proposed',interview_at=NULL,proposed_by=$2,notes=$3,updated_at=NOW() WHERE id=$1 RETURNING *`,[previous.rows[0].id,principal.id||null,pickNote])
+        :await client.query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,proposed_by,notes)
         VALUES($1,$2,$3,$4) ON CONFLICT(route_id,worker_id) DO NOTHING RETURNING *`,
-      [selectedRoute.rows[0].id,workerId,principal.id||null,principal.role==='employer'?'由雇主直接挑選':'代雇主挑選']);
+      [selectedRoute.rows[0].id,workerId,principal.id||null,pickNote]);
       if(!selected.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'這位工作者已加入此需求單。'},{status:409});}
 
       const message=`雇主 ${orderItem.employer_name} 已從需求單 #${orderId} 挑選工作者 ${worker.rows[0].name}（${orderItem.job_type}）。請台灣仲介與菲律賓仲介聯繫安排後續面試。`;

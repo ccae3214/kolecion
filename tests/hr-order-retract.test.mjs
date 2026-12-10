@@ -47,3 +47,11 @@ test('聊天室通知的英文翻譯', () => {
   assert.match(translateChatSystemPattern(pickActorPrefix('agency') + cancelled), /^The Taiwan agency, on behalf of employer 高高, cancelled job order #3/);
   assert.match(translateChatSystemPattern('雇主 高高 已撤回需求單 #3 的人選 Ana。'), /^Employer 高高 withdrew candidate Ana from job order #3\.$/);
 });
+
+test('撤回後可以再挑同一個人：挑選流程、可挑選清單與雇主畫面都排除「已撤回」的人選', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  assert.match(read('src/app/api/hr/_post/job-orders.js'), /isEmployerWithdrawn\(previous\.rows\[0\]\)/);
+  assert.match(read('src/app/api/hr/order-assist/route.js'), /NOT \(jc\.status='rejected' AND jc\.notes LIKE '%\[employer-withdrawal\]%'\)/);
+  assert.match(read('src/components/HrMemberPortal.jsx'), /!isEmployerWithdrawn\(candidate\)\)\.map\(candidate=>Number\(candidate\.worker_id\)\)/);
+});

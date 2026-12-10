@@ -47,7 +47,7 @@ import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import HrEmployerShortlist from '@/components/HrEmployerShortlist';
 import HrOrderAssist from '@/components/HrOrderAssist';
-import { canCancelOrder, canWithdrawCandidate } from '@/lib/hr-order-retract';
+import { canCancelOrder, canWithdrawCandidate, isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import HrWorkerActivityLog from '@/components/HrWorkerActivityLog';
 import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import HrInstallApp from '@/components/HrInstallApp';
@@ -1723,7 +1723,7 @@ export default function HrMemberPortal({ actor }) {
     </section>:isEmployerOrderPickPage?(()=>{
       const order=data.jobOrders.find(row=>Number(row.id)===Number(employerPickOrderId));
       const pickOpen=order?orderAllowsPicking(order,data.orderAgencies,data.orderRoutes,data.orderCandidates):false;
-      const selectedWorkerIds=new Set(order?data.orderCandidates.filter(candidate=>Number(candidate.job_order_id)===Number(order.id)).map(candidate=>Number(candidate.worker_id)):[]);
+      const selectedWorkerIds=new Set(order?data.orderCandidates.filter(candidate=>Number(candidate.job_order_id)===Number(order.id)&&!isEmployerWithdrawn(candidate)).map(candidate=>Number(candidate.worker_id)):[]);
       const pickWorkers=pickOpen?(data.availableWorkers||[]).filter(worker=>workerJobTypeMatchesOrder(worker.job_preference,order.job_type)&&!selectedWorkerIds.has(Number(worker.id))):[];
       return <section className="hr-member-card employer-orders employer-order-create-page employer-order-pick-page">
         <div className="order-create-heading"><button type="button" className="order-create-back" onClick={()=>setWorkspaceUrl('/hr/matching')}><ArrowLeft size={18} aria-hidden="true"/>返回需求與配對</button><span className="orders-eyebrow">EMPLOYER PORTAL</span><h2>挑選區</h2><p>從下方人選中挑選合適的工作者，確認後可回到需求與配對查看推薦人選進度。</p></div>

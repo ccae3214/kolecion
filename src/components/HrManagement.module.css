@@ -261,6 +261,8 @@
 .overviewIntro>.statGrid{margin-bottom:0}
 .jobOrderWrap{overflow:auto}
 .jobOrderTable{min-width:1260px}
+/* 媒合管理欄（含代雇主處理進度）需要足夠寬度，不然步驟與選單會被擠斷；手機版改為卡片，不受影響 */
+@media(min-width:721px){.jobOrderTable{min-width:1520px}.jobOrderTable th:nth-child(8),.jobOrderTable td:nth-child(8){width:340px;min-width:340px;vertical-align:top}}
 .jobOrderTable th:last-child,.jobOrderTable td:last-child{position:sticky;right:0;z-index:1;background:#fff;box-shadow:-6px 0 10px rgba(15,45,33,.07)}
 
 /* Shared mobile rhythm for the HR workspace */

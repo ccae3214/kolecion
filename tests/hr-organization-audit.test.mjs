@@ -72,7 +72,7 @@ test('production route uses the tested handler; only admin activity view mounts 
   assert.match(route, /getPrincipal: getHrPrincipal/);
   assert.doesNotMatch(route, /export (?:async function|const) (?:POST|PATCH|DELETE)/);
   const ui = await readFile(new URL('../src/components/HrManagement.jsx', import.meta.url), 'utf8');
-  assert.match(ui, /data.role==='admin'&&<><AdminAuditList\/><HrOrganizationAuditLog\/><HrEmployerActivityLog\/><\/>/);
+  assert.match(ui, /data.role==='admin'&&<><AdminAuditList\/><HrOrganizationAuditLog\/><HrEmployerAuditLog\/><\/>/);
 });
 
 test('訓練中心操作紀錄的英文敘述：報名、老師證照、證照批次狀態與一般操作', async () => {

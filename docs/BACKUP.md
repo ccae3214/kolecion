@@ -45,7 +45,25 @@ npm run db:backup
    ```
 
 4. Run `npm run db:backup` once and confirm it logs an R2 key, byte size, and SHA-256 after the local `pg_restore --list` check. The uploader uses the account's R2 S3 endpoint, a timestamped unique object key and conditional create (`If-None-Match: *`), then downloads the new object and recomputes its SHA-256 and size. A failed upload or read-back verification exits with an error; the completed local dump remains available.
-5. In Windows Task Scheduler, configure the same deployment computer to run `npm.cmd run db:backup` daily at **03:00**, with the project's repository root as **Start in**. Ensure it runs as the same Windows account that can access Docker Desktop, the repository `.env`, and the local `backups\` directory. Do not install the task until the bucket and all four required credentials are configured and a manual upload is verified.
+5. In Windows Task Scheduler, configure the same deployment computer to run the daily command below at **03:00**, with the project's repository root as **Start in**. Ensure it runs as the same Windows account that can access Docker Desktop, the repository `.env`, the public key, and the local `backups\` directory. Do not install the task until the bucket and all four required credentials are configured and a manual upload is verified.
+
+### Encrypted `.env` copy
+
+The `.env` file contains R2 credentials and `HR_DOCUMENT_ENCRYPTION_KEY`; never upload it as plaintext. Create an RSA key pair and keep the private key in a separate, protected location—not in the repository or R2 bucket. Pass only the public PEM file to the backup command:
+
+```powershell
+npm.cmd run db:backup -- --keep 30 --skip-demo-notes --env-public-key C:\path\to\backup_public.pem
+```
+
+The command encrypts `.env` in memory with AES-256-GCM, wraps the random data key with the RSA public key (OAEP/SHA-256), then uploads the ciphertext to `backups/environment/` and verifies its size and SHA-256 by reading it back. The R2 object contains no plaintext `.env`; keep the matching private key separately so the backup can be recovered.
+
+To decrypt an `.env.enc` object downloaded from R2, choose a new output path that does not already exist:
+
+```powershell
+node scripts\env-backup-crypto.mjs --decrypt .\backup.env.enc --private-key C:\path\to\backup_private.pem --out .\restored.env
+```
+
+The `--skip-demo-notes` option backs up only the primary database. Use it only when the optional `DEMO_NOTES_DATABASE_NAME` database is not present on this host.
 
 Remote keys are immutable timestamped objects and this script never deletes remote objects. Do not add an R2 lifecycle expiration rule if the goal is to keep historical backups; use R2 storage/lifecycle review and a separate, explicit retention policy before enabling any deletion. Local backup retention remains controlled by the existing `--keep` option.
 
@@ -69,13 +87,16 @@ Run once in an administrator PowerShell (every day at 03:00; uses the current re
 $ProjectRoot = (Resolve-Path .).Path
 $Npm = (Get-Command npm.cmd).Source
 $Cmd = (Get-Command cmd.exe).Source
-$Action = New-ScheduledTaskAction -Execute $Cmd -Argument ('/c ""{0}" run db:backup"' -f $Npm) -WorkingDirectory $ProjectRoot
-$Trigger = New-ScheduledTaskTrigger -Daily -At 3:00am
-Register-ScheduledTask -TaskName 'Kolecion_DB_Backup' -Action $Action -Trigger $Trigger -Description 'Daily verified PostgreSQL backup; optional private R2 copy' -Force
+$PublicKey = 'C:\path\to\backup_public.pem'
+$Action = New-ScheduledTaskAction -Execute $Cmd -Argument ('/c ""{0}" run db:backup -- --keep 30 --skip-demo-notes --env-public-key "{1}""' -f $Npm, $PublicKey) -WorkingDirectory $ProjectRoot
+$FirstRun = (Get-Date).Date.AddDays(1).AddHours(3)
+$Trigger = New-ScheduledTaskTrigger -Daily -At $FirstRun
+$Principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+$Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+Register-ScheduledTask -TaskName 'Kolecion_DB_Backup' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Description 'Daily verified PostgreSQL and encrypted environment backup to R2' -Force
 ```
 
-查看工作排程器的「上次執行結果」，並確認 `backups\` 裡有今天的檔案；設定 R2 後也確認最新的 R2 物件與驗證紀錄。
-Check Task Scheduler's **Last Run Result** and today's file in `backups\`; when R2 is configured, also verify the newest R2 object and its upload verification output.
+The task runs as the registering account while that account is signed in; `StartWhenAvailable` catches a missed 03:00 run after the next sign-in. That account must be able to access Docker Desktop, `.env`, the public key, and R2. Check Task Scheduler's **Last Run Result** and the R2 upload verification output. `--skip-demo-notes` is only appropriate when the optional database is absent.
 
 > **請定期把 `backups\` 複製到另一顆硬碟或雲端。** 備份和資料庫放在同一台電腦，電腦壞掉時兩者會一起消失。
 > **Copy `backups\` to another drive or cloud storage regularly.** If backups live on the same computer as the database, a disk failure takes both.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveDbConfig } from '../scripts/db-backup-lib.mjs';
+import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from '../scripts/db-backup-lib.mjs';
 
 test('parseEnvFile reads KEY=VALUE, ignores comments/blank lines and strips quotes', () => {
   const env = parseEnvFile('# comment\r\nPOSTGRES_USER=app\r\n\r\nexport POSTGRES_DB="saas_prod"\nBAD LINE\nQUOTED=\'x y\'\n');
@@ -11,6 +11,12 @@ test('resolveDbConfig: environment beats .env beats the docker-compose defaults'
   assert.deepEqual(resolveDbConfig({}, ''), { user: 'postgres', db: 'kolecion_db' });
   assert.deepEqual(resolveDbConfig({}, 'POSTGRES_USER=fileuser\nPOSTGRES_DB=filedb'), { user: 'fileuser', db: 'filedb' });
   assert.deepEqual(resolveDbConfig({ POSTGRES_DB: 'envdb' }, 'POSTGRES_USER=fileuser\nPOSTGRES_DB=filedb'), { user: 'fileuser', db: 'envdb' });
+});
+
+test('resolveBackupDatabases can omit an unavailable optional database without changing the configured name', () => {
+  assert.deepEqual(resolveBackupDatabases('kolecion_db', 'saas_demo_content'), ['kolecion_db', 'saas_demo_content']);
+  assert.deepEqual(resolveBackupDatabases('kolecion_db', 'saas_demo_content', true), ['kolecion_db']);
+  assert.deepEqual(resolveBackupDatabases('kolecion_db', ''), ['kolecion_db']);
 });
 
 test('isSafeDbName only accepts plain lowercase names', () => {

@@ -24,6 +24,10 @@ export function resolveDbConfig(env = {}, envFileText = '') {
   };
 }
 
+export function resolveBackupDatabases(primaryDb, optionalDb, skipOptional = false) {
+  return [...new Set([primaryDb, skipOptional ? '' : optionalDb].filter(Boolean))];
+}
+
 // 資料庫名稱只允許小寫英數與底線，避免被拿去組出奇怪的 SQL。
 export function isSafeDbName(name) {
   return typeof name === 'string' && /^[a-z][a-z0-9_]{0,62}$/.test(name);

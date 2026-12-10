@@ -13,18 +13,24 @@ import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveDbConfig } from './db-backup-lib.mjs';
-import { resolveR2Config, uploadBackupToR2 } from './r2-backup.mjs';
+import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from './db-backup-lib.mjs';
+import { resolveR2Config, uploadBackupToR2, uploadBufferToR2 } from './r2-backup.mjs';
+import { encryptEnvBackup } from './env-backup-crypto.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
-  const options = { out: path.join(root, 'backups'), keep: 14 };
+  const options = { out: path.join(root, 'backups'), keep: 14, skipDemoNotes: false, envPublicKey: '' };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--out') options.out = path.resolve(argv[++index] || '');
     else if (arg === '--keep') options.keep = Number(argv[++index]);
-    else throw new Error(`不認得的參數：${arg}（可用：--out <資料夾>、--keep <份數>）`);
+    else if (arg === '--skip-demo-notes') options.skipDemoNotes = true;
+    else if (arg === '--env-public-key') {
+      const publicKeyPath = argv[++index];
+      if (!publicKeyPath) throw new Error('--env-public-key 必須指定 RSA 公鑰檔案。');
+      options.envPublicKey = path.resolve(publicKeyPath);
+    } else throw new Error(`不認得的參數：${arg}（可用：--out <資料夾>、--keep <份數>、--skip-demo-notes、--env-public-key <RSA 公鑰檔案>）`);
   }
   if (!Number.isInteger(options.keep) || options.keep < 1) throw new Error('--keep 必須是 1 以上的整數。');
   return options;
@@ -62,9 +68,16 @@ export async function main(argv = process.argv.slice(2)) {
   const { user, db } = resolveDbConfig(process.env, envFile);
   const fileEnv = parseEnvFile(envFile);
   const r2Config = resolveR2Config(process.env, fileEnv);
-  const demoNotesDb = process.env.DEMO_NOTES_DATABASE_NAME || fileEnv.DEMO_NOTES_DATABASE_NAME;
-  const databases = [...new Set([db, demoNotesDb].filter(Boolean))];
+  const demoNotesDb = options.skipDemoNotes ? '' : process.env.DEMO_NOTES_DATABASE_NAME || fileEnv.DEMO_NOTES_DATABASE_NAME;
+  const databases = resolveBackupDatabases(db, demoNotesDb);
   if (databases.some(database => !isSafeDbName(database))) throw new Error('資料庫名稱只允許小寫英數與底線。');
+  let encryptedEnv;
+  if (options.envPublicKey) {
+    if (!r2Config) throw new Error('--env-public-key 需要完整的 Cloudflare R2 設定。');
+    const envPath = path.join(root, '.env');
+    if (!existsSync(envPath)) throw new Error('找不到 .env，無法建立環境檔備份。');
+    encryptedEnv = encryptEnvBackup(await readFile(envPath), await readFile(options.envPublicKey));
+  }
   const compose = detectCompose(probe, process.env.DOCKER_COMPOSE_CMD || '');
   if (!compose) throw new Error('找不到 docker compose。請確認 Docker Desktop 已啟動。');
 
@@ -88,6 +101,16 @@ export async function main(argv = process.argv.slice(2)) {
       await rm(partialPath, { force: true });
       throw error;
     }
+  }
+
+  if (encryptedEnv) {
+    const uploaded = await uploadBufferToR2({
+      buffer: encryptedEnv,
+      folder: 'environment',
+      extension: 'env.enc',
+      config: r2Config,
+    });
+    console.log(`加密 .env 已上傳並驗證：${uploaded.key}（${uploaded.size} bytes，SHA-256 ${uploaded.sha256}）`);
   }
 
   // 新備份確定成功之後，才清掉超過保留份數的舊備份。

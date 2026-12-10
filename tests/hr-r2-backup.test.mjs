@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-import { resolveR2Config, uploadBackupToR2 } from '../scripts/r2-backup.mjs';
+import { resolveR2Config, uploadBackupToR2, uploadBufferToR2 } from '../scripts/r2-backup.mjs';
 
 const required = {
   CLOUDFLARE_R2_ACCOUNT_ID: 'account',
@@ -77,4 +77,31 @@ test('R2 upload rejects a remote object whose size or checksum differs', async (
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('R2 buffer upload stores encrypted environment bytes under a unique verified key', async () => {
+  const body = Buffer.from('encrypted environment bytes');
+  const sent = [];
+  const client = {
+    async send(command) {
+      sent.push(command);
+      return command instanceof PutObjectCommand
+        ? {}
+        : { Body: Readable.from([body]), Metadata: sent[0].input.Metadata };
+    },
+  };
+  const result = await uploadBufferToR2({
+    buffer: body,
+    folder: 'environment',
+    extension: 'env.enc',
+    config: { ...required, prefix: 'daily' },
+    client,
+    now: new Date('2026-12-09T19:00:00.000Z'),
+    id: 'one',
+  });
+  assert.equal(result.key, 'daily/environment/20261209T190000Z-one.env.enc');
+  assert.equal(sent[0].input.Body, body);
+  assert.equal(sent[0].input.IfNoneMatch, '*');
+  assert.equal(result.size, body.length);
+  assert.match(result.sha256, /^[a-f0-9]{64}$/);
 });

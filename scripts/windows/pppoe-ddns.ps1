@@ -4,7 +4,7 @@
 # 順序是「先撥號、再更新 DDNS」：cloudflare-ddns 容器不跟著 Docker 開機自動啟動（docker-compose.yml 沒設 restart），
 # 撥上之後才由這裡把它啟動並更新，避免開機時先把 DNS 改成路由器的 IP。
 #
-# 撥號後也會確認 GitHub Actions self-hosted runner（C:\actions-runner\run.cmd）有在跑，沒跑就在背景啟動，
+# 撥號後也會確認 GitHub Actions self-hosted runner（C:\Users\ccae3_29qkp3\actions-runner-kolecion\run.cmd）有在跑，沒跑就在背景啟動，
 # 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
 #
 # 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
@@ -19,7 +19,7 @@
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
-    [string]$RunnerDir = 'C:\actions-runner',
+    [string]$RunnerDir = 'C:\Users\ccae3_29qkp3\actions-runner-kolecion',
     [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
     [int]$DockerWaitSeconds = 300,
@@ -66,17 +66,6 @@ if ($Uninstall) {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
     Write-Output "已移除排程工作「$TaskName」。"
     return
-}
-
-# 沒指定就用電話簿裡第一個 PPPoE 項目
-if (-not $Entry) {
-    if (-not (Test-Path $Phonebook)) { Write-Log "找不到撥號電話簿 $Phonebook"; exit 1 }
-    $current = $null
-    foreach ($line in Get-Content -Path $Phonebook -Encoding UTF8) {
-        if ($line -match '^\[(.+)\]$') { $current = $Matches[1]; continue }
-        if ($current -and $line -match '^Device=.*PPPOE') { $Entry = $current; break }
-    }
-    if (-not $Entry) { Write-Log '電話簿裡沒有 PPPoE 連線項目'; exit 1 }
 }
 
 # 用電話簿裡存好的帳密撥號。回傳 RAS 錯誤碼（0 = 成功）。
@@ -151,6 +140,20 @@ function Start-Runner {
     Start-Process -FilePath $conhost -ArgumentList @('--headless', 'cmd.exe', '/c', "`"$runCmd`"") `
         -WorkingDirectory $RunnerDir -WindowStyle Hidden
     Write-Log "已在背景啟動 GitHub Actions runner（$runCmd）"
+}
+
+# Runner 與 PPPoE 撥號互相獨立：即使電話簿缺失或網路撥號失敗，也要先確保部署 runner 在線。
+try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
+
+# 沒指定就用電話簿裡第一個 PPPoE 項目
+if (-not $Entry) {
+    if (-not (Test-Path $Phonebook)) { Write-Log "找不到撥號電話簿 $Phonebook"; exit 1 }
+    $current = $null
+    foreach ($line in Get-Content -Path $Phonebook -Encoding UTF8) {
+        if ($line -match '^\[(.+)\]$') { $current = $Matches[1]; continue }
+        if ($current -and $line -match '^Device=.*PPPOE') { $Entry = $current; break }
+    }
+    if (-not $Entry) { Write-Log '電話簿裡沒有 PPPoE 連線項目'; exit 1 }
 }
 
 $mutex = New-Object System.Threading.Mutex($false, 'Global\KolecionPppoeDdns')

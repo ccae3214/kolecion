@@ -131,7 +131,7 @@ Skills 僅安裝於 Agent profile，不放入專案或 Docker runtime。
 ## 架構與執行環境
 
 - Next.js App Router／React／Auth.js／pg，`server.js` 啟動 HTTP＋Socket.IO。
-- WSL 操作 Docker Desktop；Windows 只用瀏覽器。驗收使用 compose.review.yaml 的隔離 app／PostgreSQL，localhost:8088；不啟動正式 compose 的 Nginx、DDNS 或 notebook。
+- WSL 操作 Docker Desktop；Windows 只用瀏覽器。驗收使用 compose.review.yaml 的隔離 app／PostgreSQL，localhost:8088；不啟動正式 compose 的 Nginx 或 DDNS。
 - 本機 secrets 在忽略檔 .env.review.local，不在本地圖列值、不進 Git。備份 dump 位於 Agent profile 外部 backups 目錄，不在 repository。
 - HR 角色及權限沿用 main，包含 training_center／system_admin／admin_scope；這些不是 B 自行新增政策。
 

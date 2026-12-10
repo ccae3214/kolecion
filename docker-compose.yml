@@ -85,16 +85,6 @@ services:
         condition: service_healthy
     restart: always
 
-  notebook:
-    build:
-      context: ../../New project/notebook_app
-      dockerfile: Dockerfile
-    env_file:
-      - ../../New project/notebook_app/.env
-    ports:
-      - "127.0.0.1:8787:8000"
-    restart: unless-stopped
-
   # LINE 記帳機器人（另一個官方帳號）。不對外開埠，由 nginx 轉送
   # /line/accounting/callback；資料存在自己的 SQLite volume，不使用 postgres。
   accounting-bot:
@@ -217,7 +207,6 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - app
-      - notebook
     restart: always
 
 volumes:

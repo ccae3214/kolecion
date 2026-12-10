@@ -14,6 +14,7 @@ import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveDbConfig } from './db-backup-lib.mjs';
+import { resolveR2Config, uploadBackupToR2 } from './r2-backup.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -60,6 +61,7 @@ export async function main(argv = process.argv.slice(2)) {
   const envFile = existsSync(path.join(root, '.env')) ? await readFile(path.join(root, '.env'), 'utf8') : '';
   const { user, db } = resolveDbConfig(process.env, envFile);
   const fileEnv = parseEnvFile(envFile);
+  const r2Config = resolveR2Config(process.env, fileEnv);
   const demoNotesDb = process.env.DEMO_NOTES_DATABASE_NAME || fileEnv.DEMO_NOTES_DATABASE_NAME;
   const databases = [...new Set([db, demoNotesDb].filter(Boolean))];
   if (databases.some(database => !isSafeDbName(database))) throw new Error('資料庫名稱只允許小寫英數與底線。');
@@ -78,6 +80,10 @@ export async function main(argv = process.argv.slice(2)) {
       await runWithFileInput([...compose, 'exec', '-T', 'postgres', 'pg_restore', '--list'], partialPath);
       await rename(partialPath, finalPath);
       console.log(`備份完成：${finalPath}（${(size / 1024 / 1024).toFixed(2)} MB）`);
+      if (r2Config) {
+        const uploaded = await uploadBackupToR2({ file: finalPath, database, config: r2Config });
+        console.log(`R2 備份已驗證：${uploaded.key}（${uploaded.size} bytes，SHA-256 ${uploaded.sha256}）`);
+      }
     } catch (error) {
       await rm(partialPath, { force: true });
       throw error;

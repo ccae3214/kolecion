@@ -27,18 +27,55 @@ npm run db:backup
 - `.env` 設定 `DEMO_NOTES_DATABASE_NAME` 時，備份也會包含同一 PostgreSQL 伺服器上的 DEMO／NOTE 獨立資料庫；HR 仍使用 `DATABASE_URL` 指向的資料庫。
 - 備份完成後會自動驗證檔案能讀取；失敗時不會留下半成品，也不會刪掉舊備份。
   Each backup is verified after it is written. On failure no partial file is left and old backups are not pruned.
+- R2 upload is optional. With no `CLOUDFLARE_R2_*` settings, backups remain local. If any R2 setting is present, all four required keys must be set or the command stops before dumping:
+  `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_BUCKET`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`.
+
+### Cloudflare R2 off-site copy
+
+1. In Cloudflare, create a **private R2 bucket**. Do not enable public access or a public custom domain.
+2. Create an R2 API token scoped to this bucket with **Object Read & Write only**. Do not grant account administration or bucket-management permissions. Save the S3 Access Key ID and Secret Access Key; the Cloudflare DNS token is not an R2 credential.
+3. Add the following to the deployment computer's ignored `.env` (values are shown in `.env.example` as blank names only):
+
+   ```env
+   CLOUDFLARE_R2_ACCOUNT_ID=<Cloudflare account ID>
+   CLOUDFLARE_R2_BUCKET=<private bucket name>
+   CLOUDFLARE_R2_ACCESS_KEY_ID=<R2 S3 access key ID>
+   CLOUDFLARE_R2_SECRET_ACCESS_KEY=<R2 S3 secret access key>
+   CLOUDFLARE_R2_PREFIX=backups
+   ```
+
+4. Run `npm run db:backup` once and confirm it logs an R2 key, byte size, and SHA-256 after the local `pg_restore --list` check. The uploader uses the account's R2 S3 endpoint, a timestamped unique object key and conditional create (`If-None-Match: *`), then downloads the new object and recomputes its SHA-256 and size. A failed upload or read-back verification exits with an error; the completed local dump remains available.
+5. In Windows Task Scheduler, configure the same deployment computer to run `npm.cmd run db:backup` daily at **03:00**, with the project's repository root as **Start in**. Ensure it runs as the same Windows account that can access Docker Desktop, the repository `.env`, and the local `backups\` directory. Do not install the task until the bucket and all four required credentials are configured and a manual upload is verified.
+
+Remote keys are immutable timestamped objects and this script never deletes remote objects. Do not add an R2 lifecycle expiration rule if the goal is to keep historical backups; use R2 storage/lifecycle review and a separate, explicit retention policy before enabling any deletion. Local backup retention remains controlled by the existing `--keep` option.
+
+### Recover from R2
+
+Download the chosen private object from the R2 dashboard (or an approved S3-compatible client) to this repository's `backups\` directory. Verify the download against the SHA-256 logged by the backup job, then use the existing safe restore flow:
+
+```powershell
+Get-FileHash .\backups\kolecion_db_<timestamp>.dump -Algorithm SHA256
+npm run db:restore -- .\backups\kolecion_db_<timestamp>.dump
+```
+
+`db:restore` validates the archive and restores it into a new temporary `restore_*` database; it never overwrites the live database. Keep `HR_DOCUMENT_ENCRYPTION_KEY` backed up separately from the database archives or encrypted documents will not be decryptable.
 
 ### 每天自動備份（Windows）/ Daily automatic backup (Windows)
 
-用系統管理員身分開啟 PowerShell，執行一次即可（每天凌晨 3:00）：
-Run once in an administrator PowerShell (every day at 03:00):
+用系統管理員身分開啟 PowerShell，執行一次即可（每天凌晨 3:00；使用目前 repository 路徑）：
+Run once in an administrator PowerShell (every day at 03:00; uses the current repository path):
 
 ```powershell
-schtasks /Create /SC DAILY /ST 03:00 /TN "Kolecion_DB_Backup" /TR "cmd /c cd /d C:\Users\ccae3\Documents\GitHub\Kolecion && if not exist backups mkdir backups && npm run db:backup >> backups\backup.log 2>&1"
+$ProjectRoot = (Resolve-Path .).Path
+$Npm = (Get-Command npm.cmd).Source
+$Cmd = (Get-Command cmd.exe).Source
+$Action = New-ScheduledTaskAction -Execute $Cmd -Argument ('/c ""{0}" run db:backup"' -f $Npm) -WorkingDirectory $ProjectRoot
+$Trigger = New-ScheduledTaskTrigger -Daily -At 3:00am
+Register-ScheduledTask -TaskName 'Kolecion_DB_Backup' -Action $Action -Trigger $Trigger -Description 'Daily verified PostgreSQL backup; optional private R2 copy' -Force
 ```
 
-查看是否有成功：打開 `backups\backup.log`，或確認 `backups\` 裡有今天的檔案。
-To check it worked, open `backups\backup.log` or look for today's file in `backups\`.
+查看工作排程器的「上次執行結果」，並確認 `backups\` 裡有今天的檔案；設定 R2 後也確認最新的 R2 物件與驗證紀錄。
+Check Task Scheduler's **Last Run Result** and today's file in `backups\`; when R2 is configured, also verify the newest R2 object and its upload verification output.
 
 > **請定期把 `backups\` 複製到另一顆硬碟或雲端。** 備份和資料庫放在同一台電腦，電腦壞掉時兩者會一起消失。
 > **Copy `backups\` to another drive or cloud storage regularly.** If backups live on the same computer as the database, a disk failure takes both.

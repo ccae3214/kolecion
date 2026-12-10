@@ -5,6 +5,7 @@ import { replyForHrLineEvent } from '@/lib/hr-line-bot';
 import { loginCodeReplyForEvent } from '@/lib/hr-line-handoff-chat';
 import { ensureLineSchema } from '@/lib/hr-schema';
 import { lineMemberPrincipalLoader, syncLineLanguageOnce } from '@/lib/hr-line-language-sync';
+import { ownLineIdReply } from '@/lib/hr-line-own-id';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -92,7 +93,8 @@ export async function POST(request) {
       try {
         await syncLanguageForEvent(event);
         // 桌面 App 的「LINE 聊天室傳驗證碼登入」：驗證碼訊息由這裡處理，不交給一般機器人流程。
-        let text = await loginCodeReplyForEvent(event);
+        let text = ownLineIdReply(event);
+        if (text === null) text = await loginCodeReplyForEvent(event);
         if (text === null) text = await replyForHrLineEvent(withLegacyCommandTerms(event));
         // 會員傳貼圖、照片、語音等非文字訊息時不自動回覆；只有其他事件（例如加入群組）才回預設說明。
         if (text === null && event.type !== 'message') {

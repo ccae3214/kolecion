@@ -26,6 +26,7 @@ import { LinkedRecordError, updateLinkedRecord, updateLinkedMemberProfile } from
 import { normalizePersonName } from '@/lib/person-name';
 import { parseOrderFields } from './_order-fields';
 import { canActOnOrder, isOrderActor, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
+import { cancelOrder, isEmployerWithdrawn, withdrawCandidate } from '@/lib/hr-order-retract';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
@@ -452,6 +453,12 @@ async function handlePatch(request) {
       const result = await recordCandidateDeposit(pool, principal, body, actor);
       return NextResponse.json(result.body, { status: result.status });
     }
+    if (body.type === 'job-order-employer-cancel' || body.type === 'job-order-employer-withdraw') {
+      if (!isOrderActor(principal)) return NextResponse.json({ error: ORDER_ASSIST_FORBIDDEN }, { status: 403 });
+      const actorPrincipal = { ...principal, name: principal.name || session.user.name || '' };
+      const result = body.type === 'job-order-employer-cancel' ? await cancelOrder(pool, actorPrincipal, body) : await withdrawCandidate(pool, actorPrincipal, body);
+      return NextResponse.json(result.body, { status: result.status });
+    }
     if (body.type === 'job-order-candidate-withdraw') {
       const result = await withdrawRecommendation(pool, principal, body.candidateId);
       return NextResponse.json(result.body, { status: result.status });
@@ -483,6 +490,10 @@ async function handlePatch(request) {
         const item=candidate.rows[0];let caseId=item.case_id;let createdCaseNumber=null;
         if(item.order_status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已額滿或取消，無法更新面試或錄用。'},{status:409});}
         if(['scheduled','passed'].includes(status)&&!(await isRouteCertified(client,item.route_id))){await client.query('ROLLBACK');return NextResponse.json({error:'台灣仲介與此人選的菲律賓仲介目前沒有有效的相互認證，無法安排面試或錄用。'},{status:409});}
+        if(isEmployerWithdrawn(item)){
+          await client.query('ROLLBACK');
+          return NextResponse.json({error:'此人選已被撤回，無法安排面試或錄用。'},{status:409});
+        }
         if(isWithdrawnRecommendation(item)){
           await client.query('ROLLBACK');
           return NextResponse.json({error:'此推薦已撤回，無法安排面試或錄用。'},{status:409});

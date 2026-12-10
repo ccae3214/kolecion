@@ -9,6 +9,10 @@ import { tlText } from './language.js';
 const ASSIGNED = /^管理者已將媒合需求單 #(\d+)（(.+)）直接指派給台灣仲介 (.+?) 與菲律賓仲介 (.+)，請雙方直接聯繫媒合。$/;
 const PICKED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已從需求單 #(\d+) 挑選工作者 (.+)（([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
 
+const CANCELLED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已取消需求單 #(\d+)（([^（）]+)）。$/;
+const WITHDREW = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已撤回需求單 #(\d+) 的人選 (.+)。$/;
+const actorOf = (behalf, employer) => (!behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`);
+
 // translate：把工作類型之類的固定詞再翻成英文（例如「家庭幫傭」→ Domestic helper），可省略。
 export function translateChatSystemPattern(text, translate = value => value) {
   if (typeof text !== 'string') return '';
@@ -23,6 +27,10 @@ export function translateChatSystemPattern(text, translate = value => value) {
     const actor = !behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`;
     return `${actor} selected worker ${worker} (${translate(jobType)}) from job order #${orderId}. The Taiwan and Philippines agencies should get in touch to arrange the next interview.`;
   }
+  const cancelled = trimmed.match(CANCELLED);
+  if (cancelled) return `${actorOf(cancelled[1], cancelled[2])} cancelled job order #${cancelled[3]} (${translate(cancelled[4])}).`;
+  const withdrew = trimmed.match(WITHDREW);
+  if (withdrew) return `${actorOf(withdrew[1], withdrew[2])} withdrew candidate ${withdrew[4]} from job order #${withdrew[3]}.`;
   return '';
 }
 

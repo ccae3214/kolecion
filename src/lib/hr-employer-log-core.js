@@ -26,6 +26,7 @@ export const EMPLOYER_LOG_ACTIONS = {
   pick: { zh: '挑選', en: 'Picked' },
   interview: { zh: '面試', en: 'Interview' },
   withdraw: { zh: '撤回', en: 'Withdrawn' },
+  cancel: { zh: '取消', en: 'Cancelled' },
   deposit: { zh: '訂金', en: 'Deposit' },
   upload: { zh: '上傳', en: 'Uploaded' },
 };
@@ -55,11 +56,12 @@ const EMPLOYER_RELATED_TYPES = new Set([
   'employer', 'job-order', 'job-order-admin-create', 'job-order-admin-update', 'job-order-admin-status',
   'job-order-admin-assignment', 'job-order-admin-philippines-assignment', 'job-order-candidate',
   'job-order-employer-candidate', 'job-order-candidate-interview', 'job-order-candidate-withdraw', 'job-order-candidate-deposit',
+  'job-order-employer-cancel', 'job-order-employer-withdraw',
 ]);
 export const isEmployerRelatedType = type => EMPLOYER_RELATED_TYPES.has(type);
 
 // 這些操作原本是雇主自己做的；管理者或台灣仲介代做時，敘述要註明「代雇主」。
-const ON_BEHALF_TYPES = new Set(['job-order', 'job-order-admin-create', 'job-order-employer-candidate', 'job-order-candidate-interview']);
+const ON_BEHALF_TYPES = new Set(['job-order', 'job-order-admin-create', 'job-order-employer-candidate', 'job-order-candidate-interview', 'job-order-employer-cancel', 'job-order-employer-withdraw']);
 
 const withItem = (name, zh, en) => (name ? [`${zh}${q(name)}`, `${en} ${e(name)}`] : [zh, en]);
 
@@ -98,6 +100,8 @@ const PATCH_DESCRIBERS = {
   'job-order-admin-update': () => result('edit', '修改了需求單', 'Edited a job order'),
   'job-order-admin-status': () => result('update', '變更了需求單狀態', 'Changed the job order status'),
   'job-order-candidate-interview': describeInterview,
+  'job-order-employer-cancel': () => result('cancel', '取消了需求單', 'Cancelled the job order'),
+  'job-order-employer-withdraw': ({ n }) => result('withdraw', ...withItem(n, '撤回了人選', 'Withdrew candidate')),
   'job-order-candidate-withdraw': ({ n }) => result('withdraw', ...withItem(n, '撤回了推薦的工作者', 'Withdrew the recommendation of worker')),
   'job-order-candidate-deposit': ({ n }) => result('deposit', ...withItem(n, '記錄了訂金：', 'Recorded a deposit:')),
 };

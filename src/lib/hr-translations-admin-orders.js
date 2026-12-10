@@ -1,5 +1,17 @@
 // 系統管理頁「媒合需求單」新增／編輯／刪除的英文對照。由 hr-translations.jsx 的 translateHrText 串接使用。
 export const ADMIN_ORDER_EN = {
+  '此需求單已額滿或已取消，無法取消。': 'This job order is filled or already cancelled, so it cannot be cancelled.',
+  '這張需求單已有錄用的工作者與申辦案件，無法直接取消。請聯絡系統管理者先撤銷錄用。': 'This job order already has a hired worker and a case, so it cannot be cancelled directly. Ask a system administrator to revert the hire first.',
+  '此需求單已額滿或已取消，無法撤回人選。': 'This job order is filled or cancelled, so candidates cannot be withdrawn.',
+  '只能撤回還沒錄用的人選（待面試或已安排面試）。': 'Only candidates who are not hired yet (awaiting or scheduled for interview) can be withdrawn.',
+  '此人選已被撤回，無法安排面試或錄用。': 'This candidate was withdrawn, so an interview or hire is not possible.',
+  '人選資料不正確。': 'The candidate data is not valid.',
+  '找不到此需求單。': 'Job order not found.',
+  '雇主已撤回': 'Withdrawn by employer',
+  '取消需求': 'Cancel job order', '撤回人選': 'Withdraw candidate',
+  '確認取消需求單？取消後仲介不會再處理這張需求單，已建立的紀錄會保留。': 'Cancel this job order? Agencies will stop working on it. Existing records are kept.',
+  '確認撤回這位人選？撤回後不會再安排面試或錄用，工作者資料與紀錄都會保留。': 'Withdraw this candidate? No interview or hire will be arranged. The worker’s profile and records are kept.',
+  '需求單已取消。': 'Job order cancelled.', '已撤回人選。': 'Candidate withdrawn.', '保留需求': 'Keep it', '確認取消': 'Cancel the order', '確認撤回': 'Withdraw',
   '只有雇主本人、系統管理者或雇主所屬台灣仲介可以處理這張需求單。': 'Only the employer, a system administrator or the employer’s Taiwan agency can handle this job order.',
   '無法讀取可挑選的工作者。': 'Could not load the available workers.',
   '找不到此工作需求的人選。': 'Candidate not found for this job order.',

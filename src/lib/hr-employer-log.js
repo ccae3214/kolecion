@@ -86,6 +86,7 @@ async function resolveEmployerTarget({ method, type, body, id, principal }) {
         return await byOrder(id);
       case 'job-order-admin-create': return await byEmployer(idOf(body.employerId));
       case 'job-order-admin-update': case 'job-order-admin-status': return await byOrder(id);
+      case 'job-order-employer-cancel': return await byOrder(idOf(body.orderId));
       case 'job-order-admin-assignment': return await byOrder(idOf(body.jobOrderId));
       case 'job-order-admin-philippines-assignment': {
         const orderAgencyId = idOf(body.orderAgencyId);
@@ -98,7 +99,7 @@ async function resolveEmployerTarget({ method, type, body, id, principal }) {
         const row = routeId ? await one(`SELECT oa.job_order_id FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE r.id=$1`, [routeId]) : null;
         return row ? await withWorker(await byOrder(row.job_order_id), idOf(body.workerId)) : null;
       }
-      case 'job-order-candidate-interview': case 'job-order-candidate-withdraw': case 'job-order-candidate-deposit': {
+      case 'job-order-candidate-interview': case 'job-order-candidate-withdraw': case 'job-order-candidate-deposit': case 'job-order-employer-withdraw': {
         const candidateId = idOf(body.candidateId);
         if (!candidateId) return null;
         const row = await one(`SELECT oa.job_order_id, jc.worker_id FROM hr_job_order_candidates jc JOIN hr_job_order_routes r ON r.id=jc.route_id

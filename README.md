@@ -105,6 +105,28 @@ This project uses an `.env` file for sensitive values so they are not hard-coded
 - `.gitignore` already excludes `.env` and `.env.*`.
 - Use `.env.example` as a template for production values.
 
+## Google sign-in setup
+
+The HR login and registration page already supports Google through NextAuth. Google sign-in is enabled when both `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` are set. Configure a Google OAuth 2.0 web client with this authorized redirect URI:
+
+```text
+https://<your-public-domain>/api/auth/callback/google
+```
+
+For local development, use the exact origin configured by `NEXTAUTH_URL`, for example `http://localhost:3000/api/auth/callback/google`. Add the matching origin to the OAuth client's authorized JavaScript origins if Google Cloud requests one. The redirect URI must match the app's public URL exactly, including scheme, host, port, and path.
+
+Set the values in the ignored local `.env` file (or the equivalent secret settings in your hosting provider):
+
+```env
+NEXTAUTH_URL=https://<your-public-domain>
+NEXTAUTH_SECRET=<a-long-random-secret>
+OIDC_CLIENT_ID=<google-oauth-client-id>
+OIDC_CLIENT_SECRET=<google-oauth-client-secret>
+OIDC_ISSUER=https://accounts.google.com
+```
+
+Keep the client secret and `NEXTAUTH_SECRET` private. Restart the app after changing them (`docker compose up -d --build app` for Docker). When configured, the Google button appears on `/hr/login` and `/hr/login?register=1`; successful sign-in returns to `/`.
+
 ## HTTPS and TLS with Let's Encrypt
 
 The docker-compose stack includes automatic certificate management via **Certbot**.

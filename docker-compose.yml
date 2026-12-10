@@ -209,6 +209,25 @@ services:
       - app
     restart: always
 
+  # Linux self-hosted runner for jobs that explicitly request the "docker" label.
+  # Deploy remains pinned to the host Windows runner in .github/workflows/deploy.yml.
+  runner:
+    image: myoung34/github-actions-runner:latest
+    profiles: ["runner"]
+    environment:
+      - REPO_URL=https://github.com/ccae3214/kolecion
+      - RUNNER_NAME=kolecion-docker
+      - RUNNER_WORKDIR=/tmp/runner/work
+      - LABELS=docker
+      - ACCESS_TOKEN=${GITHUB_RUNNER_ACCESS_TOKEN:-}
+      - EPHEMERAL=false
+      - DISABLE_AUTO_UPDATE=false
+    volumes:
+      - runner_work:/tmp/runner/work
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   accounting_data:
+  runner_work:

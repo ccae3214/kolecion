@@ -107,7 +107,6 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
     } catch (error) { setMessage({ type: 'error', text: error.message }); setRows([]); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（掛載時載入）
   useEffect(() => { void load(); }, [load]);
 
   const workers = useMemo(() => {

@@ -4,7 +4,7 @@
 # 順序是「先撥號、再更新 DDNS」：cloudflare-ddns 容器不跟著 Docker 開機自動啟動（docker-compose.yml 沒設 restart），
 # 撥上之後才由這裡把它啟動並更新，避免開機時先把 DNS 改成路由器的 IP。
 #
-# 撥號後也會確認 GitHub Actions self-hosted runner（C:\Users\ccae3_29qkp3\actions-runner-kolecion\run.cmd）有在跑，沒跑就在背景啟動，
+# 撥號後也會確認 GitHub Actions self-hosted runner（C:\actions-runner\run.cmd）有在跑，沒跑就在背景啟動，
 # 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
 #
 # 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
@@ -19,7 +19,7 @@
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
-    [string]$RunnerDir = 'C:\Users\ccae3_29qkp3\actions-runner-kolecion',
+    [string]$RunnerDir = 'C:\actions-runner',
     [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
     [int]$DockerWaitSeconds = 300,

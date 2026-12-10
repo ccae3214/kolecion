@@ -23,7 +23,7 @@ jobs:
     defaults:
       run:
         shell: powershell
-        working-directory: C:\Users\ccae3_29qkp3\.copilot\repos\kolecion
+        working-directory: C:\Users\ccae3_29qkp3\OneDrive\文档\GitHub\kolecion
     steps:
       - name: 檢查部署資料夾狀態
         run: |

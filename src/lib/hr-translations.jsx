@@ -20,7 +20,7 @@ import { ADMIN_ORDER_EN, translateAdminOrderPattern } from '@/lib/hr-translation
 import { TC_MEMBER_EN } from '@/lib/hr-translations-training-center-member';
 import { REGISTRATION_EN } from '@/lib/hr-translations-registration';
 import { PH_ONBOARDING_EN } from '@/lib/hr-translations-ph-onboarding';
-import { PH_REVIEW_EN, translatePhReviewPattern } from '@/lib/hr-translations-ph-review';
+import { PH_REVIEW_EN } from '@/lib/hr-translations-ph-review';
 import { EMPLOYER_REVIEW_EN } from '@/lib/hr-translations-employer-review';
 import { ADMIN_INTERVIEW_EN, translateAdminInterviewPattern } from '@/lib/hr-translations-admin-interview';
 

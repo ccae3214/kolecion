@@ -6,6 +6,7 @@ import { copyFor } from '@/lib/language';
 import { translateHrText } from '@/lib/hr-translations';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { orderJourney, orderAllowsPicking, MATCH_STEPS } from '@/lib/hr-workflow';
+import { canCancelOrder, canWithdrawCandidate } from '@/lib/hr-order-retract';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import { interviewInputToIso, interviewIsoToInput, interviewTimeLabel } from '@/lib/hr-interview-time';
 import styles from './HrOrderAssist.module.css';
@@ -14,6 +15,8 @@ import styles from './HrOrderAssist.module.css';
 // 直接展開、進來就自動載入可挑選的工作者，不需要再點開或按「載入」。
 const COPY = {
   zh: {
+    withdraw: '撤回人選', withdrawAsk: name => `確定代雇主撤回 ${name}？撤回後不會再安排面試或錄用，工作者資料與紀錄都會保留。`, withdrawn: '已撤回人選。',
+    cancelOrder: '取消需求單', cancelAsk: '確定代雇主取消這張需求單？取消後仲介不會再處理，已建立的紀錄會保留。請先取得雇主同意。', cancelled: '需求單已取消。', keepOrder: '保留需求',
     title: '代雇主處理進度', pick: '挑選工作者', loading: '載入可挑選的工作者…', retry: '重新載入', choose: '選擇工作者', add: '加入人選',
     none: '目前沒有符合條件的工作者（需工作類型相符、尚無案件，且菲律賓仲介已完成相互認證）。',
     time: '面試時間（台灣時間）', schedule: '儲存面試時間', hire: '錄用', reject: '未錄用',
@@ -23,6 +26,8 @@ const COPY = {
     badTime: '請選擇正確的面試日期與時間。', failed: '送出失敗，請稍後再試。', busy: '處理中…',
   },
   en: {
+    withdraw: 'Withdraw candidate', withdrawAsk: name => `Withdraw ${name} on the employer’s behalf? No interview or hire will be arranged. The worker’s profile and records are kept.`, withdrawn: 'Candidate withdrawn.',
+    cancelOrder: 'Cancel job order', cancelAsk: 'Cancel this job order on the employer’s behalf? Agencies will stop working on it and existing records are kept. Get the employer’s consent first.', cancelled: 'Job order cancelled.', keepOrder: 'Keep it',
     title: 'Handle this order for the employer', pick: 'Pick a worker', loading: 'Loading available workers…', retry: 'Reload', choose: 'Select a worker', add: 'Add candidate',
     none: 'No eligible workers right now (job type must match, no existing case, and the Philippine agency must be mutually certified).',
     time: 'Interview time (Taiwan time)', schedule: 'Save interview time', hire: 'Hire', reject: 'Not hired',
@@ -91,6 +96,16 @@ export default function HrOrderAssist({ order, assignments = [], routes = [], ca
     if (await send('PATCH', { type: 'job-order-candidate-interview', candidateId: candidate.id, status })) await done(status === 'passed' ? copy.hired : copy.rejected);
   }
 
+  async function withdraw(candidate) {
+    if (!(await hrConfirm(copy.withdrawAsk(candidate.worker_name), { lang, confirmLabel: copy.withdraw }))) return;
+    if (await send('PATCH', { type: 'job-order-employer-withdraw', candidateId: candidate.id })) await done(copy.withdrawn);
+  }
+  async function cancelOrder() {
+    if (!(await hrConfirm(copy.cancelAsk, { lang, confirmLabel: copy.cancelOrder }))) return;
+    if (await send('PATCH', { type: 'job-order-employer-cancel', orderId: order.id })) await done(copy.cancelled);
+  }
+  const cancellable = canCancelOrder(order, flow.candidates.map(row => ({ ...row, job_order_id: order.id })));
+
   const stepLabel = index => translateHrText(MATCH_STEPS[index], lang);
   return <section className={styles.assist} aria-label={copy.title}>
     <div className={styles.head}><h4 className={styles.title}>{copy.title}</h4></div>
@@ -111,6 +126,7 @@ export default function HrOrderAssist({ order, assignments = [], routes = [], ca
       <div className={styles.actions}>
         <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy} onClick={() => void decide(candidate, 'passed')}>{copy.hire}</button>
         <button type="button" className={`${styles.btn} ${styles.btnDanger}`} disabled={busy} onClick={() => void decide(candidate, 'rejected')}>{copy.reject}</button>
+        {canWithdrawCandidate(candidate) && <button type="button" className={`${styles.btn} ${styles.btnDanger}`} disabled={busy} onClick={() => void withdraw(candidate)}>{copy.withdraw}</button>}
       </div>
     </div>)}
     {pickAllowed && <div className={styles.pick}>
@@ -126,6 +142,7 @@ export default function HrOrderAssist({ order, assignments = [], routes = [], ca
           <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy || !workerId} onClick={() => void pickWorker()}>{copy.add}</button>
         </div> : <small className={styles.hint}>{copy.none}</small>}
     </div>}
+    {cancellable && <div className={styles.actions}><button type="button" className={`${styles.btn} ${styles.btnDanger}`} disabled={busy} onClick={() => void cancelOrder()}>{copy.cancelOrder}</button></div>}
     {(busy || message) && <p role="status" className={styles.status}>{busy ? copy.busy : message}</p>}
   </section>;
 }

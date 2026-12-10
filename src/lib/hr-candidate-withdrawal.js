@@ -19,6 +19,7 @@ export function canWithdrawRecommendation(candidate) {
 }
 
 export function recommendationStatus(candidate) {
+  if (candidate?.status === 'rejected' && String(candidate.notes || '').includes('\n[employer-withdrawal] ')) return '雇主已撤回';
   if (isWithdrawnRecommendation(candidate)) return '已撤回推薦';
   if (isHireCancelledByCaseDeletion(candidate)) return '錄用已取消（案件已刪除）';
   if (candidate?.status === 'passed' && candidate.deposit_paid_at) return '已結單';

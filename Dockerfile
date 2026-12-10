@@ -69,6 +69,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./sr
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/hr-notification-worker.mjs ./scripts/hr-notification-worker.mjs
 # 測試寄信：docker-compose exec app node scripts/send-test-email.mjs 收件信箱
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/send-test-email.mjs ./scripts/send-test-email.mjs
+# 檢查文件加密金鑰：docker compose exec app node scripts/check-document-key.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/check-document-key.mjs ./scripts/check-document-key.mjs
 
 USER nextjs
 

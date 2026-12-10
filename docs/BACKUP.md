@@ -71,6 +71,18 @@ FROM hr_members WHERE display_name ILIKE '%名字%';
 遺失這把金鑰，即使備份還在，文件與照片也無法解開。
 Uploaded documents (worker, employer, agency) and resume photos are encrypted in the database. **Keep `HR_DOCUMENT_ENCRYPTION_KEY` from `.env` somewhere safe and separate** (not in the backup folder or on GitHub). Without it the documents and photos cannot be decrypted, even if the backup is intact.
 
+### 換新環境 / Moving to a new environment
+
+1. 舊環境的 `.env` 還在：把舊的 `HR_DOCUMENT_ENCRYPTION_KEY` 原封不動複製到新的 `.env`，**不要產生新的**。
+   If you still have the old `.env`, copy the old `HR_DOCUMENT_ENCRYPTION_KEY` into the new `.env` unchanged. **Do not generate a new one.**
+2. 舊金鑰找不回來，或是全新資料庫：產生新金鑰 `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`，寫進 `.env`。
+   If the old key is lost, or the database is brand new, generate a new key with the command above and put it in `.env`.
+3. 重建並重啟 app：`docker compose up -d --build app`。 / Rebuild and restart the app.
+4. 檢查金鑰能不能解開資料庫裡的檔案（只讀）：`docker compose exec app node scripts/check-document-key.mjs`。
+   Check that the key decrypts the files in the database (read-only).
+   顯示「無法解密」的檔案是用舊金鑰加密的，找不回舊金鑰就只能請使用者重新上傳。
+   Files reported as failed were encrypted with the old key; without it they must be uploaded again.
+
 還原備份會一併還原 `hr_archive` schema 裡封存的舊表（見 [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)「封存的舊表」）。
 Restoring a backup also restores the archived tables in the `hr_archive` schema.
 

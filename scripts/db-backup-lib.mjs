@@ -28,6 +28,13 @@ export function resolveBackupDatabases(primaryDb, optionalDb, skipOptional = fal
   return [...new Set([primaryDb, skipOptional ? '' : optionalDb].filter(Boolean))];
 }
 
+// 檢查資料庫是否存在（psql 查 pg_database 的結果）：存在 true、確定不存在 false、檢查本身失敗 null。
+// 只有「確定不存在」的選填資料庫才可以跳過；檢查失敗時不能假設它不存在，要照常備份並讓錯誤浮現。
+export function parseDatabaseExists({ status, stdout } = {}) {
+  if (status !== 0) return null;
+  return String(stdout ?? '').trim() === '1';
+}
+
 // 資料庫名稱只允許小寫英數與底線，避免被拿去組出奇怪的 SQL。
 export function isSafeDbName(name) {
   return typeof name === 'string' && /^[a-z][a-z0-9_]{0,62}$/.test(name);

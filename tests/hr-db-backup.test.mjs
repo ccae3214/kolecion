@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from '../scripts/db-backup-lib.mjs';
+import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseDatabaseExists, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from '../scripts/db-backup-lib.mjs';
 
 test('parseEnvFile reads KEY=VALUE, ignores comments/blank lines and strips quotes', () => {
   const env = parseEnvFile('# comment\r\nPOSTGRES_USER=app\r\n\r\nexport POSTGRES_DB="saas_prod"\nBAD LINE\nQUOTED=\'x y\'\n');
@@ -45,4 +45,13 @@ test('detectCompose prefers `docker compose`, falls back to docker-compose, hono
   assert.deepEqual(detectCompose(command => command[0] === 'docker-compose'), ['docker-compose']);
   assert.equal(detectCompose(() => false), null);
   assert.deepEqual(detectCompose(() => false, 'podman compose'), ['podman', 'compose']);
+});
+
+test('parseDatabaseExists：只有「檢查成功且確定不存在」才回 false，檢查失敗回 null（不能當成不存在而跳過）', () => {
+  assert.equal(parseDatabaseExists({ status: 0, stdout: '1\n' }), true);
+  assert.equal(parseDatabaseExists({ status: 0, stdout: '' }), false);
+  assert.equal(parseDatabaseExists({ status: 0, stdout: '  \n' }), false);
+  assert.equal(parseDatabaseExists({ status: 1, stdout: '' }), null);
+  assert.equal(parseDatabaseExists({ status: null, stdout: undefined }), null);
+  assert.equal(parseDatabaseExists(), null);
 });

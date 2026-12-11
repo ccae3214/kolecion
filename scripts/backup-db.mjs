@@ -13,7 +13,7 @@ import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from './db-backup-lib.mjs';
+import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseDatabaseExists, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from './db-backup-lib.mjs';
 import { resolveR2Config, uploadBackupToR2, uploadBufferToR2 } from './r2-backup.mjs';
 import { encryptEnvBackup } from './env-backup-crypto.mjs';
 
@@ -35,6 +35,12 @@ function parseArgs(argv) {
   if (!Number.isInteger(options.keep) || options.keep < 1) throw new Error('--keep 必須是 1 以上的整數。');
   return options;
 }
+
+// 資料庫名稱已經用 isSafeDbName 檢查過（只有小寫英數與底線），可以安全放進 SQL。
+const databaseExists = (compose, user, database) => {
+  const result = spawnSync(compose[0], [...compose.slice(1), 'exec', '-T', 'postgres', 'psql', '-U', user, '-d', 'postgres', '-Atc', `SELECT 1 FROM pg_database WHERE datname='${database}'`], { cwd: root, encoding: 'utf8' });
+  return parseDatabaseExists(result);
+};
 
 const probe = command => spawnSync(command[0], command.slice(1), { cwd: root, stdio: 'ignore' }).status === 0;
 
@@ -82,7 +88,14 @@ export async function main(argv = process.argv.slice(2)) {
   if (!compose) throw new Error('找不到 docker compose。請確認 Docker Desktop 已啟動。');
 
   await mkdir(options.out, { recursive: true });
+  const skipped = [];
   for (const database of databases) {
+    // 第一個是 HR 主資料庫，一定要備份成功；其餘是選填的 DEMO/NOTE，資料庫還沒建立就跳過並提醒，不要讓整個備份中斷。
+    if (database !== db && databaseExists(compose, user, database) === false) {
+      skipped.push(database);
+      console.warn(`略過 ${database}：這台 PostgreSQL 裡沒有這個資料庫。若不使用 DEMO/NOTE，請刪除 .env 的 DEMO_NOTES_DATABASE_NAME，或加上 --skip-demo-notes。`);
+      continue;
+    }
     const finalPath = path.join(options.out, backupFileName(database));
     const partialPath = `${finalPath}.partial`;
     try {
@@ -115,7 +128,7 @@ export async function main(argv = process.argv.slice(2)) {
 
   // 新備份確定成功之後，才清掉超過保留份數的舊備份。
   const names = await readdir(options.out);
-  for (const database of databases) {
+  for (const database of databases.filter(name => !skipped.includes(name))) {
     const stale = backupsToPrune(names, database, options.keep);
     for (const name of stale) await rm(path.join(options.out, name), { force: true });
     if (stale.length) console.log(`資料庫 ${database} 已清除 ${stale.length} 份舊備份（保留最新 ${options.keep} 份）。`);

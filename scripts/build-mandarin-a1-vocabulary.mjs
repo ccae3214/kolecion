@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+﻿import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,42 +17,57 @@ const SOURCE_FILES = [
 const ADDITIONAL_TAIWAN_TERMS = [
   {
     zh: '站牌', pinyin: 'zhànpái', en: 'bus stop sign', tl: 'karatula ng hintuan ng bus',
-    category: 'Taiwan daily life',
+    category: 'Living in Taiwan',
+    reviewStatus: 'curated-draft-needs-native-review',
     example: {
-      zh: '公車站牌在路口旁邊。', pinyin: 'Gōngchē zhànpái zài lùkǒu pángbiān.',
-      en: 'The bus stop sign is next to the intersection.', tl: 'Nasa tabi ng kanto ang karatula ng hintuan ng bus.',
+      zh: '公車站牌在便利商店前面。', pinyin: 'Gōngchē zhànpái zài biànlì shāngdiàn qiánmiàn.',
+      en: 'The bus stop sign is in front of the convenience store.',
+      tl: 'Nasa harap ng convenience store ang karatula ng hintuan ng bus.',
+      reviewStatus: 'curated-draft-needs-native-review',
     },
   },
   {
     zh: '月台', pinyin: 'yuètái', en: 'platform (train or MRT)', tl: 'plataporma',
-    category: 'Taiwan daily life',
+    category: 'Living in Taiwan',
+    reviewStatus: 'curated-draft-needs-native-review',
     example: {
-      zh: '請在月台等捷運。', pinyin: 'Qǐng zài yuètái děng jiéyùn.',
-      en: 'Please wait for the MRT on the platform.', tl: 'Maghintay po ng MRT sa plataporma.',
+      zh: '請在第二月台等往淡水的捷運。', pinyin: 'Qǐng zài dì èr yuètái děng wǎng Dànshuǐ de jiéyùn.',
+      en: 'Please wait on platform 2 for the MRT to Tamsui.',
+      tl: 'Maghintay po sa platform 2 para sa MRT papuntang Tamsui.',
+      reviewStatus: 'curated-draft-needs-native-review',
     },
   },
   {
-    zh: '騎樓', pinyin: 'qílóu', en: 'covered sidewalk (Taiwan)', tl: 'bangketang may bubong',
-    category: 'Taiwan daily life',
+    zh: '騎樓', pinyin: 'qílóu', en: 'covered sidewalk (Taiwan)', tl: 'may bubong na bangketa (arcade sa Taiwan)',
+    category: 'Living in Taiwan',
+    reviewStatus: 'curated-draft-needs-native-review',
     example: {
-      zh: '下雨時可以走騎樓。', pinyin: 'Xiàyǔ shí kěyǐ zǒu qílóu.',
-      en: 'When it rains, you can walk under the covered sidewalk.', tl: 'Kapag umuulan, puwede kang maglakad sa bangketang may bubong.',
+      zh: '下雨的時候，我們走騎樓比較不會淋濕。', pinyin: 'Xiàyǔ de shíhou, wǒmen zǒu qílóu bǐjiào bú huì línshī.',
+      en: 'When it rains, we walk under the covered sidewalk so we do not get wet.',
+      tl: 'Kapag umuulan, dumadaan kami sa may bubong na bangketa para hindi kami mabasa.',
+      reviewStatus: 'curated-draft-needs-native-review',
     },
   },
   {
-    zh: '休息日', pinyin: 'xiūxírì', en: 'day off', tl: 'araw ng pahinga',
-    category: 'Taiwan daily life',
+    zh: '休息日', pinyin: 'xiūxírì', en: 'day off', tl: 'araw ng pahinga / day off',
+    category: 'Living in Taiwan',
+    reviewStatus: 'curated-draft-needs-native-review',
     example: {
-      zh: '我的休息日是星期天。', pinyin: 'Wǒ de xiūxírì shì xīngqítiān.',
-      en: 'My day off is Sunday.', tl: 'Linggo ang araw ng pahinga ko.',
+      zh: '我這週的休息日是星期日，可以去寄包裹。', pinyin: 'Wǒ zhè zhōu de xiūxírì shì Xīngqírì, kěyǐ qù jì bāoguǒ.',
+      en: 'My day off this week is Sunday, so I can go send a package.',
+      tl: 'Linggo ang day off ko ngayong linggo, kaya puwede akong magpadala ng pakete.',
+      reviewStatus: 'curated-draft-needs-native-review',
     },
   },
   {
     zh: '轉乘', pinyin: 'zhuǎnchéng', en: 'to transfer (between vehicles)', tl: 'lumipat ng sasakyan o tren',
-    category: 'Taiwan daily life',
+    category: 'Living in Taiwan',
+    reviewStatus: 'curated-draft-needs-native-review',
     example: {
-      zh: '我在台北車站轉乘捷運。', pinyin: 'Wǒ zài Táiběi chēzhàn zhuǎnchéng jiéyùn.',
-      en: 'I transfer to the MRT at Taipei Main Station.', tl: 'Lilipat ako sa MRT sa Taipei Main Station.',
+      zh: '到台北車站以後，要轉乘捷運去上班。', pinyin: 'Dào Táiběi Chēzhàn yǐhòu, yào zhuǎnchéng jiéyùn qù shàngbān.',
+      en: 'After arriving at Taipei Main Station, I need to transfer to the MRT to go to work.',
+      tl: 'Pagdating sa Taipei Main Station, kailangan kong lumipat sa MRT papunta sa trabaho.',
+      reviewStatus: 'curated-draft-needs-native-review',
     },
   },
 ];
@@ -72,46 +87,67 @@ const parseLines = (value, expectedColumns) => String(value || '')
 const stableId = (zh, pinyin) => `zh-${createHash('sha1').update(`${zh}|${pinyin}`).digest('hex').slice(0, 12)}`;
 const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
 
+const NOTE_RE = /\s*\(([^)]*(?:tone|say\s+[^)]+|becomes\s+[^)]+|neutral|before a \d(?:st|nd|rd|th) tone)[^)]*)\)\s*/gi;
+const extractNotes = (text) => {
+  const notes = [];
+  const clean = String(text || '').replace(NOTE_RE, (_, note) => {
+    const n = note.trim();
+    if (n) notes.push(n);
+    return ' ';
+  }).replace(/\s{2,}/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+  return { text: clean || String(text || '').trim(), note: notes.join('; ') };
+};
+
+const splitBilingualNote = (en, tl) => {
+  const enSplit = extractNotes(en);
+  const tlSplit = extractNotes(tl);
+  return { en: enSplit.text, tl: tlSplit.text, noteEn: enSplit.note, noteTl: tlSplit.note };
+};
+
+// Revised: use clearer study-practice frames (grammatically safe) instead of repetitive "word" meta-only phrasing.
+// These remain draft practice sentences and must be native-speaker reviewed before production conversational use.
 const practiceSentence = (entry, index, suffix = '') => {
   const meaning = entry.tl.split(/[;；]/)[0].replace(/\s*\([^)]*\)/g, '').trim();
   const pinyin = entry.pinyin.trim();
   const forms = [
     {
-      zh: `今天我學了「${entry.zh}」這個詞。`,
-      pinyin: `Jīntiān wǒ xué le “${pinyin}” zhège cí.`,
-      en: `Today I learned the word “${entry.en}.”`,
-      tl: `Ngayon ko natutuhan ang salitang “${meaning}.”`,
+      zh: `請跟我唸：「${entry.zh}」。`,
+      pinyin: `Qǐng gēn wǒ niàn: “${pinyin}”.`,
+      en: `Please repeat after me: "${entry.en}."`,
+      tl: `Pakiulit pagkatapos ko: "${meaning}."`,
     },
     {
-      zh: `老師教我們「${entry.zh}」的用法。`,
-      pinyin: `Lǎoshī jiāo wǒmen “${pinyin}” de yòngfǎ.`,
-      en: `The teacher taught us how to use “${entry.en}.”`,
-      tl: `Itinuro sa amin ng guro kung paano gamitin ang salitang “${meaning}.”`,
+      zh: `這個詞是「${entry.zh}」，意思是「${entry.en}」。`,
+      pinyin: `Zhège cí shì “${pinyin}”, yìsi shì “${entry.en}”.`,
+      en: `This word is "${entry.zh}" (${pinyin}), and it means "${entry.en}."`,
+      tl: `Ang salitang ito ay "${entry.zh}" (${pinyin}), at ang ibig sabihin nito ay "${meaning}."`,
     },
     {
-      zh: `我現在知道「${entry.zh}」的意思了。`,
-      pinyin: `Wǒ xiànzài zhīdào “${pinyin}” de yìsi le.`,
-      en: `Now I know what “${entry.en}” means.`,
-      tl: `Alam ko na ngayon ang ibig sabihin ng “${meaning}.”`,
+      zh: `我在練習說：「${entry.zh}」。`,
+      pinyin: `Wǒ zài liànxí shuō: “${pinyin}”.`,
+      en: `I am practicing saying "${entry.en}."`,
+      tl: `Nagsasanay akong sabihin ang "${meaning}."`,
     },
     {
-      zh: `請問，「${entry.zh}」是什麼意思？`,
-      pinyin: `Qǐngwèn, “${pinyin}” shì shénme yìsi?`,
-      en: `Excuse me, what does “${entry.en}” mean?`,
-      tl: `Ano po ang ibig sabihin ng “${meaning}”?`,
+      zh: `請問，「${entry.zh}」中文怎麼說？`,
+      pinyin: `Qǐngwèn, “${entry.en}” Zhōngwén zěnme shuō?`,
+      en: `Excuse me, how do you say "${entry.en}" in Chinese?`,
+      tl: `Paumanhin, paano sabihin ang "${meaning}" sa Chinese?`,
     },
     {
-      zh: `我會用「${entry.zh}」造句了。`,
-      pinyin: `Wǒ huì yòng “${pinyin}” zàojù le.`,
-      en: `I can make a sentence with “${entry.en}” now.`,
-      tl: `Magagamit ko na ang salitang “${meaning}” sa pangungusap.`,
+      zh: `我記得「${entry.zh}」的意思是「${entry.en}」。`,
+      pinyin: `Wǒ jìde “${pinyin}” de yìsi shì “${entry.en}”.`,
+      en: `I remember that "${entry.zh}" means "${entry.en}."`,
+      tl: `Naaalala ko na ang "${entry.zh}" ay nangangahulugang "${meaning}."`,
     },
   ];
   return {
     id: `ex-${createHash('sha1').update(`practice|${entry.id}|${suffix}`).digest('hex').slice(0, 12)}`,
     ...forms[index % forms.length],
     source: 'generated-vocabulary-practice', sourceUnit: entry.sourceUnit,
-    targetTermId: entry.id, reviewStatus: 'needs-native-speaker-review',
+    targetTermId: entry.id, reviewStatus: 'draft-generated-needs-native-review',
+    noteEn: 'Auto-generated practice frame; review for naturalness before production use.',
+    noteTl: 'Awtomatikong gawang practice frame; suriin ang natural na gamit bago gamitin sa produksyon.',
   };
 };
 
@@ -135,19 +171,26 @@ async function main() {
         }
         continue;
       }
+      const split = splitBilingualNote(en, tl);
       const entry = {
-        id: stableId(zh, pinyin), zh, pinyin, en, tl,
+        id: stableId(zh, pinyin), zh, pinyin,
+        en: split.en, tl: split.tl,
+        noteEn: split.noteEn, noteTl: split.noteTl,
         source: 'course-unit', sourceUnit: Number(unit.position),
-        category: unit.category_en || '', examples: [],
+        category: unit.category_en || '', reviewStatus: 'course-source',
+        examples: [],
       };
       seen.set(zh, entry);
       vocabulary.push(entry);
     }
 
     for (const [zh, pinyin, en, tl] of parseLines(unit.examples, 4)) {
+      const split = splitBilingualNote(en, tl);
       examples.push({
         id: `ex-${createHash('sha1').update(`${unit.position}|${zh}|${pinyin}`).digest('hex').slice(0, 12)}`,
-        zh, pinyin, en, tl, source: 'course-unit', sourceUnit: Number(unit.position),
+        zh, pinyin, en: split.en, tl: split.tl,
+        noteEn: split.noteEn, noteTl: split.noteTl,
+        source: 'course-unit', sourceUnit: Number(unit.position),
         reviewStatus: 'existing-course-content',
       });
     }
@@ -157,16 +200,25 @@ async function main() {
     if (seen.has(term.zh)) throw new Error(`Additional Taiwan term already exists: ${term.zh}`);
     const entry = {
       id: stableId(term.zh, term.pinyin), zh: term.zh, pinyin: term.pinyin,
-      en: term.en, tl: term.tl, source: 'taiwan-standard-addition',
-      sourceUnit: null, category: term.category, examples: [],
+      en: term.en, tl: term.tl, noteEn: '', noteTl: '',
+      source: 'taiwan-standard-addition',
+      sourceUnit: null, category: term.category,
+      reviewStatus: term.reviewStatus || 'curated-draft-needs-native-review',
+      examples: [],
     };
     seen.set(term.zh, entry);
     vocabulary.push(entry);
-    examples.push({
+    const ex = {
       id: `ex-${createHash('sha1').update(`taiwan|${term.example.zh}`).digest('hex').slice(0, 12)}`,
-      ...term.example, source: 'taiwan-standard-addition', sourceUnit: null,
-      targetTermId: entry.id, reviewStatus: 'new-curated-content',
-    });
+      zh: term.example.zh, pinyin: term.example.pinyin,
+      en: term.example.en, tl: term.example.tl,
+      noteEn: '', noteTl: '',
+      source: 'taiwan-standard-addition', sourceUnit: null,
+      targetTermId: entry.id,
+      reviewStatus: term.example.reviewStatus || 'curated-draft-needs-native-review',
+    };
+    examples.push(ex);
+    entry.examples.push(ex.id); // curated real-life example covers this term
   }
 
   const examIndex = new Map();
@@ -225,7 +277,7 @@ async function main() {
   ];
 
   const metadata = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     language: { zh: 'zh-TW', tl: 'fil', tlLabel: 'Tagalog' },
     generatedAt: new Date().toISOString(),
     counts: {
@@ -236,7 +288,8 @@ async function main() {
       vocabularyEntriesWithExample: vocabulary.filter(entry => entry.examples.length).length,
       vocabularyEntriesMissingExample: vocabulary.filter(entry => !entry.examples.length).length,
       generatedExamples: examples.filter(example => example.source === 'generated-vocabulary-practice').length,
-      examplesNeedingNativeSpeakerReview: examples.filter(example => example.reviewStatus === 'needs-native-speaker-review').length,
+      examplesDraftGeneratedNeedsNativeReview: examples.filter(example => example.reviewStatus === 'draft-generated-needs-native-review').length,
+      curatedExamplesDraftNeedsNativeReview: examples.filter(example => example.reviewStatus === 'curated-draft-needs-native-review').length,
       ttsUtterances: audioManifest.length,
       expectedAudioFilesAtTwoSpeeds: audioManifest.length * 2,
     },
@@ -246,13 +299,13 @@ async function main() {
 
   await mkdir(OUTPUT_DIR, { recursive: true });
   await writeFile(path.join(OUTPUT_DIR, 'vocabulary-master.json'), `${JSON.stringify(metadata, null, 2)}\n`, 'utf8');
-  const csvColumns = ['id', 'zh', 'pinyin', 'en', 'tl', 'source', 'sourceUnit', 'category', 'exampleIds'];
+  const csvColumns = ['id', 'zh', 'pinyin', 'en', 'tl', 'noteEn', 'noteTl', 'source', 'sourceUnit', 'category', 'reviewStatus', 'exampleIds'];
   const csv = [
     csvColumns.join(','),
     ...vocabulary.map(entry => csvColumns.map(column => csvCell(column === 'exampleIds' ? entry.examples.join(';') : entry[column])).join(',')),
   ].join('\n');
   await writeFile(path.join(OUTPUT_DIR, 'vocabulary-master.csv'), `${csv}\n`, 'utf8');
-  const exampleColumns = ['id', 'targetTermId', 'zh', 'pinyin', 'en', 'tl', 'source', 'sourceUnit', 'reviewStatus'];
+  const exampleColumns = ['id', 'targetTermId', 'zh', 'pinyin', 'en', 'tl', 'noteEn', 'noteTl', 'source', 'sourceUnit', 'reviewStatus'];
   const examplesCsv = [
     exampleColumns.join(','),
     ...examples.map(example => exampleColumns.map(column => csvCell(example[column])).join(',')),

@@ -22,6 +22,8 @@ npm run db:backup
 
 - HR 備份檔存在 `backups\`，檔名以 `kolecion_db_` 開頭；DEMO／NOTE 備份檔名以 `saas_demo_content_` 開頭。
   Files go to `backups\`; HR backups start with `kolecion_db_`, DEMO/NOTE backups with `saas_demo_content_`.
+- DEMO/NOTE 資料庫是選填的：`.env` 設了 `DEMO_NOTES_DATABASE_NAME` 但這台 PostgreSQL 沒有該資料庫時，備份會印出警告並略過它，HR 備份照常完成；不使用的話請刪掉那一行，或加 `--skip-demo-notes`。
+  The DEMO/NOTE database is optional: if `DEMO_NOTES_DATABASE_NAME` is set but the database does not exist, the backup warns and skips it while the HR backup completes normally. Remove the line or pass `--skip-demo-notes` if you do not use it.
 - 預設保留最新 14 份，可用 `npm run db:backup -- --keep 30` 調整；也可以用 `--out D:\backup` 改存到別的硬碟。
   The newest 14 are kept by default; change it with `--keep 30`, or store elsewhere with `--out D:\backup`.
 - `.env` 設定 `DEMO_NOTES_DATABASE_NAME` 時，備份也會包含同一 PostgreSQL 伺服器上的 DEMO／NOTE 獨立資料庫；HR 仍使用 `DATABASE_URL` 指向的資料庫。

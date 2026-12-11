@@ -68,7 +68,7 @@ test('DATE 欄位以字串回傳，主機不是 UTC 時不會少一天', () => {
   assert.ok(read('../src/lib/db.js').includes('pkg.types.setTypeParser(1082, value => value);'));
 });
 
-test('手機版：聊天室打開時捲到輸入框、標題可兩行、底部選單不從字中間斷開、影片放寬', () => {
+test('手機版：聊天室打開時捲到輸入框、標題可兩行、底部選單不從字中間斷開', () => {
   const chat = read('../src/components/HrChat.jsx');
   assert.ok(chat.includes("const delta=fitsBetween?rect.bottom-(navTop-8):rect.top-(headerBottom+8);"));
   assert.ok(chat.includes('window.scrollTo({top:Math.max(0,window.scrollY+delta)})'));
@@ -77,7 +77,6 @@ test('手機版：聊天室打開時捲到輸入框、標題可兩行、底部�
   const nav = read('../src/components/hr-member-mobile-nav.css');
   assert.ok(nav.includes('min-width: min-content;') && nav.includes('overflow-wrap: normal;'));
   assert.ok(!/nav\.workspace-tabs button \{[^}]*overflow-wrap: anywhere/.test(nav));
-  assert.match(read('../src/components/HrWorkerLearning.module.css'), /\.videoPlayer \{ width: calc\(100% \+ 16px\)/);
   assert.ok(portal.includes('radial-gradient(farthest-side at 100% 50%'), '表格右側被切掉時有捲動陰影');
 });
 

@@ -15,20 +15,6 @@ import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { useLessonTl } from '@/lib/use-lesson-tl';
 
-// 只提供菲律賓語講解影片；中文配音影片已從網站移除（public/videos 內的檔案仍保留）。
-const filipinoUnitMediaUrls = position => ({
-  video: `/videos/mandarin-a1-unit-${position}-fil.mp4`,
-  audio: `/videos/mandarin-a1-unit-${position}-fil.mp3`,
-  captions: `/videos/mandarin-a1-unit-${position}-fil.vtt`,
-});
-
-// A1 講解影片依單元位置命名：第 1–23 單元（20–22 是補充單元，23 是總複習）。
-const A1_VIDEO_UNITS = 23;
-const a1VideoNumber = unit => {
-  const position = Number(unit.position);
-  return Number.isInteger(position) && position >= 1 && position <= A1_VIDEO_UNITS ? position : null;
-};
-
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
 // 單元內容可朗讀：每個詞彙／例句／對話旁有播放鈕，也可以朗讀整個單元（瀏覽器內建語音）。
@@ -43,7 +29,6 @@ export default function HrWorkerLearning({ courseId, onClose }) {
   const { stop: stopSpeech } = speech;
   const [includeEnglish, setIncludeEnglish] = useState(true);
   const [slow, setSlow] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
   const speechText = copyFor(SPEECH_TEXT, lang);
   const lessonTl = useLessonTl(lang);
 
@@ -66,10 +51,12 @@ export default function HrWorkerLearning({ courseId, onClose }) {
 
   // 換單元或回到清單時停止朗讀。
   useEffect(() => { stopSpeech(); }, [unitId, stopSpeech]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
-    setShowVideo(false);
-  }, [unitId]);
+
+  // 中文 A1 課程之後可能整改：教學影片已先移除，內容調整或重製後會再更新。
+  const courseNotice = isMandarinA1Course && <p className={styles.notice} role="note">{pickLang(lang,
+    '課程說明：這門中文 A1 課程的內容仍在持續調整，單元內容與教學影音之後可能會修改或重新製作。目前先提供學習重點、詞彙、例句與對話供練習。',
+    'About this course: the Mandarin A1 course is still being refined. Unit content and lesson videos may be revised or remade later. For now, please study the topics, vocabulary, examples and dialogues.',
+    'Paalala: Patuloy pang inaayos ang kursong Mandarin A1. Maaaring baguhin o gawing muli ang nilalaman ng mga yunit at ang mga video ng aralin. Sa ngayon, pag-aralan muna ang mga paksa, salita, halimbawa at usapan.')}</p>;
 
   const pick = (zh, en) => lang !== 'zh' && en ? (lang === 'tl' ? lessonTl(en) || tlText(en) : en) : zh;
   const units = data?.units || [];
@@ -116,11 +103,6 @@ export default function HrWorkerLearning({ courseId, onClose }) {
     const dialogue = parseLessonLines(unit.dialogue, { speaker: true });
     const topics = pick(unit.topics, unit.topics_en);
 
-    const videoUnitPosition = isMandarinA1Course ? a1VideoNumber(unit) : null;
-    const unitMedia = videoUnitPosition ? filipinoUnitMediaUrls(videoUnitPosition) : null;
-    const unitVideoUrl = unitMedia?.video || null;
-    const unitAudioUrl = unitMedia?.audio || null;
-
     const rate = slow ? SPEECH_RATES.slow : SPEECH_RATES.normal;
     const hasSpeakable = [...vocabulary, ...examples, ...dialogue].some(row => row.zh);
     const isSpeaking = (section, i) => speech.playingKey === `${section}-${i}`;
@@ -143,24 +125,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       <p className={styles.muted}>{`${index + 1} / ${units.length}${unit.hours ? ` · ${unit.hours} 小時` : ''}`}{vocabulary.length ? <>{' '}<span>{`· ${vocabulary.length} 個詞彙`}</span></> : null}</p>
       {pick(unit.category, unit.category_en) && <p className={styles.category}>{pick(unit.category, unit.category_en)}</p>}
       <h3>{pick(unit.name, unit.name_en)}</h3>
-      {unitVideoUrl && <div style={{ margin: '12px 0 8px' }}>
-        <button type="button" className={`${styles.button} ${showVideo ? styles.buttonPrimary : ''}`} onClick={() => setShowVideo(v => !v)}>
-          🎬 {showVideo ? (pickLang(lang, '收合單元教學影片', 'Hide lesson video')) : pickLang(lang, '觀看單元教學影片（菲律賓語講解）', 'Watch lesson video (Filipino)', 'Panoorin ang video ng aralin (paliwanag sa Filipino)')}
-        </button>
-      </div>}
-      {unitVideoUrl && showVideo && <div className={styles.videoCard}>
-        <div className={styles.videoHeader}>
-          <h4>🎬 {pickLang(lang, `華語 A1 第 ${unit.position} 單元教學影片（菲律賓語講解＋華語例句）`, `Mandarin A1 Unit ${unit.position} - Filipino explanations with Mandarin examples`, `Mandarin A1 Yunit ${unit.position} - Paliwanag sa Filipino na may halimbawang Mandarin`)}</h4>
-          <button type="button" className={styles.button} style={{ padding: '4px 10px', fontSize: 13 }} onClick={() => setShowVideo(false)}>✕ {pickLang(lang, '關閉', 'Close')}</button>
-        </div>
-        <video key={unitVideoUrl} src={unitVideoUrl} controls autoPlay playsInline className={styles.videoPlayer}>
-          <track kind="captions" src={unitMedia.captions} srcLang="fil" label="Filipino" default />
-        </video>
-        <p style={{ margin: '10px 0 4px', fontSize: 13, color: '#93c5fd' }}>
-          {pickLang(lang, '菲律賓語講解＋華語例句音訊 (MP3)：', 'Filipino narration and Mandarin examples (MP3):', 'Audio ng paliwanag sa Filipino at halimbawang Mandarin (MP3):')}
-        </p>
-        <audio key={unitAudioUrl} src={unitAudioUrl} controls className={styles.videoAudio} />
-      </div>}
+      {courseNotice}
       {speech.supported && hasSpeakable && <div className={styles.speechBar}>
         <button type="button" className={`${styles.button} ${speech.playingKey ? '' : styles.buttonPrimary}`} onClick={speech.playingKey ? speech.stop : playUnit}>
           <span aria-hidden="true">{speech.playingKey ? '⏹' : '🔊'}</span>{' '}<span>{speech.playingKey ? speechText.stop : speechText.playUnit}</span>
@@ -207,6 +172,7 @@ export default function HrWorkerLearning({ courseId, onClose }) {
   return <div className={styles.panel}>
     {header}
     <p className={styles.muted}>{[data.course.certification_name, data.course.center_name].filter(Boolean).join(' · ')}</p>
+    {courseNotice}
     {units.length > 0 && !data.readOnly && <div className={styles.progress}>
       <div className={styles.bar} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress.percent}><div className={styles.barFill} style={{ width: `${progress.percent}%` }} /></div>
       <p className={styles.muted}>{`已讀完 ${progress.done} / ${progress.total} 個單元`}</p>
@@ -218,11 +184,9 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       <ol className={styles.unitList}>
         {group.items.map(({ unit: item, index: i }) => {
           const isDone = completed.includes(Number(item.id));
-          const itemPosition = Number(item.position);
-          const hasVideo = isMandarinA1Course && Number.isInteger(itemPosition) && itemPosition >= 1 && itemPosition <= 20;
           return <li key={item.id} className={`${styles.unitRow} ${isDone ? styles.unitDone : ''}`}>
             <span className={styles.unitNo}>{i + 1}</span>
-            <span className={styles.unitTitle}><strong id={`unit-title-${item.id}`}>{pick(item.name, item.name_en)}</strong>{item.hours ? <small>{`${item.hours} 小時`}</small> : null}{item.hours && parseVocabularyEntries(item.vocabulary).length ? <small aria-hidden="true">{' · '}</small> : null}{parseVocabularyEntries(item.vocabulary).length ? <small>{`${parseVocabularyEntries(item.vocabulary).length} 個詞彙`}</small> : null}{hasVideo ? <span className={styles.unitBadgeVideo}>🎬 {pickLang(lang, '教學影音', 'Video')}</span> : null}</span>
+            <span className={styles.unitTitle}><strong id={`unit-title-${item.id}`}>{pick(item.name, item.name_en)}</strong>{item.hours ? <small>{`${item.hours} 小時`}</small> : null}{item.hours && parseVocabularyEntries(item.vocabulary).length ? <small aria-hidden="true">{' · '}</small> : null}{parseVocabularyEntries(item.vocabulary).length ? <small>{`${parseVocabularyEntries(item.vocabulary).length} 個詞彙`}</small> : null}</span>
             {!data.readOnly && <span className={`${styles.badge} ${isDone ? styles.badgeDone : ''}`}>{isDone ? '已讀完' : '未讀'}</span>}
             <button type="button" className={`${styles.button} ${!isDone && item.id === progress.nextUnitId ? styles.buttonPrimary : ''}`} aria-describedby={`unit-title-${item.id}`} onClick={() => setUnitId(item.id)}>{isDone ? '複習' : item.id === progress.nextUnitId && progress.done > 0 ? '繼續學習' : '開始學習'}</button>
           </li>;

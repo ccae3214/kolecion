@@ -195,6 +195,20 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     catch (error) { setMessage({ type: 'error', text: error.message }); }
     finally { setSaving(false); }
   }
+  // 把預設課程（中文 A1）放到這個訓練中心底下：已存在的不會被覆蓋，只補缺的單元。
+  async function importDefaultCourse(courseKey) {
+    const ask = pickLang(lang, '把「中文 A1」課程（23 個單元、252 小時，含詞彙、例句與對話）匯入這個訓練中心？已經有的課程與單元不會被覆蓋，只會補上缺少的單元。', 'Import the “Mandarin A1” course (23 units, 252 hours, with vocabulary, examples and dialogues) into this training center? Existing courses and units are not overwritten; only missing units are added.', 'I-import ang kursong “Mandarin A1” (23 yunit, 252 oras, may mga salita, halimbawa at usapan) sa training center na ito? Hindi papalitan ang mga kasalukuyang kurso at yunit; idaragdag lang ang mga kulang na yunit.');
+    if (!(await hrConfirm(ask, { lang, confirmLabel: pickLang(lang, '匯入', 'Import', 'I-import'), danger: false }))) return;
+    setSaving(true);
+    try {
+      const result = await request('POST', { resource: 'import-course', centerId, courseKey });
+      await load(centerId);
+      setMessage({ type: 'success', text: result.added
+        ? pickLang(lang, `已匯入「中文 A1」課程：新增 ${result.added} 個單元（共 ${result.total} 個）。`, `Imported the “Mandarin A1” course: ${result.added} units added (${result.total} in total).`, `Na-import ang kursong “Mandarin A1”: ${result.added} yunit ang naidagdag (${result.total} lahat).`)
+        : pickLang(lang, '「中文 A1」課程已經完整匯入過，沒有新增單元。', 'The “Mandarin A1” course is already fully imported. No units were added.', 'Kumpleto nang na-import ang kursong “Mandarin A1”. Walang idinagdag na yunit.') });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+    finally { setSaving(false); }
+  }
   const toggle = (resource, row) => save('PATCH', { resource, id: row.id, toggleActive: true }, `已${row.active ? '停用' : '啟用'}「${row.name}」`);
 
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
@@ -416,7 +430,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     </>}
 
     {tab === 'courses' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>證照課程</h2><p>每門課程對應一張證照，開班時依課程帶入證照。</p></div><button className={styles.primaryButton} disabled={!activeCerts.length} onClick={() => courseModal(null)}>新增課程</button></div>
+      <div className={styles.panelHeader}><div><h2>證照課程</h2><p>每門課程對應一張證照，開班時依課程帶入證照。</p></div><div className={styles.rowActions}><button className={styles.secondaryButton} disabled={saving} onClick={() => void importDefaultCourse('mandarin-a1')}>{pickLang(lang, '匯入中文 A1 課程', 'Import Mandarin A1 course', 'I-import ang kursong Mandarin A1')}</button><button className={styles.primaryButton} disabled={!activeCerts.length} onClick={() => courseModal(null)}>新增課程</button></div></div>
       {courses.length ? <HrRecordTable rows={courses} columns={[
         { label: '證照', cell: row => row.certification_name },
         { label: '課程', as: 'title', cell: row => <strong>{row.name}</strong> },

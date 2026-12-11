@@ -229,4 +229,13 @@ export const MANDARIN_A1_TL = ${JSON.stringify(Object.fromEntries(tl), null, 2)}
 writeFileSync(new URL('scripts/seed-mandarin-a1-course.sql', root), seed);
 writeFileSync(new URL('scripts/update-mandarin-a1-course.sql', root), update);
 writeFileSync(new URL('src/data/tl-mandarin-a1.js', root), tlModule);
+// 網站「匯入預設課程」按鈕用的資料（內容與上面的 SQL 相同；欄位格式同資料庫：每行「中文 | 拼音 | English」）。
+const courseModule = `// 中文 A1 課程單元資料：由 scripts/build-mandarin-a1-course.mjs 產生，請改 scripts/mandarin-a1/*.mjs 再重新產生，不要直接改這裡。
+// 訓練中心工作區的「匯入中文 A1 課程」按鈕用它建立課程與單元（見 src/lib/hr-tc-default-courses.js）。
+export default ${JSON.stringify(built.map(unit => ({
+  position: unit.position, name: unit.name, name_en: unit.name_en, hours: unit.hours, topics: unit.topics, topics_en: unit.topics_en,
+  examples: lines(unit.rows.examples), vocabulary: lines(unit.rows.vocabulary), dialogue: lines(unit.rows.dialogue), category: unit.category, category_en: unit.category_en,
+})), null, 1)};
+`;
+writeFileSync(new URL('src/data/mandarin-a1-course.js', root), courseModule);
 console.log(`已產生：${built.length} 個單元、${totalHours} 小時、不重複詞彙 ${uniqueWords} 個、Filipino 對照 ${tl.size} 筆。`);

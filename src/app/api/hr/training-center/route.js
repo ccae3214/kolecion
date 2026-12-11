@@ -11,6 +11,7 @@ import { notifyWorkerEnrolled } from '@/lib/hr-member-notices';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
 import { paymentFieldsOf } from '@/lib/hr-tc-payment';
+import { DEFAULT_COURSES, importDefaultCourse } from '@/lib/hr-tc-default-courses';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -266,6 +267,16 @@ export async function POST(request) {
       await record(ctx, { centerId: center.id, action: 'register', resource: 'teacher-certification', id: saved.id, name: teacher.name, detail: certification.name,
         phrase: `登記${center.display_name}的${teacher.name}老師持有${certification.name}證照` });
       return NextResponse.json({ ok: true, id: saved.id });
+    }
+    // 匯入預設課程（例如中文 A1）：把整門課程與所有單元放到這個訓練中心底下；可重複執行，只補缺的單元。
+    if (resource === 'import-course') {
+      const center = await requireCenter(ctx.self ? ctx.centerId : body.centerId);
+      const def = Object.hasOwn(DEFAULT_COURSES, body.courseKey) ? DEFAULT_COURSES[body.courseKey] : null;
+      if (!def) throw new Refuse('找不到這個預設課程。');
+      const result = await importDefaultCourse(pool, center.id, body.courseKey);
+      await record(ctx, { centerId: center.id, action: 'create', resource: 'course', id: result.courseId, name: def.name,
+        phrase: `匯入了預設課程「${def.name}」到${center.display_name}（新增 ${result.added} 個單元，共 ${result.total} 個）` });
+      return NextResponse.json({ ok: true, ...result });
     }
     if (resource === 'enrollment') {
       const cls = await one('SELECT id, center_id, name, capacity FROM hr_tc_classes WHERE id=$1', [validId(body.classId) ? body.classId : 0]);

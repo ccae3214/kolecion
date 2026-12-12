@@ -56,3 +56,4 @@
   .form,.payForm{grid-template-columns:minmax(0,1fr)}
   .amounts{justify-items:start;text-align:left}
 }
+.searchBox{display:flex;align-items:center;gap:8px;height:40px;margin:0 0 12px;padding:0 12px;border:1px solid #d3dfd8;border-radius:11px;background:#fff;color:var(--ink-3,#72837a)}.searchBox:focus-within{border-color:#1f8366;box-shadow:0 0 0 3px rgba(31,131,102,.2)}.searchBox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;color:var(--ink,#14231d)}.searchBox button{display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer}@media(max-width:720px){.searchBox{height:44px}}

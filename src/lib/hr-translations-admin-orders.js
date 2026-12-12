@@ -1,5 +1,8 @@
 // 系統管理頁「媒合需求單」新增／編輯／刪除的英文對照。由 hr-translations.jsx 的 translateHrText 串接使用。
 export const ADMIN_ORDER_EN = {
+  '搜尋需求單編號、雇主、工作類型、仲介或人選': 'Search order no., employer, job type, agency or candidate',
+  '找不到符合的需求單': 'No matching job orders',
+  '請調整關鍵字或清除搜尋。': 'Adjust the keyword or clear the search.',
   '此需求單已額滿或已取消，無法取消。': 'This job order is filled or already cancelled, so it cannot be cancelled.',
   '這張需求單已有錄用的工作者與申辦案件，無法直接取消。請聯絡系統管理者先撤銷錄用。': 'This job order already has a hired worker and a case, so it cannot be cancelled directly. Ask a system administrator to revert the hire first.',
   '此需求單已額滿或已取消，無法撤回人選。': 'This job order is filled or cancelled, so candidates cannot be withdrawn.',

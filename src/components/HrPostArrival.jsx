@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { PLACEMENT_END_STATUSES, RENEWAL_STATUSES, summarizePlacements, taipeiToday } from '@/lib/hr-placement';
@@ -18,6 +19,7 @@ const COPY = {
     summary: { active: '在職中', urgent: '需立即處理', renewal: '續聘申請期間', notices: '待通報' },
     unitCount: n => `${n} 位`,
     filters: { all: '全部', attention: '需處理', active: '在職中', renewal: '續聘期間', ended: '已結束' },
+    search: '搜尋工作者、案件編號、國籍或雇主', clearSearch: '清除搜尋',
     none: '沒有符合的工作者。', empty: '目前沒有已入境的工作者。工作者在申辦進度填寫「實際入境」後會出現在這裡。',
     statuses: { active: '在職', transferred: '轉換雇主', terminated: '終止聘僱', absconded: '失聯', completed: '期滿返國' },
     attention: { urgent: '需立即處理', soon: '近期處理' },
@@ -59,6 +61,7 @@ const COPY = {
     summary: { active: 'Active', urgent: 'Needs action now', renewal: 'Renewal window', notices: 'Notice due' },
     unitCount: n => `${n} ${n === 1 ? 'worker' : 'workers'}`,
     filters: { all: 'All', attention: 'Needs action', active: 'Active', renewal: 'Renewal window', ended: 'Ended' },
+    search: 'Search worker, case no., nationality or employer', clearSearch: 'Clear search',
     none: 'No matching workers.', empty: 'No workers have arrived yet. A worker appears here once “Actual entry” is filled in on the application progress.',
     statuses: { active: 'Active', transferred: 'Employer transfer', terminated: 'Terminated', absconded: 'Absconded', completed: 'Contract completed' },
     attention: { urgent: 'Needs action now', soon: 'Action soon' },
@@ -105,6 +108,7 @@ export default function HrPostArrival() {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [open, setOpen] = useState(null); // { caseId, kind: 'permit' | 'end' | 'notice' }
   const [form, setForm] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -124,13 +128,19 @@ export default function HrPostArrival() {
 
   const placements = data?.placements;
   const summary = useMemo(() => summarizePlacements(placements || []), [placements]);
+  const keyword = search.trim().toLowerCase();
   const visible = useMemo(() => (placements || []).filter(row => {
+    if (keyword) {
+      const haystack = [row.workerName, row.caseNumber, row.nationality, row.employerName, row.endNote, row.updatedBy, t.statuses[row.status]];
+      if (!haystack.some(value => String(value ?? '').toLowerCase().includes(keyword))) return false;
+    }
     if (filter === 'attention') return row.attention !== 'none';
     if (filter === 'active') return row.status === 'active';
     if (filter === 'renewal') return row.renewal?.phase === 'window' || row.renewal?.phase === 'late';
     if (filter === 'ended') return row.status !== 'active';
     return true;
-  }), [placements, filter]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t 只隨語言改變
+  }), [placements, filter, keyword, lang]);
 
   async function send(method, body, okText, failText) {
     setMessage(null);
@@ -196,6 +206,8 @@ export default function HrPostArrival() {
       {[['active', summary.active], ['urgent', summary.urgent], ['renewal', summary.renewalOpen], ['notices', summary.noticeOpen]].map(([key, count]) =>
         <div key={key} className={`${styles.stat}${key !== 'active' && count ? ` ${styles.statWarn}` : ''}`}><span>{t.summary[key]}</span><strong>{t.unitCount(count)}</strong></div>)}
     </div>}
+
+    <label className={styles.searchBox}><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t.search} aria-label={t.search} />{search && <button type="button" onClick={() => setSearch('')} aria-label={t.clearSearch}><X size={14} /></button>}</label>
 
     <div className={styles.filters} role="tablist" aria-label={t.title}>
       {Object.keys(t.filters).map(key => <button key={key} type="button" role="tab" aria-selected={filter === key} className={filter === key ? styles.filterActive : styles.filter} onClick={() => setFilter(key)}>{t.filters[key]}</button>)}

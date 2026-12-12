@@ -27,6 +27,13 @@ const REVIEW_INFO = {
   reviewedAt: '2026-12-12',
   scope: 'All 1,386 English-to-Filipino course entries read in full (42 rewritten, 4 paragraphs corrected); 5 Taiwan-specific terms and examples reviewed; 860 practice frames reviewed by template and sampled output.',
   humanSignOff: false,
+  // 中文端（zh／拼音）審閱：2026-12-12 由 Claude（AI）以台灣華語老師的角度審閱。
+  zh: {
+    reviewer: 'Claude (AI) acting as a Taiwan Mandarin teacher',
+    reviewedAt: '2026-12-12',
+    scope: 'All 1,336 unique Chinese rows (995 vocabulary, 135 example sentences, 206 dialogue lines) and all 23 unit notes read in full; pinyin cross-checked with an automatic converter; 5 practice-frame templates rewritten.',
+    humanSignOff: false,
+  },
 };
 
 const ADDITIONAL_TAIWAN_TERMS = [
@@ -124,39 +131,42 @@ const splitBilingualNote = (en, tl) => {
 const practiceSentence = (entry, index, suffix = '') => {
   // 標示牌類的詞（「⚠️ sign: …」「⚠️ babala: …」）造句時拿掉前綴；多個義項只取第一個（以 ; 或「 / 」分隔）。
   const stripSign = text => text.replace(/^⚠️\s*(?:sign|babala):\s*/i, '');
-  const meaning = stripSign(entry.tl).split(/[;；]|\s\/\s/)[0].replace(/\s*\([^)]*\)/g, '').trim();
-  const english = stripSign(entry.en);
+  const meaning = stripSign(entry.tl).replace(/\s*\([^)]*\)/g, '').split(/[;；]|\s\/\s/)[0].trim();
+  // 英文義項同樣只取第一個、拿掉括號補充（例如「possessive particle ('s)」→「possessive particle」）。
+  const english = stripSign(entry.en).replace(/\s*\([^)]*\)/g, '').split(/[;；]|\s\/\s/)[0].trim();
+  // 引號裡的詞以問號或驚嘆號結尾時不再加句點（避免「ikaw naman?.」）。
+  const quoted = text => `"${text}${/[.?!]$/.test(text) ? '' : '.'}"`;
   const pinyin = entry.pinyin.trim();
   const forms = [
     {
       zh: `請跟我唸：「${entry.zh}」。`,
       pinyin: `Qǐng gēn wǒ niàn: “${pinyin}”.`,
-      en: `Please repeat after me: "${english}."`,
-      tl: `Ulitin ninyo pagkatapos ko: "${meaning}."`,
+      en: `Please repeat after me: ${quoted(english)}`,
+      tl: `Ulitin ninyo pagkatapos ko: ${quoted(meaning)}`,
     },
     {
-      zh: `這個詞是「${entry.zh}」，意思是「${english}」。`,
-      pinyin: `Zhège cí shì “${pinyin}”, yìsi shì “${english}”.`,
-      en: `This word is "${entry.zh}" (${pinyin}), and it means "${english}."`,
-      tl: `Ang salitang ito ay "${entry.zh}" (${pinyin}), at ang ibig sabihin nito ay "${meaning}."`,
+      zh: `這個詞是「${entry.zh}」。`,
+      pinyin: `Zhège cí shì “${pinyin}”.`,
+      en: `This word is "${entry.zh}" (${pinyin}), and it means ${quoted(english)}`,
+      tl: `Ang salitang ito ay "${entry.zh}" (${pinyin}), at ang ibig sabihin nito ay ${quoted(meaning)}`,
     },
     {
       zh: `我在練習說：「${entry.zh}」。`,
       pinyin: `Wǒ zài liànxí shuō: “${pinyin}”.`,
-      en: `I am practicing saying "${english}."`,
-      tl: `Nagsasanay akong sabihin ang "${meaning}."`,
+      en: `I am practicing saying ${quoted(english)}`,
+      tl: `Nagsasanay akong sabihin ang ${quoted(meaning)}`,
     },
     {
-      zh: `請問，「${entry.zh}」中文怎麼說？`,
-      pinyin: `Qǐngwèn, “${english}” Zhōngwén zěnme shuō?`,
-      en: `Excuse me, how do you say "${english}" in Chinese?`,
-      tl: `Paumanhin po, paano sinasabi ang "${meaning}" sa Chinese?`,
+      zh: `請問，「${entry.zh}」是什麼意思？`,
+      pinyin: `Qǐngwèn, “${pinyin}” shì shénme yìsi?`,
+      en: `Excuse me, what does "${entry.zh}" mean?`,
+      tl: `Paumanhin po, ano po ang ibig sabihin ng "${entry.zh}"?`,
     },
     {
-      zh: `我記得「${entry.zh}」的意思是「${english}」。`,
-      pinyin: `Wǒ jìde “${pinyin}” de yìsi shì “${english}”.`,
-      en: `I remember that "${entry.zh}" means "${english}."`,
-      tl: `Naaalala ko na ang "${entry.zh}" ay nangangahulugang "${meaning}."`,
+      zh: `我會說「${entry.zh}」了。`,
+      pinyin: `Wǒ huì shuō “${pinyin}” le.`,
+      en: `I can say "${english}" now.`,
+      tl: `Kaya ko nang sabihin ang ${quoted(meaning)}`,
     },
   ];
   return {

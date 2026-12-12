@@ -133,11 +133,11 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
     dialogue: `A：您好！我叫安娜，我是菲律賓人。 | Nín hǎo! Wǒ jiào Ānnà, wǒ shì Fēilǜbīnrén. | Hello! My name is Anna. I am Filipino. | Magandang araw po! Ako po si Anna, Pilipino po ako.
 B：你好！歡迎你來台灣。 | Nǐ hǎo! Huānyíng nǐ lái Táiwān. | Hello! Welcome to Taiwan. | Kumusta! Maligayang pagdating sa Taiwan.
 A：謝謝！請問您貴姓？ | Xièxie! Qǐngwèn nín guìxìng? | Thank you! May I ask your surname? | Salamat po! Ano po ang apelyido ninyo?
-B：我姓陳。你叫我陳太太。 | Wǒ xìng Chén. Nǐ jiào wǒ Chén tàitai. | My surname is Chen. Call me Mrs. Chen. | Chen ang apelyido ko. Tawagin mo akong Mrs. Chen.
+B：我姓陳。你可以叫我陳太太。 | Wǒ xìng Chén. Nǐ kěyǐ jiào wǒ Chén tàitai. | My surname is Chen. Call me Mrs. Chen. | Chen ang apelyido ko. Tawagin mo akong Mrs. Chen.
 A：陳太太好！很高興認識您。 | Chén tàitai hǎo! Hěn gāoxìng rènshi nín. | Hello, Mrs. Chen! Nice to meet you. | Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.
 B：我也很高興認識你。這是阿嬤。 | Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà. | Nice to meet you too. This is Grandma. | Ikinagagalak din kitang makilala. Ito si Lola.
 A：阿嬤好！我是您的看護。 | Ámà hǎo! Wǒ shì nín de kānhù. | Hello, Grandma! I am your caregiver. | Magandang araw po, Lola! Ako po ang inyong caregiver.
-B：好，好。你幾歲？ | Hǎo, hǎo. Nǐ jǐ suì? | Good, good. How old are you? | Mabuti, mabuti. Ilang taon ka na?
+B：好，好。你今年幾歲？ | Hǎo, hǎo. Nǐ jīnnián jǐ suì? | Good, good. How old are you? | Mabuti, mabuti. Ilang taon ka na?
 A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung taong gulang po ako.`,
   },
   {

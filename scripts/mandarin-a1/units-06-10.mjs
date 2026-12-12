@@ -153,7 +153,7 @@ B：不遠，走路五分鐘。 | Bù yuǎn, zǒulù wǔ fēnzhōng. | Not far, 
 A：我要去台中，要在這裡買票嗎？ | Wǒ yào qù Táizhōng, yào zài zhèlǐ mǎi piào ma? | I am going to Taichung. Do I buy a ticket here? | Pupunta po ako sa Taichung. Dito po ba bibili ng tiket?
 B：可以用悠遊卡，不用買票。 | Kěyǐ yòng Yōuyóukǎ, búyòng mǎi piào. | You can use the EasyCard, no ticket needed. | Puwede ang EasyCard, hindi na kailangang bumili ng tiket.
 A：太好了，謝謝您！ | Tài hǎo le, xièxie nín! | Great, thank you! | Ang galing, salamat po!
-B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care! | Walang anuman. Mag-ingat ka!`,
+B：不客氣，路上小心！ | Bú kèqì, lùshàng xiǎoxīn! | You are welcome. Take care! | Walang anuman. Mag-ingat ka!`,
   },
   {
     position: 8, hours: 12,
@@ -167,7 +167,7 @@ B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care!
 我要匯款回菲律賓。 | Wǒ yào huìkuǎn huí Fēilǜbīn. | I want to send money to the Philippines. | Gusto kong magpadala ng pera sa Pilipinas.
 今天的匯率是多少？ | Jīntiān de huìlǜ shì duōshǎo? | What is today\'s exchange rate? | Magkano ang palitan ngayon?
 密碼不可以告訴別人。 | Mìmǎ bù kěyǐ gàosù biérén. | Do not tell anyone your PIN. | Huwag sabihin sa iba ang PIN.
-這件衣服有綠色的嗎？ | Zhè jiàn yīfu yǒu lǜsè de ma? | Does this shirt come in green? | Mayroon po ba nito na kulay berde?
+這件衣服有綠色的嗎？ | Zhè jiàn yīfu yǒu lǜsè de ma? | Does this come in green? | Mayroon po ba nito na kulay berde?
 有沒有薄一點的外套？ | Yǒu méiyǒu báo yìdiǎn de wàitào? | Do you have a thinner jacket? | Mayroon po ba kayong mas manipis na jacket?`,
     vocabulary: `買 | mǎi | to buy | bumili
 賣 | mài | to sell | magbenta
@@ -227,7 +227,7 @@ B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care!
     dialogue: `A：您好，我要寄錢給我家人。 | Nín hǎo, wǒ yào jìqián gěi wǒ jiārén. | Hello, I want to send money to my family. | Magandang araw po, gusto ko pong magpadala ng pera sa pamilya ko.
 B：好。請給我你的居留證。 | Hǎo. Qǐng gěi wǒ nǐ de jūliúzhèng. | Okay. Please give me your residence permit. | Sige. Pakibigay ang ARC mo.
 A：在這裡。今天的匯率是多少？ | Zài zhèlǐ. Jīntiān de huìlǜ shì duōshǎo? | Here it is. What is today\'s exchange rate? | Heto po. Magkano po ang palitan ngayon?
-B：一千台幣大約換一千八百披索。 | Yìqiān Táibì dàyuē huàn yìqiān bābǎi pīsuǒ. | 1,000 NT dollars is about 1,800 pesos. | Ang 1,000 NT dollar ay mga 1,800 piso.
+B：一千塊台幣大約可以換一千八百披索。 | Yìqiān kuài Táibì dàyuē kěyǐ huàn yìqiān bābǎi pīsuǒ. | 1,000 NT dollars is about 1,800 pesos. | Ang 1,000 NT dollar ay mga 1,800 piso.
 A：手續費多少錢？ | Shǒuxùfèi duōshǎo qián? | How much is the service fee? | Magkano po ang service fee?
 B：一次一百五十元。 | Yí cì yìbǎi wǔshí yuán. | 150 dollars each time. | 150 dolyar bawat padala.
 A：好，我要寄五千塊。 | Hǎo, wǒ yào jì wǔqiān kuài. | Okay, I want to send 5,000 dollars. | Sige po, magpapadala ako ng 5,000 dolyar.

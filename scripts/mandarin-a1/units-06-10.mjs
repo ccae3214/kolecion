@@ -44,7 +44,7 @@ export default [
 店員 | diànyuán | store clerk | tindero; tindera
 微波 | wéibō | to microwave | i-microwave
 加熱 | jiārè | to heat up | initin
-內用 | nèiyòng | to eat in | kakain dito
+內用 | nèiyòng | to eat in | kumain dito
 外帶 | wàidài | to take out | take-out
 袋子 | dàizi | bag | supot
 筷子 | kuàizi | chopsticks | chopsticks
@@ -55,7 +55,7 @@ export default [
 菜單 | càidān | menu | menu
 點餐 | diǎncān | to order food | umorder ng pagkain
 份 | fèn | portion (measure word) | order; serving
-素食 | sùshí | vegetarian food | pagkaing gulay lang
+素食 | sùshí | vegetarian food | pagkaing vegetarian (gulay lamang)
 早餐 | zǎocān | breakfast | almusal
 午餐 | wǔcān | lunch | tanghalian
 晚餐 | wǎncān | dinner | hapunan
@@ -83,7 +83,7 @@ A：要微波嗎？ | Yào wéibō ma? | Do you want it microwaved? | Iinitin po
 B：要，謝謝。這個便當有豬肉嗎？ | Yào, xièxie. Zhège biàndāng yǒu zhūròu ma? | Yes, thanks. Does this lunch box have pork? | Opo, salamat. May baboy po ba ang lunch box na ito?
 A：沒有，這是雞肉便當。 | Méiyǒu, zhè shì jīròu biàndāng. | No, this is a chicken lunch box. | Wala po, chicken lunch box po ito.
 B：好。我還要一瓶水。 | Hǎo. Wǒ hái yào yì píng shuǐ. | Okay. I also want a bottle of water. | Sige po. Isang boteng tubig din po.
-A：一共九十五塊。要袋子嗎？ | Yígòng jiǔshíwǔ kuài. Yào dàizi ma? | That is 95 dollars in total. Do you need a bag? | Siyamnapu\'t lima po lahat. Kailangan po ba ng supot?
+A：一共九十五塊。要袋子嗎？ | Yígòng jiǔshíwǔ kuài. Yào dàizi ma? | That is 95 dollars in total. Do you need a bag? | 95 dolyar po lahat. Kailangan po ba ng supot?
 B：不用，謝謝。 | Búyòng, xièxie. | No need, thanks. | Hindi na po, salamat.`,
   },
   {
@@ -92,7 +92,7 @@ B：不用，謝謝。 | Búyòng, xièxie. | No need, thanks. | Hindi na po, sa
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
     topics: '目標：會搭公車、捷運、火車；會用悠遊卡；會問路和聽懂簡單的方向。句型：請問，……在哪裡？、……怎麼走？、往前直走，在……左轉／右轉、坐／搭＋交通工具＋去＋地方、……離……多遠？。發音：「遠不遠」中間的「不」唸 bù；「綠」lǜ 要嘟嘴；「捷運」jiéyùn 的 j、y 後面寫 u 其實唸 ü。文化：台灣搭捷運不可以吃東西、喝水；博愛座要讓給老人、孕婦和需要的人；機車很多，過馬路要看紅綠燈，走斑馬線。',
     topics_en: 'Goals: take the bus, MRT and train, use the EasyCard, ask for directions and understand simple ones. Patterns: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + transport + 去 + place, ……離……多遠？. Pronunciation: 不 in 遠不遠 is bù; round your lips for lǜ; in jiéyùn the u after j and y is said like ü. Culture: no eating or drinking on the MRT in Taiwan. Give priority seats to older people, pregnant women and anyone who needs them. There are many scooters, so cross at the crosswalk when the light is green.',
-    topics_tl: 'Layunin: sumakay ng bus, MRT at tren, gumamit ng EasyCard, magtanong ng direksiyon at maintindihan ang simpleng sagot. Pattern: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + sasakyan + 去 + lugar, ……離……多遠？. Bigkas: ang 不 sa 遠不遠 ay bù; ngumuso para sa lǜ; sa jiéyùn ang u pagkatapos ng j at y ay binibigkas na parang ü. Kultura: bawal kumain at uminom sa MRT sa Taiwan. Ibigay ang priority seat sa matatanda, buntis at nangangailangan. Maraming motorsiklo, kaya tumawid sa pedestrian lane kapag berde ang ilaw.',
+    topics_tl: 'Layunin: sumakay ng bus, MRT at tren, gumamit ng EasyCard, magtanong ng direksiyon at maintindihan ang simpleng sagot. Pattern: 請問，……在哪裡？, ……怎麼走？, 往前直走，在……左轉／右轉, 坐／搭 + sasakyan + 去 + lugar, ……離……多遠？. Bigkas: ang 不 sa 遠不遠 ay bù; ibilog ang labi para sa lǜ; sa jiéyùn ang u pagkatapos ng j at y ay binibigkas na parang ü. Kultura: bawal kumain at uminom sa MRT sa Taiwan. Ibigay ang priority seat sa matatanda, buntis at nangangailangan. Maraming motorsiklo, kaya tumawid sa pedestrian lane kapag berde ang ilaw.',
     examples: `請問，捷運站在哪裡？ | Qǐngwèn, jiéyùnzhàn zài nǎlǐ? | Excuse me, where is the MRT station? | Mawalang-galang na po, saan po ang MRT station?
 往前直走，在路口右轉。 | Wǎng qián zhízǒu, zài lùkǒu yòu zhuǎn. | Go straight ahead and turn right at the intersection. | Dumiretso po, tapos kumanan sa kanto.
 我坐公車去市場。 | Wǒ zuò gōngchē qù shìcháng. | I take the bus to the market. | Sumasakay ako ng bus papunta sa palengke.
@@ -172,8 +172,8 @@ B：不客氣，小心！ | Bú kèqì, xiǎoxīn! | You are welcome. Take care!
     vocabulary: `買 | mǎi | to buy | bumili
 賣 | mài | to sell | magbenta
 錢 | qián | money | pera
-塊 | kuài | dollar (spoken) | piso; dolyar (sa usapan)
-元 | yuán | dollar (written) | dolyar (nakasulat)
+塊 | kuài | dollar (spoken) | dolyar (NT$, sa usapan)
+元 | yuán | dollar (written) | dolyar (NT$, nakasulat)
 台幣 | Táibì | New Taiwan dollar | New Taiwan dollar
 披索 | pīsuǒ | Philippine peso | piso ng Pilipinas
 貴 | guì | expensive | mahal
@@ -230,7 +230,7 @@ A：在這裡。今天的匯率是多少？ | Zài zhèlǐ. Jīntiān de huìlǜ
 B：一千台幣大約換一千八百披索。 | Yìqiān Táibì dàyuē huàn yìqiān bābǎi pīsuǒ. | 1,000 NT dollars is about 1,800 pesos. | Ang 1,000 NT dollar ay mga 1,800 piso.
 A：手續費多少錢？ | Shǒuxùfèi duōshǎo qián? | How much is the service fee? | Magkano po ang service fee?
 B：一次一百五十元。 | Yí cì yìbǎi wǔshí yuán. | 150 dollars each time. | 150 dolyar bawat padala.
-A：好，我要寄五千塊。 | Hǎo, wǒ yào jì wǔqiān kuài. | Okay, I want to send 5,000 dollars. | Sige po, magpapadala ako ng 5,000.
+A：好，我要寄五千塊。 | Hǎo, wǒ yào jì wǔqiān kuài. | Okay, I want to send 5,000 dollars. | Sige po, magpapadala ako ng 5,000 dolyar.
 B：請在這裡簽名。這是你的收據。 | Qǐng zài zhèlǐ qiānmíng. Zhè shì nǐ de shōujù. | Please sign here. This is your receipt. | Pakipirmahan dito. Heto ang resibo mo.`,
   },
   {
@@ -249,11 +249,11 @@ B：請在這裡簽名。這是你的收據。 | Qǐng zài zhèlǐ qiānmíng. 
 這個工作不難。 | Zhège gōngzuò bù nán. | This job is not difficult. | Hindi mahirap ang trabahong ito.`,
     vocabulary: `上班 | shàngbān | to go to work | pumasok sa trabaho
 下班 | xiàbān | to get off work | umuwi galing trabaho
-打卡 | dǎkǎ | to clock in or out | mag-clock in o out
+打卡 | dǎkǎ | to clock in or out | mag-clock in o mag-clock out
 早班 | zǎobān | morning shift | morning shift
 晚班 | wǎnbān | evening shift | evening shift
 大夜班 | dàyèbān | night shift (overnight) | night shift (magdamag)
-輪班 | lúnbān | rotating shifts | salitang shift
+輪班 | lúnbān | rotating shifts | salit-salit na shift
 準時 | zhǔnshí | on time | nasa oras
 遲到 | chídào | to be late | mahuli
 組長 | zǔzhǎng | team leader | team leader
@@ -288,12 +288,12 @@ B：請在這裡簽名。這是你的收據。 | Qǐng zài zhèlǐ qiānmíng. 
 教 | jiāo | to teach | magturo
 忙 | máng | busy | abala
 累 | lèi | tired | pagod
-辛苦了 | xīnkǔ le | thanks for your hard work | salamat sa pagod mo
+辛苦了 | xīnkǔ le | thanks for your hard work | salamat sa pagsisikap mo
 沒問題 | méi wèntí | no problem | walang problema
 先 | xiān | first | muna
 然後 | ránhòu | then; after that | pagkatapos
 跟 | gēn | with; to (someone) | kasama; sa (tao)
-會 | huì | will (future) | gagawin (sa hinaharap)
+會 | huì | will (future) | gagawin; magiging (hinaharap)
 難 | nán | difficult | mahirap
 容易 | róngyì | easy | madali`,
     dialogue: `A：馬克，你今天上早班還是晚班？ | Mǎkè, nǐ jīntiān shàng zǎobān háishì wǎnbān? | Mark, are you on the morning or evening shift today? | Mark, morning shift ka ba o evening shift ngayon?
@@ -304,7 +304,7 @@ A：箱子，放這裡。這樣。 | Xiāngzi, fàng zhèlǐ. Zhèyàng. | Boxes
 B：好的，我知道了。 | Hǎo de, wǒ zhīdào le. | Sure, I understand. | Opo, naintindihan ko na.
 A：做完了跟我說。 | Zuòwán le gēn wǒ shuō. | Tell me when you are done. | Sabihan mo ako kapag tapos na.
 B：組長，我做完了。 | Zǔzhǎng, wǒ zuòwán le. | Team leader, I am finished. | Team leader, tapos na po ako.
-A：很好，辛苦了！十二點午休。 | Hěn hǎo, xīnkǔ le! Shí\'èr diǎn wǔxiū. | Very good, thanks for your hard work! Lunch break is at twelve. | Magaling, salamat sa pagod mo! Lunch break nang alas dose.`,
+A：很好，辛苦了！十二點午休。 | Hěn hǎo, xīnkǔ le! Shí\'èr diǎn wǔxiū. | Very good, thanks for your hard work! Lunch break is at twelve. | Magaling, salamat sa pagsisikap mo! Lunch break nang alas dose.`,
   },
   {
     position: 10, hours: 14,

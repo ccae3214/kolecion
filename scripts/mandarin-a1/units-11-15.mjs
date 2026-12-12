@@ -60,7 +60,7 @@ export default [
 補 | bǔ | to make up (pay back) | bayaran ang kulang`,
     dialogue: `A：老闆，不好意思，我想跟您請假。 | Lǎobǎn, bù hǎoyìsi, wǒ xiǎng gēn nín qǐngjià. | Boss, excuse me, I would like to ask you for leave. | Boss, pasensya na po, gusto ko pong mag-leave.
 B：什麼時候？ | Shénme shíhòu? | When? | Kailan?
-A：下個星期五，我要去辦居留證。 | Xià ge xīngqíwǔ, wǒ yào qù bàn jūliúzhèng. | Next Friday. I need to renew my residence permit. | Sa susunod na Biyernes po. Kailangan kong i-renew ang ARC ko.
+A：下個星期五，我要去換新的居留證。 | Xià ge xīngqíwǔ, wǒ yào qù huàn xīn de jūliúzhèng. | Next Friday. I need to renew my residence permit. | Sa susunod na Biyernes po. Kailangan kong i-renew ang ARC ko.
 B：好，可以。 | Hǎo, kěyǐ. | Okay, that is fine. | Sige, puwede.
 A：還有，這個月的薪資單，加班費好像少了。 | Háiyǒu, zhège yuè de xīnzīdān, jiābānfèi hǎoxiàng shǎo le. | Also, on this month\'s payslip, the overtime pay seems short. | At saka po, sa payslip ngayong buwan, parang kulang po ang overtime pay.
 B：你加班幾個小時？ | Nǐ jiābān jǐ ge xiǎoshí? | How many hours of overtime did you work? | Ilang oras kang nag-overtime?
@@ -126,9 +126,9 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 指甲 | zhǐjia | fingernails | kuko
 梳頭 | shūtóu | to comb hair | magsuklay
 家屬 | jiāshǔ | family members (of a patient) | pamilya ng pasyente
-兒子 | érzǐ | son | anak na lalaki
+兒子 | érzi | son | anak na lalaki
 女兒 | nǚ\'ér | daughter | anak na babae
-孫子 | sūnzi | grandchild | apo
+孫子 | sūnzi | grandson; grandchild | apo (apong lalaki)
 包 | bāo | pack (measure word for medicine) | pakete (para sa gamot)
 溫 | wēn | lukewarm | maligamgam
 沒胃口 | méi wèikǒu | to have no appetite | walang gana
@@ -138,7 +138,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 好起來 | hǎo qǐlái | to get better | gumaling
 消化不良 | xiāohuà bùliáng | indigestion | hindi natunawan`,
     dialogue: `A：阿嬤，早安！睡得好嗎？ | Ámà, zǎo\'ān! Shuì de hǎo ma? | Good morning, Grandma! Did you sleep well? | Magandang umaga po, Lola! Maganda po ba ang tulog ninyo?
-B：還好。我想起來。 | Hái hǎo. Wǒ xiǎng qǐlái. | Not bad. I want to get up. | Ayos lang. Gusto ko nang bumangon.
+B：還好。我想起床。 | Hái hǎo. Wǒ xiǎng qǐchuáng. | Not bad. I want to get up. | Ayos lang. Gusto ko nang bumangon.
 A：好，我扶您。慢慢坐起來。 | Hǎo, wǒ fú nín. Mànmàn zuò qǐlái. | Okay, I will help you. Sit up slowly. | Sige po, aalalayan ko kayo. Dahan-dahan po sa pag-upo.
 B：我要先刷牙。 | Wǒ yào xiān shuāyá. | I want to brush my teeth first. | Gusto ko munang magsipilyo.
 A：好。刷完牙，我們吃稀飯。 | Hǎo. Shuāwán yá, wǒmen chī xīfàn. | Okay. After brushing, we will eat porridge. | Sige po. Pagkatapos magsipilyo, kakain tayo ng lugaw.
@@ -368,13 +368,13 @@ B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciat
 這邊 | zhèbiān | this side; over here | dito; sa banda rito
 那邊 | nàbiān | that side; over there | doon; sa banda roon
 台 | tái | measure word for machines | measure word para sa makina`,
-    dialogue: `A：馬克，這台機台怎麼了？ | Mǎkè, zhè tái jītái zěnme le? | Mark, what is wrong with this machine? | Mark, ano ang nangyari sa makinang ito?
+    dialogue: `A：馬克，這台機器怎麼了？ | Mǎkè, zhè tái jīqì zěnme le? | Mark, what is wrong with this machine? | Mark, ano ang nangyari sa makinang ito?
 B：組長，它卡住了，一直有噪音。 | Zǔzhǎng, tā qiǎzhù le, yìzhí yǒu zàoyīn. | Team leader, it is jammed and keeps making noise. | Team leader, na-jam po ito at tuloy-tuloy ang ingay.
 A：先關機，不要用手碰。 | Xiān guānjī, búyào yòng shǒu pèng. | Shut it down first. Do not touch it with your hands. | I-shut down mo muna. Huwag mong hawakan.
 B：好，我關機了。 | Hǎo, wǒ guānjī le. | Okay, I have shut it down. | Sige po, na-shut down ko na.
 A：我叫維修的人來。你先去檢查那些產品。 | Wǒ jiào wéixiū de rén lái. Nǐ xiān qù jiǎnchá nàxiē chǎnpǐn. | I will call maintenance. Go and check those products first. | Tatawag ako ng maintenance. Suriin mo muna ang mga produktong iyon.
 B：有三個不良品。 | Yǒu sān ge bùliángpǐn. | There are three defective ones. | May tatlo pong depektibo.
-A：放紅色的箱子，寫在報表上。 | Fàng hóngsè de xiāngzi, xiě zài bàobiǎo shàng. | Put them in the red box and write it on the report form. | Ilagay sa pulang kahon at isulat sa report form.
+A：放進紅色的箱子，寫在報表上。 | Fàngjìn hóngsè de xiāngzi, xiě zài bàobiǎo shàng. | Put them in the red box and write it on the report form. | Ilagay sa pulang kahon at isulat sa report form.
 B：好的。良品要包裝嗎？ | Hǎo de. Liángpǐn yào bāozhuāng ma? | Sure. Should I pack the good ones? | Opo. Iimpake ko na po ba ang maaayos?
 A：要，一箱二十個，貼標籤。 | Yào, yì xiāng èrshí ge, tiē biāoqiān. | Yes, twenty per box, and stick on the labels. | Oo, dalawampu bawat kahon, at lagyan ng label.`,
   },

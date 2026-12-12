@@ -61,7 +61,7 @@ export default [
 傍晚 | bāngwǎn | late afternoon; dusk | dapithapon`,
     dialogue: `A：阿明，今天我們採高麗菜。 | Āmíng, jīntiān wǒmen cǎi gāolícài. | Ah-Ming, today we are harvesting cabbage. | Ah-Ming, mag-aani tayo ng repolyo ngayon.
 B：好。用這把刀子嗎？ | Hǎo. Yòng zhè bǎ dāozi ma? | Okay. Should I use this knife? | Sige po. Itong kutsilyo po ba ang gagamitin?
-A：對。採好放籃子裡。 | Duì. Cǎihǎo fàng lánzi lǐ. | Yes. Put them in the basket after cutting. | Oo. Ilagay sa basket pagkatapos pitasin.
+A：對。採好放進籃子裡。 | Duì. Cǎi hǎo fàngjìn lánzi lǐ. | Yes. Put them in the basket after cutting. | Oo. Ilagay sa basket pagkatapos pitasin.
 B：老闆，那邊的菜有很多蟲。 | Lǎobǎn, nàbiān de cài yǒu hěn duō chóng. | Boss, the vegetables over there have a lot of worms. | Boss, maraming uod ang gulay doon.
 A：明天要噴農藥。你今天先除草。 | Míngtiān yào pēn nóngyào. Nǐ jīntiān xiān chúcǎo. | We will spray pesticide tomorrow. Weed today. | Mag-i-spray tayo ng pesticide bukas. Magbunot ka muna ng damo ngayon.
 B：知道了。溫室裡的番茄要澆水嗎？ | Zhīdào le. Wēnshì lǐ de fānqié yào jiāoshuǐ ma? | Got it. Do the tomatoes in the greenhouse need water? | Opo. Didiligan ko po ba ang mga kamatis sa greenhouse?
@@ -177,7 +177,7 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
 爸爸 | bàba | dad | tatay; papa
 媽媽 | māma | mom | nanay; mama
 老公 | lǎogōng | husband | mister; asawa (lalaki)
-老婆 | lǎopo | wife | misis; asawa (babae)
+老婆 | lǎopó | wife | misis; asawa (babae)
 包裹 | bāoguǒ | parcel | pakete
 寄 | jì | to mail | ipadala sa koreo
 郵局 | yóujú | post office | post office
@@ -242,7 +242,7 @@ B：謝謝！颱風天不要出去。 | Xièxie! Táifēngtiān búyào chūqù.
 拜託 | bàituō | please (I beg you) | pakiusap po
 生氣 | shēngqì | angry | galit
 打人 | dǎ rén | to hit someone | manakit; mamalo
-罵人 | màrén | to yell at someone | manigaw; sigawan
+罵人 | màrén | to scold or curse at someone | murahin; pagalitan
 害怕 | hàipà | afraid | takot
 偷 | tōu | to steal | magnakaw
 小偷 | xiǎotōu | thief | magnanakaw
@@ -298,7 +298,7 @@ A：你每天幾點上班？ | Nǐ měitiān jǐ diǎn shàngbān? | What time d
 B：我早上七點起床，八點上班。 | Wǒ zǎoshang qī diǎn qǐchuáng, bā diǎn shàngbān. | I get up at seven and start work at eight. | Gumigising po ako nang alas siyete at pumapasok nang alas otso.
 A：如果阿嬤跌倒了，你要做什麼？ | Rúguǒ ámà diédǎo le, nǐ yào zuò shénme? | If Grandma falls, what will you do? | Kung matumba si Lola, ano ang gagawin mo?
 B：我先看她有沒有受傷，再打一一九。 | Wǒ xiān kàn tā yǒu méiyǒu shòushāng, zài dǎ yī yī jiǔ. | First I check whether she is hurt, then I call 119. | Titingnan ko po muna kung nasaktan siya, saka ako tatawag sa 119.
-A：很好。你的加班費不對，你要怎麼說？ | Hěn hǎo. Nǐ de jiābānfèi bú duì, nǐ yào zěnme shuō? | Very good. If your overtime pay is wrong, what do you say? | Magaling. Kung mali ang overtime pay mo, ano ang sasabihin mo?
+A：很好。如果你的加班費不對，你要怎麼說？ | Hěn hǎo. Rúguǒ nǐ de jiābānfèi bú duì, nǐ yào zěnme shuō? | Very good. If your overtime pay is wrong, what do you say? | Magaling. Kung mali ang overtime pay mo, ano ang sasabihin mo?
 B：老闆，不好意思，我的加班費好像少了。 | Lǎobǎn, bù hǎoyìsi, wǒ de jiābānfèi hǎoxiàng shǎo le. | Boss, excuse me, my overtime pay seems short. | Boss, pasensya na po, parang kulang po ang overtime pay ko.
 A：說得很好！ | Shuō de hěn hǎo! | Well said! | Magaling ang pagkakasabi mo!
 B：謝謝老師！ | Xièxie lǎoshī! | Thank you, teacher! | Salamat po, titser!`,

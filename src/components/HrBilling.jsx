@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import {
@@ -19,6 +20,7 @@ const COPY = {
     unitCount: n => `${n} 張`,
     filters: { all: '全部', open: '未收清', overdue: '逾期', paid: '已收清', void: '已作廢' },
     add: '開立請款單', close: '收合', save: '開立', none: '沒有符合的請款單。',
+    search: '搜尋請款單、案件、工作者、雇主或說明', clearSearch: '清除搜尋',
     case: '案件', chooseCase: '請選擇案件', noCases: '目前沒有可開單的案件。', payer: '付款人', payers: { employer: '雇主', worker: '外國人' },
     feeType: '費用項目', feeTypes: { service_fee: '服務費', intro_fee: '介紹費', registration_fee: '登記費', medical_fee: '體檢費', training_fee: '訓練費', visa_fee: '簽證／證件費', other: '其他' },
     amount: '金額（新臺幣）', dueDate: '到期日（選填）', description: '說明（選填）',
@@ -46,6 +48,7 @@ const COPY = {
     unitCount: n => `${n} ${n === 1 ? 'invoice' : 'invoices'}`,
     filters: { all: 'All', open: 'Unsettled', overdue: 'Overdue', paid: 'Paid in full', void: 'Voided' },
     add: 'Issue invoice', close: 'Close', save: 'Issue', none: 'No matching invoices.',
+    search: 'Search invoice, case, worker, employer or description', clearSearch: 'Clear search',
     case: 'Case', chooseCase: 'Select a case', noCases: 'There are no cases to invoice yet.', payer: 'Payer', payers: { employer: 'Employer', worker: 'Foreign worker' },
     feeType: 'Fee type', feeTypes: { service_fee: 'Service fee', intro_fee: 'Introduction fee', registration_fee: 'Registration fee', medical_fee: 'Medical exam fee', training_fee: 'Training fee', visa_fee: 'Visa / permit fee', other: 'Other' },
     amount: 'Amount (NTD)', dueDate: 'Due date (optional)', description: 'Description (optional)',
@@ -76,6 +79,7 @@ export default function HrBilling() {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(blankInvoice);
   const [saving, setSaving] = useState(false);
@@ -98,14 +102,20 @@ export default function HrBilling() {
 
   const today = taipeiToday();
   const invoices = data?.invoices;
+  const keyword = search.trim().toLowerCase();
   const visible = useMemo(() => (invoices || []).filter(invoice => {
     const status = invoiceStatus(invoice);
+    if (keyword) {
+      const haystack = [invoice.invoice_number, invoice.id, invoice.case_label, invoice.description, invoice.agency_name, invoice.created_by, invoice.void_reason, invoice.amount, invoice.payer, t.payers[invoice.payer], invoice.fee_type, t.feeTypes[invoice.fee_type], t.statuses[status], ...(invoice.payments || []).map(payment => payment.note)];
+      if (!haystack.some(value => String(value ?? '').toLowerCase().includes(keyword))) return false;
+    }
     if (filter === 'open') return status === 'unpaid' || status === 'partial';
     if (filter === 'overdue') return isInvoiceOverdue(invoice, today);
     if (filter === 'paid') return status === 'paid';
     if (filter === 'void') return status === 'void';
     return true;
-  }), [invoices, filter, today]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- t 只隨語言改變
+  }), [invoices, filter, today, keyword, lang]);
   const summary = useMemo(() => summarizeInvoices(invoices || [], today), [invoices, today]);
 
   async function send(method, body, okText, failText) {
@@ -173,6 +183,8 @@ export default function HrBilling() {
       <label className={`${styles.field} ${styles.wide}`}>{t.description}<input type="text" maxLength={200} value={form.description} onChange={event => setField({ description: event.target.value })} /></label>
       <div className={`${styles.formActions} ${styles.wide}`}><button type="submit" disabled={saving}>{saving ? t.saving : t.save}</button></div>
     </form>}
+
+    <label className={styles.searchBox}><Search size={16} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t.search} aria-label={t.search} />{search && <button type="button" onClick={() => setSearch('')} aria-label={t.clearSearch}><X size={14} /></button>}</label>
 
     <div className={styles.filters} role="tablist" aria-label={t.title}>
       {Object.keys(t.filters).map(key => <button key={key} type="button" role="tab" aria-selected={filter === key} className={filter === key ? styles.filterActive : styles.filter} onClick={() => setFilter(key)}>{t.filters[key]}</button>)}

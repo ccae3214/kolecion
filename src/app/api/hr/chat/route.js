@@ -4,7 +4,7 @@ import { auth } from '@/auth';
 import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { getHrPrincipal, getAdminEmails, getAdminLineUserIds } from '@/lib/hr-access';
-import { listFriends, memberChatKey, rememberAdminIdentity } from '@/lib/hr-chat-friends';
+import { findChattableMember, listFriends, memberChatKey, rememberAdminIdentity, searchMembers } from '@/lib/hr-chat-friends';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { query } from '@/lib/db';
 import { requestIsSameOrigin } from '@/lib/request-origin';
@@ -77,7 +77,14 @@ export async function GET(request) {
     await ensureTrainingCenterSchema();
     await syncRooms();
     await trackAdmin(principal,session);
-    if(new URL(request.url).searchParams.get('friends')==='1')return NextResponse.json({friends:await friendsOf(principal,session)});
+    const searchParams=new URL(request.url).searchParams;
+    if(searchParams.get('friends')==='1')return NextResponse.json({friends:await friendsOf(principal,session),canSearchMembers:principal.role==='admin'});
+    if(searchParams.has('memberSearch')){
+      // 系統管理員可以搜尋所有啟用中的會員（好友列表只有聊過天的人與其他管理員）。
+      if(principal.role!=='admin')return NextResponse.json({error:'只有系統管理員可以搜尋所有會員。',en:'Only system administrators can search all members.'},{status:403});
+      const members=await searchMembers(query,{term:searchParams.get('memberSearch'),selfKey:getReaderKey(principal,session),adminEmails:getAdminEmails(),adminLineIds:getAdminLineUserIds()});
+      return NextResponse.json({members});
+    }
     const roomId=new URL(request.url).searchParams.get('roomId');
     if(roomId){
       if(!/^\d+$/.test(roomId))return NextResponse.json({error:'聊天室編號不正確。'},{status:400});
@@ -146,9 +153,13 @@ export async function POST(request) {
     const roomId=Number(body.roomId),message=typeof body.message==='string'?body.message.trim():'';
     if(body.type==='friend'){
       // 從好友列表直接開私訊：只能對自己的好友（單獨聊天過的人），系統管理員還可以對其他系統管理員。
-      const friend=(await friendsOf(principal,session)).find(item=>item.key===body.targetKey);
+      const selfKeyForFriend=getReaderKey(principal,session);
+      let friend=(await friendsOf(principal,session)).find(item=>item.key===body.targetKey);
+      // 系統管理員可以私訊任何啟用中的會員（從搜尋結果開啟，識別碼是 member:<會員編號>）。
+      const searchedId=principal.role==='admin'&&!friend&&typeof body.targetKey==='string'?/^member:(\d+)$/.exec(body.targetKey)?.[1]:null;
+      if(searchedId)friend=await findChattableMember(query,{memberId:searchedId,selfKey:selfKeyForFriend,adminEmails:getAdminEmails(),adminLineIds:getAdminLineUserIds()});
       if(!friend)return NextResponse.json({error:'只能私訊好友或其他系統管理員。',en:'You can only message friends or other system administrators.'},{status:403});
-      const selfKey=getReaderKey(principal,session),directKey=[selfKey,friend.key].sort().join('|');
+      const selfKey=selfKeyForFriend,directKey=[selfKey,friend.key].sort().join('|');
       const created=await query(`INSERT INTO hr_chat_rooms(room_type,direct_key) VALUES('direct',$1) ON CONFLICT(direct_key) WHERE room_type='direct' DO UPDATE SET direct_key=EXCLUDED.direct_key RETURNING id`,[directKey]);
       await query(`INSERT INTO hr_chat_participants(room_id,participant_key,member_id,display_name) VALUES($1,$2,$3,$4),($1,$5,$6,$7) ON CONFLICT(room_id,participant_key) DO NOTHING`,[created[0].id,selfKey,principal.id||null,principal.name||session.user.name||'管理者',friend.key,friend.memberId,friend.name]);
       return NextResponse.json({roomId:Number(created[0].id)});

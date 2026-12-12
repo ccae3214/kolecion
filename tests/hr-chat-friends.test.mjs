@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { listFriends, memberChatKey, rememberAdminIdentity } from '../src/lib/hr-chat-friends.js';
+import { escapeLike, findChattableMember, listFriends, MEMBER_SEARCH_LIMIT, memberChatKey, normalizeMemberSearchTerm, rememberAdminIdentity, rolesMatchingKeyword, searchMembers } from '../src/lib/hr-chat-friends.js';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
@@ -77,4 +77,58 @@ test('聊天室 API 與畫面接上好友列表，英文與中文文字都有', 
   assert.ok(chat.includes("friends:'Friends'") && chat.includes("friends:'好友列表'"));
   assert.ok(chat.includes("roleAdmin:'System administrator'") && chat.includes("roleAdmin:'系統管理員'"));
   assert.ok(chat.includes("noFriends:'No friends yet.") && chat.includes("noFriends:'還沒有好友。"));
+});
+
+test('搜尋關鍵字：萬用字元當一般文字、去掉多餘空白、最長 100 字、身分關鍵字對應身分', () => {
+  assert.equal(escapeLike('100%_a\\b'), '100\\%\\_a\\\\b');
+  assert.equal(normalizeMemberSearchTerm('  Maria   Cruz  '), 'Maria Cruz');
+  assert.equal(normalizeMemberSearchTerm('a'.repeat(500)).length, 100);
+  assert.equal(normalizeMemberSearchTerm(null), '');
+  assert.deepEqual(rolesMatchingKeyword('工作者'), ['worker']);
+  assert.deepEqual(rolesMatchingKeyword('WORKER'), ['worker']);
+  assert.deepEqual(rolesMatchingKeyword('雇主'), ['employer']);
+  assert.deepEqual(rolesMatchingKeyword('maria'), []);
+  assert.deepEqual(rolesMatchingKeyword(''), []);
+});
+
+test('searchMembers：空白不查資料庫；結果排除自己、最多 30 筆、管理員身分標成 admin', async () => {
+  let calls = 0;
+  const empty = await searchMembers(async () => { calls += 1; return []; }, { term: '   ', selfKey: 'member:1' });
+  assert.deepEqual(empty, []);
+  assert.equal(calls, 0);
+
+  const rows = Array.from({ length: 40 }, (_, index) => ({ id: index + 1, email: `m${index + 1}@t.test`, line_user_id: null, display_name: `M${index + 1}`, role: 'worker', admin_scope: 'none', agency_name: null }));
+  rows[1] = { ...rows[1], role: 'system_admin', admin_scope: 'system' };
+  let captured;
+  const result = await searchMembers(async (sql, params) => { captured = { sql, params }; return rows; }, { term: ' 100% ', selfKey: 'member:1' });
+  assert.equal(result.length, MEMBER_SEARCH_LIMIT);
+  assert.ok(!result.some(item => item.key === 'member:1'), '不含自己');
+  assert.equal(result.find(item => item.memberId === 2).role, 'admin');
+  assert.deepEqual(captured.params[0], '%100\\%%');
+  assert.match(captured.sql, /m\.active=TRUE AND m\.role IS NOT NULL AND m\.deleted_at IS NULL/, '只列啟用中、已有身分、未刪除的會員');
+  assert.match(captured.sql, /LIMIT 31/);
+  assert.deepEqual(result[0], { key: 'member:2', name: 'M2', role: 'admin', agencyName: '', memberId: 2, roomId: null, chatted: false, detail: 'm2@t.test' });
+});
+
+test('findChattableMember：壞編號不查資料庫；找不到或是自己回 null', async () => {
+  let calls = 0;
+  const run = rows => async () => { calls += 1; return rows; };
+  for (const bad of [null, undefined, '', 0, -1, 1.5, 'abc', '1;DROP', NaN, {}]) assert.equal(await findChattableMember(run([]), { memberId: bad, selfKey: 'x' }), null, String(bad));
+  assert.equal(calls, 0);
+  assert.equal(await findChattableMember(run([]), { memberId: 5, selfKey: 'x' }), null);
+  const row = { id: 5, email: 'a@t.test', line_user_id: null, display_name: 'A', role: 'employer', admin_scope: 'none', agency_name: 'TW' };
+  assert.equal(await findChattableMember(run([row]), { memberId: '5', selfKey: 'member:5' }), null, '不能對自己');
+  assert.deepEqual(await findChattableMember(run([row]), { memberId: '5', selfKey: 'member:9' }), { key: 'member:5', name: 'A', role: 'employer', agencyName: 'TW', memberId: 5, roomId: null, chatted: false, detail: 'a@t.test' });
+});
+
+test('聊天室 API 與畫面：只有系統管理員能搜尋全部會員，畫面有中英文「找不到會員」文字', async () => {
+  const route = await read('../src/app/api/hr/chat/route.js');
+  assert.match(route, /searchParams\.has\('memberSearch'\)/);
+  assert.match(route, /if\(principal\.role!=='admin'\)return NextResponse\.json\(\{error:'只有系統管理員可以搜尋所有會員。',en:/);
+  assert.match(route, /principal\.role==='admin'&&!friend/, '只有管理員能用會員編號開私訊');
+  assert.match(route, /canSearchMembers:principal\.role==='admin'/);
+  const ui = await read('../src/components/HrChat.jsx');
+  assert.match(ui, /noMembers:'No matching members\.'/);
+  assert.match(ui, /noMembers:'找不到符合的會員。'/);
+  assert.match(ui, /canSearchMembers/);
 });

@@ -46,7 +46,7 @@ test('練習句框：不再出現標示牌前綴或斜線義項，並使用修�
     assert.match(example.noteEn, /not a natural conversation line/);
   }
   assert.ok(generated.some(example => example.tl.startsWith('Ulitin ninyo pagkatapos ko:')));
-  assert.ok(generated.some(example => example.tl.startsWith('Paumanhin po, paano sinasabi ang')));
+  assert.ok(generated.some(example => example.tl.startsWith('Paumanhin po, ano po ang ibig sabihin ng')));
 });
 
 test('網站的菲律賓語對照（學習頁用）已同步最新修正', async () => {

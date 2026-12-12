@@ -137,7 +137,7 @@ B：我姓陳。你叫我陳太太。 | Wǒ xìng Chén. Nǐ jiào wǒ Chén tà
 A：陳太太好！很高興認識您。 | Chén tàitai hǎo! Hěn gāoxìng rènshi nín. | Hello, Mrs. Chen! Nice to meet you. | Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.
 B：我也很高興認識你。這是阿嬤。 | Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà. | Nice to meet you too. This is Grandma. | Ikinagagalak din kitang makilala. Ito si Lola.
 A：阿嬤好！我是您的看護。 | Ámà hǎo! Wǒ shì nín de kānhù. | Hello, Grandma! I am your caregiver. | Magandang araw po, Lola! Ako po ang inyong caregiver.
-B：好，好。你幾歲？ | Hǎo, hǎo. Nǐ jǐ suì? | Good, good. How old are you? | Sige, sige. Ilang taon ka na?
+B：好，好。你幾歲？ | Hǎo, hǎo. Nǐ jǐ suì? | Good, good. How old are you? | Mabuti, mabuti. Ilang taon ka na?
 A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung taong gulang po ako.`,
   },
   {
@@ -193,7 +193,7 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
 號 | hào | day of the month | petsa
 年 | nián | year | taon
 今年 | jīnnián | this year | ngayong taon
-上個月 | shàng ge yuè | last month | noong isang buwan
+上個月 | shàng ge yuè | last month | noong nakaraang buwan
 下個月 | xià ge yuè | next month | sa susunod na buwan
 生日 | shēngrì | birthday | kaarawan
 早上 | zǎoshang | early morning | umaga
@@ -202,8 +202,8 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
 下午 | xiàwǔ | afternoon | hapon
 晚上 | wǎnshang | evening | gabi
 什麼時候 | shénme shíhòu | when | kailan
-第 | dì | ordinal prefix (first, second) | pang- (pang-una, pangalawa)
-前天 | qiántiān | the day before yesterday | noong isang araw
+第 | dì | ordinal prefix (first, second) | ika-; pang- (una, ikalawa, ikatlo)
+前天 | qiántiān | the day before yesterday | kamakalawa; noong isang araw
 後天 | hòutiān | the day after tomorrow | sa makalawa
 總是 | zǒngshì | always | palagi
 有時候 | yǒu shíhòu | sometimes | minsan
@@ -224,7 +224,7 @@ A：晚上七點半。 | Wǎnshang qī diǎn bàn. | At half past seven in the e
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
     topics: '目標：在機場找到仲介；會說自己的證件；證件不見時會求助。句型：這是我的＋證件、我的……不見了、請在這裡簽名、我要找＋人。發音：「護照」hùzhào、「居留證」jūliúzhèng 的 j 後面寫 u 其實唸 ü；「不見了」的「不」在四聲前唸 bú。文化：在台灣，護照和居留證要自己保管，依法雇主和仲介不可以扣留你的證件；簽名以前看不懂可以請翻譯說明，不懂就不要簽；仲介的電話號碼要存在手機裡。',
     topics_en: 'Goals: find your broker at the airport, talk about your documents, and ask for help when a document is lost. Patterns: 這是我的 + document, 我的……不見了, 請在這裡簽名, 我要找 + person. Pronunciation: in jūliúzhèng the u after j is said like ü; 不 in 不見了 is bú before a 4th tone. Culture: in Taiwan you keep your own passport and residence permit (ARC); by law your employer and broker may not hold your documents. Before you sign, ask an interpreter to explain anything you do not understand, and do not sign if you still do not understand. Save your broker\'s phone number in your phone.',
-    topics_tl: 'Layunin: mahanap ang ahente sa paliparan, makapagsalita tungkol sa mga dokumento, at humingi ng tulong kapag nawala ang dokumento. Pattern: 這是我的 + dokumento, 我的……不見了, 請在這裡簽名, 我要找 + tao. Bigkas: sa jūliúzhèng ang u pagkatapos ng j ay binibigkas na parang ü; ang 不 sa 不見了 ay bú bago ang ika-4 na tono. Kultura: sa Taiwan, ikaw ang magtatago ng sarili mong pasaporte at ARC; ayon sa batas, hindi puwedeng itago ng amo o ahensya ang iyong mga dokumento. Bago pumirma, magpaliwanag muna sa interpreter kung may hindi naiintindihan, at huwag pumirma kung hindi pa rin malinaw. I-save sa telepono ang numero ng iyong ahente.',
+    topics_tl: 'Layunin: mahanap ang ahente sa paliparan, makapagsalita tungkol sa mga dokumento, at humingi ng tulong kapag nawala ang dokumento. Pattern: 這是我的 + dokumento, 我的……不見了, 請在這裡簽名, 我要找 + tao. Bigkas: sa jūliúzhèng ang u pagkatapos ng j ay binibigkas na parang ü; ang 不 sa 不見了 ay bú bago ang ika-4 na tono. Kultura: sa Taiwan, ikaw ang magtatago ng sarili mong pasaporte at ARC; ayon sa batas, hindi puwedeng itago ng amo o ahensya ang iyong mga dokumento. Bago pumirma, humingi muna ng paliwanag sa interpreter kung may hindi naiintindihan, at huwag pumirma kung hindi pa rin malinaw. I-save sa telepono ang numero ng iyong ahente.',
     examples: `這是我的護照。 | Zhè shì wǒ de hùzhào. | This is my passport. | Ito ang aking pasaporte.
 我的居留證不見了。 | Wǒ de jūliúzhèng bú jiàn le. | My residence permit is missing. | Nawawala ang ARC ko.
 請在這裡簽名。 | Qǐng zài zhèlǐ qiānmíng. | Please sign here. | Pakipirmahan po dito.
@@ -294,7 +294,7 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
     category: '到台灣生活', category_en: 'Living in Taiwan', category_tl: 'Pamumuhay sa Taiwan',
     topics: '目標：會說房間和宿舍裡的東西；會報告東西壞了；會照台灣的方式分類垃圾、遵守宿舍規定。句型：……在哪裡？、……壞了、……要＋動作（寶特瓶要資源回收）、不可以＋動作。發音：「垃圾」台灣標準讀音 lèsè，口語也常聽到 lājī，兩種都要聽得懂；「冷氣」lěngqì 的 q 像「ch」但嘴角往兩邊拉。文化：台灣「垃圾不落地」，要在固定時間把垃圾拿給垃圾車，聽到垃圾車的音樂就要出門；一般垃圾、資源回收、廚餘要分開；宿舍晚上要安靜，室內不可以抽菸。',
     topics_en: 'Goals: name things in your room and dormitory, report that something is broken, sort trash the Taiwan way, and follow dorm rules. Patterns: ……在哪裡？, ……壞了, …… + 要 + action (寶特瓶要資源回收), 不可以 + action. Pronunciation: 垃圾 is lèsè in standard Taiwan Mandarin, but you will also hear lājī, so learn both; the q in lěngqì is like "ch" with the lips spread. Culture: in Taiwan trash never sits on the street. You hand it to the garbage truck at fixed times, so go out when you hear its music. Keep general trash, recycling and food scraps apart. Keep quiet at night and do not smoke indoors.',
-    topics_tl: 'Layunin: masabi ang mga gamit sa kuwarto at dormitoryo, maireport kapag may sira, maghiwalay ng basura ayon sa paraan sa Taiwan, at sumunod sa mga patakaran ng dorm. Pattern: ……在哪裡？, ……壞了, …… + 要 + gawain (寶特瓶要資源回收), 不可以 + gawain. Bigkas: ang 垃圾 ay lèsè sa pamantayang bigkas sa Taiwan, pero maririnig mo rin ang lājī, kaya alamin ang dalawa; ang q sa lěngqì ay parang "ch" na nakabanat ang labi. Kultura: sa Taiwan, walang basurang iniiwan sa kalsada. Iniaabot ito sa trak ng basura sa takdang oras, kaya lumabas kapag narinig ang musika nito. Paghiwalayin ang karaniwang basura, recyclable at tirang pagkain. Tumahimik sa gabi at bawal manigarilyo sa loob.',
+    topics_tl: 'Layunin: masabi ang mga gamit sa kuwarto at dormitoryo, maireport kapag may sira, maghiwalay ng basura ayon sa paraan sa Taiwan, at sumunod sa mga patakaran ng dorm. Pattern: ……在哪裡？, ……壞了, …… + 要 + gawain (寶特瓶要資源回收), 不可以 + gawain. Bigkas: ang 垃圾 ay lèsè sa pamantayang bigkas sa Taiwan, pero maririnig mo rin ang lājī, kaya alamin ang dalawa; ang q sa lěngqì ay parang "ch" na nakabanat ang labi. Kultura: sa Taiwan, walang basurang iniiwan sa kalsada. Iniaabot ito sa trak ng basura sa takdang oras, kaya lumabas kapag narinig ang musika nito. Paghiwalayin ang karaniwang basura, recyclable at tirang pagkain. Manatiling tahimik sa gabi at bawal manigarilyo sa loob.',
     examples: `垃圾車晚上七點來。 | Lèsèchē wǎnshang qī diǎn lái. | The garbage truck comes at seven in the evening. | Dumarating ang trak ng basura nang alas siyete ng gabi.
 寶特瓶要資源回收。 | Bǎotèpíng yào zīyuán huíshōu. | Plastic bottles go to recycling. | Ang mga plastik na bote ay para sa recycling.
 房間的冷氣壞了。 | Fángjiān de lěngqì huài le. | The air conditioner in the room is broken. | Sira ang aircon sa kuwarto.
@@ -309,9 +309,9 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
 椅子 | yǐzi | chair | silya
 衣櫃 | yīguì | wardrobe | aparador
 廁所 | cèsuǒ | toilet; restroom | CR; banyo
-浴室 | yùshì | bathroom | paliguan
+浴室 | yùshì | bathroom | banyo; paliguan
 廚房 | chúfáng | kitchen | kusina
-冰箱 | bīngxiāng | refrigerator | ref
+冰箱 | bīngxiāng | refrigerator | refrigerator; ref
 洗衣機 | xǐyījī | washing machine | washing machine
 冷氣 | lěngqì | air conditioner | aircon
 電風扇 | diànfēngshàn | electric fan | electric fan; bentilador
@@ -356,7 +356,7 @@ A：要分類。紙類、寶特瓶、鐵罐是資源回收。 | Yào fēnlèi. Z
 B：廚餘呢？ | Chúyú ne? | What about food scraps? | Paano po ang tirang pagkain?
 A：廚餘放這個桶子。垃圾車晚上七點來。 | Chúyú fàng zhège tǒngzi. Lèsèchē wǎnshang qī diǎn lái. | Put food scraps in this bin. The garbage truck comes at seven in the evening. | Ilagay ang tirang pagkain sa basurahang ito. Dumarating ang trak ng basura nang alas siyete ng gabi.
 B：好，我知道了。 | Hǎo, wǒ zhīdào le. | Okay, I understand. | Sige po, naintindihan ko na.
-A：還有，晚上十點以後要安靜。 | Háiyǒu, wǎnshang shí diǎn yǐhòu yào ānjìng. | Also, be quiet after ten at night. | At saka, tumahimik pagkalipas ng alas diyes ng gabi.
+A：還有，晚上十點以後要安靜。 | Háiyǒu, wǎnshang shí diǎn yǐhòu yào ānjìng. | Also, be quiet after ten at night. | Saka, pagkatapos ng alas diyes ng gabi, dapat tahimik na.
 B：好的，沒問題。 | Hǎo de, méi wèntí. | Sure, no problem. | Opo, walang problema.`,
   },
 ];

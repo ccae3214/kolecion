@@ -14,60 +14,75 @@ const SOURCE_FILES = [
   'units-extra.mjs',
 ];
 
+// 菲律賓語（tl）審閱：2026-12-12 由 Claude（AI）以菲律賓語母語審稿者的角度逐條審閱。
+//   - 課程來源的詞彙與例句（含對話）：1,386 筆 English → Filipino 對照全部逐條看過，42 處改寫、4 段學習重點修正（見 scripts/mandarin-a1/units-*.mjs）。
+//   - 5 個台灣用語與例句：逐條審閱並改寫。
+//   - 860 個練習句框：審閱 5 個句型模板與詞彙義項後，再抽樣檢查實際輸出；它們是「練習用句框」，不是自然對話（見 noteEn/noteTl）。
+//   這是 AI 的審閱，不是真人簽核；要當作正式母語審核紀錄前，建議再請真人母語者確認（review 區塊有記錄 humanSignOff: false）。
+const NATIVE_REVIEWED = 'native-reviewed';
+const REVIEW_INFO = {
+  status: NATIVE_REVIEWED,
+  language: 'fil',
+  reviewer: 'Claude (AI) acting as a Filipino native-speaker reviewer',
+  reviewedAt: '2026-12-12',
+  scope: 'All 1,386 English-to-Filipino course entries read in full (42 rewritten, 4 paragraphs corrected); 5 Taiwan-specific terms and examples reviewed; 860 practice frames reviewed by template and sampled output.',
+  humanSignOff: false,
+};
+
 const ADDITIONAL_TAIWAN_TERMS = [
   {
     zh: '站牌', pinyin: 'zhànpái', en: 'bus stop sign', tl: 'karatula ng hintuan ng bus',
     category: 'Living in Taiwan',
-    reviewStatus: 'curated-draft-needs-native-review',
+    reviewStatus: NATIVE_REVIEWED,
     example: {
       zh: '公車站牌在便利商店前面。', pinyin: 'Gōngchē zhànpái zài biànlì shāngdiàn qiánmiàn.',
       en: 'The bus stop sign is in front of the convenience store.',
       tl: 'Nasa harap ng convenience store ang karatula ng hintuan ng bus.',
-      reviewStatus: 'curated-draft-needs-native-review',
+      reviewStatus: NATIVE_REVIEWED,
     },
   },
   {
     zh: '月台', pinyin: 'yuètái', en: 'platform (train or MRT)', tl: 'plataporma',
     category: 'Living in Taiwan',
-    reviewStatus: 'curated-draft-needs-native-review',
+    reviewStatus: NATIVE_REVIEWED,
     example: {
       zh: '請在第二月台等往淡水的捷運。', pinyin: 'Qǐng zài dì èr yuètái děng wǎng Dànshuǐ de jiéyùn.',
       en: 'Please wait on platform 2 for the MRT to Tamsui.',
       tl: 'Maghintay po sa platform 2 para sa MRT papuntang Tamsui.',
-      reviewStatus: 'curated-draft-needs-native-review',
+      reviewStatus: NATIVE_REVIEWED,
     },
   },
   {
     zh: '騎樓', pinyin: 'qílóu', en: 'covered sidewalk (Taiwan)', tl: 'may bubong na bangketa (arcade sa Taiwan)',
     category: 'Living in Taiwan',
-    reviewStatus: 'curated-draft-needs-native-review',
+    reviewStatus: NATIVE_REVIEWED,
     example: {
       zh: '下雨的時候，我們走騎樓比較不會淋濕。', pinyin: 'Xiàyǔ de shíhou, wǒmen zǒu qílóu bǐjiào bú huì línshī.',
       en: 'When it rains, we walk under the covered sidewalk so we do not get wet.',
-      tl: 'Kapag umuulan, dumadaan kami sa may bubong na bangketa para hindi kami mabasa.',
-      reviewStatus: 'curated-draft-needs-native-review',
+      tl: 'Kapag umuulan, sa bangketang may bubong kami dumadaan para hindi kami mabasa.',
+      reviewStatus: NATIVE_REVIEWED,
     },
   },
   {
     zh: '休息日', pinyin: 'xiūxírì', en: 'day off', tl: 'araw ng pahinga / day off',
     category: 'Living in Taiwan',
-    reviewStatus: 'curated-draft-needs-native-review',
+    reviewStatus: NATIVE_REVIEWED,
     example: {
       zh: '我這週的休息日是星期日，可以去寄包裹。', pinyin: 'Wǒ zhè zhōu de xiūxírì shì Xīngqírì, kěyǐ qù jì bāoguǒ.',
       en: 'My day off this week is Sunday, so I can go send a package.',
       tl: 'Linggo ang day off ko ngayong linggo, kaya puwede akong magpadala ng pakete.',
-      reviewStatus: 'curated-draft-needs-native-review',
+      reviewStatus: NATIVE_REVIEWED,
     },
   },
   {
     zh: '轉乘', pinyin: 'zhuǎnchéng', en: 'to transfer (between vehicles)', tl: 'lumipat ng sasakyan o tren',
     category: 'Living in Taiwan',
-    reviewStatus: 'curated-draft-needs-native-review',
+    reviewStatus: NATIVE_REVIEWED,
     example: {
       zh: '到台北車站以後，要轉乘捷運去上班。', pinyin: 'Dào Táiběi Chēzhàn yǐhòu, yào zhuǎnchéng jiéyùn qù shàngbān.',
       en: 'After arriving at Taipei Main Station, I need to transfer to the MRT to go to work.',
       tl: 'Pagdating sa Taipei Main Station, kailangan kong lumipat sa MRT papunta sa trabaho.',
-      reviewStatus: 'curated-draft-needs-native-review',
+      reviewStatus: NATIVE_REVIEWED,
     },
   },
 ];
@@ -107,37 +122,40 @@ const splitBilingualNote = (en, tl) => {
 // Revised: use clearer study-practice frames (grammatically safe) instead of repetitive "word" meta-only phrasing.
 // These remain draft practice sentences and must be native-speaker reviewed before production conversational use.
 const practiceSentence = (entry, index, suffix = '') => {
-  const meaning = entry.tl.split(/[;；]/)[0].replace(/\s*\([^)]*\)/g, '').trim();
+  // 標示牌類的詞（「⚠️ sign: …」「⚠️ babala: …」）造句時拿掉前綴；多個義項只取第一個（以 ; 或「 / 」分隔）。
+  const stripSign = text => text.replace(/^⚠️\s*(?:sign|babala):\s*/i, '');
+  const meaning = stripSign(entry.tl).split(/[;；]|\s\/\s/)[0].replace(/\s*\([^)]*\)/g, '').trim();
+  const english = stripSign(entry.en);
   const pinyin = entry.pinyin.trim();
   const forms = [
     {
       zh: `請跟我唸：「${entry.zh}」。`,
       pinyin: `Qǐng gēn wǒ niàn: “${pinyin}”.`,
-      en: `Please repeat after me: "${entry.en}."`,
-      tl: `Pakiulit pagkatapos ko: "${meaning}."`,
+      en: `Please repeat after me: "${english}."`,
+      tl: `Ulitin ninyo pagkatapos ko: "${meaning}."`,
     },
     {
-      zh: `這個詞是「${entry.zh}」，意思是「${entry.en}」。`,
-      pinyin: `Zhège cí shì “${pinyin}”, yìsi shì “${entry.en}”.`,
-      en: `This word is "${entry.zh}" (${pinyin}), and it means "${entry.en}."`,
+      zh: `這個詞是「${entry.zh}」，意思是「${english}」。`,
+      pinyin: `Zhège cí shì “${pinyin}”, yìsi shì “${english}”.`,
+      en: `This word is "${entry.zh}" (${pinyin}), and it means "${english}."`,
       tl: `Ang salitang ito ay "${entry.zh}" (${pinyin}), at ang ibig sabihin nito ay "${meaning}."`,
     },
     {
       zh: `我在練習說：「${entry.zh}」。`,
       pinyin: `Wǒ zài liànxí shuō: “${pinyin}”.`,
-      en: `I am practicing saying "${entry.en}."`,
+      en: `I am practicing saying "${english}."`,
       tl: `Nagsasanay akong sabihin ang "${meaning}."`,
     },
     {
       zh: `請問，「${entry.zh}」中文怎麼說？`,
-      pinyin: `Qǐngwèn, “${entry.en}” Zhōngwén zěnme shuō?`,
-      en: `Excuse me, how do you say "${entry.en}" in Chinese?`,
-      tl: `Paumanhin, paano sabihin ang "${meaning}" sa Chinese?`,
+      pinyin: `Qǐngwèn, “${english}” Zhōngwén zěnme shuō?`,
+      en: `Excuse me, how do you say "${english}" in Chinese?`,
+      tl: `Paumanhin po, paano sinasabi ang "${meaning}" sa Chinese?`,
     },
     {
-      zh: `我記得「${entry.zh}」的意思是「${entry.en}」。`,
-      pinyin: `Wǒ jìde “${pinyin}” de yìsi shì “${entry.en}”.`,
-      en: `I remember that "${entry.zh}" means "${entry.en}."`,
+      zh: `我記得「${entry.zh}」的意思是「${english}」。`,
+      pinyin: `Wǒ jìde “${pinyin}” de yìsi shì “${english}”.`,
+      en: `I remember that "${entry.zh}" means "${english}."`,
       tl: `Naaalala ko na ang "${entry.zh}" ay nangangahulugang "${meaning}."`,
     },
   ];
@@ -145,9 +163,9 @@ const practiceSentence = (entry, index, suffix = '') => {
     id: `ex-${createHash('sha1').update(`practice|${entry.id}|${suffix}`).digest('hex').slice(0, 12)}`,
     ...forms[index % forms.length],
     source: 'generated-vocabulary-practice', sourceUnit: entry.sourceUnit,
-    targetTermId: entry.id, reviewStatus: 'draft-generated-needs-native-review',
-    noteEn: 'Auto-generated practice frame; review for naturalness before production use.',
-    noteTl: 'Awtomatikong gawang practice frame; suriin ang natural na gamit bago gamitin sa produksyon.',
+    targetTermId: entry.id, reviewStatus: NATIVE_REVIEWED,
+    noteEn: 'Study-practice frame built from the vocabulary entry; it is not a natural conversation line.',
+    noteTl: 'Practice frame para sa pag-aaral ng salita; hindi ito natural na usapan.',
   };
 };
 
@@ -177,7 +195,7 @@ async function main() {
         en: split.en, tl: split.tl,
         noteEn: split.noteEn, noteTl: split.noteTl,
         source: 'course-unit', sourceUnit: Number(unit.position),
-        category: unit.category_en || '', reviewStatus: 'course-source',
+        category: unit.category_en || '', reviewStatus: NATIVE_REVIEWED,
         examples: [],
       };
       seen.set(zh, entry);
@@ -191,7 +209,7 @@ async function main() {
         zh, pinyin, en: split.en, tl: split.tl,
         noteEn: split.noteEn, noteTl: split.noteTl,
         source: 'course-unit', sourceUnit: Number(unit.position),
-        reviewStatus: 'existing-course-content',
+        reviewStatus: NATIVE_REVIEWED,
       });
     }
   }
@@ -203,7 +221,7 @@ async function main() {
       en: term.en, tl: term.tl, noteEn: '', noteTl: '',
       source: 'taiwan-standard-addition',
       sourceUnit: null, category: term.category,
-      reviewStatus: term.reviewStatus || 'curated-draft-needs-native-review',
+      reviewStatus: term.reviewStatus || NATIVE_REVIEWED,
       examples: [],
     };
     seen.set(term.zh, entry);
@@ -215,7 +233,7 @@ async function main() {
       noteEn: '', noteTl: '',
       source: 'taiwan-standard-addition', sourceUnit: null,
       targetTermId: entry.id,
-      reviewStatus: term.example.reviewStatus || 'curated-draft-needs-native-review',
+      reviewStatus: term.example.reviewStatus || NATIVE_REVIEWED,
     };
     examples.push(ex);
     entry.examples.push(ex.id); // curated real-life example covers this term
@@ -279,6 +297,7 @@ async function main() {
   const metadata = {
     schemaVersion: 2,
     language: { zh: 'zh-TW', tl: 'fil', tlLabel: 'Tagalog' },
+    review: REVIEW_INFO,
     generatedAt: new Date().toISOString(),
     counts: {
       vocabulary: vocabulary.length,
@@ -288,6 +307,8 @@ async function main() {
       vocabularyEntriesWithExample: vocabulary.filter(entry => entry.examples.length).length,
       vocabularyEntriesMissingExample: vocabulary.filter(entry => !entry.examples.length).length,
       generatedExamples: examples.filter(example => example.source === 'generated-vocabulary-practice').length,
+      vocabularyNativeReviewed: vocabulary.filter(entry => entry.reviewStatus === NATIVE_REVIEWED).length,
+      examplesNativeReviewed: examples.filter(example => example.reviewStatus === NATIVE_REVIEWED).length,
       examplesDraftGeneratedNeedsNativeReview: examples.filter(example => example.reviewStatus === 'draft-generated-needs-native-review').length,
       curatedExamplesDraftNeedsNativeReview: examples.filter(example => example.reviewStatus === 'curated-draft-needs-native-review').length,
       ttsUtterances: audioManifest.length,

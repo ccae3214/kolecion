@@ -31,13 +31,13 @@ export default [
     dialogue: `A：你好，請你自我介紹。 | Nǐ hǎo, qǐng nǐ zìwǒ jièshào. | Hello, please introduce yourself. | Kumusta, pakipakilala ang sarili mo.
 B：太太好！我叫安娜，今年三十二歲，是菲律賓人。 | Tàitai hǎo! Wǒ jiào Ānnà, jīnnián sānshí'èr suì, shì Fēilǜbīnrén. | Hello, ma'am! My name is Anna. I am 32 and I am Filipino. | Magandang araw po, ma'am! Ako po si Anna, 32 taong gulang, Pilipino.
 A：你結婚了嗎？有沒有小孩？ | Nǐ jiéhūn le ma? Yǒu méiyǒu xiǎohái? | Are you married? Do you have children? | May asawa ka na ba? May anak ka ba?
-B：結婚了，有兩個小孩，老大十歲。 | Jiéhūn le, yǒu liǎng ge xiǎohái, lǎodà shí suì. | Yes, I am married with two children. The eldest is ten. | Opo, may asawa na ako at dalawang anak. Sampung taon ang panganay.
+B：結婚了，有兩個小孩，老大十歲。 | Jiéhūn le, yǒu liǎng ge xiǎohái, lǎodà shí suì. | Yes, I am married with two children. The eldest is ten. | Opo, may asawa na ako at dalawang anak. Sampung taong gulang ang panganay.
 A：你來台灣，小孩誰照顧？ | Nǐ lái Táiwān, xiǎohái shéi zhàogù? | Who will look after your children while you are in Taiwan? | Sino ang mag-aalaga sa mga anak mo habang nasa Taiwan ka?
 B：我媽媽會照顧他們。 | Wǒ māma huì zhàogù tāmen. | My mother will look after them. | Ang nanay ko po ang mag-aalaga sa kanila.
 A：你以前做過什麼工作？ | Nǐ yǐqián zuòguo shénme gōngzuò? | What work have you done before? | Ano ang naging trabaho mo dati?
 B：我在醫院當過看護，有三年的經驗。 | Wǒ zài yīyuàn dāngguo kānhù, yǒu sān nián de jīngyàn. | I worked as a caregiver in a hospital and have three years of experience. | Naging caregiver po ako sa ospital, at may tatlong taon akong karanasan.
 A：你照顧過中風的老人嗎？ | Nǐ zhàogùguo zhòngfēng de lǎorén ma? | Have you looked after older people who had a stroke? | Nakapag-alaga ka na ba ng matandang na-stroke?
-B：照顧過。我會幫他們翻身、換尿布，也會煮飯。 | Zhàogùguo. Wǒ huì bāng tāmen fānshēn, huàn niàobù, yě huì zhǔfàn. | Yes. I can turn them over and change diapers, and I can also cook. | Opo. Kaya ko po silang ibaling at palitan ng diaper, at marunong din akong magluto.
+B：照顧過。我會幫他們翻身、換尿布，也會煮飯。 | Zhàogùguo. Wǒ huì bāng tāmen fānshēn, huàn niàobù, yě huì zhǔfàn. | Yes. I can turn them over and change diapers, and I can also cook. | Opo. Kaya ko po silang paikutin sa higaan at palitan ng diaper, at marunong din akong magluto.
 A：好。你有什麼問題要問我嗎？ | Hǎo. Nǐ yǒu shénme wèntí yào wèn wǒ ma? | OK. Do you have any questions for me? | Sige. May tanong ka ba sa akin?
 B：請問阿公幾歲？我第一次來台灣工作，請您多多照顧。 | Qǐngwèn āgōng jǐ suì? Wǒ dì-yī cì lái Táiwān gōngzuò, qǐng nín duōduō zhàogù. | May I ask how old Grandpa is? This is my first time working in Taiwan. I hope you will look after me. | Ilang taon na po si Lolo? Unang beses kong magtrabaho sa Taiwan. Sana po ay gabayan ninyo ako.`,
   },
@@ -71,10 +71,10 @@ B：請問阿公幾歲？我第一次來台灣工作，請您多多照顧。 | Q
 盛飯 | chéng fàn | to serve rice | magsandok ng kanin`,
     dialogue: `A：今天晚上我們煮三個菜，一個湯。 | Jīntiān wǎnshang wǒmen zhǔ sān ge cài, yí ge tāng. | Tonight we will cook three dishes and one soup. | Ngayong gabi, magluluto tayo ng tatlong ulam at isang sabaw.
 B：好。要煮什麼？ | Hǎo. Yào zhǔ shénme? | OK. What should I cook? | Sige po. Ano po ang lulutuin?
-A：魚用蒸的，青菜用炒的，再滷一鍋肉。 | Yú yòng zhēng de, qīngcài yòng chǎo de, zài lǔ yì guō ròu. | Steam the fish, stir-fry the greens, and braise a pot of pork. | Pasingawan ang isda, igisa ang gulay, at magluto ng isang kaldero ng karne sa toyo.
+A：魚用蒸的，青菜用炒的，再滷一鍋肉。 | Yú yòng zhēng de, qīngcài yòng chǎo de, zài lǔ yì guō ròu. | Steam the fish, stir-fry the greens, and braise a pot of pork. | Pasingawan ang isda, igisa ang gulay, at magluto ng isang kaldero ng baboy sa toyo.
 B：魚在冷凍庫，要先解凍嗎？ | Yú zài lěngdòngkù, yào xiān jiědòng ma? | The fish is in the freezer. Should I thaw it first? | Nasa freezer po ang isda. I-defrost ko po ba muna?
 A：對，泡在水裡解凍。阿公不能吃太鹹，鹽少放一點。 | Duì, pào zài shuǐ lǐ jiědòng. Āgōng bù néng chī tài xián, yán shǎo fàng yìdiǎn. | Yes, thaw it in water. Grandpa cannot eat salty food, so use less salt. | Oo, ibabad sa tubig para matunaw. Bawal kay Lolo ang maalat, kaya bawasan ang asin.
-B：好，我會煮淡一點。煮好了請您吃吃看。 | Hǎo, wǒ huì zhǔ dàn yìdiǎn. Zhǔ hǎo le qǐng nín chīchi kàn. | OK, I will make it less salty. When it is ready, please taste it. | Sige po, gagawin kong matabang nang kaunti. Pagkaluto, tikman po ninyo.
+B：好，我會煮淡一點。煮好了請您吃吃看。 | Hǎo, wǒ huì zhǔ dàn yìdiǎn. Zhǔ hǎo le qǐng nín chīchi kàn. | OK, I will make it less salty. When it is ready, please taste it. | Sige po, babawasan ko ang alat. Pagkaluto, tikman po ninyo.
 A：味道剛好。剩下的菜放冰箱，明天中午吃。 | Wèidào gānghǎo. Shèngxià de cài fàng bīngxiāng, míngtiān zhōngwǔ chī. | The taste is just right. Put the leftovers in the refrigerator for lunch tomorrow. | Tama lang ang lasa. Ilagay ang tira sa ref para sa tanghalian bukas.
 B：好的，我先盛飯給阿公。 | Hǎo de, wǒ xiān chéng fàn gěi āgōng. | OK, I will serve rice to Grandpa first. | Sige po, sasandukan ko muna ng kanin si Lolo.`,
   },

@@ -17,7 +17,7 @@ export default [
 薪資單 | xīnzīdān | payslip | payslip
 月薪 | yuèxīn | monthly salary | buwanang sahod
 時薪 | shíxīn | hourly wage | bayad kada oras
-基本工資 | jīběn gōngzī | basic wage | basic wage; minimum na sahod
+基本工資 | jīběn gōngzī | basic wage | batayang sahod (basic wage)
 加班 | jiābān | to work overtime | mag-overtime
 加班費 | jiābānfèi | overtime pay | overtime pay
 雙倍 | shuāngbèi | double | doble
@@ -60,7 +60,7 @@ export default [
 補 | bǔ | to make up (pay back) | bayaran ang kulang`,
     dialogue: `A：老闆，不好意思，我想跟您請假。 | Lǎobǎn, bù hǎoyìsi, wǒ xiǎng gēn nín qǐngjià. | Boss, excuse me, I would like to ask you for leave. | Boss, pasensya na po, gusto ko pong mag-leave.
 B：什麼時候？ | Shénme shíhòu? | When? | Kailan?
-A：下個星期五，我要去辦居留證。 | Xià ge xīngqíwǔ, wǒ yào qù bàn jūliúzhèng. | Next Friday. I need to renew my residence permit. | Sa susunod na Biyernes po. Aasikasuhin ko po ang ARC ko.
+A：下個星期五，我要去辦居留證。 | Xià ge xīngqíwǔ, wǒ yào qù bàn jūliúzhèng. | Next Friday. I need to renew my residence permit. | Sa susunod na Biyernes po. Kailangan kong i-renew ang ARC ko.
 B：好，可以。 | Hǎo, kěyǐ. | Okay, that is fine. | Sige, puwede.
 A：還有，這個月的薪資單，加班費好像少了。 | Háiyǒu, zhège yuè de xīnzīdān, jiābānfèi hǎoxiàng shǎo le. | Also, on this month\'s payslip, the overtime pay seems short. | At saka po, sa payslip ngayong buwan, parang kulang po ang overtime pay.
 B：你加班幾個小時？ | Nǐ jiābān jǐ ge xiǎoshí? | How many hours of overtime did you work? | Ilang oras kang nag-overtime?
@@ -110,7 +110,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 假牙 | jiǎyá | dentures | pustiso
 洗臉 | xǐliǎn | to wash one\'s face | maghilamos
 毛巾 | máojīn | towel | tuwalya
-衛生紙 | wèishēngzhǐ | tissue; toilet paper | tissue
+衛生紙 | wèishēngzhǐ | tissue; toilet paper | tissue; toilet paper
 眼鏡 | yǎnjìng | glasses | salamin sa mata
 電視 | diànshì | television | telebisyon
 遙控器 | yáokòngqì | remote control | remote control
@@ -132,7 +132,7 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 包 | bāo | pack (measure word for medicine) | pakete (para sa gamot)
 溫 | wēn | lukewarm | maligamgam
 沒胃口 | méi wèikǒu | to have no appetite | walang gana
-吃不下 | chī bú xià | cannot eat any more | hindi na makakain
+吃不下 | chī bú xià | cannot eat any more | hindi na kayang kumain
 張開 | zhāngkāi | to open (the mouth) | ibuka
 一點點 | yìdiǎndiǎn | just a little | kaunti lang
 好起來 | hǎo qǐlái | to get better | gumaling
@@ -149,12 +149,12 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
   },
   {
     position: 13, hours: 14,
-    name: '看護（二）：洗澡、如廁、翻身與量血壓', name_en: 'Caregiving 2: Bathing, Toileting, Turning & Blood Pressure', name_tl: 'Pag-aalaga 2: Pagpapaligo, Pagbabanyo, Pagbaling at Blood Pressure',
+    name: '看護（二）：洗澡、如廁、翻身與量血壓', name_en: 'Caregiving 2: Bathing, Toileting, Turning & Blood Pressure', name_tl: 'Pag-aalaga 2: Pagpapaligo, Pagpunta sa CR, Pagpapalit ng Posisyon at Blood Pressure',
     category: '看護', category_en: 'Caregiving', category_tl: 'Pag-aalaga',
     topics: '目標：會幫長輩洗澡、換尿布、上廁所、翻身拍背；會量血壓、體溫並記錄；會跟家屬報告身體狀況。句型：我幫您＋動作、……有點＋形容詞（有點高）、要不要＋動作？、如果……，就……。發音：「一百四十」唸 yìbǎi sìshí；「有點」yǒudiǎn 兩個三聲連在一起，前面唸二聲；「咳嗽」台灣唸 késòu。台灣讀音：「血壓」「血糖」台灣口語唸 xiě，字典讀音也有 xuè。文化：幫長輩洗澡前先試水溫、關好門窗，保護長輩隱私；翻身大約兩個小時一次，可以預防褥瘡；長輩跌倒不要馬上拉起來，先看有沒有受傷，再叫家屬或打一一九；失智的長輩可能一直問同樣的問題，要有耐心，不要跟他吵；用鼻胃管灌食前要讓長輩坐起來或把床頭搖高，灌完至少半小時不要躺平，管子掉出來不要自己插回去，要馬上告訴家屬或護理師。',
     topics_en: 'Goals: help an older person bathe, change diapers, use the toilet, turn over and get back pats, measure and record blood pressure and temperature, and report their condition to the family. Patterns: 我幫您 + action, …… + 有點 + adjective (有點高), 要不要 + action？, 如果……，就……. Pronunciation: 一百四十 is yìbǎi sìshí; yǒudiǎn has two 3rd tones, so the first is said as a 2nd tone; 咳嗽 is késòu in Taiwan. Taiwan reading: 血 in 血壓 and 血糖 is xiě in everyday speech, and the dictionary also gives xuè. Culture: test the water and close doors and windows before a bath to protect the person\'s privacy. Turn bedridden people about every two hours to prevent bedsores. If an older person falls, do not pull them up right away; check for injuries first, then call the family or 119. Older people with dementia may ask the same question again and again; be patient and do not argue with them. Before tube feeding through an NG tube, sit the person up or raise the head of the bed, and keep them upright for at least 30 minutes afterwards. If the tube comes out, never put it back yourself; tell the family or a nurse right away.',
-    topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, magbanyo, ibaling at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Ibaling ang nakaratay mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119. Ang matandang may dementia ay maaaring paulit-ulit na magtanong ng parehong tanong; maging mapagpasensya at huwag makipagtalo sa kanya. Bago magpakain sa NG tube, paupuin ang matanda o itaas ang ulunan ng kama, at panatilihin siyang nakaupo nang hindi bababa sa 30 minuto pagkatapos. Kapag natanggal ang tubo, huwag itong ibalik nang mag-isa; sabihan agad ang pamilya o ang nurse.',
-    examples: `阿公，我幫您翻身。 | Āgōng, wǒ bāng nín fānshēn. | Grandpa, I will help you turn over. | Lolo, tutulungan ko po kayong bumaling.
+    topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, mag-CR, magpalit ng posisyon sa higaan at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Palitan ang posisyon ng nakaratay sa higaan mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119. Ang matandang may dementia ay maaaring paulit-ulit na magtanong ng parehong tanong; maging mapagpasensya at huwag makipagtalo sa kanya. Bago magpakain sa NG tube, paupuin ang matanda o itaas ang ulunan ng kama, at panatilihin siyang nakaupo nang hindi bababa sa 30 minuto pagkatapos. Kapag natanggal ang tubo, huwag itong ibalik nang mag-isa; sabihan agad ang pamilya o ang nurse.',
+    examples: `阿公，我幫您翻身。 | Āgōng, wǒ bāng nín fānshēn. | Grandpa, I will help you turn over. | Lolo, tutulungan ko po kayong gumilid.
 水溫可以嗎？ | Shuǐwēn kěyǐ ma? | Is the water temperature okay? | Ayos lang po ba ang init ng tubig?
 阿嬤的血壓一百四十，有點高。 | Ámà de xiěyā yìbǎi sìshí, yǒudiǎn gāo. | Grandma\'s blood pressure is 140, a bit high. | 140 ang blood pressure ni Lola, medyo mataas.
 要上廁所嗎？ | Yào shàng cèsuǒ ma? | Do you need to use the toilet? | Kailangan po ba ninyong mag-CR?
@@ -162,19 +162,19 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 阿公有糖尿病，不可以吃太甜。 | Āgōng yǒu tángniàobìng, bù kěyǐ chī tài tián. | Grandpa has diabetes and must not eat food that is too sweet. | May diabetes si Lolo, kaya bawal siyang kumain ng masyadong matamis.
 阿嬤失智了，常常忘記吃飯。 | Ámà shīzhì le, chángcháng wàngjì chīfàn. | Grandma has dementia and often forgets to eat. | May dementia si Lola at madalas niyang makalimutang kumain.
 我看一下尿布濕了沒有。 | Wǒ kàn yíxià niàobù shī le méiyǒu. | Let me check whether the diaper is wet. | Titingnan ko po kung basa na ang diaper.
-灌食以前，要先讓阿公坐起來。 | Guànshí yǐqián, yào xiān ràng āgōng zuò qǐlái. | Before tube feeding, help Grandpa sit up first. | Bago magpakain sa tubo, paupuin muna si Lolo.`,
+灌食以前，要先讓阿公坐起來。 | Guànshí yǐqián, yào xiān ràng āgōng zuò qǐlái. | Before tube feeding, help Grandpa sit up first. | Bago ang tube feeding, paupuin muna si Lolo.`,
     vocabulary: `洗頭 | xǐtóu | to wash hair | maghugas ng buhok; mag-shampoo
 水溫 | shuǐwēn | water temperature | init ng tubig
 冷 | lěng | cold | malamig
 換尿布 | huàn niàobù | to change a diaper | magpalit ng diaper
 尿布 | niàobù | diaper | diaper
 上廁所 | shàng cèsuǒ | to use the toilet | mag-CR; magbanyo
-便盆 | biànpén | bedpan | arinola
+便盆 | biànpén | bedpan | bedpan; arinola
 尿尿 | niàoniào | to pee | umihi
 大便 | dàbiàn | to poop; stool | dumumi; dumi
-便秘 | biànmì | constipation | hindi makadumi
+便秘 | biànmì | constipation | constipation; hirap dumumi
 拉肚子 | lādùzi | diarrhea | pagtatae
-翻身 | fānshēn | to turn over (in bed) | bumaling; ibaling
+翻身 | fānshēn | to turn over (in bed) | gumilid; magpalit ng posisyon
 拍背 | pāibèi | to pat the back | tapikin ang likod
 抽痰 | chōután | to suction phlegm | mag-suction ng plema
 痰 | tán | phlegm | plema
@@ -206,7 +206,7 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 襪子 | wàzi | socks | medyas
 按摩 | ànmó | massage | masahe
 如果 | rúguǒ | if | kung
-回報 | huíbào | to report back | mag-report pabalik
+回報 | huíbào | to report back | mag-ulat; magbalita
 褥瘡 | rùchuāng | bedsore | bedsore
 隱私 | yǐnsī | privacy | privacy
 糖尿病 | tángniàobìng | diabetes | diabetes
@@ -216,7 +216,7 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 氣喘 | qìchuǎn | asthma | hika
 鼻胃管 | bíwèiguǎn | nasogastric (NG) tube | NG tube
 灌食 | guànshí | tube feeding | pagpapakain sa tubo
-尿壺 | niàohú | urinal (bottle) | arinola`,
+尿壺 | niàohú | urinal (bottle) | urinal; lalagyan ng ihi`,
     dialogue: `A：陳小姐，阿嬤今天體溫三十八度。 | Chén xiǎojiě, ámà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, Grandma\'s temperature is 38 degrees today. | Ms. Chen, 38 degrees po ang temperatura ni Lola ngayon.
 B：發燒了？她有咳嗽嗎？ | Fāshāo le? Tā yǒu késòu ma? | She has a fever? Is she coughing? | May lagnat siya? Inuubo ba siya?
 A：有一點咳嗽，痰很多。我幫她拍背了。 | Yǒu yìdiǎn késòu, tán hěn duō. Wǒ bāng tā pāibèi le. | A little cough, with a lot of phlegm. I patted her back. | Medyo inuubo po, maraming plema. Tinapik ko na po ang likod niya.
@@ -230,7 +230,7 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
   {
     position: 14, hours: 14,
     name: '家事：打掃、洗衣、煮飯與照顧小孩', name_en: 'Housework: Cleaning, Laundry, Cooking & Childcare', name_tl: 'Gawaing-bahay: Paglilinis, Paglalaba, Pagluluto at Pag-aalaga ng Bata',
-    category: '家庭幫傭', category_en: 'Domestic Work', category_tl: 'Kasambahay',
+    category: '家庭幫傭', category_en: 'Domestic Work', category_tl: 'Gawaing Pambahay',
     topics: '目標：聽懂雇主交代的家事；會說做完了什麼；會問衣服怎麼洗、晚餐煮什麼；會接送小孩。句型：先……再……、……要＋動作＋在＋地方（衣服要晾在陽台）、……好了（掃好了）、……還是……？。發音：「掃地」sǎodì、「掃把」sàobǎ 的「掃」聲調不同；「和」台灣口語常唸 hàn；「寶寶」bǎobǎo 是兩個三聲，第一個唸二聲。文化：台灣家庭進門要脫鞋；不同的抹布分開用（廚房、廁所不混用）；台灣常下雨，衣服常晾在陽台或用烘衣機；照顧小孩時不要讓他一個人在家，也不要給陌生人開門；用瓦斯煮飯，離開廚房前要關火；燙完衣服要拔掉熨斗的插頭。',
     topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; 寶寶 is bǎobǎo, two 3rd tones, so the first is said as a 2nd tone. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen, and unplug the iron when you finish ironing.',
     topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; dalawang ika-3 tono ang 寶寶 (bǎobǎo), kaya ang una ay binibigkas na ika-2. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina, at hugutin sa saksakan ang plantsa pagkatapos mamalantsa.',
@@ -305,9 +305,9 @@ B：先打掃客廳，再洗衣服。 | Xiān dǎsǎo kètīng, zài xǐ yīfu. 
 A：好。白色的衣服要分開洗嗎？ | Hǎo. Báisè de yīfu yào fēnkāi xǐ ma? | Okay. Should I wash white clothes separately? | Sige po. Lalabhan ko po ba nang hiwalay ang puting damit?
 B：對，分開洗。下午會下雨，衣服晾在裡面。 | Duì, fēnkāi xǐ. Xiàwǔ huì xiàyǔ, yīfu liàng zài lǐmiàn. | Yes, separately. It will rain this afternoon, so hang the clothes inside. | Oo, hiwalay. Uulan mamayang hapon, kaya sa loob mo isampay.
 A：知道了。晚上要煮飯嗎？ | Zhīdào le. Wǎnshang yào zhǔfàn ma? | Got it. Should I cook dinner? | Opo. Magluluto po ba ako ng hapunan?
-B：要。煮青菜和魚。弟弟不吃辣。 | Yào. Zhǔ qīngcài hàn yú. Dìdi bù chī là. | Yes. Cook vegetables and fish. Our little boy does not eat spicy food. | Oo. Magluto ka ng gulay at isda. Hindi kumakain ng maanghang ang bunso.
+B：要。煮青菜和魚。弟弟不吃辣。 | Yào. Zhǔ qīngcài hàn yú. Dìdi bù chī là. | Yes. Cook vegetables and fish. Our little boy does not eat spicy food. | Oo. Magluto ka ng gulay at isda. Hindi kumakain ng maanghang ang maliit naming anak na lalaki.
 A：好。四點我去接弟弟。 | Hǎo. Sì diǎn wǒ qù jiē dìdi. | Okay. I will pick him up at four. | Sige po. Susunduin ko po siya nang alas kuwatro.
-B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciate your hard work. | Salamat, salamat sa pagod mo.`,
+B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciate your hard work. | Salamat, pinahahalagahan ko ang pagsisikap mo.`,
   },
   {
     position: 15, hours: 14,

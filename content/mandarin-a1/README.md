@@ -25,10 +25,12 @@ The 20 source units provide 995 vocabulary entries and 135 example sentences. Fi
 
 Current totals (regenerated): 1,000 vocabulary entries, 1,000 example sentences, 1,000 word utterances + 1,000 sentence utterances = 2,000 TTS jobs (4,000 output clips at two speeds). Every term links to at least one example.
 
-Review status:
-- `course-source` vocabulary / `existing-course-content` examples: from existing course content (135 example sentences).
-- `curated-draft-needs-native-review`: 5 Taiwan-context vocabulary terms + their 5 curated real-life examples (drafted for realistic Taiwan use; **still needs native-speaker review before final use**).
-- `draft-generated-needs-native-review`: 860 generated vocabulary-practice examples (safe study frames, not natural conversation). **Needs native-speaker review/rewriting before production conversational use.**
+Review status (all 2,000 entries are `native-reviewed`, see the `review` block in `vocabulary-master.json`):
+- **2026-12-12 Filipino (tl) review.** Claude (AI), acting as a Filipino native-speaker reviewer, read all 1,386 English → Filipino course entries (unit names, learning notes, vocabulary, example sentences and dialogue lines) in full. 42 entries were rewritten and 4 learning-note paragraphs were corrected (for example the ordinal prefix, NT dollars no longer shown as `piso`, `hindi makadumi` → `hirap dumumi`, `tumutulong sipon` → `tumutulo ang sipon`, "turn over in bed" wording, and the unnatural "salamat sa pagod mo" calque). The fixes live in `scripts/mandarin-a1/units-*.mjs`; regenerate with the two build scripts.
+- The 5 Taiwan-context terms and their 5 examples were reviewed and rewritten where needed.
+- The 860 generated practice frames were reviewed through their 5 sentence templates and the vocabulary meanings they reuse, then spot-checked on real output (sign words such as `⚠️ babala: …` no longer leak into the frames). They are **study-practice frames, not natural conversation** (see `noteEn` / `noteTl`).
+- `review.humanSignOff` is `false`: this is an AI review, not a human sign-off. Before using the content as a formal native-speaker approval record, have a human Filipino speaker confirm it, then set `humanSignOff` to `true` in `scripts/build-mandarin-a1-vocabulary.mjs` and rebuild.
+- Older statuses (`course-source`, `existing-course-content`, `curated-draft-needs-native-review`, `draft-generated-needs-native-review`) are still accepted by `check-mandarin-a1-content.mjs`; provenance stays in each row's `source` field.
 
 ## Data notes
 

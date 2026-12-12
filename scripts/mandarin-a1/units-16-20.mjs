@@ -8,7 +8,7 @@ export default [
     topics: '目標：會說農場、菜園、溫室和雞舍的工作；聽懂澆水、施肥、除草、採收的指令；會保護自己不中暑、不被農藥傷害。句型：先＋動作（早上先澆水）、……可以採了、……要戴＋防護用品、小心＋危險。發音：「草」cǎo、「採」cǎi 的 c 要送氣，像「ts」；「鋤頭」的「頭」唸輕聲 chútou；「和」台灣口語常唸 hàn。文化：台灣夏天很熱，農事最好在早上或傍晚做，中午要休息、多喝水；噴農藥一定要戴口罩、手套，噴完要洗手、換衣服，不可以在噴藥的地方吃東西；颱風前要幫忙固定溫室、收好工具。',
     topics_en: 'Goals: talk about work on farms, vegetable gardens, greenhouses and chicken coops, follow instructions for watering, fertilizing, weeding and harvesting, and protect yourself from heatstroke and pesticides. Patterns: 先 + action (早上先澆水), …… + 可以採了, …… + 要戴 + protective gear, 小心 + danger. Pronunciation: the c in cǎo and cǎi is aspirated, like "ts" with a puff of air; 頭 in 鋤頭 is neutral (chútou); 和 is often hàn in Taiwan speech. Culture: Taiwan summers are hot, so farm work is best done in the morning or late afternoon; rest at noon and drink plenty of water. Always wear a mask and gloves when spraying pesticide, wash your hands and change clothes afterwards, and never eat where you have sprayed. Before a typhoon, help secure the greenhouse and put tools away.',
     topics_tl: 'Layunin: makapagsalita tungkol sa trabaho sa bukid, taniman ng gulay, greenhouse at manukan, maintindihan ang utos sa pagdidilig, paglalagay ng pataba, pagbubunot ng damo at pag-aani, at protektahan ang sarili laban sa heatstroke at pesticide. Pattern: 先 + gawain (早上先澆水), …… + 可以採了, …… + 要戴 + protective gear, 小心 + panganib. Bigkas: ang c sa cǎo at cǎi ay may hangin, parang "ts"; neutral ang 頭 sa 鋤頭 (chútou); ang 和 ay madalas na hàn sa usapan sa Taiwan. Kultura: mainit ang tag-init sa Taiwan, kaya mas mabuting magtrabaho sa bukid sa umaga o hapon; magpahinga sa tanghali at uminom ng maraming tubig. Laging magsuot ng mask at gloves kapag nag-i-spray ng pesticide, maghugas ng kamay at magpalit ng damit pagkatapos, at huwag kumain sa lugar na na-spray-an. Bago dumating ang bagyo, tumulong na itali ang greenhouse at iligpit ang mga kagamitan.',
-    examples: `早上先澆水。 | Zǎoshang xiān jiāoshuǐ. | Water the plants first thing in the morning. | Magdilig muna sa umaga.
+    examples: `早上先澆水。 | Zǎoshang xiān jiāoshuǐ. | Water the plants first thing in the morning. | Unahin ang pagdidilig ng halaman sa umaga.
 這些番茄紅了，可以採了。 | Zhèxiē fānqié hóng le, kěyǐ cǎi le. | These tomatoes are red; they can be picked. | Pula na ang mga kamatis na ito, puwede nang pitasin.
 噴農藥要戴口罩和手套。 | Pēn nóngyào yào dài kǒuzhào hàn shǒutào. | Wear a mask and gloves when spraying pesticide. | Magsuot ng mask at gloves kapag nag-i-spray ng pesticide.
 天氣很熱，要多喝水，小心中暑。 | Tiānqì hěn rè, yào duō hē shuǐ, xiǎoxīn zhòngshǔ. | It is hot. Drink plenty of water and watch out for heatstroke. | Mainit ngayon. Uminom ng maraming tubig at mag-ingat sa heatstroke.
@@ -44,7 +44,7 @@ export default [
 雞 | jī | chicken (animal) | manok
 撿 | jiǎn | to pick up; to collect | pulutin; kunin
 牛 | niú | cow | baka
-飼料 | sìliào | animal feed | patuka; pagkain ng hayop
+飼料 | sìliào | animal feed | pagkain ng hayop; patuka (sa manok)
 曬 | shài | to dry in the sun | ibilad sa araw
 中暑 | zhòngshǔ | heatstroke | heatstroke
 帽子 | màozi | hat | sombrero
@@ -101,7 +101,7 @@ B：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
 喉嚨 | hóulong | throat | lalamunan
 感冒 | gǎnmào | a cold; to catch a cold | sipon; magkasipon
 鼻子 | bízi | nose | ilong
-流鼻水 | liú bíshuǐ | runny nose | tumutulong sipon
+流鼻水 | liú bíshuǐ | runny nose | tumutulo ang sipon
 眼睛 | yǎnjīng | eyes | mata
 耳朵 | ěrduo | ear | tainga
 手 | shǒu | hand | kamay
@@ -174,8 +174,8 @@ B：最好休息一天，多喝水。 | Zuìhǎo xiūxí yì tiān, duō hē shu
 門號 | ménhào | mobile number (SIM) | mobile number (SIM)
 想家 | xiǎngjiā | homesick | nangungulila sa pamilya
 家 | jiā | home; family | bahay; tahanan
-爸爸 | bàba | dad | tatay
-媽媽 | māma | mom | nanay (sa tawag)
+爸爸 | bàba | dad | tatay; papa
+媽媽 | māma | mom | nanay; mama
 老公 | lǎogōng | husband | mister; asawa (lalaki)
 老婆 | lǎopo | wife | misis; asawa (babae)
 包裹 | bāoguǒ | parcel | pakete
@@ -242,7 +242,7 @@ B：謝謝！颱風天不要出去。 | Xièxie! Táifēngtiān búyào chūqù.
 拜託 | bàituō | please (I beg you) | pakiusap po
 生氣 | shēngqì | angry | galit
 打人 | dǎ rén | to hit someone | manakit; mamalo
-罵人 | màrén | to yell at someone | manigaw; mang-insulto
+罵人 | màrén | to yell at someone | manigaw; sigawan
 害怕 | hàipà | afraid | takot
 偷 | tōu | to steal | magnakaw
 小偷 | xiǎotōu | thief | magnanakaw

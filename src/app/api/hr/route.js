@@ -106,12 +106,7 @@ export async function GET() {
       load('agencies', 'SELECT * FROM hr_agencies ORDER BY agency_type,name'),
       load('members', `SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
         a.name AS agency_name,a.agency_type,w.name AS worker_name,w.agency_id AS worker_agency_id,worker_agency.name AS worker_agency_name,
-        e.name AS employer_name,e.agency_id AS employer_agency_id,employer_agency.name AS employer_agency_name,
-        COALESCE((SELECT array_agg(DISTINCT case_taiwan_agency.name ORDER BY case_taiwan_agency.name)
-          FROM hr_cases linked_case JOIN hr_workers case_worker ON case_worker.id=linked_case.worker_id
-          JOIN hr_employers case_employer ON case_employer.id=linked_case.employer_id
-          JOIN hr_agencies case_taiwan_agency ON case_taiwan_agency.id=case_employer.agency_id
-          WHERE case_worker.agency_id=m.agency_id AND m.role='agency'),ARRAY[]::text[]) AS related_taiwan_agencies
+        e.name AS employer_name,e.agency_id AS employer_agency_id,employer_agency.name AS employer_agency_name
         FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id
         LEFT JOIN hr_agencies requested_agency ON requested_agency.id=m.requested_agency_id
         LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_agencies worker_agency ON worker_agency.id=w.agency_id

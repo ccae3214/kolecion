@@ -110,10 +110,7 @@ const memberUnitLabel = row => {
   if (row.role === 'worker') return row.worker_agency_name ? `菲律賓仲介：${row.worker_agency_name}` : '尚未指派菲律賓仲介';
   if (row.role === 'employer') return row.employer_agency_name ? `台灣仲介：${row.employer_agency_name}` : '尚未指派台灣仲介';
   if (row.role === 'agency' && row.agency_type === 'taiwan') return `台灣仲介機構：${row.agency_name}`;
-  if (row.role === 'agency') {
-    const partners = row.related_taiwan_agencies || [];
-    return `菲律賓仲介機構：${row.agency_name}${partners.length ? `｜合作台灣仲介：${partners.join('、')}` : '｜尚無案件關聯的台灣仲介'}`;
-  }
+  if (row.role === 'agency') return `菲律賓仲介機構：${row.agency_name}`;
   if (row.role === 'training_center') return row.training_center_id ? `訓練中心成員 · 所屬：${row.training_center_name || `#${row.training_center_id}`}` : '訓練中心';
   return '—';
 };

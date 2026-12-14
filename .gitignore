@@ -73,3 +73,5 @@ rust/**/target
 
 # 安裝檔／執行檔不進 repo
 *.exe
+scripts/mandarin-a1/.cache/
+scripts/mandarin-a1/__pycache__/

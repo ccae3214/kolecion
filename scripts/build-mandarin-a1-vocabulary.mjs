@@ -1,4 +1,5 @@
 ﻿import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +18,7 @@ const SOURCE_FILES = [
 // 菲律賓語（tl）審閱：2026-12-12 由 Claude（AI）以菲律賓語母語審稿者的角度逐條審閱。
 //   - 課程來源的詞彙與例句（含對話）：1,386 筆 English → Filipino 對照全部逐條看過，42 處改寫、4 段學習重點修正（見 scripts/mandarin-a1/units-*.mjs）。
 //   - 5 個台灣用語與例句：逐條審閱並改寫。
-//   - 860 個練習句框：審閱 5 個句型模板與詞彙義項後，再抽樣檢查實際輸出；它們是「練習用句框」，不是自然對話（見 noteEn/noteTl）。
+//   - 860 句詞彙例句：2026-12-12 起不再用「請跟我唸」這類句框，改成每個詞一句貼近情境的真實句子（手寫中文、English、Filipino；拼音由程式產生並逐句驗證）。
 //   這是 AI 的審閱，不是真人簽核；要當作正式母語審核紀錄前，建議再請真人母語者確認（review 區塊有記錄 humanSignOff: false）。
 const NATIVE_REVIEWED = 'native-reviewed';
 const REVIEW_INFO = {
@@ -25,13 +26,13 @@ const REVIEW_INFO = {
   language: 'fil',
   reviewer: 'Claude (AI) acting as a Filipino native-speaker reviewer',
   reviewedAt: '2026-12-12',
-  scope: 'All 1,386 English-to-Filipino course entries read in full (42 rewritten, 4 paragraphs corrected); 5 Taiwan-specific terms and examples reviewed; 860 practice frames reviewed by template and sampled output.',
+  scope: 'All 1,386 English-to-Filipino course entries read in full (42 rewritten, 4 paragraphs corrected); 5 Taiwan-specific terms and examples reviewed; 860 hand-written vocabulary example sentences written and checked in Filipino.',
   humanSignOff: false,
   // 中文端（zh／拼音）審閱：2026-12-12 由 Claude（AI）以台灣華語老師的角度審閱。
   zh: {
     reviewer: 'Claude (AI) acting as a Taiwan Mandarin teacher',
     reviewedAt: '2026-12-12',
-    scope: 'All 1,336 unique Chinese rows (995 vocabulary, 135 example sentences, 206 dialogue lines) and all 23 unit notes read in full; pinyin cross-checked with an automatic converter; 5 practice-frame templates rewritten.',
+    scope: 'All 1,336 unique Chinese rows (995 vocabulary, 135 example sentences, 206 dialogue lines) and all 23 unit notes read in full; pinyin cross-checked with an automatic converter; 860 vocabulary example sentences written as natural Taiwan Mandarin, with pinyin generated and verified per sentence.',
     humanSignOff: false,
   },
 };
@@ -126,56 +127,19 @@ const splitBilingualNote = (en, tl) => {
   return { en: enSplit.text, tl: tlSplit.text, noteEn: enSplit.note, noteTl: tlSplit.note };
 };
 
-// Revised: use clearer study-practice frames (grammatically safe) instead of repetitive "word" meta-only phrasing.
-// These remain draft practice sentences and must be native-speaker reviewed before production conversational use.
-const practiceSentence = (entry, index, suffix = '') => {
-  // 標示牌類的詞（「⚠️ sign: …」「⚠️ babala: …」）造句時拿掉前綴；多個義項只取第一個（以 ; 或「 / 」分隔）。
-  const stripSign = text => text.replace(/^⚠️\s*(?:sign|babala):\s*/i, '');
-  const meaning = stripSign(entry.tl).replace(/\s*\([^)]*\)/g, '').split(/[;；]|\s\/\s/)[0].trim();
-  // 英文義項同樣只取第一個、拿掉括號補充（例如「possessive particle ('s)」→「possessive particle」）。
-  const english = stripSign(entry.en).replace(/\s*\([^)]*\)/g, '').split(/[;；]|\s\/\s/)[0].trim();
-  // 引號裡的詞以問號或驚嘆號結尾時不再加句點（避免「ikaw naman?.」）。
-  const quoted = text => `"${text}${/[.?!]$/.test(text) ? '' : '.'}"`;
-  const pinyin = entry.pinyin.trim();
-  const forms = [
-    {
-      zh: `請跟我唸：「${entry.zh}」。`,
-      pinyin: `Qǐng gēn wǒ niàn: “${pinyin}”.`,
-      en: `Please repeat after me: ${quoted(english)}`,
-      tl: `Ulitin ninyo pagkatapos ko: ${quoted(meaning)}`,
-    },
-    {
-      zh: `這個詞是「${entry.zh}」。`,
-      pinyin: `Zhège cí shì “${pinyin}”.`,
-      en: `This word is "${entry.zh}" (${pinyin}), and it means ${quoted(english)}`,
-      tl: `Ang salitang ito ay "${entry.zh}" (${pinyin}), at ang ibig sabihin nito ay ${quoted(meaning)}`,
-    },
-    {
-      zh: `我在練習說：「${entry.zh}」。`,
-      pinyin: `Wǒ zài liànxí shuō: “${pinyin}”.`,
-      en: `I am practicing saying ${quoted(english)}`,
-      tl: `Nagsasanay akong sabihin ang ${quoted(meaning)}`,
-    },
-    {
-      zh: `請問，「${entry.zh}」是什麼意思？`,
-      pinyin: `Qǐngwèn, “${pinyin}” shì shénme yìsi?`,
-      en: `Excuse me, what does "${entry.zh}" mean?`,
-      tl: `Paumanhin po, ano po ang ibig sabihin ng "${entry.zh}"?`,
-    },
-    {
-      zh: `我會說「${entry.zh}」了。`,
-      pinyin: `Wǒ huì shuō “${pinyin}” le.`,
-      en: `I can say "${english}" now.`,
-      tl: `Kaya ko nang sabihin ang ${quoted(meaning)}`,
-    },
-  ];
+// 詞彙例句：每個詞一句貼近情境的真實句子（不是「請跟我唸」這類句框）。
+// 中文、English、Filipino 由 scripts/mandarin-a1/sentences/*.txt 手寫，拼音由
+// scripts/mandarin-a1/make-sentence-pinyin.py 產生並逐句驗證，結果放在 practice-sentences.json。
+const PRACTICE_SENTENCES = new Map(JSON.parse(readFileSync(path.join(SOURCE_DIR, 'practice-sentences.json'), 'utf8')).map(row => [row.word, row]));
+const practiceSentence = (entry, _index, suffix = '') => {
+  const row = PRACTICE_SENTENCES.get(entry.zh);
+  if (!row) throw new Error(`No example sentence for "${entry.zh}". Add it to scripts/mandarin-a1/sentences/*.txt and run make-sentence-pinyin.py`);
   return {
     id: `ex-${createHash('sha1').update(`practice|${entry.id}|${suffix}`).digest('hex').slice(0, 12)}`,
-    ...forms[index % forms.length],
-    source: 'generated-vocabulary-practice', sourceUnit: entry.sourceUnit,
+    zh: row.zh, pinyin: row.pinyin, en: row.en, tl: row.tl,
+    source: 'vocabulary-example', sourceUnit: entry.sourceUnit,
     targetTermId: entry.id, reviewStatus: NATIVE_REVIEWED,
-    noteEn: 'Study-practice frame built from the vocabulary entry; it is not a natural conversation line.',
-    noteTl: 'Practice frame para sa pag-aaral ng salita; hindi ito natural na usapan.',
+    noteEn: '', noteTl: '',
   };
 };
 
@@ -316,7 +280,7 @@ async function main() {
       exampleSentences: examples.length,
       vocabularyEntriesWithExample: vocabulary.filter(entry => entry.examples.length).length,
       vocabularyEntriesMissingExample: vocabulary.filter(entry => !entry.examples.length).length,
-      generatedExamples: examples.filter(example => example.source === 'generated-vocabulary-practice').length,
+      generatedExamples: examples.filter(example => example.source === 'vocabulary-example').length,
       vocabularyNativeReviewed: vocabulary.filter(entry => entry.reviewStatus === NATIVE_REVIEWED).length,
       examplesNativeReviewed: examples.filter(example => example.reviewStatus === NATIVE_REVIEWED).length,
       examplesDraftGeneratedNeedsNativeReview: examples.filter(example => example.reviewStatus === 'draft-generated-needs-native-review').length,

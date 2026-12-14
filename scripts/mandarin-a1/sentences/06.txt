@@ -1,0 +1,5 @@
+站牌 | 我在站牌等公車。 | I wait for the bus at the bus stop. | Naghihintay ako ng bus sa hintuan.
+月台 | 火車在第二月台。 | The train is on platform two. | Nasa ikalawang plataporma ang tren.
+騎樓 | 下雨天，我們走騎樓。 | On rainy days, we walk under the arcade. | Kapag umuulan, dumadaan kami sa bangketang may bubong.
+休息日 | 我的休息日是星期天。 | My day off is Sunday. | Linggo ang day off ko.
+轉乘 | 在台北車站轉乘捷運。 | Transfer to the MRT at Taipei Main Station. | Lumipat sa MRT sa Taipei Main Station.

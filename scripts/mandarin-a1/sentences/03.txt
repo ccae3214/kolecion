@@ -1,0 +1,205 @@
+急救箱 | 急救箱在櫃子裡。 | The first-aid kit is in the cabinet. | Nasa kabinet ang first-aid kit.
+救命 | 有人喊「救命」！ | Someone is shouting "Help!" | May sumisigaw ng "Saklolo!"
+摔倒 | 阿嬤在浴室摔倒了。 | Grandma fell down in the bathroom. | Natumba si Lola sa banyo.
+化學藥品 | 化學藥品要放在櫃子裡。 | Chemicals must be kept in the cabinet. | Dapat itago sa kabinet ang mga kemikal.
+報告 | 有問題要馬上跟主管報告。 | If there is a problem, report to the supervisor at once. | Kapag may problema, mag-ulat kaagad sa supervisor.
+趕快 | 趕快走，車要開了！ | Hurry, the bus is leaving! | Bilisan mo, aalis na ang bus!
+門口 | 我在門口等你。 | I am waiting for you at the entrance. | Hihintayin kita sa may pintuan.
+從 | 我從菲律賓來。 | I come from the Philippines. | Galing ako sa Pilipinas.
+發薪日 | 明天是發薪日。 | Tomorrow is payday. | Bukas ang sahod.
+薪資單 | 我看不懂薪資單。 | I cannot understand the payslip. | Hindi ko maintindihan ang payslip.
+月薪 | 他的月薪是兩萬八。 | His monthly salary is twenty-eight thousand. | Dalawampu't walong libo ang buwanang sahod niya.
+時薪 | 這份工作的時薪是一百八十塊。 | The hourly wage for this job is 180 dollars. | Isang daan at walumpung dolyar ang sahod kada oras sa trabahong ito.
+基本工資 | 薪水不能低於基本工資。 | The salary cannot be lower than the basic wage. | Hindi puwedeng mas mababa sa batayang sahod ang suweldo.
+雙倍 | 國定假日加班有雙倍薪水。 | Working on a national holiday pays double. | Doble ang bayad kapag nagtrabaho sa pambansang holiday.
+扣 | 這個月扣了兩千塊。 | Two thousand dollars was deducted this month. | Kinaltasan ng dalawang libong dolyar ngayong buwan.
+伙食費 | 伙食費一個月三千塊。 | The food fee is three thousand dollars a month. | Tatlong libong dolyar ang bayad sa pagkain kada buwan.
+住宿費 | 住宿費要先問清楚。 | Ask clearly about the lodging fee first. | Itanong muna nang malinaw ang bayad sa tirahan.
+健保 | 我有健保卡。 | I have a national health insurance card. | May NHI card ako.
+勞保 | 公司幫我保勞保。 | The company buys labor insurance for me. | Kinukuhanan ako ng kumpanya ng labor insurance.
+稅 | 薪水要扣稅。 | Tax is deducted from the salary. | Kinakaltasan ng buwis ang sahod.
+事假 | 我要請一天事假。 | I want to take one day of personal leave. | Gusto kong mag-personal leave ng isang araw.
+休假 | 下個月我想休假。 | Next month I want to take a vacation. | Sa susunod na buwan, gusto kong magbakasyon.
+放假 | 過年公司放假。 | The company has a holiday for the New Year. | Walang pasok ang kumpanya sa Bagong Taon.
+年假 | 我有七天年假。 | I have seven days of annual leave. | May pitong araw akong annual leave.
+補休 | 加班可以換補休。 | Overtime can be exchanged for compensatory leave. | Puwedeng ipalit sa compensatory leave ang overtime.
+國定假日 | 國定假日不用上班。 | You do not have to work on national holidays. | Walang pasok kapag pambansang holiday.
+過年 | 過年我想回家。 | I want to go home for the Lunar New Year. | Gusto kong umuwi para sa Bagong Taon ng mga Tsino.
+工時 | 每天的工時是八小時。 | The working hours are eight hours a day. | Walong oras ang oras ng trabaho kada araw.
+算 | 請幫我算一下。 | Please calculate it for me. | Pakikuwenta po ito para sa akin.
+算錯 | 老闆算錯錢了。 | The boss miscalculated the money. | Nagkamali ng kuwenta ang amo sa pera.
+少 | 今天來的人很少。 | Few people came today. | Kakaunti ang pumunta ngayon.
+多 | 今天的工作很多。 | There is a lot of work today. | Marami ang trabaho ngayon.
+夠 | 這些錢夠嗎？ | Is this money enough? | Sapat ba ang perang ito?
+同意 | 老闆同意我請假。 | The boss agreed to let me take leave. | Pumayag ang amo na mag-leave ako.
+證明 | 我需要工作證明。 | I need a proof of employment. | Kailangan ko ng katibayan ng trabaho.
+回國 | 合約結束後我要回國。 | After my contract ends I will return home. | Pagkatapos ng kontrata, uuwi ako sa aking bansa.
+機票 | 我已經買好機票了。 | I have already bought the plane ticket. | Nakabili na ako ng tiket sa eroplano.
+申請 | 我想申請休假。 | I would like to apply for leave. | Gusto kong mag-apply ng leave.
+老闆娘 | 老闆娘人很好。 | The boss's wife is very kind. | Napakabait ng asawa ng amo.
+清楚 | 請說清楚一點。 | Please speak a bit more clearly. | Pakisabi po nang mas malinaw.
+好像 | 好像要下雨了。 | It looks like it is going to rain. | Parang uulan na.
+只 | 我只有一個行李箱。 | I only have one suitcase. | Isang maleta lang ang mayroon ako.
+寫 | 請寫你的名字。 | Please write your name. | Pakisulat po ang pangalan ninyo.
+補 | 少的錢，公司下個月會補給我。 | The missing money will be made up to me next month. | Babayaran ng kumpanya sa akin sa susunod na buwan ang kulang.
+睡覺 | 阿公在睡覺，請小聲一點。 | Grandpa is sleeping. Please be quiet. | Natutulog si Lolo, pakihinaan po ang boses.
+扶 | 我扶阿公去廁所。 | I help Grandpa to the restroom. | Inaalalayan ko si Lolo papunta sa CR.
+坐起來 | 阿嬤慢慢坐起來。 | Grandma slowly sits up. | Dahan-dahang umupo si Lola.
+站起來 | 請慢慢站起來。 | Please stand up slowly. | Dahan-dahan po kayong tumayo.
+輪椅 | 阿公坐輪椅出門。 | Grandpa goes out in a wheelchair. | Lumalabas si Lolo na nakasakay sa wheelchair.
+助行器 | 阿嬤用助行器走路。 | Grandma walks with a walker. | Gumagamit ng walker si Lola sa paglalakad.
+拐杖 | 阿公的拐杖在門邊。 | Grandpa's cane is by the door. | Nasa tabi ng pinto ang tungkod ni Lolo.
+餵 | 我餵阿嬤吃飯。 | I feed Grandma. | Pinapakain ko si Lola.
+藥 | 阿公每天吃藥。 | Grandpa takes medicine every day. | Umiinom ng gamot si Lolo araw-araw.
+藥袋 | 藥袋上有時間。 | The time is written on the medicine bag. | May nakasulat na oras sa lalagyan ng gamot.
+飯前 | 這個藥要飯前吃。 | Take this medicine before meals. | Inumin ang gamot na ito bago kumain.
+稀飯 | 早餐吃稀飯。 | We eat rice porridge for breakfast. | Lugaw ang almusal namin.
+喝水 | 阿嬤要多喝水。 | Grandma needs to drink more water. | Kailangang uminom ng mas maraming tubig si Lola.
+吸管 | 阿公喝水要用吸管。 | Grandpa needs a straw to drink. | Kailangan ni Lolo ng straw para uminom.
+擦 | 請擦桌子。 | Please wipe the table. | Pakipunasan po ang mesa.
+牙齒 | 阿嬤的牙齒不好。 | Grandma's teeth are not good. | Hindi maganda ang ngipin ni Lola.
+刷牙 | 吃完飯要刷牙。 | Brush your teeth after eating. | Magsipilyo pagkatapos kumain.
+假牙 | 阿公的假牙在杯子裡。 | Grandpa's dentures are in the cup. | Nasa baso ang pustiso ni Lolo.
+洗臉 | 早上先洗臉。 | Wash your face first in the morning. | Maghilamos muna sa umaga.
+毛巾 | 請拿一條毛巾給我。 | Please hand me a towel. | Pakiabot po sa akin ang isang tuwalya.
+衛生紙 | 衛生紙用完了。 | The toilet paper has run out. | Naubos na ang toilet paper.
+眼鏡 | 阿嬤找不到眼鏡。 | Grandma cannot find her glasses. | Hindi mahanap ni Lola ang salamin niya.
+電視 | 阿公喜歡看電視。 | Grandpa likes to watch TV. | Mahilig manood ng TV si Lolo.
+遙控器 | 遙控器在沙發上。 | The remote control is on the sofa. | Nasa sofa ang remote control.
+要不要 | 要不要喝水？ | Do you want some water? | Gusto mo ba ng tubig?
+想 | 阿嬤想回家。 | Grandma wants to go home. | Gusto ni Lola na umuwi.
+吞 | 這顆藥要整顆吞下去。 | Swallow this pill whole. | Lunukin nang buo ang gamot na ito.
+咬 | 阿公牙齒不好，咬不動。 | Grandpa's teeth are bad, so he cannot chew it. | Masama ang ngipin ni Lolo kaya hindi siya makanguya.
+軟 | 阿嬤喜歡吃軟的東西。 | Grandma likes soft food. | Gusto ni Lola ng malambot na pagkain.
+硬 | 這個太硬了，阿公咬不動。 | This is too hard. Grandpa cannot chew it. | Masyadong matigas ito, hindi makanguya si Lolo.
+嗆到 | 阿嬤喝水嗆到了。 | Grandma choked while drinking water. | Nabulunan si Lola habang umiinom ng tubig.
+指甲 | 阿公的指甲太長了。 | Grandpa's fingernails are too long. | Masyadong mahaba ang kuko ni Lolo.
+梳頭 | 我幫阿嬤梳頭。 | I comb Grandma's hair. | Sinusuklayan ko ang buhok ni Lola.
+家屬 | 家屬可以進來看病人。 | Family members may come in to see the patient. | Puwedeng pumasok ang mga kaanak para bisitahin ang pasyente.
+兒子 | 阿公的兒子在台北工作。 | Grandpa's son works in Taipei. | Nagtatrabaho sa Taipei ang anak na lalaki ni Lolo.
+女兒 | 阿嬤的女兒今天會來。 | Grandma's daughter will come today. | Darating ngayon ang anak na babae ni Lola.
+孫子 | 阿公的孫子放學了。 | Grandpa's grandson is out of school. | Tapos na ang klase ng apo ni Lolo.
+包 | 這個藥一次吃一包。 | Take one pack of this medicine each time. | Isang pakete ng gamot na ito ang iniinom sa bawat oras.
+溫 | 阿嬤要喝溫的水。 | Grandma wants lukewarm water. | Gusto ni Lola ng maligamgam na tubig.
+沒胃口 | 阿公今天沒胃口。 | Grandpa has no appetite today. | Walang gana si Lolo ngayon.
+吃不下 | 我吃不下了。 | I cannot eat any more. | Hindi na ako kayang kumain.
+消化不良 | 阿嬤消化不良。 | Grandma has indigestion. | May indigestion si Lola.
+洗頭 | 阿嬤今天要洗頭。 | Grandma is going to wash her hair today. | Maghuhugas ng buhok si Lola ngayon.
+冷 | 阿公說房間太冷。 | Grandpa says the room is too cold. | Sabi ni Lolo, masyadong malamig ang kuwarto.
+換尿布 | 我幫阿嬤換尿布。 | I change Grandma's diaper. | Pinapalitan ko ng diaper si Lola.
+便盆 | 請把便盆拿過來。 | Please bring the bedpan over. | Pakidala rito ang bedpan.
+尿尿 | 阿公想尿尿。 | Grandpa wants to pee. | Gusto umihi ni Lolo.
+便秘 | 阿嬤便秘三天了。 | Grandma has been constipated for three days. | Tatlong araw nang hirap dumumi si Lola.
+拉肚子 | 阿公昨天拉肚子。 | Grandpa had diarrhea yesterday. | Nagtae si Lolo kahapon.
+拍背 | 我幫阿嬤拍背。 | I pat Grandma's back. | Tinatapik ko ang likod ni Lola.
+抽痰 | 護理師來幫阿公抽痰。 | The nurse comes to suction phlegm for Grandpa. | Dumating ang nars para i-suction ang plema ni Lolo.
+痰 | 阿嬤有很多痰。 | Grandma has a lot of phlegm. | Maraming plema si Lola.
+咳嗽 | 阿公晚上一直咳嗽。 | Grandpa keeps coughing at night. | Panay ang ubo ni Lolo sa gabi.
+量 | 我幫阿嬤量血壓。 | I measure Grandma's blood pressure. | Sinusukat ko ang blood pressure ni Lola.
+血壓計 | 血壓計在抽屜裡。 | The blood pressure monitor is in the drawer. | Nasa drawer ang blood pressure monitor.
+體溫 | 阿公的體溫三十七度。 | Grandpa's body temperature is thirty-seven degrees. | Tatlumpu't pitong digri ang temperatura ni Lolo.
+發燒 | 阿嬤昨天晚上發燒。 | Grandma had a fever last night. | Nilagnat si Lola kagabi.
+度 | 今天三十度，很熱。 | It is thirty degrees today, very hot. | Tatlumpung digri ngayon, napakainit.
+心跳 | 阿公的心跳很正常。 | Grandpa's heart rate is normal. | Normal ang tibok ng puso ni Lolo.
+血糖 | 阿嬤每天量血糖。 | Grandma checks her blood sugar every day. | Sinusukat ni Lola ang blood sugar niya araw-araw.
+記錄 | 我把血壓記錄下來。 | I write the blood pressure down. | Itinatala ko ang blood pressure.
+正常 | 檢查結果正常。 | The test result is normal. | Normal ang resulta ng pagsusuri.
+高 | 阿公的血壓太高。 | Grandpa's blood pressure is too high. | Masyadong mataas ang blood pressure ni Lolo.
+低 | 這個數字有點低。 | This number is a little low. | Medyo mababa ang numerong ito.
+復健 | 阿公每個禮拜去復健。 | Grandpa goes to rehabilitation every week. | Nagpapa-rehab si Lolo linggo-linggo.
+運動 | 阿嬤早上做運動。 | Grandma exercises in the morning. | Nag-eehersisyo si Lola sa umaga.
+散步 | 我們去公園散步。 | We go for a walk in the park. | Maglalakad-lakad kami sa parke.
+公園 | 公園離家不遠。 | The park is not far from home. | Hindi malayo ang parke sa bahay.
+曬太陽 | 早上帶阿公去曬太陽。 | In the morning I take Grandpa to sit in the sun. | Isinasama ko si Lolo sa umaga para magpaaraw.
+跌倒 | 阿嬤跌倒，腳很痛。 | Grandma fell and her leg hurts a lot. | Natumba si Lola, masakit na masakit ang binti niya.
+傷口 | 傷口不要碰水。 | Do not let the wound touch water. | Huwag basain ang sugat.
+藥膏 | 請在傷口擦藥膏。 | Please put ointment on the wound. | Pakipahiran po ng pamahid ang sugat.
+換藥 | 護理師每天來換藥。 | The nurse comes every day to change the dressing. | Pumupunta ang nars araw-araw para magpalit ng benda.
+乳液 | 阿嬤洗澡後要擦乳液。 | Grandma needs lotion after her bath. | Kailangang magpahid ng lotion si Lola pagkatapos maligo.
+擦乾 | 洗完澡要擦乾身體。 | After a bath, dry the body. | Pagkatapos maligo, patuyuin ang katawan.
+襪子 | 阿公的襪子在哪裡？ | Where are Grandpa's socks? | Nasaan ang medyas ni Lolo?
+按摩 | 阿嬤喜歡按摩。 | Grandma likes massage. | Gusto ni Lola ng masahe.
+如果 | 如果阿公不舒服，請打電話給我。 | If Grandpa feels unwell, please call me. | Kung masama ang pakiramdam ni Lolo, tawagan po ninyo ako.
+回報 | 有事要回報給家屬。 | Report anything to the family. | Mag-ulat sa pamilya kapag may nangyari.
+褥瘡 | 要常翻身，才不會有褥瘡。 | Turn the patient often to prevent bedsores. | Palitan ang posisyon nang madalas para hindi magkaroon ng bedsore.
+隱私 | 洗澡要注意隱私。 | Pay attention to privacy during bathing. | Igalang ang pribasiya sa pagpapaligo.
+高血壓 | 阿公有高血壓。 | Grandpa has high blood pressure. | May altapresyon si Lolo.
+中風 | 阿嬤去年中風了。 | Grandma had a stroke last year. | Na-stroke si Lola noong nakaraang taon.
+氣喘 | 孩子有氣喘。 | The child has asthma. | May hika ang bata.
+鼻胃管 | 阿公用鼻胃管吃東西。 | Grandpa eats through a nasogastric tube. | Kumakain si Lolo sa pamamagitan ng NG tube.
+尿壺 | 床邊有一個尿壺。 | There is a urinal bottle by the bed. | May urinal sa tabi ng kama.
+掃地 | 我早上掃地。 | I sweep the floor in the morning. | Nagwawalis ako ng sahig sa umaga.
+拖地 | 掃完地再拖地。 | Mop the floor after sweeping. | Maglampaso pagkatapos magwalis.
+掃把 | 掃把在陽台。 | The broom is on the balcony. | Nasa balkonahe ang walis.
+拖把 | 拖把還是濕的。 | The mop is still wet. | Basa pa ang mop.
+抹布 | 請用抹布擦桌子。 | Please wipe the table with a rag. | Punasan ang mesa gamit ang basahan.
+吸塵器 | 我用吸塵器打掃客廳。 | I clean the living room with the vacuum cleaner. | Naglilinis ako ng sala gamit ang vacuum cleaner.
+洗碗 | 吃完飯我去洗碗。 | After the meal I go wash the dishes. | Pagkatapos kumain, maghuhugas ako ng pinggan.
+洗碗精 | 洗碗精快用完了。 | The dish soap is almost used up. | Malapit nang maubos ang sabon panghugas ng pinggan.
+洗衣服 | 今天下午洗衣服。 | We do laundry this afternoon. | Maglalaba ako mamayang hapon.
+洗衣精 | 請倒一點洗衣精。 | Please pour a little laundry detergent. | Pakilagyan ng kaunting sabong panlaba.
+晾衣服 | 太陽很大，可以晾衣服。 | The sun is strong, so we can hang the clothes to dry. | Matindi ang araw, puwedeng magsampay ng damit.
+收衣服 | 下雨了，快去收衣服！ | It is raining. Quickly bring in the laundry! | Umuulan na, bilis, kunin ang sinampay!
+摺 | 我幫太太摺衣服。 | I fold clothes for Madam. | Tinutupi ko ang mga damit ni Ma'am.
+燙衣服 | 星期天我燙衣服。 | On Sunday I iron clothes. | Tuwing Linggo, namamalantsa ako.
+衣架 | 請拿衣架給我。 | Please hand me a clothes hanger. | Pakiabot po sa akin ang hanger.
+烘衣機 | 今天下雨，用烘衣機。 | It is raining today, so use the dryer. | Umuulan ngayon, gamitin ang dryer.
+煮飯 | 我六點煮飯。 | I cook rice at six. | Nagsasaing ako nang alas sais.
+炒 | 我來炒青菜。 | I will stir-fry the vegetables. | Ako ang magigisa ng gulay.
+切 | 請把肉切小塊。 | Please cut the meat into small pieces. | Pakihiwa ang karne sa maliliit na piraso.
+洗菜 | 我在廚房洗菜。 | I wash vegetables in the kitchen. | Naghuhugas ako ng gulay sa kusina.
+鍋子 | 鍋子很燙，小心！ | The pot is very hot, be careful! | Napakainit ng kaldero, mag-ingat!
+刀子 | 刀子很利，小心！ | The knife is sharp, be careful! | Matalim ang kutsilyo, mag-ingat!
+瓦斯 | 要先檢查瓦斯。 | Check the gas first. | Tingnan muna ang gasul.
+關火 | 煮好了，請關火。 | It is cooked, please turn off the stove. | Luto na, pakipatay ang apoy.
+電鍋 | 飯在電鍋裡。 | The rice is in the rice cooker. | Nasa rice cooker ang kanin.
+買菜 | 我早上去買菜。 | I go grocery shopping in the morning. | Namamalengke ako sa umaga.
+寶寶 | 寶寶睡著了。 | The baby is asleep. | Natutulog na ang sanggol.
+奶瓶 | 奶瓶要洗乾淨。 | The baby bottle must be washed clean. | Dapat hugasang mabuti ang bote ng gatas.
+泡奶 | 我來泡奶給寶寶喝。 | I will prepare the milk for the baby. | Ako ang magtitimpla ng gatas ng sanggol.
+功課 | 弟弟在寫功課。 | The little boy is doing his homework. | Gumagawa ng assignment ang bata.
+玩 | 小孩在客廳玩。 | The children are playing in the living room. | Naglalaro ang mga bata sa sala.
+哭 | 寶寶一直哭。 | The baby keeps crying. | Iyak nang iyak ang sanggol.
+狗 | 這隻狗很可愛。 | This dog is very cute. | Napakacute ng asong ito.
+遛狗 | 我每天晚上遛狗。 | I walk the dog every evening. | Ipinapasyal ko ang aso tuwing gabi.
+馬桶 | 馬桶壞了。 | The toilet is broken. | Sira ang inidoro.
+房子 | 這間房子很大。 | This house is very big. | Napakalaki ng bahay na ito.
+整理 | 我整理房間。 | I tidy up the room. | Inaayos ko ang kuwarto.
+陌生人 | 不要幫陌生人開門。 | Do not open the door for strangers. | Huwag magbukas ng pinto para sa estranghero.
+脫鞋 | 進門要脫鞋。 | Take off your shoes when you enter. | Maghubad ng sapatos kapag papasok.
+樓梯 | 樓梯很滑，小心！ | The stairs are slippery, be careful! | Madulas ang hagdan, mag-ingat!
+電梯 | 請搭電梯上樓。 | Please take the elevator upstairs. | Sumakay po kayo ng elevator paakyat.
+下樓 | 我下樓倒垃圾。 | I go downstairs to take out the trash. | Bababa ako para magtapon ng basura.
+窗簾 | 請把窗簾拉開。 | Please open the curtains. | Pakibuksan ang kurtina.
+櫃子 | 碗放在櫃子裡。 | The bowls are in the cabinet. | Nasa kabinet ang mga mangkok.
+抽屜 | 剪刀在抽屜裡。 | The scissors are in the drawer. | Nasa drawer ang gunting.
+畚箕 | 請拿畚箕過來。 | Please bring the dustpan over. | Pakidala rito ang pandakot.
+熨斗 | 小心，熨斗很燙。 | Careful, the iron is very hot. | Mag-ingat, napakainit ng plantsa.
+澆花 | 我每天早上澆花。 | I water the plants every morning. | Nagdidilig ako ng halaman tuwing umaga.
+濕 | 衣服還是濕的。 | The clothes are still wet. | Basa pa ang damit.
+乾 | 衣服乾了。 | The clothes are dry. | Tuyo na ang damit.
+工廠 | 工廠離宿舍很近。 | The factory is close to the dormitory. | Malapit ang pabrika sa dormitoryo.
+產線 | 我在第三條產線工作。 | I work on production line three. | Nagtatrabaho ako sa ikatlong production line.
+開機 | 先開機，再放材料。 | Start the machine first, then put in the materials. | Buksan muna ang makina bago ilagay ang materyales.
+關機 | 下班前要關機。 | Shut down the machine before leaving work. | Patayin ang makina bago umuwi.
+開關 | 開關在牆上。 | The switch is on the wall. | Nasa dingding ang switch.
+零件 | 這個零件壞了。 | This part is broken. | Sira ang piyesang ito.
+材料 | 材料不夠了。 | The materials are not enough. | Kulang na ang materyales.
+產品 | 這個產品很好。 | This product is very good. | Maganda ang produktong ito.
+品管 | 品管主管來檢查產品。 | The quality control supervisor comes to inspect the products. | Dumating ang tagapamahala ng quality control para suriin ang mga produkto.
+品質 | 我們要注意品質。 | We must pay attention to quality. | Kailangang bigyang-pansin ang kalidad.
+檢查 | 請檢查機器。 | Please check the machine. | Pakisuri po ang makina.
+數量 | 數量對不對？ | Is the quantity correct? | Tama ba ang dami?
+數 | 請數一下有幾個。 | Please count how many there are. | Pakibilang kung ilan ang mga ito.
+包裝 | 這個產品要包裝好。 | This product must be packed well. | Dapat i-pack nang maayos ang produktong ito.
+貼 | 請貼上標籤。 | Please stick on the label. | Pakidikit ang label.
+紙箱 | 紙箱放在倉庫。 | The cartons are in the warehouse. | Nasa bodega ang mga karton.
+搬 | 請幫我搬這個箱子。 | Please help me carry this box. | Pakitulungan po akong buhatin ang kahong ito.
+推車 | 用推車搬比較快。 | Moving it with a trolley is faster. | Mas mabilis maglipat gamit ang kariton.
+堆高機 | 堆高機很危險。 | The forklift is dangerous. | Delikado ang forklift.
+倉庫 | 倉庫在後面。 | The warehouse is at the back. | Nasa likod ang bodega.
+螺絲 | 這個螺絲掉了。 | This screw has fallen off. | Nahulog ang turnilyong ito.
+工具 | 工具請放回去。 | Please put the tools back. | Pakibalik po ang mga gamit.
+剪刀 | 請借我剪刀。 | Please lend me the scissors. | Pakihiram po ng gunting.
+膠帶 | 紙箱要貼膠帶。 | Tape up the carton. | Lagyan ng tape ang karton.
+尺寸 | 這個尺寸不對。 | This size is not right. | Mali ang sukat na ito.

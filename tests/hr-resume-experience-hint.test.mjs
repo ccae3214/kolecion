@@ -30,7 +30,9 @@ test('技能與照護經驗區塊也有醒目提醒（工作者履歷與後台�
   const admin = await read('../src/components/HrManagement.jsx');
   assert.ok(portal.includes(`{group.title==='技能與照護經驗'&&<p className="resume-experience-hint" role="note"><Lightbulb size={16} aria-hidden="true"/><span>${CARE_ZH}</span></p>}`));
   assert.ok(admin.includes(`{group.title==='技能與照護經驗'&&<p className={styles.resumeExperienceHint} role="note"><Lightbulb size={16} aria-hidden="true"/><span>${CARE_ZH}</span></p>}`));
-  assert.ok(portal.includes("title:'技能與照護經驗'") && admin.includes("title:'技能與照護經驗'"), '區塊名稱改了要同步更新提醒條件');
+  // 工作者履歷的區塊定義（WORKER_RESUME_GROUPS）已搬到共用的履歷 PDF 模組，會員工作區從那裡匯入。
+  const sharedGroups = await read('../src/lib/hr-resume-pdf-client.js');
+  assert.ok(sharedGroups.includes("title:'技能與照護經驗'") && admin.includes("title:'技能與照護經驗'"), '區塊名稱改了要同步更新提醒條件');
   assert.ok((await read('../src/lib/hr-translations.jsx')).includes(`'${CARE_ZH}': '${CARE_EN}',`));
   assert.ok(TL_DICTIONARY[CARE_EN]);
 });

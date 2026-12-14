@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   notifyAfterDocumentReview, notifyStageMilestone, queueStageMilestoneNotice,
-  notifyAccountStatusChange, notifyApplicationRejected, notifyWorkerInterview, notifyWorkerEnrolled,
+  notifyAccountStatusChange, notifyApplicationRejected, notifyWorkerInterview, notifyWorkerEnrolled, diagnoseWorkerNoticeFailure,
 } from '../src/lib/hr-member-notices.js';
 import { documentDisplayName } from '../src/lib/hr-line-document-names.js';
 
@@ -249,4 +249,13 @@ test('報名班別通知：依收件人語言通知工作者，查不到班別�
   assert.equal(await notifyWorkerEnrolled({ classId: 99, workerId: 7 }, missing.deps), 0);
   const nobody = fakeDeps([[/FROM hr_tc_classes/, klass], [/FROM hr_members WHERE worker_id=\$1/, []]]);
   assert.equal(await notifyWorkerEnrolled({ classId: 3, workerId: 8 }, nobody.deps), 0);
+});
+
+test('面試通知沒送出時，依帳號狀況回報原因', async () => {
+  const withRows = rows => ({ run: async () => rows });
+  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([])), 'no_account');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: false, line_user_id: 'U1', email: null }])), 'inactive');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: true, line_user_id: '', email: '' }])), 'no_channel');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, { ...withRows([{ active: true, line_user_id: '', email: 'a@example.com' }]), mailConfigured: false }), 'mail_off');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, { ...withRows([{ active: true, line_user_id: 'U1', email: null }]), mailConfigured: false }), 'send_failed');
 });

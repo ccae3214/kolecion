@@ -281,6 +281,24 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
 }
 
 /**
+ * 面試通知一則都沒送出時，找出原因（給管理者看，不用翻伺服器 log）。
+ * @returns {Promise<'no_account'|'inactive'|'no_channel'|'mail_off'|'send_failed'>}
+ */
+export async function diagnoseWorkerNoticeFailure(workerId, deps = {}) {
+  const run = deps.run || query;
+  const mailOn = deps.mailConfigured ?? mailConfigured();
+  const members = (await run('SELECT line_user_id, role, email, active FROM hr_members WHERE worker_id=$1', [workerId])) || [];
+  if (!members.length) return 'no_account';
+  const active = members.filter(m => m.active);
+  if (!active.length) return 'inactive';
+  const hasLine = active.some(m => lineIdOk(m.line_user_id));
+  const hasEmail = active.some(m => emailChannelFor({ ...m, role: 'worker' }));
+  if (!hasLine && !hasEmail) return 'no_channel';
+  if (!hasLine && !mailOn) return 'mail_off';
+  return 'send_failed';
+}
+
+/**
  * 訓練中心把工作者報名到班別後，通知工作者本人（LINE，沒綁 LINE 的改寄 email；語言依收件人設定）。盡力而為：查不到班別或工作者沒有可接收通知的帳號時回傳 0。
  * @returns {Promise<number>} 實際發出的通知數
  */

@@ -19,6 +19,11 @@ export const ADMIN_INTERVIEW_EN = {
   '請選擇工作者。': 'Please choose a worker.',
   '找不到此工作者。': 'Worker not found.',
   '此工作者沒有可接收通知的 LINE 或 Email，未發送面試通知。': 'This worker has no LINE or email account that can receive notices, so no interview notice was sent.',
+  '此工作者還沒有登入帳號（沒綁 LINE、也沒有 Email），系統無法通知，請改用電話或 LINE 直接聯絡。': 'This worker has no login account yet (no LINE linked and no email), so the system cannot notify them. Please contact them by phone or LINE directly.',
+  '此工作者的帳號已停用，未發送面試通知。': 'This worker\'s account is disabled, so no interview notice was sent.',
+  '此工作者的帳號沒有綁定 LINE，也沒有可用的 Email，未發送面試通知。': 'This worker\'s account has no LINE linked and no usable email, so no interview notice was sent.',
+  '此工作者只有 Email，但系統尚未設定寄信服務，未發送面試通知。': 'This worker only has an email, but the mail service is not configured, so no interview notice was sent.',
+  'LINE 或 Email 發送失敗（可能對方已封鎖官方帳號），未發送面試通知。': 'Sending via LINE or email failed (the worker may have blocked the official account), so no interview notice was sent.',
   '面試通知發送失敗，請稍後再試。': 'Could not send the interview notice. Please try again later.',
 };
 

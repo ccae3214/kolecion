@@ -51,23 +51,45 @@ test('每個單元的拼音音節數與中文字數一致（排除標點與括�
   }
 });
 
-test('練習句框的中文都是純中文句子（不夾英文），拼音與中文對得上', () => {
-  const generated = master.examples.filter(example => example.source === 'generated-vocabulary-practice');
-  assert.equal(generated.length, 860);
-  for (const example of generated) {
+test('詞彙例句的中文是自然的句子，拼音和中文對得上', () => {
+  const sentences = master.examples.filter(example => example.source === 'vocabulary-example');
+  assert.equal(sentences.length, 860);
+  for (const example of sentences) {
     assert.doesNotMatch(example.zh, /[A-Za-z]/, example.id);
-    assert.match(example.zh, /^(請跟我唸：「|這個詞是「|我在練習說：「|請問，「|我會說「)/, example.id);
+    assert.match(example.zh, /[。？！」]$/, example.id);
+    assert.match(example.pinyin, /^[A-ZĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙ“]/, `${example.id} 拼音句首要大寫`);
+    assert.match(example.pinyin, /[.?!”]$/, example.id);
+    assert.doesNotMatch(example.pinyin, /[\u4e00-\u9fff]|\s{2,}|\s[,.?!]/, example.id);
   }
-  const ask = generated.find(example => example.zh.startsWith('請問，「'));
-  assert.match(ask.zh, /是什麼意思？$/);
-  assert.match(ask.pinyin, /shì shénme yìsi\?$/);
-  assert.match(ask.en, /what does ".*" mean\?$/);
 });
 
-test('練習句框：括號補充與分號不會漏進句子，句尾標點正常', () => {
-  const generated = master.examples.filter(example => example.source === 'generated-vocabulary-practice');
-  for (const example of generated) {
-    assert.doesNotMatch(example.en + example.tl, /\?\.|\([^)]*$|""/, example.id);
+test('例句的拼音遵守課程的寫法：變調（不／一）、量詞「個」、數字', () => {
+  const pinyin = zh => master.examples.find(example => example.zh === zh)?.pinyin;
+  assert.equal(pinyin('我有一個哥哥。'), 'Wǒ yǒu yí ge gēge.');
+  assert.equal(pinyin('請給我一杯水。'), 'Qǐng gěi wǒ yì bēi shuǐ.');
+  assert.equal(pinyin('請給我不辣的。'), 'Qǐng gěi wǒ bú là de.');
+  assert.equal(pinyin('這是我第二次來台灣。'), 'Zhè shì wǒ dì-èr cì lái Táiwān.');
+  assert.equal(pinyin('這個要一百塊。'), 'Zhège yào yìbǎi kuài.');
+  assert.equal(pinyin('我每天工作八個小時。'), 'Wǒ měitiān gōngzuò bā ge xiǎoshí.');
+  assert.equal(pinyin('火災請打一一九。'), 'Huǒzāi qǐng dǎ yī yī jiǔ.');
+});
+
+test('每個詞的課程拼音都出現在它的例句拼音裡（台灣讀音與輕聲不被改掉）', () => {
+  const normalize = text => text.toLowerCase().replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüɑ]/g, '');
+  const vocabulary = new Map(master.vocabulary.map(entry => [entry.id, entry]));
+  for (const example of master.examples.filter(item => item.source === 'vocabulary-example')) {
+    const word = vocabulary.get(example.targetTermId);
+    if (['一', '不', '個'].includes(word.zh)) continue; // 變調
+    assert.ok(normalize(example.pinyin).includes(normalize(word.pinyin)), `${word.zh}: ${word.pinyin} / ${example.pinyin}`);
   }
-  assert.ok(generated.some(example => example.en === 'I can say "and you?" now.'));
+});
+
+test('例句不重複（中文與英文都是），每個詞都有例句', () => {
+  for (const key of ['zh', 'en']) {
+    const seen = new Set();
+    for (const example of master.examples) { assert.ok(!seen.has(example[key]), `${key} duplicated: ${example[key]}`); seen.add(example[key]); }
+  }
+  const withExample = new Set(master.examples.map(example => example.targetTermId).filter(Boolean));
+  for (const entry of master.vocabulary) assert.ok(master.examples.some(example => entry.examples.includes(example.id)), entry.zh);
+  assert.ok(withExample.size >= 800);
 });

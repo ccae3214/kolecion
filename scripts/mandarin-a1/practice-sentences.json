@@ -1,0 +1,6022 @@
+[
+ {
+  "word": "媽",
+  "zh": "我媽媽在菲律賓。",
+  "pinyin": "Wǒ māma zài Fēilǜbīn.",
+  "en": "My mom is in the Philippines.",
+  "tl": "Nasa Pilipinas ang nanay ko."
+ },
+ {
+  "word": "麻",
+  "zh": "這條繩子是麻做的。",
+  "pinyin": "Zhè tiáo shéngzi shì má zuò de.",
+  "en": "This rope is made of hemp.",
+  "tl": "Gawa sa hemp ang lubid na ito."
+ },
+ {
+  "word": "馬",
+  "zh": "路上有一匹馬。",
+  "pinyin": "Lùshang yǒu yì pǐ mǎ.",
+  "en": "There is a horse on the road.",
+  "tl": "May kabayo sa daan."
+ },
+ {
+  "word": "罵",
+  "zh": "老闆沒有罵我。",
+  "pinyin": "Lǎobǎn méiyǒu mà wǒ.",
+  "en": "The boss did not scold me.",
+  "tl": "Hindi ako pinagalitan ng amo ko."
+ },
+ {
+  "word": "嗎",
+  "zh": "你吃飯了嗎？",
+  "pinyin": "Nǐ chīfàn le ma?",
+  "en": "Have you eaten?",
+  "tl": "Kumain ka na ba?"
+ },
+ {
+  "word": "湯",
+  "zh": "阿嬤想喝熱湯。",
+  "pinyin": "Ámà xiǎng hē rètāng.",
+  "en": "Grandma wants some hot soup.",
+  "tl": "Gusto ni Lola ng mainit na sabaw."
+ },
+ {
+  "word": "糖",
+  "zh": "阿公不能吃太多糖。",
+  "pinyin": "Āgōng bù néng chī tài duōtáng.",
+  "en": "Grandpa cannot have too much sugar.",
+  "tl": "Hindi puwedeng kumain si Lolo ng sobrang asukal."
+ },
+ {
+  "word": "躺",
+  "zh": "阿嬤想躺一下。",
+  "pinyin": "Ámà xiǎng tǎng yíxià.",
+  "en": "Grandma wants to lie down for a while.",
+  "tl": "Gusto ni Lola na humiga sandali."
+ },
+ {
+  "word": "燙",
+  "zh": "小心，湯很燙！",
+  "pinyin": "Xiǎoxīn, tāng hěn tàng!",
+  "en": "Careful, the soup is very hot!",
+  "tl": "Mag-ingat, napakainit ng sabaw!"
+ },
+ {
+  "word": "書",
+  "zh": "桌上有一本書。",
+  "pinyin": "Zhuōshàng yǒu yì běn shū.",
+  "en": "There is a book on the table.",
+  "tl": "May libro sa mesa."
+ },
+ {
+  "word": "熟",
+  "zh": "魚熟了，可以吃了。",
+  "pinyin": "Yú shóu le, kěyǐ chī le.",
+  "en": "The fish is cooked. You can eat now.",
+  "tl": "Luto na ang isda, puwede nang kumain."
+ },
+ {
+  "word": "水",
+  "zh": "請給我一杯水。",
+  "pinyin": "Qǐng gěi wǒ yì bēi shuǐ.",
+  "en": "Please give me a glass of water.",
+  "tl": "Pakibigyan po ako ng isang baso ng tubig."
+ },
+ {
+  "word": "睡",
+  "zh": "阿嬤晚上十點睡。",
+  "pinyin": "Ámà wǎnshang shí diǎn shuì.",
+  "en": "Grandma goes to sleep at ten at night.",
+  "tl": "Natutulog si Lola nang alas diyes ng gabi."
+ },
+ {
+  "word": "你",
+  "zh": "你住在哪裡？",
+  "pinyin": "Nǐ zhù zài nǎlǐ?",
+  "en": "Where do you live?",
+  "tl": "Saan ka nakatira?"
+ },
+ {
+  "word": "好",
+  "zh": "今天天氣很好。",
+  "pinyin": "Jīntiān tiānqì hěn hǎo.",
+  "en": "The weather is nice today.",
+  "tl": "Maganda ang panahon ngayon."
+ },
+ {
+  "word": "我",
+  "zh": "我是新來的看護。",
+  "pinyin": "Wǒ shì xīn lái de kānhù.",
+  "en": "I am the new caregiver.",
+  "tl": "Ako ang bagong caregiver."
+ },
+ {
+  "word": "他",
+  "zh": "他是我的老闆。",
+  "pinyin": "Tā shì wǒ de lǎobǎn.",
+  "en": "He is my boss.",
+  "tl": "Siya ang amo ko."
+ },
+ {
+  "word": "她",
+  "zh": "她是我的室友。",
+  "pinyin": "Tā shì wǒ de shìyǒu.",
+  "en": "She is my roommate.",
+  "tl": "Siya ang kasama ko sa kuwarto."
+ },
+ {
+  "word": "是",
+  "zh": "這是我的房間。",
+  "pinyin": "Zhè shì wǒ de fángjiān.",
+  "en": "This is my room.",
+  "tl": "Ito ang kuwarto ko."
+ },
+ {
+  "word": "不",
+  "zh": "我不吃辣。",
+  "pinyin": "Wǒ bù chī là.",
+  "en": "I do not eat spicy food.",
+  "tl": "Hindi ako kumakain ng maanghang."
+ },
+ {
+  "word": "女",
+  "zh": "這是女生宿舍。",
+  "pinyin": "Zhè shì nǚshēng sùshè.",
+  "en": "This is the women's dormitory.",
+  "tl": "Ito ang dormitoryo ng mga babae."
+ },
+ {
+  "word": "綠",
+  "zh": "這個蘋果是綠的。",
+  "pinyin": "Zhège píngguǒ shì lǜ de.",
+  "en": "This apple is green.",
+  "tl": "Berde ang mansanas na ito."
+ },
+ {
+  "word": "去",
+  "zh": "我們下午去醫院。",
+  "pinyin": "Wǒmen xiàwǔ qù yīyuàn.",
+  "en": "We are going to the hospital this afternoon.",
+  "tl": "Pupunta kami sa ospital mamayang hapon."
+ },
+ {
+  "word": "魚",
+  "zh": "今天晚上煮魚。",
+  "pinyin": "Jīntiān wǎnshang zhǔ yú.",
+  "en": "We are cooking fish tonight.",
+  "tl": "Magluluto kami ng isda ngayong gabi."
+ },
+ {
+  "word": "雨",
+  "zh": "外面下大雨了。",
+  "pinyin": "Wàimiàn xià dàyǔ le.",
+  "en": "It is raining hard outside.",
+  "tl": "Malakas ang ulan sa labas."
+ },
+ {
+  "word": "吃",
+  "zh": "阿公中午吃麵。",
+  "pinyin": "Āgōng zhōngwǔ chī miàn.",
+  "en": "Grandpa eats noodles at noon.",
+  "tl": "Pansit ang kinakain ni Lolo sa tanghali."
+ },
+ {
+  "word": "喝",
+  "zh": "請多喝水。",
+  "pinyin": "Qǐng duō hēshuǐ.",
+  "en": "Please drink plenty of water.",
+  "tl": "Uminom po kayo ng maraming tubig."
+ },
+ {
+  "word": "請",
+  "zh": "請坐。",
+  "pinyin": "Qǐng zuò.",
+  "en": "Please have a seat.",
+  "tl": "Maupo po kayo."
+ },
+ {
+  "word": "請問",
+  "zh": "請問，廁所在哪裡？",
+  "pinyin": "Qǐngwèn, cèsuǒ zài nǎlǐ?",
+  "en": "Excuse me, where is the restroom?",
+  "tl": "Paumanhin po, nasaan po ang CR?"
+ },
+ {
+  "word": "懂",
+  "zh": "這個字我不懂。",
+  "pinyin": "Zhège zì wǒ bù dǒng.",
+  "en": "I do not understand this word.",
+  "tl": "Hindi ko naiintindihan ang salitang ito."
+ },
+ {
+  "word": "聽",
+  "zh": "請仔細聽。",
+  "pinyin": "Qǐng zǐxì tīng.",
+  "en": "Please listen carefully.",
+  "tl": "Makinig po kayong mabuti."
+ },
+ {
+  "word": "說",
+  "zh": "他會說中文。",
+  "pinyin": "Tā huì shuō Zhōngwén.",
+  "en": "He can speak Chinese.",
+  "tl": "Marunong siyang magsalita ng Chinese."
+ },
+ {
+  "word": "再",
+  "zh": "請明天再來。",
+  "pinyin": "Qǐng míngtiān zài lái.",
+  "en": "Please come again tomorrow.",
+  "tl": "Pakibalik po bukas."
+ },
+ {
+  "word": "慢",
+  "zh": "阿嬤走路很慢。",
+  "pinyin": "Ámà zǒulù hěn màn.",
+  "en": "Grandma walks very slowly.",
+  "tl": "Napakabagal maglakad ni Lola."
+ },
+ {
+  "word": "老師",
+  "zh": "老師在教我中文。",
+  "pinyin": "Lǎoshī zài jiāo wǒ Zhōngwén.",
+  "en": "The teacher is teaching me Chinese.",
+  "tl": "Tinuturuan ako ng guro ng Chinese."
+ },
+ {
+  "word": "同學",
+  "zh": "他是我的同學。",
+  "pinyin": "Tā shì wǒ de tóngxué.",
+  "en": "He is my classmate.",
+  "tl": "Kaklase ko siya."
+ },
+ {
+  "word": "你好",
+  "zh": "你好，我是安娜。",
+  "pinyin": "Nǐ hǎo, wǒ shì Ānnà.",
+  "en": "Hello, I am Anna.",
+  "tl": "Kumusta, ako si Anna."
+ },
+ {
+  "word": "您好",
+  "zh": "您好，請問有什麼事？",
+  "pinyin": "Nín hǎo, qǐngwèn yǒu shénme shì?",
+  "en": "Hello, how may I help you?",
+  "tl": "Magandang araw po, ano po ang maitutulong ko?"
+ },
+ {
+  "word": "早安",
+  "zh": "老闆，早安！今天天氣很好。",
+  "pinyin": "Lǎobǎn, zǎo'ān! Jīntiān tiānqì hěn hǎo.",
+  "en": "Good morning, boss! The weather is nice today.",
+  "tl": "Magandang umaga po, boss! Maganda ang panahon ngayon."
+ },
+ {
+  "word": "午安",
+  "zh": "午安，要不要喝茶？",
+  "pinyin": "Wǔ'ān, yào bú yào hēchá?",
+  "en": "Good afternoon. Would you like some tea?",
+  "tl": "Magandang hapon po, gusto ninyo po ba ng tsaa?"
+ },
+ {
+  "word": "晚安",
+  "zh": "阿公，晚安，明天見！",
+  "pinyin": "Āgōng, wǎn'ān, míngtiān jiàn!",
+  "en": "Good night, Grandpa. See you tomorrow!",
+  "tl": "Magandang gabi po, Lolo. Hanggang bukas!"
+ },
+ {
+  "word": "歡迎",
+  "zh": "歡迎你來我家。",
+  "pinyin": "Huānyíng nǐ lái wǒ jiā.",
+  "en": "Welcome to my home.",
+  "tl": "Maligayang pagdating sa bahay ko."
+ },
+ {
+  "word": "謝謝",
+  "zh": "謝謝你幫我。",
+  "pinyin": "Xièxie nǐ bāng wǒ.",
+  "en": "Thank you for helping me.",
+  "tl": "Salamat sa pagtulong mo sa akin."
+ },
+ {
+  "word": "不客氣",
+  "zh": "不客氣，這是我應該做的。",
+  "pinyin": "Bú kèqì, zhè shì wǒ yīnggāi zuò de.",
+  "en": "You are welcome. It is my job.",
+  "tl": "Walang anuman po, trabaho ko po ito."
+ },
+ {
+  "word": "對不起",
+  "zh": "對不起，我來晚了。",
+  "pinyin": "Duìbuqǐ, wǒ láiwǎn le.",
+  "en": "Sorry, I am late.",
+  "tl": "Pasensya na po, nahuli ako."
+ },
+ {
+  "word": "沒關係",
+  "zh": "沒關係，慢慢來。",
+  "pinyin": "Méi guānxi, mànmàn lái.",
+  "en": "It is okay. Take your time.",
+  "tl": "Ayos lang, dahan-dahan lang."
+ },
+ {
+  "word": "不好意思",
+  "zh": "不好意思，借過一下。",
+  "pinyin": "Bù hǎoyìsi, jiè guò yíxià.",
+  "en": "Excuse me, may I get through?",
+  "tl": "Pasensya na po, makikiraan po."
+ },
+ {
+  "word": "再見",
+  "zh": "老師再見！",
+  "pinyin": "Lǎoshī zàijiàn!",
+  "en": "Goodbye, teacher!",
+  "tl": "Paalam po, guro!"
+ },
+ {
+  "word": "明天見",
+  "zh": "明天見，路上小心！",
+  "pinyin": "Míngtiān jiàn, lùshang xiǎoxīn!",
+  "en": "See you tomorrow. Take care on the way!",
+  "tl": "Hanggang bukas, mag-ingat ka sa daan!"
+ },
+ {
+  "word": "姓",
+  "zh": "我姓王。",
+  "pinyin": "Wǒ xìng Wáng.",
+  "en": "My surname is Wang.",
+  "tl": "Wang ang apelyido ko."
+ },
+ {
+  "word": "貴姓",
+  "zh": "先生，請問貴姓？",
+  "pinyin": "Xiānshēng, qǐngwèn guìxìng?",
+  "en": "Sir, may I ask your surname?",
+  "tl": "Sir, ano po ang apelyido ninyo?"
+ },
+ {
+  "word": "叫",
+  "zh": "我叫瑪麗亞。",
+  "pinyin": "Wǒ jiào Mǎlìyà.",
+  "en": "My name is Maria.",
+  "tl": "Maria ang pangalan ko."
+ },
+ {
+  "word": "誰",
+  "zh": "這是誰的鑰匙？",
+  "pinyin": "Zhè shì shéi de yàoshi?",
+  "en": "Whose key is this?",
+  "tl": "Kaninong susi ito?"
+ },
+ {
+  "word": "哪",
+  "zh": "你是哪一國人？",
+  "pinyin": "Nǐ shì nǎ yì guórén?",
+  "en": "Which country are you from?",
+  "tl": "Taga-saang bansa ka?"
+ },
+ {
+  "word": "國家",
+  "zh": "你的國家天氣怎麼樣？",
+  "pinyin": "Nǐ de guójiā tiānqì zěnme yàng?",
+  "en": "What is the weather like in your country?",
+  "tl": "Kumusta ang panahon sa bansa mo?"
+ },
+ {
+  "word": "印尼",
+  "zh": "我的室友是印尼人。",
+  "pinyin": "Wǒ de shìyǒu shì Yìnní rén.",
+  "en": "My roommate is Indonesian.",
+  "tl": "Indones ang kasama ko sa kuwarto."
+ },
+ {
+  "word": "越南",
+  "zh": "他從越南來。",
+  "pinyin": "Tā cóng Yuènán lái.",
+  "en": "He comes from Vietnam.",
+  "tl": "Galing siya sa Vietnam."
+ },
+ {
+  "word": "泰國",
+  "zh": "泰國菜很好吃。",
+  "pinyin": "Tàiguó cài hěn hǎochī.",
+  "en": "Thai food is delicious.",
+  "tl": "Masarap ang pagkaing Thai."
+ },
+ {
+  "word": "人",
+  "zh": "這裡有很多人。",
+  "pinyin": "Zhèlǐ yǒu hěnduō rén.",
+  "en": "There are many people here.",
+  "tl": "Maraming tao rito."
+ },
+ {
+  "word": "朋友",
+  "zh": "她是我的好朋友。",
+  "pinyin": "Tā shì wǒ de hǎo péngyǒu.",
+  "en": "She is my good friend.",
+  "tl": "Siya ang matalik kong kaibigan."
+ },
+ {
+  "word": "工作",
+  "zh": "我在工廠工作。",
+  "pinyin": "Wǒ zài gōngchǎng gōngzuò.",
+  "en": "I work at a factory.",
+  "tl": "Nagtatrabaho ako sa pabrika."
+ },
+ {
+  "word": "移工",
+  "zh": "很多移工在台灣工作。",
+  "pinyin": "Hěnduō yígōng zài Táiwān gōngzuò.",
+  "en": "Many migrant workers work in Taiwan.",
+  "tl": "Maraming migranteng manggagawa ang nagtatrabaho sa Taiwan."
+ },
+ {
+  "word": "作業員",
+  "zh": "他是工廠的作業員。",
+  "pinyin": "Tā shì gōngchǎng de zuòyèyuán.",
+  "en": "He is an operator at the factory.",
+  "tl": "Operator siya sa pabrika."
+ },
+ {
+  "word": "農工",
+  "zh": "我在農場當農工。",
+  "pinyin": "Wǒ zài nóngcháng dāng nónggōng.",
+  "en": "I work as a farm worker on a farm.",
+  "tl": "Nagtatrabaho ako bilang manggagawa sa sakahan."
+ },
+ {
+  "word": "先生",
+  "zh": "王先生是我的老闆。",
+  "pinyin": "Wáng xiānshēng shì wǒ de lǎobǎn.",
+  "en": "Mr. Wang is my boss.",
+  "tl": "Si Mr. Wang ang amo ko."
+ },
+ {
+  "word": "小姐",
+  "zh": "這位小姐是新同事。",
+  "pinyin": "Zhè wèi xiǎojiě shì xīn tóngshì.",
+  "en": "This young lady is a new coworker.",
+  "tl": "Bagong katrabaho ang binibining ito."
+ },
+ {
+  "word": "太太",
+  "zh": "太太，我可以幫您嗎？",
+  "pinyin": "Tàitai, wǒ kěyǐ bāng nín ma?",
+  "en": "Ma'am, may I help you?",
+  "tl": "Ma'am, matutulungan ko po ba kayo?"
+ },
+ {
+  "word": "阿公",
+  "zh": "阿公在看電視。",
+  "pinyin": "Āgōng zài kàn diànshì.",
+  "en": "Grandpa is watching TV.",
+  "tl": "Nanonood ng TV si Lolo."
+ },
+ {
+  "word": "老闆",
+  "zh": "老闆今天不在。",
+  "pinyin": "Lǎobǎn jīntiān bú zài.",
+  "en": "The boss is not here today.",
+  "tl": "Wala ang amo ngayon."
+ },
+ {
+  "word": "雇主",
+  "zh": "我的雇主很好。",
+  "pinyin": "Wǒ de gùzhǔ hěn hǎo.",
+  "en": "My employer is very nice.",
+  "tl": "Napakabait ng employer ko."
+ },
+ {
+  "word": "很",
+  "zh": "今天很熱。",
+  "pinyin": "Jīntiān hěn rè.",
+  "en": "It is very hot today.",
+  "tl": "Napakainit ngayon."
+ },
+ {
+  "word": "高興",
+  "zh": "我很高興來台灣。",
+  "pinyin": "Wǒ hěn gāoxìng lái Táiwān.",
+  "en": "I am happy to be in Taiwan.",
+  "tl": "Masaya akong makarating sa Taiwan."
+ },
+ {
+  "word": "認識",
+  "zh": "我認識他。",
+  "pinyin": "Wǒ rènshi tā.",
+  "en": "I know him.",
+  "tl": "Kilala ko siya."
+ },
+ {
+  "word": "也",
+  "zh": "我也是菲律賓人。",
+  "pinyin": "Wǒ yě shì Fēilǜbīnrén.",
+  "en": "I am Filipino too.",
+  "tl": "Pilipino rin ako."
+ },
+ {
+  "word": "呢",
+  "zh": "我很好，你呢？",
+  "pinyin": "Wǒ hěn hǎo, nǐ ne?",
+  "en": "I am fine. And you?",
+  "tl": "Mabuti ako, ikaw naman?"
+ },
+ {
+  "word": "歲",
+  "zh": "阿公八十歲了。",
+  "pinyin": "Āgōng bāshí suì le.",
+  "en": "Grandpa is eighty years old.",
+  "tl": "Walumpung taong gulang na si Lolo."
+ },
+ {
+  "word": "我們",
+  "zh": "我們一起去吧。",
+  "pinyin": "Wǒmen yìqǐ qù ba.",
+  "en": "Let us go together.",
+  "tl": "Sabay tayong pumunta."
+ },
+ {
+  "word": "你們",
+  "zh": "你們吃飯了嗎？",
+  "pinyin": "Nǐmen chīfàn le ma?",
+  "en": "Have you all eaten?",
+  "tl": "Kumain na ba kayo?"
+ },
+ {
+  "word": "他們",
+  "zh": "他們在客廳看電視。",
+  "pinyin": "Tāmen zài kètīng kàn diànshì.",
+  "en": "They are watching TV in the living room.",
+  "tl": "Nanonood sila ng TV sa sala."
+ },
+ {
+  "word": "爺爺",
+  "zh": "我爺爺住在鄉下。",
+  "pinyin": "Wǒ yéye zhù zài xiāngxià.",
+  "en": "My grandpa lives in the countryside.",
+  "tl": "Nakatira sa probinsya ang lolo ko."
+ },
+ {
+  "word": "外公",
+  "zh": "外公每天早上散步。",
+  "pinyin": "Wàigōng měitiān zǎoshang sànbù.",
+  "en": "Grandpa takes a walk every morning.",
+  "tl": "Naglalakad si Lolo tuwing umaga."
+ },
+ {
+  "word": "外婆",
+  "zh": "外婆做的菜很好吃。",
+  "pinyin": "Wàipó zuò de cài hěn hǎochī.",
+  "en": "The food my grandma makes is delicious.",
+  "tl": "Masarap ang niluluto ng lola ko."
+ },
+ {
+  "word": "年輕",
+  "zh": "她很年輕，才二十歲。",
+  "pinyin": "Tā hěn niánqīng, cái èrshí suì.",
+  "en": "She is very young, only twenty.",
+  "tl": "Napakabata niya, bente anyos pa lang."
+ },
+ {
+  "word": "零",
+  "zh": "我的房間是二零三號。",
+  "pinyin": "Wǒ de fángjiān shì èr líng sān hào.",
+  "en": "My room is number 203.",
+  "tl": "Numero 203 ang kuwarto ko."
+ },
+ {
+  "word": "一",
+  "zh": "我有一個哥哥。",
+  "pinyin": "Wǒ yǒu yí ge gēge.",
+  "en": "I have one older brother.",
+  "tl": "May isa akong kuya."
+ },
+ {
+  "word": "二",
+  "zh": "我二月來台灣。",
+  "pinyin": "Wǒ èr yuè lái Táiwān.",
+  "en": "I came to Taiwan in February.",
+  "tl": "Dumating ako sa Taiwan noong Pebrero."
+ },
+ {
+  "word": "三",
+  "zh": "我有三個小孩。",
+  "pinyin": "Wǒ yǒu sān ge xiǎohái.",
+  "en": "I have three children.",
+  "tl": "May tatlo akong anak."
+ },
+ {
+  "word": "四",
+  "zh": "我住在四樓。",
+  "pinyin": "Wǒ zhù zài sì lóu.",
+  "en": "I live on the fourth floor.",
+  "tl": "Nakatira ako sa ikaapat na palapag."
+ },
+ {
+  "word": "五",
+  "zh": "五個人住一間房。",
+  "pinyin": "Wǔ ge rén zhù yì jiān fáng.",
+  "en": "Five people live in one room.",
+  "tl": "Limang tao ang nakatira sa isang kuwarto."
+ },
+ {
+  "word": "六",
+  "zh": "我六點下班。",
+  "pinyin": "Wǒ liù diǎn xiàbān.",
+  "en": "I get off work at six.",
+  "tl": "Alas sais ako natatapos sa trabaho."
+ },
+ {
+  "word": "七",
+  "zh": "一個星期有七天。",
+  "pinyin": "Yí ge xīngqí yǒu qī tiān.",
+  "en": "A week has seven days.",
+  "tl": "May pitong araw ang isang linggo."
+ },
+ {
+  "word": "八",
+  "zh": "阿嬤八點吃藥。",
+  "pinyin": "Ámà bā diǎn chīyào.",
+  "en": "Grandma takes her medicine at eight.",
+  "tl": "Alas otso umiinom ng gamot si Lola."
+ },
+ {
+  "word": "九",
+  "zh": "九點我們去公園。",
+  "pinyin": "Jiǔ diǎn wǒmen qù gōngyuán.",
+  "en": "We go to the park at nine.",
+  "tl": "Alas nuwebe kami pupunta sa parke."
+ },
+ {
+  "word": "十",
+  "zh": "十個箱子都搬好了。",
+  "pinyin": "Shí ge xiāngzi dōu bān hǎo le.",
+  "en": "All ten boxes have been moved.",
+  "tl": "Nailipat na ang sampung kahon."
+ },
+ {
+  "word": "百",
+  "zh": "這個要一百塊。",
+  "pinyin": "Zhège yào yìbǎi kuài.",
+  "en": "This costs one hundred dollars.",
+  "tl": "Isang daang dolyar ito."
+ },
+ {
+  "word": "千",
+  "zh": "我每個月寄兩千塊回家。",
+  "pinyin": "Wǒ měi ge yuè jì liǎngqiān kuài huíjiā.",
+  "en": "I send two thousand dollars home every month.",
+  "tl": "Nagpapadala ako ng dalawang libong dolyar sa amin bawat buwan."
+ },
+ {
+  "word": "萬",
+  "zh": "這台機車要兩萬塊。",
+  "pinyin": "Zhè tái jīchē yào liǎngwàn kuài.",
+  "en": "This scooter costs twenty thousand dollars.",
+  "tl": "Dalawampung libong dolyar ang motor na ito."
+ },
+ {
+  "word": "兩",
+  "zh": "請給我兩個便當。",
+  "pinyin": "Qǐng gěi wǒ liǎng ge biàndāng.",
+  "en": "Please give me two lunch boxes.",
+  "tl": "Pakibigyan po ako ng dalawang lunch box."
+ },
+ {
+  "word": "幾",
+  "zh": "你有幾個小孩？",
+  "pinyin": "Nǐ yǒu jǐ ge xiǎohái?",
+  "en": "How many children do you have?",
+  "tl": "Ilan ang anak mo?"
+ },
+ {
+  "word": "多少",
+  "zh": "這個多少錢？",
+  "pinyin": "Zhège duōshǎo qián?",
+  "en": "How much is this?",
+  "tl": "Magkano ito?"
+ },
+ {
+  "word": "點",
+  "zh": "現在三點了。",
+  "pinyin": "Xiànzài sān diǎn le.",
+  "en": "It is three o'clock now.",
+  "tl": "Alas tres na ngayon."
+ },
+ {
+  "word": "分",
+  "zh": "現在九點十分。",
+  "pinyin": "Xiànzài jiǔ diǎn shí fēn.",
+  "en": "It is ten past nine now.",
+  "tl": "Alas nuwebe diyes na ngayon."
+ },
+ {
+  "word": "半",
+  "zh": "我們六點半吃飯。",
+  "pinyin": "Wǒmen liù diǎn bàn chīfàn.",
+  "en": "We eat at half past six.",
+  "tl": "Kumakain kami nang alas sais y medya."
+ },
+ {
+  "word": "時間",
+  "zh": "現在是吃藥的時間。",
+  "pinyin": "Xiànzài shì chīyào de shíjiān.",
+  "en": "It is time for the medicine now.",
+  "tl": "Oras na para uminom ng gamot."
+ },
+ {
+  "word": "小時",
+  "zh": "我每天工作八個小時。",
+  "pinyin": "Wǒ měitiān gōngzuò bā ge xiǎoshí.",
+  "en": "I work eight hours every day.",
+  "tl": "Walong oras akong nagtatrabaho araw-araw."
+ },
+ {
+  "word": "明天",
+  "zh": "明天我休息。",
+  "pinyin": "Míngtiān wǒ xiūxí.",
+  "en": "I have a day off tomorrow.",
+  "tl": "Day off ko bukas."
+ },
+ {
+  "word": "昨天",
+  "zh": "昨天我很累。",
+  "pinyin": "Zuótiān wǒ hěn lèi.",
+  "en": "I was very tired yesterday.",
+  "tl": "Pagod na pagod ako kahapon."
+ },
+ {
+  "word": "每天",
+  "zh": "阿嬤每天吃三次藥。",
+  "pinyin": "Ámà měitiān chī sān cì yào.",
+  "en": "Grandma takes medicine three times every day.",
+  "tl": "Tatlong beses umiinom ng gamot si Lola araw-araw."
+ },
+ {
+  "word": "禮拜",
+  "zh": "下個禮拜我要請假。",
+  "pinyin": "Xià ge lǐbài wǒ yào qǐngjià.",
+  "en": "I want to take leave next week.",
+  "tl": "Magle-leave ako sa susunod na linggo."
+ },
+ {
+  "word": "星期一",
+  "zh": "星期一我要去醫院。",
+  "pinyin": "Xīngqíyī wǒ yào qù yīyuàn.",
+  "en": "I am going to the hospital on Monday.",
+  "tl": "Pupunta ako sa ospital sa Lunes."
+ },
+ {
+  "word": "星期天",
+  "zh": "星期天我休息。",
+  "pinyin": "Xīngqítiān wǒ xiūxí.",
+  "en": "I rest on Sunday.",
+  "tl": "Nagpapahinga ako tuwing Linggo."
+ },
+ {
+  "word": "週末",
+  "zh": "週末我想打電話回家。",
+  "pinyin": "Zhōumò wǒ xiǎng dǎ diànhuà huíjiā.",
+  "en": "On the weekend I want to call home.",
+  "tl": "Sa weekend, gusto kong tumawag sa amin."
+ },
+ {
+  "word": "月",
+  "zh": "這個月我要寄錢回家。",
+  "pinyin": "Zhège yuè wǒ yào jìqián huíjiā.",
+  "en": "This month I will send money home.",
+  "tl": "Ngayong buwan, magpapadala ako ng pera sa amin."
+ },
+ {
+  "word": "號",
+  "zh": "今天幾號？",
+  "pinyin": "Jīntiān jǐhào?",
+  "en": "What is the date today?",
+  "tl": "Anong petsa ngayon?"
+ },
+ {
+  "word": "年",
+  "zh": "我來台灣兩年了。",
+  "pinyin": "Wǒ lái Táiwān liǎng nián le.",
+  "en": "I have been in Taiwan for two years.",
+  "tl": "Dalawang taon na ako sa Taiwan."
+ },
+ {
+  "word": "今年",
+  "zh": "今年我想回家過年。",
+  "pinyin": "Jīnnián wǒ xiǎng huíjiā guònián.",
+  "en": "This year I want to go home for the New Year.",
+  "tl": "Ngayong taon, gusto kong umuwi para sa Bagong Taon."
+ },
+ {
+  "word": "上個月",
+  "zh": "上個月我生病了。",
+  "pinyin": "Shàng ge yuè wǒ shēngbìng le.",
+  "en": "I got sick last month.",
+  "tl": "Nagkasakit ako noong nakaraang buwan."
+ },
+ {
+  "word": "下個月",
+  "zh": "下個月我的朋友要來台灣。",
+  "pinyin": "Xià ge yuè wǒ de péngyǒu yào lái Táiwān.",
+  "en": "My friend is coming to Taiwan next month.",
+  "tl": "Pupunta sa Taiwan ang kaibigan ko sa susunod na buwan."
+ },
+ {
+  "word": "上午",
+  "zh": "上午我在客廳打掃。",
+  "pinyin": "Shàngwǔ wǒ zài kètīng dǎsǎo.",
+  "en": "In the morning I clean the living room.",
+  "tl": "Sa umaga, naglilinis ako ng sala."
+ },
+ {
+  "word": "中午",
+  "zh": "中午我們吃便當。",
+  "pinyin": "Zhōngwǔ wǒmen chī biàndāng.",
+  "en": "We eat lunch boxes at noon.",
+  "tl": "Tanghali kumakain kami ng lunch box."
+ },
+ {
+  "word": "晚上",
+  "zh": "晚上八點阿嬤要睡覺。",
+  "pinyin": "Wǎnshang bā diǎn ámà yào shuìjiào.",
+  "en": "Grandma goes to bed at eight in the evening.",
+  "tl": "Alas otso ng gabi matutulog si Lola."
+ },
+ {
+  "word": "什麼時候",
+  "zh": "你什麼時候下班？",
+  "pinyin": "Nǐ shénme shíhòu xiàbān?",
+  "en": "When do you get off work?",
+  "tl": "Anong oras ka matatapos sa trabaho?"
+ },
+ {
+  "word": "第",
+  "zh": "這是我第二次來台灣。",
+  "pinyin": "Zhè shì wǒ dì-èr cì lái Táiwān.",
+  "en": "This is my second time in Taiwan.",
+  "tl": "Pangalawang beses ko na ito sa Taiwan."
+ },
+ {
+  "word": "前天",
+  "zh": "前天我去銀行。",
+  "pinyin": "Qiántiān wǒ qù yínháng.",
+  "en": "The day before yesterday I went to the bank.",
+  "tl": "Kamakalawa, pumunta ako sa bangko."
+ },
+ {
+  "word": "有時候",
+  "zh": "我有時候走路上班。",
+  "pinyin": "Wǒ yǒu shíhòu zǒulù shàngbān.",
+  "en": "Sometimes I walk to work.",
+  "tl": "Minsan naglalakad ako papunta sa trabaho."
+ },
+ {
+  "word": "從來不",
+  "zh": "我從來不遲到。",
+  "pinyin": "Wǒ cónglái bù chídào.",
+  "en": "I am never late.",
+  "tl": "Hindi ako kailanman nahuhuli."
+ },
+ {
+  "word": "機場",
+  "zh": "機場很大。",
+  "pinyin": "Jīcháng hěn dà.",
+  "en": "The airport is very big.",
+  "tl": "Napakalaki ng paliparan."
+ },
+ {
+  "word": "飛機",
+  "zh": "飛機三點到。",
+  "pinyin": "Fēijī sān diǎn dào.",
+  "en": "The plane arrives at three.",
+  "tl": "Darating ang eroplano nang alas tres."
+ },
+ {
+  "word": "簽證",
+  "zh": "我的簽證下個月到期。",
+  "pinyin": "Wǒ de qiānzhèng xià ge yuè dàoqī.",
+  "en": "My visa expires next month.",
+  "tl": "Mawawalan ng bisa ang visa ko sa susunod na buwan."
+ },
+ {
+  "word": "證件",
+  "zh": "請帶好你的證件。",
+  "pinyin": "Qǐng dài hǎo nǐ de zhèngjiàn.",
+  "en": "Please bring your documents.",
+  "tl": "Pakidala po ang mga dokumento ninyo."
+ },
+ {
+  "word": "合約",
+  "zh": "請先看合約。",
+  "pinyin": "Qǐng xiān kàn héyuē.",
+  "en": "Please read the contract first.",
+  "tl": "Pakibasa po muna ang kontrata."
+ },
+ {
+  "word": "公司",
+  "zh": "這家公司很大。",
+  "pinyin": "Zhè jiā gōngsī hěn dà.",
+  "en": "This company is big.",
+  "tl": "Malaki ang kumpanyang ito."
+ },
+ {
+  "word": "翻譯",
+  "zh": "請翻譯給我聽。",
+  "pinyin": "Qǐng fānyì gěi wǒ tīng.",
+  "en": "Please translate it for me.",
+  "tl": "Pakisalin po para sa akin."
+ },
+ {
+  "word": "行李",
+  "zh": "我的行李很重。",
+  "pinyin": "Wǒ de xínglǐ hěn zhòng.",
+  "en": "My luggage is heavy.",
+  "tl": "Mabigat ang bagahe ko."
+ },
+ {
+  "word": "箱子",
+  "zh": "箱子在床下面。",
+  "pinyin": "Xiāngzi zài chuáng xiàmiàn.",
+  "en": "The suitcase is under the bed.",
+  "tl": "Nasa ilalim ng kama ang maleta."
+ },
+ {
+  "word": "地址",
+  "zh": "請寫你的地址。",
+  "pinyin": "Qǐng xiě nǐ de dìzhǐ.",
+  "en": "Please write your address.",
+  "tl": "Pakisulat po ang address ninyo."
+ },
+ {
+  "word": "宿舍",
+  "zh": "宿舍離公司很近。",
+  "pinyin": "Sùshè lí gōngsī hěn jìn.",
+  "en": "The dormitory is close to the company.",
+  "tl": "Malapit ang dormitoryo sa kumpanya."
+ },
+ {
+  "word": "照片",
+  "zh": "這是我家人的照片。",
+  "pinyin": "Zhè shì wǒ jiārén de zhàopiàn.",
+  "en": "This is a photo of my family.",
+  "tl": "Litrato ito ng pamilya ko."
+ },
+ {
+  "word": "體檢",
+  "zh": "明天早上要去體檢。",
+  "pinyin": "Míngtiān zǎoshang yào qù tǐjiǎn.",
+  "en": "Tomorrow morning I have a health checkup.",
+  "tl": "Bukas ng umaga, may medical checkup ako."
+ },
+ {
+  "word": "指紋",
+  "zh": "請按指紋。",
+  "pinyin": "Qǐng àn zhǐwén.",
+  "en": "Please press your fingerprint.",
+  "tl": "Pakipindot po ang daliri ninyo para sa fingerprint."
+ },
+ {
+  "word": "填",
+  "zh": "請填這張表。",
+  "pinyin": "Qǐng tián zhè zhāng biǎo.",
+  "en": "Please fill in this form.",
+  "tl": "Pakipunan po ang form na ito."
+ },
+ {
+  "word": "表格",
+  "zh": "這個表格我不會寫。",
+  "pinyin": "Zhège biǎogé wǒ bú huì xiě.",
+  "en": "I do not know how to fill in this form.",
+  "tl": "Hindi ko alam kung paano sagutan ang form na ito."
+ },
+ {
+  "word": "影印",
+  "zh": "請幫我影印護照。",
+  "pinyin": "Qǐng bāng wǒ yǐngyìn hùzhào.",
+  "en": "Please photocopy my passport for me.",
+  "tl": "Pakikopya po ang pasaporte ko."
+ },
+ {
+  "word": "等",
+  "zh": "請等我五分鐘。",
+  "pinyin": "Qǐng děng wǒ wǔ fēnzhōng.",
+  "en": "Please wait for me for five minutes.",
+  "tl": "Pakihintay po ako ng limang minuto."
+ },
+ {
+  "word": "排隊",
+  "zh": "大家都在排隊。",
+  "pinyin": "Dàjiā dōu zài páiduì.",
+  "en": "Everyone is lining up.",
+  "tl": "Lahat ay nakapila."
+ },
+ {
+  "word": "帶",
+  "zh": "出門要帶鑰匙。",
+  "pinyin": "Chūmén yào dài yàoshi.",
+  "en": "Bring your key when you go out.",
+  "tl": "Dalhin ang susi kapag lalabas."
+ },
+ {
+  "word": "給",
+  "zh": "請給我一張紙。",
+  "pinyin": "Qǐng gěi wǒ yì zhāng zhǐ.",
+  "en": "Please give me a piece of paper.",
+  "tl": "Pakibigyan po ako ng isang papel."
+ },
+ {
+  "word": "拿",
+  "zh": "請幫我拿那個袋子。",
+  "pinyin": "Qǐng bāng wǒ ná nàge dàizi.",
+  "en": "Please get that bag for me.",
+  "tl": "Pakikuha po ang bag na iyon."
+ },
+ {
+  "word": "找",
+  "zh": "我在找我的鑰匙。",
+  "pinyin": "Wǒ zài zhǎo wǒ de yàoshi.",
+  "en": "I am looking for my key.",
+  "tl": "Hinahanap ko ang susi ko."
+ },
+ {
+  "word": "在",
+  "zh": "阿嬤在房間。",
+  "pinyin": "Ámà zài fángjiān.",
+  "en": "Grandma is in her room.",
+  "tl": "Nasa kuwarto si Lola."
+ },
+ {
+  "word": "這",
+  "zh": "這是什麼？",
+  "pinyin": "Zhè shì shénme?",
+  "en": "What is this?",
+  "tl": "Ano ito?"
+ },
+ {
+  "word": "那",
+  "zh": "那是我的包包。",
+  "pinyin": "Nà shì wǒ de bāobāo.",
+  "en": "That is my bag.",
+  "tl": "Iyon ang bag ko."
+ },
+ {
+  "word": "有",
+  "zh": "這裡有廁所嗎？",
+  "pinyin": "Zhèlǐ yǒu cèsuǒ ma?",
+  "en": "Is there a restroom here?",
+  "tl": "May CR ba rito?"
+ },
+ {
+  "word": "沒有",
+  "zh": "我沒有時間。",
+  "pinyin": "Wǒ méiyǒu shíjiān.",
+  "en": "I do not have time.",
+  "tl": "Wala akong oras."
+ },
+ {
+  "word": "的",
+  "zh": "這是我的手機。",
+  "pinyin": "Zhè shì wǒ de shǒujī.",
+  "en": "This is my cell phone.",
+  "tl": "Ito ang cellphone ko."
+ },
+ {
+  "word": "幫忙",
+  "zh": "請你幫忙一下。",
+  "pinyin": "Qǐng nǐ bāngmáng yíxià.",
+  "en": "Please help me out.",
+  "tl": "Pakitulungan po ninyo ako."
+ },
+ {
+  "word": "問題",
+  "zh": "我有一個問題。",
+  "pinyin": "Wǒ yǒu yí ge wèntí.",
+  "en": "I have a question.",
+  "tl": "May tanong po ako."
+ },
+ {
+  "word": "知道",
+  "zh": "我不知道這個字。",
+  "pinyin": "Wǒ bù zhīdào zhège zì.",
+  "en": "I do not know this word.",
+  "tl": "Hindi ko alam ang salitang ito."
+ },
+ {
+  "word": "可以",
+  "zh": "我可以進來嗎？",
+  "pinyin": "Wǒ kěyǐ jìnlái ma?",
+  "en": "May I come in?",
+  "tl": "Puwede po ba akong pumasok?"
+ },
+ {
+  "word": "要",
+  "zh": "我要一杯水。",
+  "pinyin": "Wǒ yào yì bēi shuǐ.",
+  "en": "I want a glass of water.",
+  "tl": "Gusto ko ng isang baso ng tubig."
+ },
+ {
+  "word": "來",
+  "zh": "老闆明天會來。",
+  "pinyin": "Lǎobǎn míngtiān huì lái.",
+  "en": "The boss will come tomorrow.",
+  "tl": "Darating bukas ang amo."
+ },
+ {
+  "word": "到",
+  "zh": "公車五分鐘後到。",
+  "pinyin": "Gōngchē wǔ fēnzhōng hòu dào.",
+  "en": "The bus arrives in five minutes.",
+  "tl": "Darating ang bus makalipas ang limang minuto."
+ },
+ {
+  "word": "接",
+  "zh": "我去機場接朋友。",
+  "pinyin": "Wǒ qù jīcháng jiē péngyǒu.",
+  "en": "I am going to the airport to pick up a friend.",
+  "tl": "Susunduin ko ang kaibigan ko sa paliparan."
+ },
+ {
+  "word": "住",
+  "zh": "我住在三樓。",
+  "pinyin": "Wǒ zhù zài sān lóu.",
+  "en": "I live on the third floor.",
+  "tl": "Nakatira ako sa ikatlong palapag."
+ },
+ {
+  "word": "新",
+  "zh": "這是新的床單。",
+  "pinyin": "Zhè shì xīn de chuángdān.",
+  "en": "This is a new bedsheet.",
+  "tl": "Bagong sapin ng kama ito."
+ },
+ {
+  "word": "第一次",
+  "zh": "這是我第一次搭捷運。",
+  "pinyin": "Zhè shì wǒ dì-yī cì dā jiéyùn.",
+  "en": "This is my first time riding the MRT.",
+  "tl": "Ito ang unang beses kong sumakay ng MRT."
+ },
+ {
+  "word": "外國人",
+  "zh": "他是外國人。",
+  "pinyin": "Tā shì wàiguórén.",
+  "en": "He is a foreigner.",
+  "tl": "Dayuhan siya."
+ },
+ {
+  "word": "聯絡",
+  "zh": "有問題請聯絡我。",
+  "pinyin": "Yǒu wèntí qǐng liánluò wǒ.",
+  "en": "Please contact me if there is a problem.",
+  "tl": "Kung may problema, makipag-ugnayan po kayo sa akin."
+ },
+ {
+  "word": "床",
+  "zh": "這張床很舒服。",
+  "pinyin": "Zhè zhāng chuáng hěn shūfu.",
+  "en": "This bed is comfortable.",
+  "tl": "Komportable ang kamang ito."
+ },
+ {
+  "word": "棉被",
+  "zh": "晚上冷，要蓋棉被。",
+  "pinyin": "Wǎnshang lěng, yào gài miánbèi.",
+  "en": "It is cold at night, so use a blanket.",
+  "tl": "Malamig sa gabi, kaya magkumot ka."
+ },
+ {
+  "word": "枕頭",
+  "zh": "我需要一個枕頭。",
+  "pinyin": "Wǒ xūyào yí ge zhěntou.",
+  "en": "I need a pillow.",
+  "tl": "Kailangan ko ng unan."
+ },
+ {
+  "word": "桌子",
+  "zh": "桌子上有水果。",
+  "pinyin": "Zhuōzi shàng yǒu shuǐguǒ.",
+  "en": "There is fruit on the table.",
+  "tl": "May prutas sa mesa."
+ },
+ {
+  "word": "椅子",
+  "zh": "請坐這張椅子。",
+  "pinyin": "Qǐng zuò zhè zhāng yǐzi.",
+  "en": "Please sit on this chair.",
+  "tl": "Maupo po kayo sa upuang ito."
+ },
+ {
+  "word": "衣櫃",
+  "zh": "衣服放在衣櫃裡。",
+  "pinyin": "Yīfu fàngzài yīguì lǐ.",
+  "en": "The clothes are in the wardrobe.",
+  "tl": "Nasa aparador ang mga damit."
+ },
+ {
+  "word": "廁所",
+  "zh": "廁所在那邊。",
+  "pinyin": "Cèsuǒ zài nàbiān.",
+  "en": "The restroom is over there.",
+  "tl": "Nandoon ang CR."
+ },
+ {
+  "word": "浴室",
+  "zh": "浴室的燈壞了。",
+  "pinyin": "Yùshì de dēng huài le.",
+  "en": "The bathroom light is broken.",
+  "tl": "Sira ang ilaw sa banyo."
+ },
+ {
+  "word": "廚房",
+  "zh": "我在廚房煮飯。",
+  "pinyin": "Wǒ zài chúfáng zhǔfàn.",
+  "en": "I am cooking in the kitchen.",
+  "tl": "Nagluluto ako sa kusina."
+ },
+ {
+  "word": "冰箱",
+  "zh": "牛奶在冰箱裡。",
+  "pinyin": "Niúnǎi zài bīngxiāng lǐ.",
+  "en": "The milk is in the refrigerator.",
+  "tl": "Nasa ref ang gatas."
+ },
+ {
+  "word": "洗衣機",
+  "zh": "洗衣機在陽台。",
+  "pinyin": "Xǐyījī zài yángtái.",
+  "en": "The washing machine is on the balcony.",
+  "tl": "Nasa balkonahe ang washing machine."
+ },
+ {
+  "word": "電風扇",
+  "zh": "天氣很熱，請開電風扇。",
+  "pinyin": "Tiānqì hěn rè, qǐng kāi diànfēngshàn.",
+  "en": "It is hot. Please turn on the electric fan.",
+  "tl": "Mainit, pakibuksan ang electric fan."
+ },
+ {
+  "word": "燈",
+  "zh": "客廳的燈很亮。",
+  "pinyin": "Kètīng de dēng hěn liàng.",
+  "en": "The living room light is bright.",
+  "tl": "Maliwanag ang ilaw sa sala."
+ },
+ {
+  "word": "開",
+  "zh": "請開門。",
+  "pinyin": "Qǐng kāimén.",
+  "en": "Please open the door.",
+  "tl": "Pakibuksan po ang pinto."
+ },
+ {
+  "word": "關",
+  "zh": "請把門關好。",
+  "pinyin": "Qǐng bǎ mén guān hǎo.",
+  "en": "Please close the door properly.",
+  "tl": "Pakisara nang maayos ang pinto."
+ },
+ {
+  "word": "門",
+  "zh": "我家的門是紅色的。",
+  "pinyin": "Wǒ jiā de mén shì hóngsè de.",
+  "en": "The door of my home is red.",
+  "tl": "Pula ang pinto ng bahay ko."
+ },
+ {
+  "word": "窗戶",
+  "zh": "請打開窗戶。",
+  "pinyin": "Qǐng dǎkāi chuānghu.",
+  "en": "Please open the window.",
+  "tl": "Pakibukas po ang bintana."
+ },
+ {
+  "word": "鑰匙",
+  "zh": "我忘了帶鑰匙。",
+  "pinyin": "Wǒ wàng le dài yàoshi.",
+  "en": "I forgot to bring my key.",
+  "tl": "Nakalimutan kong dalhin ang susi ko."
+ },
+ {
+  "word": "熱水",
+  "zh": "洗澡要用熱水。",
+  "pinyin": "Xǐzǎo yào yòng rèshuǐ.",
+  "en": "Use hot water to take a bath.",
+  "tl": "Gumamit ng mainit na tubig sa pagligo."
+ },
+ {
+  "word": "插座",
+  "zh": "這個插座可以用嗎？",
+  "pinyin": "Zhège chāzuò kěyǐ yòng ma?",
+  "en": "Can this outlet be used?",
+  "tl": "Magagamit ba ang saksakan na ito?"
+ },
+ {
+  "word": "修",
+  "zh": "冷氣壞了，請人來修。",
+  "pinyin": "Lěngqì huài le, qǐng rén lái xiū.",
+  "en": "The air conditioner is broken. Please get someone to repair it.",
+  "tl": "Sira ang aircon, magpatawag ng mag-aayos."
+ },
+ {
+  "word": "室友",
+  "zh": "我的室友很安靜。",
+  "pinyin": "Wǒ de shìyǒu hěn ānjìng.",
+  "en": "My roommate is very quiet.",
+  "tl": "Napakatahimik ng kasama ko sa kuwarto."
+ },
+ {
+  "word": "廚餘",
+  "zh": "廚餘不能丟在一般垃圾裡。",
+  "pinyin": "Chúyú bù néng diū zài yìbān lèsè lǐ.",
+  "en": "Food scraps must not go in the general trash.",
+  "tl": "Hindi puwedeng itapon ang tira-tirang pagkain sa karaniwang basura."
+ },
+ {
+  "word": "紙類",
+  "zh": "舊報紙是紙類。",
+  "pinyin": "Jiù bàozhǐ shì zhǐlèi.",
+  "en": "Old newspapers count as paper.",
+  "tl": "Papel para sa recycling ang mga lumang diyaryo."
+ },
+ {
+  "word": "鐵罐",
+  "zh": "鐵罐要洗乾淨再回收。",
+  "pinyin": "Tiěguàn yào xǐ gānjìng zài huíshōu.",
+  "en": "Rinse the tin cans before recycling.",
+  "tl": "Hugasan ang mga lata bago i-recycle."
+ },
+ {
+  "word": "分類",
+  "zh": "垃圾要分類。",
+  "pinyin": "Lèsè yào fēnlèi.",
+  "en": "Trash must be sorted.",
+  "tl": "Kailangang ihiwalay ang basura."
+ },
+ {
+  "word": "丟",
+  "zh": "請不要亂丟垃圾。",
+  "pinyin": "Qǐng búyào luàn diū lèsè.",
+  "en": "Please do not litter.",
+  "tl": "Huwag pong magtapon ng basura kung saan-saan."
+ },
+ {
+  "word": "倒垃圾",
+  "zh": "我晚上去倒垃圾。",
+  "pinyin": "Wǒ wǎnshang qù dào lèsè.",
+  "en": "I take out the trash in the evening.",
+  "tl": "Nagtatapon ako ng basura sa gabi."
+ },
+ {
+  "word": "安靜",
+  "zh": "晚上請保持安靜。",
+  "pinyin": "Wǎnshang qǐng bǎochí ānjìng.",
+  "en": "Please keep quiet at night.",
+  "tl": "Pakitahimikan po sa gabi."
+ },
+ {
+  "word": "吵",
+  "zh": "隔壁很吵。",
+  "pinyin": "Gébì hěn chǎo.",
+  "en": "The next room is noisy.",
+  "tl": "Maingay sa katabing kuwarto."
+ },
+ {
+  "word": "乾淨",
+  "zh": "房間很乾淨。",
+  "pinyin": "Fángjiān hěn gānjìng.",
+  "en": "The room is very clean.",
+  "tl": "Napakalinis ng kuwarto."
+ },
+ {
+  "word": "髒",
+  "zh": "這條毛巾很髒。",
+  "pinyin": "Zhè tiáo máojīn hěn zāng.",
+  "en": "This towel is dirty.",
+  "tl": "Marumi ang tuwalyang ito."
+ },
+ {
+  "word": "規定",
+  "zh": "宿舍有很多規定。",
+  "pinyin": "Sùshè yǒu hěnduō guīdìng.",
+  "en": "The dormitory has many rules.",
+  "tl": "Maraming patakaran sa dormitoryo."
+ },
+ {
+  "word": "洗澡",
+  "zh": "阿公在洗澡。",
+  "pinyin": "Āgōng zài xǐzǎo.",
+  "en": "Grandpa is taking a bath.",
+  "tl": "Naliligo si Lolo."
+ },
+ {
+  "word": "桶子",
+  "zh": "這個桶子是裝水的。",
+  "pinyin": "Zhège tǒngzi shì zhuāng shuǐ de.",
+  "en": "This bucket is for holding water.",
+  "tl": "Lalagyan ng tubig ang timbang ito."
+ },
+ {
+  "word": "滿",
+  "zh": "杯子滿了。",
+  "pinyin": "Bēizi mǎn le.",
+  "en": "The cup is full.",
+  "tl": "Puno na ang baso."
+ },
+ {
+  "word": "空",
+  "zh": "冰箱是空的。",
+  "pinyin": "Bīngxiāng shì kōng de.",
+  "en": "The refrigerator is empty.",
+  "tl": "Walang laman ang ref."
+ },
+ {
+  "word": "吃飯",
+  "zh": "吃飯以前要洗手。",
+  "pinyin": "Chīfàn yǐqián yào xǐshǒu.",
+  "en": "Wash your hands before eating.",
+  "tl": "Maghugas ng kamay bago kumain."
+ },
+ {
+  "word": "飯",
+  "zh": "我想多吃一點飯。",
+  "pinyin": "Wǒ xiǎng duō chī yìdiǎn fàn.",
+  "en": "I would like to eat a bit more rice.",
+  "tl": "Gusto kong kumain pa ng kaunting kanin."
+ },
+ {
+  "word": "麵",
+  "zh": "這碗麵很好吃。",
+  "pinyin": "Zhè wǎn miàn hěn hǎochī.",
+  "en": "This bowl of noodles is delicious.",
+  "tl": "Masarap ang mangkok ng pansit na ito."
+ },
+ {
+  "word": "牛肉",
+  "zh": "阿公不吃牛肉。",
+  "pinyin": "Āgōng bù chī niúròu.",
+  "en": "Grandpa does not eat beef.",
+  "tl": "Hindi kumakain ng karneng baka si Lolo."
+ },
+ {
+  "word": "海鮮",
+  "zh": "這家店的海鮮很新鮮。",
+  "pinyin": "Zhè jiā diàn de hǎixiān hěn xīnxiān.",
+  "en": "The seafood at this shop is very fresh.",
+  "tl": "Napakasariwa ng seafood sa tindahang ito."
+ },
+ {
+  "word": "蛋",
+  "zh": "早餐我吃一個蛋。",
+  "pinyin": "Zǎocān wǒ chī yí ge dàn.",
+  "en": "I eat one egg for breakfast.",
+  "tl": "Kumakain ako ng isang itlog sa almusal."
+ },
+ {
+  "word": "青菜",
+  "zh": "請多吃青菜。",
+  "pinyin": "Qǐng duō chī qīngcài.",
+  "en": "Please eat more vegetables.",
+  "tl": "Kumain po kayo ng mas maraming gulay."
+ },
+ {
+  "word": "水果",
+  "zh": "阿嬤喜歡吃水果。",
+  "pinyin": "Ámà xǐhuān chī shuǐguǒ.",
+  "en": "Grandma likes to eat fruit.",
+  "tl": "Mahilig kumain ng prutas si Lola."
+ },
+ {
+  "word": "飲料",
+  "zh": "你想喝什麼飲料？",
+  "pinyin": "Nǐ xiǎng hē shénme yǐnliào?",
+  "en": "What drink would you like?",
+  "tl": "Anong inumin ang gusto mo?"
+ },
+ {
+  "word": "茶",
+  "zh": "老闆在喝茶。",
+  "pinyin": "Lǎobǎn zài hēchá.",
+  "en": "The boss is drinking tea.",
+  "tl": "Umiinom ng tsaa ang amo."
+ },
+ {
+  "word": "珍珠奶茶",
+  "zh": "我想買一杯珍珠奶茶。",
+  "pinyin": "Wǒ xiǎng mǎi yì bēi zhēnzhū nǎichá.",
+  "en": "I want to buy a cup of bubble milk tea.",
+  "tl": "Gusto kong bumili ng isang baso ng milk tea na may pearl."
+ },
+ {
+  "word": "開水",
+  "zh": "請給我一杯開水。",
+  "pinyin": "Qǐng gěi wǒ yì bēi kāishuǐ.",
+  "en": "Please give me a glass of drinking water.",
+  "tl": "Pakibigyan po ako ng isang baso ng pinakuluang tubig."
+ },
+ {
+  "word": "冰",
+  "zh": "夏天我喜歡喝冰水。",
+  "pinyin": "Xiàtiān wǒ xǐhuān hē bīngshuǐ.",
+  "en": "In summer I like to drink iced water.",
+  "tl": "Kapag tag-init, gusto kong uminom ng malamig na tubig."
+ },
+ {
+  "word": "熱",
+  "zh": "這杯茶很熱。",
+  "pinyin": "Zhè bēi chá hěn rè.",
+  "en": "This tea is very hot.",
+  "tl": "Napakainit ng tsaang ito."
+ },
+ {
+  "word": "辣",
+  "zh": "這個菜太辣了。",
+  "pinyin": "Zhège cài tài là le.",
+  "en": "This dish is too spicy.",
+  "tl": "Masyadong maanghang ang ulam na ito."
+ },
+ {
+  "word": "不辣",
+  "zh": "請給我不辣的。",
+  "pinyin": "Qǐng gěi wǒ bú là de.",
+  "en": "Please give me the not spicy one.",
+  "tl": "Pakibigyan po ako ng hindi maanghang."
+ },
+ {
+  "word": "甜",
+  "zh": "這個芒果很甜。",
+  "pinyin": "Zhège mángguǒ hěn tián.",
+  "en": "This mango is very sweet.",
+  "tl": "Napakatamis ng mangga."
+ },
+ {
+  "word": "鹹",
+  "zh": "湯有一點鹹。",
+  "pinyin": "Tāng yǒu yìdiǎn xián.",
+  "en": "The soup is a little salty.",
+  "tl": "Medyo maalat ang sabaw."
+ },
+ {
+  "word": "好吃",
+  "zh": "你煮的菜很好吃。",
+  "pinyin": "Nǐ zhǔ de cài hěn hǎochī.",
+  "en": "The food you cook is delicious.",
+  "tl": "Masarap ang niluluto mo."
+ },
+ {
+  "word": "餓",
+  "zh": "我很餓。",
+  "pinyin": "Wǒ hěn è.",
+  "en": "I am very hungry.",
+  "tl": "Gutom na gutom ako."
+ },
+ {
+  "word": "飽",
+  "zh": "謝謝，我吃飽了。",
+  "pinyin": "Xièxie, wǒ chībǎo le.",
+  "en": "Thank you, I am full.",
+  "tl": "Salamat po, busog na ako."
+ },
+ {
+  "word": "渴",
+  "zh": "走了很久，我很渴。",
+  "pinyin": "Zǒu le hěn jiǔ, wǒ hěn kě.",
+  "en": "I walked for a long time and I am very thirsty.",
+  "tl": "Matagal akong naglakad kaya uhaw na uhaw ako."
+ },
+ {
+  "word": "便利商店",
+  "zh": "便利商店在前面。",
+  "pinyin": "Biànlì shāngdiàn zài qiánmiàn.",
+  "en": "The convenience store is ahead.",
+  "tl": "Nasa unahan ang convenience store."
+ },
+ {
+  "word": "超商",
+  "zh": "我在超商買早餐。",
+  "pinyin": "Wǒ zài chāoshāng mǎi zǎocān.",
+  "en": "I buy breakfast at the convenience store.",
+  "tl": "Bumibili ako ng almusal sa convenience store."
+ },
+ {
+  "word": "店員",
+  "zh": "店員說可以微波。",
+  "pinyin": "Diànyuán shuō kěyǐ wéibō.",
+  "en": "The clerk said it can be microwaved.",
+  "tl": "Sabi ng tindero, puwedeng i-microwave."
+ },
+ {
+  "word": "加熱",
+  "zh": "請幫我加熱便當。",
+  "pinyin": "Qǐng bāng wǒ jiārè biàndāng.",
+  "en": "Please heat up my lunch box.",
+  "tl": "Pakiinit po ang lunch box ko."
+ },
+ {
+  "word": "袋子",
+  "zh": "請給我一個袋子。",
+  "pinyin": "Qǐng gěi wǒ yí ge dàizi.",
+  "en": "Please give me a bag.",
+  "tl": "Pakibigyan po ako ng isang supot."
+ },
+ {
+  "word": "筷子",
+  "zh": "我不太會用筷子。",
+  "pinyin": "Wǒ bú tàihuì yòng kuàizi.",
+  "en": "I am not very good at using chopsticks.",
+  "tl": "Hindi ako masyadong marunong gumamit ng chopsticks."
+ },
+ {
+  "word": "湯匙",
+  "zh": "阿公用湯匙吃飯。",
+  "pinyin": "Āgōng yòng tāngchí chīfàn.",
+  "en": "Grandpa eats with a spoon.",
+  "tl": "Kumakain si Lolo gamit ang kutsara."
+ },
+ {
+  "word": "碗",
+  "zh": "請把碗洗乾淨。",
+  "pinyin": "Qǐng bǎ wǎn xǐ gānjìng.",
+  "en": "Please wash the bowls clean.",
+  "tl": "Pakihugasang mabuti ang mga mangkok."
+ },
+ {
+  "word": "杯",
+  "zh": "我要一杯熱茶。",
+  "pinyin": "Wǒ yào yì bēi rèchá.",
+  "en": "I would like a cup of hot tea.",
+  "tl": "Gusto ko ng isang tasa ng mainit na tsaa."
+ },
+ {
+  "word": "瓶",
+  "zh": "請給我一瓶水。",
+  "pinyin": "Qǐng gěi wǒ yì píng shuǐ.",
+  "en": "Please give me a bottle of water.",
+  "tl": "Pakibigyan po ako ng isang bote ng tubig."
+ },
+ {
+  "word": "菜單",
+  "zh": "請給我菜單。",
+  "pinyin": "Qǐng gěi wǒ càidān.",
+  "en": "Please give me the menu.",
+  "tl": "Pakibigyan po ako ng menu."
+ },
+ {
+  "word": "點餐",
+  "zh": "我想先點餐。",
+  "pinyin": "Wǒ xiǎng xiān diǎncān.",
+  "en": "I would like to order first.",
+  "tl": "Gusto ko munang umorder."
+ },
+ {
+  "word": "份",
+  "zh": "我要兩份便當。",
+  "pinyin": "Wǒ yào liǎng fèn biàndāng.",
+  "en": "I want two lunch boxes.",
+  "tl": "Gusto ko ng dalawang order ng lunch box."
+ },
+ {
+  "word": "素食",
+  "zh": "他吃素食。",
+  "pinyin": "Tā chī sùshí.",
+  "en": "He eats vegetarian food.",
+  "tl": "Vegetarian ang kinakain niya."
+ },
+ {
+  "word": "早餐",
+  "zh": "早餐我吃麵包。",
+  "pinyin": "Zǎocān wǒ chī miàn bāo.",
+  "en": "For breakfast I eat bread.",
+  "tl": "Tinapay ang kinakain ko sa almusal."
+ },
+ {
+  "word": "午餐",
+  "zh": "午餐吃什麼？",
+  "pinyin": "Wǔcān chī shénme?",
+  "en": "What is for lunch?",
+  "tl": "Ano ang tanghalian?"
+ },
+ {
+  "word": "晚餐",
+  "zh": "晚餐我煮了魚。",
+  "pinyin": "Wǎncān wǒ zhǔ le yú.",
+  "en": "I cooked fish for dinner.",
+  "tl": "Nagluto ako ng isda para sa hapunan."
+ },
+ {
+  "word": "夜市",
+  "zh": "週末我們去夜市。",
+  "pinyin": "Zhōumò wǒmen qù yèshì.",
+  "en": "On the weekend we go to the night market.",
+  "tl": "Sa weekend, pupunta kami sa night market."
+ },
+ {
+  "word": "一共",
+  "zh": "一共多少錢？",
+  "pinyin": "Yígòng duōshǎo qián?",
+  "en": "How much is it in total?",
+  "tl": "Magkano po lahat?"
+ },
+ {
+  "word": "蘋果",
+  "zh": "我喜歡吃蘋果。",
+  "pinyin": "Wǒ xǐhuān chī píngguǒ.",
+  "en": "I like to eat apples.",
+  "tl": "Gusto kong kumain ng mansanas."
+ },
+ {
+  "word": "芒果",
+  "zh": "台灣的芒果很甜。",
+  "pinyin": "Táiwān de mángguǒ hěn tián.",
+  "en": "Taiwan's mangoes are very sweet.",
+  "tl": "Napakatamis ng mga mangga sa Taiwan."
+ },
+ {
+  "word": "西瓜",
+  "zh": "夏天吃西瓜最好。",
+  "pinyin": "Xiàtiān chī xīguā zuìhǎo.",
+  "en": "Eating watermelon in summer is the best.",
+  "tl": "Pinakamasarap kumain ng pakwan kapag tag-init."
+ },
+ {
+  "word": "鳳梨",
+  "zh": "鳳梨有一點酸。",
+  "pinyin": "Fènglí yǒu yìdiǎn suān.",
+  "en": "The pineapple is a little sour.",
+  "tl": "Medyo maasim ang pinya."
+ },
+ {
+  "word": "葡萄",
+  "zh": "這些葡萄很新鮮。",
+  "pinyin": "Zhèxiē pútáo hěn xīnxiān.",
+  "en": "These grapes are very fresh.",
+  "tl": "Sariwang-sariwa ang mga ubas na ito."
+ },
+ {
+  "word": "芭樂",
+  "zh": "阿嬤喜歡吃芭樂。",
+  "pinyin": "Ámà xǐhuān chī bālè.",
+  "en": "Grandma likes to eat guava.",
+  "tl": "Mahilig kumain ng bayabas si Lola."
+ },
+ {
+  "word": "果汁",
+  "zh": "我想喝果汁。",
+  "pinyin": "Wǒ xiǎng hē guǒzhī.",
+  "en": "I want to drink juice.",
+  "tl": "Gusto kong uminom ng juice."
+ },
+ {
+  "word": "紅蘿蔔",
+  "zh": "請把紅蘿蔔切小塊。",
+  "pinyin": "Qǐng bǎ hóngluóbo qiē xiǎo kuài.",
+  "en": "Please cut the carrot into small pieces.",
+  "tl": "Pakihiwa ang karot sa maliliit na piraso."
+ },
+ {
+  "word": "洋蔥",
+  "zh": "洋蔥要先洗乾淨。",
+  "pinyin": "Yángcōng yào xiān xǐ gānjìng.",
+  "en": "Wash the onion first.",
+  "tl": "Hugasan muna ang sibuyas."
+ },
+ {
+  "word": "大蒜",
+  "zh": "煮魚要放大蒜。",
+  "pinyin": "Zhǔ yú yào fàng dàsuàn.",
+  "en": "Put garlic in when cooking fish.",
+  "tl": "Maglagay ng bawang kapag nagluluto ng isda."
+ },
+ {
+  "word": "薑",
+  "zh": "煮湯要放薑。",
+  "pinyin": "Zhǔtāng yào fàng jiāng.",
+  "en": "Put ginger in when cooking soup.",
+  "tl": "Maglagay ng luya kapag nagluluto ng sabaw."
+ },
+ {
+  "word": "蔥",
+  "zh": "請放一點蔥。",
+  "pinyin": "Qǐng fàng yìdiǎn cōng.",
+  "en": "Please add a little green onion.",
+  "tl": "Pakilagyan po ng kaunting dahon ng sibuyas."
+ },
+ {
+  "word": "馬鈴薯",
+  "zh": "馬鈴薯要煮久一點。",
+  "pinyin": "Mǎlíngshǔ yào zhǔ jiǔ yìdiǎn.",
+  "en": "Potatoes need to be cooked a little longer.",
+  "tl": "Dapat mas matagal lutuin ang patatas."
+ },
+ {
+  "word": "小黃瓜",
+  "zh": "我要一條小黃瓜。",
+  "pinyin": "Wǒ yào yì tiáo xiǎohuángguā.",
+  "en": "I want one cucumber.",
+  "tl": "Gusto ko ng isang pipino."
+ },
+ {
+  "word": "地瓜",
+  "zh": "冬天吃地瓜很好。",
+  "pinyin": "Dōngtiān chī dìguā hěn hǎo.",
+  "en": "Eating sweet potatoes in winter is nice.",
+  "tl": "Masarap kumain ng kamote kapag taglamig."
+ },
+ {
+  "word": "公車站",
+  "zh": "公車站在前面。",
+  "pinyin": "Gōngchēzhàn zài qiánmiàn.",
+  "en": "The bus stop is ahead.",
+  "tl": "Nasa unahan ang hintuan ng bus."
+ },
+ {
+  "word": "火車",
+  "zh": "火車九點出發。",
+  "pinyin": "Huǒchē jiǔ diǎn chūfā.",
+  "en": "The train leaves at nine.",
+  "tl": "Aalis ang tren nang alas nuwebe."
+ },
+ {
+  "word": "高鐵",
+  "zh": "我想坐高鐵去台中。",
+  "pinyin": "Wǒ xiǎng zuò gāotiě qù Táizhōng.",
+  "en": "I want to take the high-speed rail to Taichung.",
+  "tl": "Gusto kong sumakay ng high-speed rail papuntang Taichung."
+ },
+ {
+  "word": "計程車",
+  "zh": "我們搭計程車去醫院。",
+  "pinyin": "Wǒmen dā jìchéngchē qù yīyuàn.",
+  "en": "We take a taxi to the hospital.",
+  "tl": "Sasakay kami ng taxi papunta sa ospital."
+ },
+ {
+  "word": "機車",
+  "zh": "老闆騎機車上班。",
+  "pinyin": "Lǎobǎn qí jīchē shàngbān.",
+  "en": "The boss rides a scooter to work.",
+  "tl": "Nagmo-motor papunta sa trabaho ang amo."
+ },
+ {
+  "word": "腳踏車",
+  "zh": "我有一台腳踏車。",
+  "pinyin": "Wǒ yǒu yì tái jiǎotàchē.",
+  "en": "I have a bicycle.",
+  "tl": "May bisikleta ako."
+ },
+ {
+  "word": "坐",
+  "zh": "請坐這裡。",
+  "pinyin": "Qǐng zuò zhèlǐ.",
+  "en": "Please sit here.",
+  "tl": "Maupo po kayo rito."
+ },
+ {
+  "word": "搭",
+  "zh": "我搭捷運上班。",
+  "pinyin": "Wǒ dā jiéyùn shàngbān.",
+  "en": "I take the MRT to work.",
+  "tl": "Sumasakay ako ng MRT papunta sa trabaho."
+ },
+ {
+  "word": "騎",
+  "zh": "我不會騎機車。",
+  "pinyin": "Wǒ bú huì qí jīchē.",
+  "en": "I do not know how to ride a scooter.",
+  "tl": "Hindi ako marunong magmotor."
+ },
+ {
+  "word": "開車",
+  "zh": "老闆開車載我們去市場。",
+  "pinyin": "Lǎobǎn kāichē zài wǒmen qù shìcháng.",
+  "en": "The boss drives us to the market.",
+  "tl": "Minamaneho ng amo ang sasakyan papunta sa palengke."
+ },
+ {
+  "word": "票",
+  "zh": "我要買一張票。",
+  "pinyin": "Wǒ yào mǎi yì zhāng piào.",
+  "en": "I want to buy a ticket.",
+  "tl": "Gusto kong bumili ng isang tiket."
+ },
+ {
+  "word": "車站",
+  "zh": "車站有很多人。",
+  "pinyin": "Chēzhàn yǒu hěnduō rén.",
+  "en": "There are many people at the station.",
+  "tl": "Maraming tao sa istasyon."
+ },
+ {
+  "word": "上車",
+  "zh": "請從前門上車。",
+  "pinyin": "Qǐng cóng qián mén shàngchē.",
+  "en": "Please get on at the front door.",
+  "tl": "Sumakay po kayo sa harapang pinto."
+ },
+ {
+  "word": "下車",
+  "zh": "我在下一站下車。",
+  "pinyin": "Wǒ zài xià yí zhàn xiàchē.",
+  "en": "I will get off at the next stop.",
+  "tl": "Bababa ako sa susunod na hintuan."
+ },
+ {
+  "word": "換車",
+  "zh": "在台北車站要換車。",
+  "pinyin": "Zài Táiběi chēzhàn yào huànchē.",
+  "en": "You need to transfer at Taipei Main Station.",
+  "tl": "Kailangang lumipat ng sasakyan sa Taipei Main Station."
+ },
+ {
+  "word": "那裡",
+  "zh": "市場就在那裡。",
+  "pinyin": "Shìcháng jiù zài nàlǐ.",
+  "en": "The market is right there.",
+  "tl": "Nandoon lang ang palengke."
+ },
+ {
+  "word": "左邊",
+  "zh": "超商在左邊。",
+  "pinyin": "Chāoshāng zài zuǒbiān.",
+  "en": "The convenience store is on the left.",
+  "tl": "Nasa kaliwa ang convenience store."
+ },
+ {
+  "word": "右邊",
+  "zh": "請走右邊。",
+  "pinyin": "Qǐng zǒu yòubiān.",
+  "en": "Please walk on the right.",
+  "tl": "Pakilakad po sa kanan."
+ },
+ {
+  "word": "前面",
+  "zh": "前面有一家藥局。",
+  "pinyin": "Qiánmiàn yǒu yì jiā yàojú.",
+  "en": "There is a pharmacy ahead.",
+  "tl": "May botika sa unahan."
+ },
+ {
+  "word": "後面",
+  "zh": "椅子在桌子後面。",
+  "pinyin": "Yǐzi zài zhuōzi hòumiàn.",
+  "en": "The chair is behind the table.",
+  "tl": "Nasa likod ng mesa ang upuan."
+ },
+ {
+  "word": "旁邊",
+  "zh": "銀行在超商旁邊。",
+  "pinyin": "Yínháng zài chāoshāng pángbiān.",
+  "en": "The bank is next to the convenience store.",
+  "tl": "Katabi ng convenience store ang bangko."
+ },
+ {
+  "word": "對面",
+  "zh": "車站在馬路對面。",
+  "pinyin": "Chēzhàn zài mǎlù duìmiàn.",
+  "en": "The station is across the road.",
+  "tl": "Nasa kabilang kalsada ang istasyon."
+ },
+ {
+  "word": "外面",
+  "zh": "外面很冷。",
+  "pinyin": "Wàimiàn hěn lěng.",
+  "en": "It is cold outside.",
+  "tl": "Malamig sa labas."
+ },
+ {
+  "word": "裡面",
+  "zh": "錢包在包包裡面。",
+  "pinyin": "Qiánbāo zài bāobāo lǐmiàn.",
+  "en": "The wallet is inside the bag.",
+  "tl": "Nasa loob ng bag ang pitaka."
+ },
+ {
+  "word": "往",
+  "zh": "請往前走。",
+  "pinyin": "Qǐng wǎng qián zǒu.",
+  "en": "Please walk forward.",
+  "tl": "Pakilakad po nang diretso."
+ },
+ {
+  "word": "轉",
+  "zh": "到紅綠燈請右轉。",
+  "pinyin": "Dào hónglǜdēng qǐng yòuzhuǎn.",
+  "en": "Please turn right at the traffic light.",
+  "tl": "Kumanan po kayo sa traffic light."
+ },
+ {
+  "word": "遠",
+  "zh": "車站離這裡很遠。",
+  "pinyin": "Chēzhàn lí zhèlǐ hěn yuǎn.",
+  "en": "The station is far from here.",
+  "tl": "Malayo ang istasyon mula rito."
+ },
+ {
+  "word": "近",
+  "zh": "市場很近。",
+  "pinyin": "Shìcháng hěn jìn.",
+  "en": "The market is near.",
+  "tl": "Malapit ang palengke."
+ },
+ {
+  "word": "紅綠燈",
+  "zh": "前面有紅綠燈。",
+  "pinyin": "Qiánmiàn yǒu hónglǜdēng.",
+  "en": "There is a traffic light ahead.",
+  "tl": "May traffic light sa unahan."
+ },
+ {
+  "word": "地圖",
+  "zh": "我看地圖找路。",
+  "pinyin": "Wǒ kàn dìtú zhǎo lù.",
+  "en": "I look at the map to find the way.",
+  "tl": "Tumitingin ako sa mapa para hanapin ang daan."
+ },
+ {
+  "word": "迷路",
+  "zh": "我迷路了。",
+  "pinyin": "Wǒ mílù le.",
+  "en": "I am lost.",
+  "tl": "Naliligaw ako."
+ },
+ {
+  "word": "怎麼",
+  "zh": "這個字怎麼唸？",
+  "pinyin": "Zhège zì zěnme niàn?",
+  "en": "How do you read this word?",
+  "tl": "Paano bigkasin ang salitang ito?"
+ },
+ {
+  "word": "多久",
+  "zh": "走路要多久？",
+  "pinyin": "Zǒulù yào duōjiǔ?",
+  "en": "How long does it take to walk?",
+  "tl": "Gaano katagal ang lakarin?"
+ },
+ {
+  "word": "博愛座",
+  "zh": "博愛座要給老人坐。",
+  "pinyin": "Bó'àizuò yào gěi lǎorén zuò.",
+  "en": "Priority seats are for the elderly.",
+  "tl": "Ang priority seat ay para sa matatanda."
+ },
+ {
+  "word": "離",
+  "zh": "我家離車站很近。",
+  "pinyin": "Wǒ jiā lí chēzhàn hěn jìn.",
+  "en": "My home is close to the station.",
+  "tl": "Malapit ang bahay ko sa istasyon."
+ },
+ {
+  "word": "買",
+  "zh": "我想買一件衣服。",
+  "pinyin": "Wǒ xiǎng mǎi yí jiàn yīfu.",
+  "en": "I want to buy a piece of clothing.",
+  "tl": "Gusto kong bumili ng damit."
+ },
+ {
+  "word": "賣",
+  "zh": "這家店賣水果。",
+  "pinyin": "Zhè jiā diàn mài shuǐguǒ.",
+  "en": "This shop sells fruit.",
+  "tl": "Nagbebenta ng prutas ang tindahang ito."
+ },
+ {
+  "word": "錢",
+  "zh": "我的錢不夠。",
+  "pinyin": "Wǒ de qián bú gòu.",
+  "en": "I do not have enough money.",
+  "tl": "Kulang ang pera ko."
+ },
+ {
+  "word": "塊",
+  "zh": "這個麵包二十塊。",
+  "pinyin": "Zhège miàn bāo èrshí kuài.",
+  "en": "This bread is twenty dollars.",
+  "tl": "Dalawampung dolyar ang tinapay na ito."
+ },
+ {
+  "word": "元",
+  "zh": "一共一百元。",
+  "pinyin": "Yígòng yìbǎi yuán.",
+  "en": "It is one hundred dollars in total.",
+  "tl": "Isang daang dolyar lahat."
+ },
+ {
+  "word": "台幣",
+  "zh": "我要換台幣。",
+  "pinyin": "Wǒ yào huàn Táibì.",
+  "en": "I want to exchange for Taiwan dollars.",
+  "tl": "Gusto kong magpapalit ng Taiwan dollar."
+ },
+ {
+  "word": "披索",
+  "zh": "我家人用披索。",
+  "pinyin": "Wǒ jiārén yòng pīsuǒ.",
+  "en": "My family uses pesos.",
+  "tl": "Piso ang ginagamit ng pamilya ko."
+ },
+ {
+  "word": "貴",
+  "zh": "這件衣服太貴了。",
+  "pinyin": "Zhè jiàn yīfu tài guì le.",
+  "en": "This piece of clothing is too expensive.",
+  "tl": "Masyadong mahal ang damit na ito."
+ },
+ {
+  "word": "太",
+  "zh": "這杯茶太甜了。",
+  "pinyin": "Zhè bēi chá tài tián le.",
+  "en": "This tea is too sweet.",
+  "tl": "Masyadong matamis ang tsaang ito."
+ },
+ {
+  "word": "超市",
+  "zh": "我去超市買菜。",
+  "pinyin": "Wǒ qù chāoshì mǎicài.",
+  "en": "I go to the supermarket to buy groceries.",
+  "tl": "Pumupunta ako sa supermarket para mamili ng pagkain."
+ },
+ {
+  "word": "件",
+  "zh": "我要買兩件衣服。",
+  "pinyin": "Wǒ yào mǎi liǎng jiàn yīfu.",
+  "en": "I want to buy two pieces of clothing.",
+  "tl": "Gusto kong bumili ng dalawang damit."
+ },
+ {
+  "word": "鞋子",
+  "zh": "我的鞋子很舊。",
+  "pinyin": "Wǒ de xiézi hěn jiù.",
+  "en": "My shoes are very old.",
+  "tl": "Luma na ang sapatos ko."
+ },
+ {
+  "word": "大",
+  "zh": "這個箱子太大了。",
+  "pinyin": "Zhège xiāngzi tài dà le.",
+  "en": "This box is too big.",
+  "tl": "Masyadong malaki ang kahong ito."
+ },
+ {
+  "word": "小",
+  "zh": "這件衣服太小了。",
+  "pinyin": "Zhè jiàn yīfu tài xiǎo le.",
+  "en": "This piece of clothing is too small.",
+  "tl": "Masyadong maliit ang damit na ito."
+ },
+ {
+  "word": "顏色",
+  "zh": "你喜歡什麼顏色？",
+  "pinyin": "Nǐ xǐhuān shénme yánsè?",
+  "en": "What color do you like?",
+  "tl": "Anong kulay ang gusto mo?"
+ },
+ {
+  "word": "紅色",
+  "zh": "我要紅色的。",
+  "pinyin": "Wǒ yào hóngsè de.",
+  "en": "I want the red one.",
+  "tl": "Gusto ko ang pula."
+ },
+ {
+  "word": "白色",
+  "zh": "阿嬤喜歡白色的衣服。",
+  "pinyin": "Ámà xǐhuān báisè de yīfu.",
+  "en": "Grandma likes white clothes.",
+  "tl": "Gusto ni Lola ang mga puting damit."
+ },
+ {
+  "word": "黑色",
+  "zh": "這雙鞋是黑色的。",
+  "pinyin": "Zhèshuāng xié shì hēisè de.",
+  "en": "These shoes are black.",
+  "tl": "Itim ang pares ng sapatos na ito."
+ },
+ {
+  "word": "藍色",
+  "zh": "天空是藍色的。",
+  "pinyin": "Tiānkōng shì lánsè de.",
+  "en": "The sky is blue.",
+  "tl": "Asul ang langit."
+ },
+ {
+  "word": "試穿",
+  "zh": "我可以試穿嗎？",
+  "pinyin": "Wǒ kěyǐ shìchuān ma?",
+  "en": "May I try it on?",
+  "tl": "Puwede ko po bang isukat?"
+ },
+ {
+  "word": "付錢",
+  "zh": "在哪裡付錢？",
+  "pinyin": "Zài nǎlǐ fùqián?",
+  "en": "Where do I pay?",
+  "tl": "Saan po ako magbabayad?"
+ },
+ {
+  "word": "現金",
+  "zh": "我付現金。",
+  "pinyin": "Wǒ fù xiànjīn.",
+  "en": "I will pay in cash.",
+  "tl": "Cash ang ibabayad ko."
+ },
+ {
+  "word": "刷卡",
+  "zh": "可以刷卡嗎？",
+  "pinyin": "Kěyǐ shuākǎ ma?",
+  "en": "Can I pay by card?",
+  "tl": "Puwede po bang magbayad gamit ang card?"
+ },
+ {
+  "word": "找錢",
+  "zh": "老闆有找錢給我。",
+  "pinyin": "Lǎobǎn yǒu zhǎoqián gěi wǒ.",
+  "en": "The shop owner gave me change.",
+  "tl": "Nagsukli sa akin ang may-ari."
+ },
+ {
+  "word": "收據",
+  "zh": "請給我收據。",
+  "pinyin": "Qǐng gěi wǒ shōujù.",
+  "en": "Please give me a receipt.",
+  "tl": "Pakibigyan po ako ng resibo."
+ },
+ {
+  "word": "發票",
+  "zh": "請給我發票。",
+  "pinyin": "Qǐng gěi wǒ fāpiào.",
+  "en": "Please give me the uniform invoice.",
+  "tl": "Pakibigyan po ako ng uniform invoice."
+ },
+ {
+  "word": "打折",
+  "zh": "今天全部打折。",
+  "pinyin": "Jīntiān quánbù dǎzhé.",
+  "en": "Everything is on discount today.",
+  "tl": "May diskwento ang lahat ngayon."
+ },
+ {
+  "word": "銀行",
+  "zh": "銀行幾點開門？",
+  "pinyin": "Yínháng jǐ diǎn kāimén?",
+  "en": "What time does the bank open?",
+  "tl": "Anong oras nagbubukas ang bangko?"
+ },
+ {
+  "word": "提款機",
+  "zh": "提款機在超商裡面。",
+  "pinyin": "Tíkuǎnjī zài chāoshāng lǐmiàn.",
+  "en": "The ATM is inside the convenience store.",
+  "tl": "Nasa loob ng convenience store ang ATM."
+ },
+ {
+  "word": "提款卡",
+  "zh": "我的提款卡不見了。",
+  "pinyin": "Wǒ de tíkuǎnkǎ bú jiàn le.",
+  "en": "I lost my ATM card.",
+  "tl": "Nawawala ang ATM card ko."
+ },
+ {
+  "word": "領錢",
+  "zh": "我去領錢。",
+  "pinyin": "Wǒ qù lǐngqián.",
+  "en": "I am going to withdraw money.",
+  "tl": "Magwi-withdraw ako ng pera."
+ },
+ {
+  "word": "存錢",
+  "zh": "我每個月存錢。",
+  "pinyin": "Wǒ měi ge yuè cúnqián.",
+  "en": "I save money every month.",
+  "tl": "Nag-iipon ako ng pera bawat buwan."
+ },
+ {
+  "word": "手續費",
+  "zh": "手續費要一百五十塊。",
+  "pinyin": "Shǒuxùfèi yào yìbǎi wǔshí kuài.",
+  "en": "The service fee is one hundred fifty dollars.",
+  "tl": "Isang daan at limampung dolyar ang bayad sa serbisyo."
+ },
+ {
+  "word": "寄錢",
+  "zh": "我想寄錢給家人。",
+  "pinyin": "Wǒ xiǎng jìqián gěi jiārén.",
+  "en": "I want to send money to my family.",
+  "tl": "Gusto kong magpadala ng pera sa pamilya ko."
+ },
+ {
+  "word": "家人",
+  "zh": "我很想念家人。",
+  "pinyin": "Wǒ hěn xiǎngniàn jiārén.",
+  "en": "I miss my family very much.",
+  "tl": "Miss na miss ko na ang pamilya ko."
+ },
+ {
+  "word": "帳戶",
+  "zh": "錢在我的帳戶裡。",
+  "pinyin": "Qián zài wǒ de zhànghù lǐ.",
+  "en": "The money is in my account.",
+  "tl": "Nasa account ko ang pera."
+ },
+ {
+  "word": "換",
+  "zh": "我想換一個大一點的。",
+  "pinyin": "Wǒ xiǎng huàn yí ge dà yìdiǎn de.",
+  "en": "I want to change to a bigger one.",
+  "tl": "Gusto kong magpalit ng mas malaki."
+ },
+ {
+  "word": "大約",
+  "zh": "到車站大約十分鐘。",
+  "pinyin": "Dào chēzhàn dàyuē shí fēnzhōng.",
+  "en": "It takes about ten minutes to the station.",
+  "tl": "Mga sampung minuto papunta sa istasyon."
+ },
+ {
+  "word": "黃色",
+  "zh": "這件衣服是黃色的。",
+  "pinyin": "Zhè jiàn yīfu shì huángsè de.",
+  "en": "This piece of clothing is yellow.",
+  "tl": "Dilaw ang damit na ito."
+ },
+ {
+  "word": "灰色",
+  "zh": "我有一件灰色的外套。",
+  "pinyin": "Wǒ yǒu yí jiàn huīsè de wàitào.",
+  "en": "I have a gray jacket.",
+  "tl": "May abuhing jacket ako."
+ },
+ {
+  "word": "咖啡色",
+  "zh": "他的鞋子是咖啡色的。",
+  "pinyin": "Tā de xiézi shì kāfēisè de.",
+  "en": "His shoes are brown.",
+  "tl": "Kulay-kape ang sapatos niya."
+ },
+ {
+  "word": "橘色",
+  "zh": "我喜歡橘色的衣服。",
+  "pinyin": "Wǒ xǐhuān júsè de yīfu.",
+  "en": "I like orange clothes.",
+  "tl": "Gusto ko ang kahel na damit."
+ },
+ {
+  "word": "紫色",
+  "zh": "她穿紫色的裙子。",
+  "pinyin": "Tā chuān zǐsè de qúnzi.",
+  "en": "She wears a purple skirt.",
+  "tl": "Lila ang suot niyang palda."
+ },
+ {
+  "word": "厚",
+  "zh": "冬天要穿厚外套。",
+  "pinyin": "Dōngtiān yào chuānhòu wàitào.",
+  "en": "In winter you need to wear a thick coat.",
+  "tl": "Kapag taglamig, kailangang magsuot ng makapal na jacket."
+ },
+ {
+  "word": "薄",
+  "zh": "夏天穿薄衣服。",
+  "pinyin": "Xiàtiān chuān báo yīfu.",
+  "en": "In summer we wear thin clothes.",
+  "tl": "Kapag tag-init, nagsusuot ng manipis na damit."
+ },
+ {
+  "word": "下班",
+  "zh": "我五點下班。",
+  "pinyin": "Wǒ wǔ diǎn xiàbān.",
+  "en": "I get off work at five.",
+  "tl": "Alas singko ako natatapos sa trabaho."
+ },
+ {
+  "word": "早班",
+  "zh": "這個星期我上早班。",
+  "pinyin": "Zhège xīngqí wǒ shàng zǎobān.",
+  "en": "This week I work the morning shift.",
+  "tl": "Ngayong linggo, morning shift ako."
+ },
+ {
+  "word": "晚班",
+  "zh": "我今天上晚班。",
+  "pinyin": "Wǒ jīntiān shàng wǎnbān.",
+  "en": "I work the evening shift today.",
+  "tl": "Evening shift ako ngayon."
+ },
+ {
+  "word": "大夜班",
+  "zh": "他每個星期上大夜班。",
+  "pinyin": "Tā měi ge xīngqí shàng dàyèbān.",
+  "en": "He works the night shift every week.",
+  "tl": "Night shift siya bawat linggo."
+ },
+ {
+  "word": "輪班",
+  "zh": "工廠的人要輪班。",
+  "pinyin": "Gōngchǎng de rén yào lúnbān.",
+  "en": "People at the factory work rotating shifts.",
+  "tl": "Salit-salit ang shift ng mga tao sa pabrika."
+ },
+ {
+  "word": "準時",
+  "zh": "請準時上班。",
+  "pinyin": "Qǐng zhǔnshí shàngbān.",
+  "en": "Please be on time for work.",
+  "tl": "Pumasok po kayo sa trabaho nang nasa oras."
+ },
+ {
+  "word": "遲到",
+  "zh": "他今天又遲到了。",
+  "pinyin": "Tā jīntiān yòu chídào le.",
+  "en": "He is late again today.",
+  "tl": "Nahuli na naman siya ngayon."
+ },
+ {
+  "word": "主管",
+  "zh": "主管在開會。",
+  "pinyin": "Zhǔguǎn zài kāihuì.",
+  "en": "The supervisor is in a meeting.",
+  "tl": "Nasa meeting ang supervisor."
+ },
+ {
+  "word": "同事",
+  "zh": "我的同事很好。",
+  "pinyin": "Wǒ de tóngshì hěn hǎo.",
+  "en": "My coworkers are very nice.",
+  "tl": "Mababait ang mga katrabaho ko."
+ },
+ {
+  "word": "開始",
+  "zh": "會議九點開始。",
+  "pinyin": "Huìyì jiǔ diǎn kāishǐ.",
+  "en": "The meeting starts at nine.",
+  "tl": "Magsisimula ang meeting nang alas nuwebe."
+ },
+ {
+  "word": "做",
+  "zh": "你在做什麼？",
+  "pinyin": "Nǐ zài zuò shénme?",
+  "en": "What are you doing?",
+  "tl": "Ano ang ginagawa mo?"
+ },
+ {
+  "word": "快",
+  "zh": "這台車很快。",
+  "pinyin": "Zhè tái chē hěn kuài.",
+  "en": "This car is fast.",
+  "tl": "Mabilis ang sasakyang ito."
+ },
+ {
+  "word": "快一點",
+  "zh": "我們要快一點。",
+  "pinyin": "Wǒmen yào kuài yìdiǎn.",
+  "en": "We need to be a bit faster.",
+  "tl": "Kailangan nating bilisan nang kaunti."
+ },
+ {
+  "word": "慢慢來",
+  "zh": "別急，慢慢來。",
+  "pinyin": "Bié jí, mànmàn lái.",
+  "en": "Do not rush. Take your time.",
+  "tl": "Huwag magmadali, dahan-dahan lang."
+ },
+ {
+  "word": "好的",
+  "zh": "好的，我馬上做。",
+  "pinyin": "Hǎo de, wǒ mǎshàng zuò.",
+  "en": "Okay, I will do it right away.",
+  "tl": "Sige po, gagawin ko kaagad."
+ },
+ {
+  "word": "知道了",
+  "zh": "知道了，謝謝。",
+  "pinyin": "Zhīdào le, xièxie.",
+  "en": "Got it, thank you.",
+  "tl": "Naiintindihan ko na, salamat po."
+ },
+ {
+  "word": "聽懂",
+  "zh": "你聽懂了嗎？",
+  "pinyin": "Nǐ tīngdǒng le ma?",
+  "en": "Did you understand?",
+  "tl": "Naintindihan mo ba?"
+ },
+ {
+  "word": "看",
+  "zh": "請看這裡。",
+  "pinyin": "Qǐng kàn zhèlǐ.",
+  "en": "Please look here.",
+  "tl": "Pakitingnan po rito."
+ },
+ {
+  "word": "這樣",
+  "zh": "這樣做可以嗎？",
+  "pinyin": "Zhèyàng zuò kěyǐ ma?",
+  "en": "Is it okay to do it this way?",
+  "tl": "Puwede bang ganito ang gawin?"
+ },
+ {
+  "word": "那樣",
+  "zh": "不要那樣做。",
+  "pinyin": "Búyào nàyàng zuò.",
+  "en": "Do not do it like that.",
+  "tl": "Huwag gawin iyon nang ganoon."
+ },
+ {
+  "word": "對",
+  "zh": "對，就是這個。",
+  "pinyin": "Duì, jiùshì zhège.",
+  "en": "Yes, it is this one.",
+  "tl": "Tama, ito nga."
+ },
+ {
+  "word": "錯",
+  "zh": "這個字寫錯了。",
+  "pinyin": "Zhège zì xiěcuò le.",
+  "en": "This word is written wrong.",
+  "tl": "Mali ang pagkakasulat ng salitang ito."
+ },
+ {
+  "word": "再一次",
+  "zh": "請再一次說明。",
+  "pinyin": "Qǐng zài yí cì shuōmíng.",
+  "en": "Please explain one more time.",
+  "tl": "Pakipaliwanag po ulit."
+ },
+ {
+  "word": "幫",
+  "zh": "請幫我搬箱子。",
+  "pinyin": "Qǐng bāng wǒ bān xiāngzi.",
+  "en": "Please help me move the boxes.",
+  "tl": "Pakitulungan po akong magbuhat ng mga kahon."
+ },
+ {
+  "word": "拿來",
+  "zh": "請把工具拿來。",
+  "pinyin": "Qǐng bǎ gōngjù nálái.",
+  "en": "Please bring the tools over.",
+  "tl": "Pakidala rito ang mga gamit."
+ },
+ {
+  "word": "放",
+  "zh": "請放在桌子上。",
+  "pinyin": "Qǐng fàngzài zhuōzi shàng.",
+  "en": "Please put it on the table.",
+  "tl": "Pakilagay po sa mesa."
+ },
+ {
+  "word": "休息時間",
+  "zh": "休息時間十分鐘。",
+  "pinyin": "Xiūxí shíjiān shí fēnzhōng.",
+  "en": "The break time is ten minutes.",
+  "tl": "Sampung minuto ang oras ng pahinga."
+ },
+ {
+  "word": "午休",
+  "zh": "午休我吃便當。",
+  "pinyin": "Wǔxiū wǒ chī biàndāng.",
+  "en": "At the lunch break I eat a lunch box.",
+  "tl": "Sa lunch break, kumakain ako ng lunch box."
+ },
+ {
+  "word": "工作服",
+  "zh": "上班要穿工作服。",
+  "pinyin": "Shàngbān yào chuān gōngzuòfú.",
+  "en": "You must wear a work uniform at work.",
+  "tl": "Kailangang magsuot ng uniporme sa trabaho."
+ },
+ {
+  "word": "會議",
+  "zh": "下午有一個會議。",
+  "pinyin": "Xiàwǔ yǒu yí ge huìyì.",
+  "en": "There is a meeting this afternoon.",
+  "tl": "May meeting mamayang hapon."
+ },
+ {
+  "word": "訓練",
+  "zh": "新同事要先訓練。",
+  "pinyin": "Xīn tóngshì yào xiān xùnliàn.",
+  "en": "New coworkers must be trained first.",
+  "tl": "Kailangang sanayin muna ang mga bagong katrabaho."
+ },
+ {
+  "word": "學",
+  "zh": "我在學中文。",
+  "pinyin": "Wǒ zài xué Zhōngwén.",
+  "en": "I am learning Chinese.",
+  "tl": "Nag-aaral ako ng Chinese."
+ },
+ {
+  "word": "教",
+  "zh": "老師教我們寫字。",
+  "pinyin": "Lǎoshī jiāo wǒmen xiězì.",
+  "en": "The teacher teaches us to write.",
+  "tl": "Tinuturuan kami ng guro na magsulat."
+ },
+ {
+  "word": "忙",
+  "zh": "今天工廠很忙。",
+  "pinyin": "Jīntiān gōngchǎng hěn máng.",
+  "en": "The factory is very busy today.",
+  "tl": "Abala ang pabrika ngayon."
+ },
+ {
+  "word": "累",
+  "zh": "我今天很累。",
+  "pinyin": "Wǒ jīntiān hěn lèi.",
+  "en": "I am very tired today.",
+  "tl": "Pagod na pagod ako ngayon."
+ },
+ {
+  "word": "辛苦了",
+  "zh": "今天辛苦了，早點休息。",
+  "pinyin": "Jīntiān xīnkǔ le, zǎodiǎn xiūxí.",
+  "en": "Thanks for your hard work today. Rest early.",
+  "tl": "Salamat sa pagsisikap mo ngayon, magpahinga ka nang maaga."
+ },
+ {
+  "word": "沒問題",
+  "zh": "沒問題，我會做。",
+  "pinyin": "Méi wèntí, wǒ huì zuò.",
+  "en": "No problem, I can do it.",
+  "tl": "Walang problema, kaya ko."
+ },
+ {
+  "word": "先",
+  "zh": "你先走，我等一下來。",
+  "pinyin": "Nǐ xiān zǒu, wǒ děng yíxià lái.",
+  "en": "You go first, I will come in a moment.",
+  "tl": "Mauna ka na, susunod ako mamaya."
+ },
+ {
+  "word": "然後",
+  "zh": "先洗手，然後吃飯。",
+  "pinyin": "Xiān xǐshǒu, ránhòu chīfàn.",
+  "en": "Wash your hands first, then eat.",
+  "tl": "Maghugas muna ng kamay, saka kumain."
+ },
+ {
+  "word": "跟",
+  "zh": "我跟朋友去市場。",
+  "pinyin": "Wǒ gēn péngyǒu qù shìcháng.",
+  "en": "I am going to the market with a friend.",
+  "tl": "Pupunta ako sa palengke kasama ang kaibigan ko."
+ },
+ {
+  "word": "會",
+  "zh": "明天會下雨。",
+  "pinyin": "Míngtiān huì xiàyǔ.",
+  "en": "It will rain tomorrow.",
+  "tl": "Uulan bukas."
+ },
+ {
+  "word": "難",
+  "zh": "這個字很難寫。",
+  "pinyin": "Zhège zì hěn nán xiě.",
+  "en": "This word is hard to write.",
+  "tl": "Mahirap isulat ang salitang ito."
+ },
+ {
+  "word": "容易",
+  "zh": "這個工作很容易。",
+  "pinyin": "Zhège gōngzuò hěn róngyì.",
+  "en": "This job is easy.",
+  "tl": "Madali ang trabahong ito."
+ },
+ {
+  "word": "危險",
+  "zh": "這裡很危險。",
+  "pinyin": "Zhèlǐ hěn wéixiǎn.",
+  "en": "It is very dangerous here.",
+  "tl": "Napakadelikado rito."
+ },
+ {
+  "word": "注意",
+  "zh": "請注意安全。",
+  "pinyin": "Qǐng zhùyì ānquán.",
+  "en": "Please pay attention to safety.",
+  "tl": "Mag-ingat po sa kaligtasan."
+ },
+ {
+  "word": "禁止",
+  "zh": "這裡禁止停車。",
+  "pinyin": "Zhèlǐ jìnzhǐ tíngchē.",
+  "en": "Parking is prohibited here.",
+  "tl": "Bawal pumarada rito."
+ },
+ {
+  "word": "禁止吸菸",
+  "zh": "門口有「禁止吸菸」的牌子。",
+  "pinyin": "Ménkǒu yǒu “jìnzhǐ xīyān” de páizi.",
+  "en": "There is a \"No smoking\" sign at the door.",
+  "tl": "May karatulang \"Bawal manigarilyo\" sa pintuan."
+ },
+ {
+  "word": "請勿觸摸",
+  "zh": "機器上寫著「請勿觸摸」。",
+  "pinyin": "Jīqì shàng xiě zhù “qǐng wù chùmō”.",
+  "en": "The machine says \"Do not touch\".",
+  "tl": "Nakasulat sa makina ang \"Huwag hawakan\"."
+ },
+ {
+  "word": "閒人勿進",
+  "zh": "工廠門口寫著「閒人勿進」。",
+  "pinyin": "Gōngchǎng ménkǒu xiě zhù “xiánrén wù jìn”.",
+  "en": "The factory door says \"Staff only\".",
+  "tl": "Nakasulat sa pintuan ng pabrika ang \"Bawal pumasok ang hindi empleyado\"."
+ },
+ {
+  "word": "入口",
+  "zh": "入口在大樓的左邊。",
+  "pinyin": "Rùkǒu zài dàlóu de zuǒbiān.",
+  "en": "The entrance is on the left of the building.",
+  "tl": "Nasa kaliwa ng gusali ang pasukan."
+ },
+ {
+  "word": "高壓電",
+  "zh": "看到「高壓電」，不要靠近。",
+  "pinyin": "Kàndào “gāoyādiàn”, búyào kàojìn.",
+  "en": "When you see \"High voltage\", do not go near.",
+  "tl": "Kapag nakita ang \"Mataas na boltahe\", huwag lumapit."
+ },
+ {
+  "word": "有毒",
+  "zh": "這個瓶子「有毒」，不能喝。",
+  "pinyin": "Zhège píngzi “yǒudú”, bù néng hē.",
+  "en": "This bottle is toxic. Do not drink it.",
+  "tl": "May lason ang boteng ito, huwag inumin."
+ },
+ {
+  "word": "易燃",
+  "zh": "這是易燃的東西。",
+  "pinyin": "Zhè shì yìrán de dōngxi.",
+  "en": "This is a flammable item.",
+  "tl": "Madaling magliyab ang bagay na ito."
+ },
+ {
+  "word": "手套",
+  "zh": "工作時要戴手套。",
+  "pinyin": "Gōngzuò shí yào dài shǒutào.",
+  "en": "You must wear gloves when working.",
+  "tl": "Kailangang magsuot ng guwantes sa trabaho."
+ },
+ {
+  "word": "口罩",
+  "zh": "我每天戴口罩上班。",
+  "pinyin": "Wǒ měitiān dài kǒuzhào shàngbān.",
+  "en": "I wear a mask to work every day.",
+  "tl": "Nagsusuot ako ng face mask papunta sa trabaho araw-araw."
+ },
+ {
+  "word": "護目鏡",
+  "zh": "請戴上護目鏡。",
+  "pinyin": "Qǐng dài shàng hùmùjìng.",
+  "en": "Please put on safety goggles.",
+  "tl": "Pakisuot po ang safety goggles."
+ },
+ {
+  "word": "耳塞",
+  "zh": "機器很吵，要戴耳塞。",
+  "pinyin": "Jīqì hěn chǎo, yào dài ěrsāi.",
+  "en": "The machine is noisy, so wear earplugs.",
+  "tl": "Maingay ang makina, kaya magsuot ng earplug."
+ },
+ {
+  "word": "安全鞋",
+  "zh": "工廠要穿安全鞋。",
+  "pinyin": "Gōngchǎng yào chuān ānquánxié.",
+  "en": "You must wear safety shoes at the factory.",
+  "tl": "Kailangang magsuot ng safety shoes sa pabrika."
+ },
+ {
+  "word": "戴",
+  "zh": "他戴著一頂帽子。",
+  "pinyin": "Tā dài zhù yì dǐng màozi.",
+  "en": "He is wearing a hat.",
+  "tl": "May suot siyang sombrero."
+ },
+ {
+  "word": "穿",
+  "zh": "天氣冷，請穿外套。",
+  "pinyin": "Tiānqì lěng, qǐng chuān wàitào.",
+  "en": "It is cold, please wear a coat.",
+  "tl": "Malamig, magsuot po kayo ng jacket."
+ },
+ {
+  "word": "別",
+  "zh": "別擔心，沒問題。",
+  "pinyin": "Bié dānxīn, méi wèntí.",
+  "en": "Do not worry, no problem.",
+  "tl": "Huwag mag-alala, walang problema."
+ },
+ {
+  "word": "不要",
+  "zh": "請不要說話。",
+  "pinyin": "Qǐng búyào shuōhuà.",
+  "en": "Please do not talk.",
+  "tl": "Huwag po kayong magsalita."
+ },
+ {
+  "word": "按鈕",
+  "zh": "請按這個紅色的按鈕。",
+  "pinyin": "Qǐng àn zhège hóngsè de ànniǔ.",
+  "en": "Please press this red button.",
+  "tl": "Pakipindot po ang pulang buton na ito."
+ },
+ {
+  "word": "停",
+  "zh": "機器停了。",
+  "pinyin": "Jīqì tíng le.",
+  "en": "The machine has stopped.",
+  "tl": "Huminto ang makina."
+ },
+ {
+  "word": "碰",
+  "zh": "請不要碰那個東西。",
+  "pinyin": "Qǐng búyào pèng nàge dōngxi.",
+  "en": "Please do not touch that thing.",
+  "tl": "Huwag po ninyong hawakan ang bagay na iyon."
+ },
+ {
+  "word": "火",
+  "zh": "這裡不能玩火。",
+  "pinyin": "Zhèlǐ bù néng wánhuǒ.",
+  "en": "You cannot play with fire here.",
+  "tl": "Bawal maglaro ng apoy rito."
+ },
+ {
+  "word": "滅火器",
+  "zh": "滅火器在門旁邊。",
+  "pinyin": "Mièhuǒqì zài mén pángbiān.",
+  "en": "The fire extinguisher is next to the door.",
+  "tl": "Nasa tabi ng pinto ang fire extinguisher."
+ },
+ {
+  "word": "逃生",
+  "zh": "看到火要馬上逃生。",
+  "pinyin": "Kàndào huǒ yào mǎshàng táoshēng.",
+  "en": "If you see fire, escape immediately.",
+  "tl": "Kapag may nakitang apoy, tumakas kaagad."
+ },
+ {
+  "word": "痛",
+  "zh": "我的頭很痛。",
+  "pinyin": "Wǒ de tóu hěn tòng.",
+  "en": "I have a bad headache.",
+  "tl": "Masakit na masakit ang ulo ko."
+ },
+ {
+  "word": "急救箱",
+  "zh": "急救箱在櫃子裡。",
+  "pinyin": "Jíjiùxiāng zài guìzi lǐ.",
+  "en": "The first-aid kit is in the cabinet.",
+  "tl": "Nasa kabinet ang first-aid kit."
+ },
+ {
+  "word": "救命",
+  "zh": "有人喊「救命」！",
+  "pinyin": "Yǒurén hǎn “jiùmìng”!",
+  "en": "Someone is shouting \"Help!\"",
+  "tl": "May sumisigaw ng \"Saklolo!\""
+ },
+ {
+  "word": "摔倒",
+  "zh": "阿嬤在浴室摔倒了。",
+  "pinyin": "Ámà zài yùshì shuāidǎo le.",
+  "en": "Grandma fell down in the bathroom.",
+  "tl": "Natumba si Lola sa banyo."
+ },
+ {
+  "word": "化學藥品",
+  "zh": "化學藥品要放在櫃子裡。",
+  "pinyin": "Huàxué yàopǐn yào fàngzài guìzi lǐ.",
+  "en": "Chemicals must be kept in the cabinet.",
+  "tl": "Dapat itago sa kabinet ang mga kemikal."
+ },
+ {
+  "word": "報告",
+  "zh": "有問題要馬上跟主管報告。",
+  "pinyin": "Yǒu wèntí yào mǎshàng gēn zhǔguǎn bàogào.",
+  "en": "If there is a problem, report to the supervisor at once.",
+  "tl": "Kapag may problema, mag-ulat kaagad sa supervisor."
+ },
+ {
+  "word": "趕快",
+  "zh": "趕快走，車要開了！",
+  "pinyin": "Gǎnkuài zǒu, chē yào kāi le!",
+  "en": "Hurry, the bus is leaving!",
+  "tl": "Bilisan mo, aalis na ang bus!"
+ },
+ {
+  "word": "門口",
+  "zh": "我在門口等你。",
+  "pinyin": "Wǒ zài ménkǒu děng nǐ.",
+  "en": "I am waiting for you at the entrance.",
+  "tl": "Hihintayin kita sa may pintuan."
+ },
+ {
+  "word": "從",
+  "zh": "我從菲律賓來。",
+  "pinyin": "Wǒ cóng Fēilǜbīn lái.",
+  "en": "I come from the Philippines.",
+  "tl": "Galing ako sa Pilipinas."
+ },
+ {
+  "word": "發薪日",
+  "zh": "明天是發薪日。",
+  "pinyin": "Míngtiān shì fāxīnrì.",
+  "en": "Tomorrow is payday.",
+  "tl": "Bukas ang sahod."
+ },
+ {
+  "word": "薪資單",
+  "zh": "我看不懂薪資單。",
+  "pinyin": "Wǒ kàn bùdǒng xīnzīdān.",
+  "en": "I cannot understand the payslip.",
+  "tl": "Hindi ko maintindihan ang payslip."
+ },
+ {
+  "word": "月薪",
+  "zh": "他的月薪是兩萬八。",
+  "pinyin": "Tā de yuèxīn shì liǎngwàn bā.",
+  "en": "His monthly salary is twenty-eight thousand.",
+  "tl": "Dalawampu't walong libo ang buwanang sahod niya."
+ },
+ {
+  "word": "時薪",
+  "zh": "這份工作的時薪是一百八十塊。",
+  "pinyin": "Zhè fèn gōngzuò de shíxīn shì yìbǎi bāshí kuài.",
+  "en": "The hourly wage for this job is 180 dollars.",
+  "tl": "Isang daan at walumpung dolyar ang sahod kada oras sa trabahong ito."
+ },
+ {
+  "word": "基本工資",
+  "zh": "薪水不能低於基本工資。",
+  "pinyin": "Xīnshuǐ bù néng dīyú jīběn gōngzī.",
+  "en": "The salary cannot be lower than the basic wage.",
+  "tl": "Hindi puwedeng mas mababa sa batayang sahod ang suweldo."
+ },
+ {
+  "word": "雙倍",
+  "zh": "國定假日加班有雙倍薪水。",
+  "pinyin": "Guódìng jiàrì jiābān yǒu shuāngbèi xīnshuǐ.",
+  "en": "Working on a national holiday pays double.",
+  "tl": "Doble ang bayad kapag nagtrabaho sa pambansang holiday."
+ },
+ {
+  "word": "扣",
+  "zh": "這個月扣了兩千塊。",
+  "pinyin": "Zhège yuè kòu le liǎngqiān kuài.",
+  "en": "Two thousand dollars was deducted this month.",
+  "tl": "Kinaltasan ng dalawang libong dolyar ngayong buwan."
+ },
+ {
+  "word": "伙食費",
+  "zh": "伙食費一個月三千塊。",
+  "pinyin": "Huǒshífèi yí ge yuè sānqiān kuài.",
+  "en": "The food fee is three thousand dollars a month.",
+  "tl": "Tatlong libong dolyar ang bayad sa pagkain kada buwan."
+ },
+ {
+  "word": "住宿費",
+  "zh": "住宿費要先問清楚。",
+  "pinyin": "Zhùsùfèi yào xiān wèn qīngchǔ.",
+  "en": "Ask clearly about the lodging fee first.",
+  "tl": "Itanong muna nang malinaw ang bayad sa tirahan."
+ },
+ {
+  "word": "健保",
+  "zh": "我有健保卡。",
+  "pinyin": "Wǒ yǒu jiànbǎokǎ.",
+  "en": "I have a national health insurance card.",
+  "tl": "May NHI card ako."
+ },
+ {
+  "word": "勞保",
+  "zh": "公司幫我保勞保。",
+  "pinyin": "Gōngsī bāng wǒ bǎo láobǎo.",
+  "en": "The company buys labor insurance for me.",
+  "tl": "Kinukuhanan ako ng kumpanya ng labor insurance."
+ },
+ {
+  "word": "稅",
+  "zh": "薪水要扣稅。",
+  "pinyin": "Xīnshuǐ yào kòushuì.",
+  "en": "Tax is deducted from the salary.",
+  "tl": "Kinakaltasan ng buwis ang sahod."
+ },
+ {
+  "word": "事假",
+  "zh": "我要請一天事假。",
+  "pinyin": "Wǒ yào qǐng yì tiān shìjià.",
+  "en": "I want to take one day of personal leave.",
+  "tl": "Gusto kong mag-personal leave ng isang araw."
+ },
+ {
+  "word": "休假",
+  "zh": "下個月我想休假。",
+  "pinyin": "Xià ge yuè wǒ xiǎng xiūjià.",
+  "en": "Next month I want to take a vacation.",
+  "tl": "Sa susunod na buwan, gusto kong magbakasyon."
+ },
+ {
+  "word": "放假",
+  "zh": "過年公司放假。",
+  "pinyin": "Guònián gōngsī fàngjià.",
+  "en": "The company has a holiday for the New Year.",
+  "tl": "Walang pasok ang kumpanya sa Bagong Taon."
+ },
+ {
+  "word": "年假",
+  "zh": "我有七天年假。",
+  "pinyin": "Wǒ yǒu qī tiān niánjià.",
+  "en": "I have seven days of annual leave.",
+  "tl": "May pitong araw akong annual leave."
+ },
+ {
+  "word": "補休",
+  "zh": "加班可以換補休。",
+  "pinyin": "Jiābān kěyǐ huàn bǔxiū.",
+  "en": "Overtime can be exchanged for compensatory leave.",
+  "tl": "Puwedeng ipalit sa compensatory leave ang overtime."
+ },
+ {
+  "word": "國定假日",
+  "zh": "國定假日不用上班。",
+  "pinyin": "Guódìng jiàrì bú yòng shàngbān.",
+  "en": "You do not have to work on national holidays.",
+  "tl": "Walang pasok kapag pambansang holiday."
+ },
+ {
+  "word": "過年",
+  "zh": "過年我想回家。",
+  "pinyin": "Guònián wǒ xiǎng huíjiā.",
+  "en": "I want to go home for the Lunar New Year.",
+  "tl": "Gusto kong umuwi para sa Bagong Taon ng mga Tsino."
+ },
+ {
+  "word": "工時",
+  "zh": "每天的工時是八小時。",
+  "pinyin": "Měitiān de gōngshí shì bā xiǎoshí.",
+  "en": "The working hours are eight hours a day.",
+  "tl": "Walong oras ang oras ng trabaho kada araw."
+ },
+ {
+  "word": "算",
+  "zh": "請幫我算一下。",
+  "pinyin": "Qǐng bāng wǒ suàn yíxià.",
+  "en": "Please calculate it for me.",
+  "tl": "Pakikuwenta po ito para sa akin."
+ },
+ {
+  "word": "算錯",
+  "zh": "老闆算錯錢了。",
+  "pinyin": "Lǎobǎn suàncuò qián le.",
+  "en": "The boss miscalculated the money.",
+  "tl": "Nagkamali ng kuwenta ang amo sa pera."
+ },
+ {
+  "word": "少",
+  "zh": "今天來的人很少。",
+  "pinyin": "Jīntiān lái de rén hěn shǎo.",
+  "en": "Few people came today.",
+  "tl": "Kakaunti ang pumunta ngayon."
+ },
+ {
+  "word": "多",
+  "zh": "今天的工作很多。",
+  "pinyin": "Jīntiān de gōngzuò hěnduō.",
+  "en": "There is a lot of work today.",
+  "tl": "Marami ang trabaho ngayon."
+ },
+ {
+  "word": "夠",
+  "zh": "這些錢夠嗎？",
+  "pinyin": "Zhèxiē qián gòu ma?",
+  "en": "Is this money enough?",
+  "tl": "Sapat ba ang perang ito?"
+ },
+ {
+  "word": "同意",
+  "zh": "老闆同意我請假。",
+  "pinyin": "Lǎobǎn tóngyì wǒ qǐngjià.",
+  "en": "The boss agreed to let me take leave.",
+  "tl": "Pumayag ang amo na mag-leave ako."
+ },
+ {
+  "word": "證明",
+  "zh": "我需要工作證明。",
+  "pinyin": "Wǒ xūyào gōngzuò zhèngmíng.",
+  "en": "I need a proof of employment.",
+  "tl": "Kailangan ko ng katibayan ng trabaho."
+ },
+ {
+  "word": "回國",
+  "zh": "合約結束後我要回國。",
+  "pinyin": "Héyuē jiéshù hòu wǒ yào huíguó.",
+  "en": "After my contract ends I will return home.",
+  "tl": "Pagkatapos ng kontrata, uuwi ako sa aking bansa."
+ },
+ {
+  "word": "機票",
+  "zh": "我已經買好機票了。",
+  "pinyin": "Wǒ yǐjīng mǎihǎo jīpiào le.",
+  "en": "I have already bought the plane ticket.",
+  "tl": "Nakabili na ako ng tiket sa eroplano."
+ },
+ {
+  "word": "申請",
+  "zh": "我想申請休假。",
+  "pinyin": "Wǒ xiǎng shēnqǐng xiūjià.",
+  "en": "I would like to apply for leave.",
+  "tl": "Gusto kong mag-apply ng leave."
+ },
+ {
+  "word": "老闆娘",
+  "zh": "老闆娘人很好。",
+  "pinyin": "Lǎobǎnniáng rén hěn hǎo.",
+  "en": "The boss's wife is very kind.",
+  "tl": "Napakabait ng asawa ng amo."
+ },
+ {
+  "word": "清楚",
+  "zh": "請說清楚一點。",
+  "pinyin": "Qǐng shuō qīngchǔ yìdiǎn.",
+  "en": "Please speak a bit more clearly.",
+  "tl": "Pakisabi po nang mas malinaw."
+ },
+ {
+  "word": "好像",
+  "zh": "好像要下雨了。",
+  "pinyin": "Hǎoxiàng yào xiàyǔ le.",
+  "en": "It looks like it is going to rain.",
+  "tl": "Parang uulan na."
+ },
+ {
+  "word": "只",
+  "zh": "我只有一個行李箱。",
+  "pinyin": "Wǒ zhǐyǒu yí ge xínglǐ xiāng.",
+  "en": "I only have one suitcase.",
+  "tl": "Isang maleta lang ang mayroon ako."
+ },
+ {
+  "word": "寫",
+  "zh": "請寫你的名字。",
+  "pinyin": "Qǐng xiě nǐ de míngzi.",
+  "en": "Please write your name.",
+  "tl": "Pakisulat po ang pangalan ninyo."
+ },
+ {
+  "word": "補",
+  "zh": "少的錢，公司下個月會補給我。",
+  "pinyin": "Shǎo de qián, gōngsī xià ge yuè huì bǔgěi wǒ.",
+  "en": "The missing money will be made up to me next month.",
+  "tl": "Babayaran ng kumpanya sa akin sa susunod na buwan ang kulang."
+ },
+ {
+  "word": "睡覺",
+  "zh": "阿公在睡覺，請小聲一點。",
+  "pinyin": "Āgōng zài shuìjiào, qǐng xiǎoshēng yìdiǎn.",
+  "en": "Grandpa is sleeping. Please be quiet.",
+  "tl": "Natutulog si Lolo, pakihinaan po ang boses."
+ },
+ {
+  "word": "扶",
+  "zh": "我扶阿公去廁所。",
+  "pinyin": "Wǒ fú āgōng qù cèsuǒ.",
+  "en": "I help Grandpa to the restroom.",
+  "tl": "Inaalalayan ko si Lolo papunta sa CR."
+ },
+ {
+  "word": "坐起來",
+  "zh": "阿嬤慢慢坐起來。",
+  "pinyin": "Ámà mànmàn zuò qǐlái.",
+  "en": "Grandma slowly sits up.",
+  "tl": "Dahan-dahang umupo si Lola."
+ },
+ {
+  "word": "站起來",
+  "zh": "請慢慢站起來。",
+  "pinyin": "Qǐng mànmàn zhàn qǐlái.",
+  "en": "Please stand up slowly.",
+  "tl": "Dahan-dahan po kayong tumayo."
+ },
+ {
+  "word": "輪椅",
+  "zh": "阿公坐輪椅出門。",
+  "pinyin": "Āgōng zuò lúnyǐ chūmén.",
+  "en": "Grandpa goes out in a wheelchair.",
+  "tl": "Lumalabas si Lolo na nakasakay sa wheelchair."
+ },
+ {
+  "word": "助行器",
+  "zh": "阿嬤用助行器走路。",
+  "pinyin": "Ámà yòng zhùxíngqì zǒulù.",
+  "en": "Grandma walks with a walker.",
+  "tl": "Gumagamit ng walker si Lola sa paglalakad."
+ },
+ {
+  "word": "拐杖",
+  "zh": "阿公的拐杖在門邊。",
+  "pinyin": "Āgōng de guǎizhàng zài ménbiān.",
+  "en": "Grandpa's cane is by the door.",
+  "tl": "Nasa tabi ng pinto ang tungkod ni Lolo."
+ },
+ {
+  "word": "餵",
+  "zh": "我餵阿嬤吃飯。",
+  "pinyin": "Wǒ wèi ámà chīfàn.",
+  "en": "I feed Grandma.",
+  "tl": "Pinapakain ko si Lola."
+ },
+ {
+  "word": "藥",
+  "zh": "阿公每天吃藥。",
+  "pinyin": "Āgōng měitiān chīyào.",
+  "en": "Grandpa takes medicine every day.",
+  "tl": "Umiinom ng gamot si Lolo araw-araw."
+ },
+ {
+  "word": "藥袋",
+  "zh": "藥袋上有時間。",
+  "pinyin": "Yàodài shàng yǒu shíjiān.",
+  "en": "The time is written on the medicine bag.",
+  "tl": "May nakasulat na oras sa lalagyan ng gamot."
+ },
+ {
+  "word": "飯前",
+  "zh": "這個藥要飯前吃。",
+  "pinyin": "Zhège yào yào fànqián chī.",
+  "en": "Take this medicine before meals.",
+  "tl": "Inumin ang gamot na ito bago kumain."
+ },
+ {
+  "word": "稀飯",
+  "zh": "早餐吃稀飯。",
+  "pinyin": "Zǎocān chī xīfàn.",
+  "en": "We eat rice porridge for breakfast.",
+  "tl": "Lugaw ang almusal namin."
+ },
+ {
+  "word": "喝水",
+  "zh": "阿嬤要多喝水。",
+  "pinyin": "Ámà yào duō hēshuǐ.",
+  "en": "Grandma needs to drink more water.",
+  "tl": "Kailangang uminom ng mas maraming tubig si Lola."
+ },
+ {
+  "word": "吸管",
+  "zh": "阿公喝水要用吸管。",
+  "pinyin": "Āgōng hēshuǐ yào yòng xīguǎn.",
+  "en": "Grandpa needs a straw to drink.",
+  "tl": "Kailangan ni Lolo ng straw para uminom."
+ },
+ {
+  "word": "擦",
+  "zh": "請擦桌子。",
+  "pinyin": "Qǐng cā zhuōzi.",
+  "en": "Please wipe the table.",
+  "tl": "Pakipunasan po ang mesa."
+ },
+ {
+  "word": "牙齒",
+  "zh": "阿嬤的牙齒不好。",
+  "pinyin": "Ámà de yáchǐ bù hǎo.",
+  "en": "Grandma's teeth are not good.",
+  "tl": "Hindi maganda ang ngipin ni Lola."
+ },
+ {
+  "word": "刷牙",
+  "zh": "吃完飯要刷牙。",
+  "pinyin": "Chīwán fàn yào shuāyá.",
+  "en": "Brush your teeth after eating.",
+  "tl": "Magsipilyo pagkatapos kumain."
+ },
+ {
+  "word": "假牙",
+  "zh": "阿公的假牙在杯子裡。",
+  "pinyin": "Āgōng de jiǎyá zài bēizi lǐ.",
+  "en": "Grandpa's dentures are in the cup.",
+  "tl": "Nasa baso ang pustiso ni Lolo."
+ },
+ {
+  "word": "洗臉",
+  "zh": "早上先洗臉。",
+  "pinyin": "Zǎoshang xiān xǐliǎn.",
+  "en": "Wash your face first in the morning.",
+  "tl": "Maghilamos muna sa umaga."
+ },
+ {
+  "word": "毛巾",
+  "zh": "請拿一條毛巾給我。",
+  "pinyin": "Qǐng ná yì tiáo máojīn gěi wǒ.",
+  "en": "Please hand me a towel.",
+  "tl": "Pakiabot po sa akin ang isang tuwalya."
+ },
+ {
+  "word": "衛生紙",
+  "zh": "衛生紙用完了。",
+  "pinyin": "Wèishēngzhǐ yòng wán le.",
+  "en": "The toilet paper has run out.",
+  "tl": "Naubos na ang toilet paper."
+ },
+ {
+  "word": "眼鏡",
+  "zh": "阿嬤找不到眼鏡。",
+  "pinyin": "Ámà zhǎo bú dào yǎnjìng.",
+  "en": "Grandma cannot find her glasses.",
+  "tl": "Hindi mahanap ni Lola ang salamin niya."
+ },
+ {
+  "word": "電視",
+  "zh": "阿公喜歡看電視。",
+  "pinyin": "Āgōng xǐhuān kàn diànshì.",
+  "en": "Grandpa likes to watch TV.",
+  "tl": "Mahilig manood ng TV si Lolo."
+ },
+ {
+  "word": "遙控器",
+  "zh": "遙控器在沙發上。",
+  "pinyin": "Yáokòngqì zài shāfā shàng.",
+  "en": "The remote control is on the sofa.",
+  "tl": "Nasa sofa ang remote control."
+ },
+ {
+  "word": "要不要",
+  "zh": "要不要喝水？",
+  "pinyin": "Yào bú yào hēshuǐ?",
+  "en": "Do you want some water?",
+  "tl": "Gusto mo ba ng tubig?"
+ },
+ {
+  "word": "想",
+  "zh": "阿嬤想回家。",
+  "pinyin": "Ámà xiǎng huíjiā.",
+  "en": "Grandma wants to go home.",
+  "tl": "Gusto ni Lola na umuwi."
+ },
+ {
+  "word": "吞",
+  "zh": "這顆藥要整顆吞下去。",
+  "pinyin": "Zhè kē yào yào zhěngkē tūn xiàqù.",
+  "en": "Swallow this pill whole.",
+  "tl": "Lunukin nang buo ang gamot na ito."
+ },
+ {
+  "word": "咬",
+  "zh": "阿公牙齒不好，咬不動。",
+  "pinyin": "Āgōng yáchǐ bù hǎo, yǎo bú dòng.",
+  "en": "Grandpa's teeth are bad, so he cannot chew it.",
+  "tl": "Masama ang ngipin ni Lolo kaya hindi siya makanguya."
+ },
+ {
+  "word": "軟",
+  "zh": "阿嬤喜歡吃軟的東西。",
+  "pinyin": "Ámà xǐhuān chīruǎn de dōngxi.",
+  "en": "Grandma likes soft food.",
+  "tl": "Gusto ni Lola ng malambot na pagkain."
+ },
+ {
+  "word": "硬",
+  "zh": "這個太硬了，阿公咬不動。",
+  "pinyin": "Zhège tài yìng le, āgōng yǎo bú dòng.",
+  "en": "This is too hard. Grandpa cannot chew it.",
+  "tl": "Masyadong matigas ito, hindi makanguya si Lolo."
+ },
+ {
+  "word": "嗆到",
+  "zh": "阿嬤喝水嗆到了。",
+  "pinyin": "Ámà hēshuǐ qiàngdào le.",
+  "en": "Grandma choked while drinking water.",
+  "tl": "Nabulunan si Lola habang umiinom ng tubig."
+ },
+ {
+  "word": "指甲",
+  "zh": "阿公的指甲太長了。",
+  "pinyin": "Āgōng de zhǐjia tài zhǎng le.",
+  "en": "Grandpa's fingernails are too long.",
+  "tl": "Masyadong mahaba ang kuko ni Lolo."
+ },
+ {
+  "word": "梳頭",
+  "zh": "我幫阿嬤梳頭。",
+  "pinyin": "Wǒ bāng ámà shūtóu.",
+  "en": "I comb Grandma's hair.",
+  "tl": "Sinusuklayan ko ang buhok ni Lola."
+ },
+ {
+  "word": "家屬",
+  "zh": "家屬可以進來看病人。",
+  "pinyin": "Jiāshǔ kěyǐ jìnlái kàn bìngrén.",
+  "en": "Family members may come in to see the patient.",
+  "tl": "Puwedeng pumasok ang mga kaanak para bisitahin ang pasyente."
+ },
+ {
+  "word": "兒子",
+  "zh": "阿公的兒子在台北工作。",
+  "pinyin": "Āgōng de érzi zài Táiběi gōngzuò.",
+  "en": "Grandpa's son works in Taipei.",
+  "tl": "Nagtatrabaho sa Taipei ang anak na lalaki ni Lolo."
+ },
+ {
+  "word": "女兒",
+  "zh": "阿嬤的女兒今天會來。",
+  "pinyin": "Ámà de nǚ'ér jīntiān huì lái.",
+  "en": "Grandma's daughter will come today.",
+  "tl": "Darating ngayon ang anak na babae ni Lola."
+ },
+ {
+  "word": "孫子",
+  "zh": "阿公的孫子放學了。",
+  "pinyin": "Āgōng de sūnzi fàngxué le.",
+  "en": "Grandpa's grandson is out of school.",
+  "tl": "Tapos na ang klase ng apo ni Lolo."
+ },
+ {
+  "word": "包",
+  "zh": "這個藥一次吃一包。",
+  "pinyin": "Zhège yào yí cì chī yì bāo.",
+  "en": "Take one pack of this medicine each time.",
+  "tl": "Isang pakete ng gamot na ito ang iniinom sa bawat oras."
+ },
+ {
+  "word": "溫",
+  "zh": "阿嬤要喝溫的水。",
+  "pinyin": "Ámà yào hē wēn de shuǐ.",
+  "en": "Grandma wants lukewarm water.",
+  "tl": "Gusto ni Lola ng maligamgam na tubig."
+ },
+ {
+  "word": "沒胃口",
+  "zh": "阿公今天沒胃口。",
+  "pinyin": "Āgōng jīntiān méi wèikǒu.",
+  "en": "Grandpa has no appetite today.",
+  "tl": "Walang gana si Lolo ngayon."
+ },
+ {
+  "word": "吃不下",
+  "zh": "我吃不下了。",
+  "pinyin": "Wǒ chī bú xià le.",
+  "en": "I cannot eat any more.",
+  "tl": "Hindi na ako kayang kumain."
+ },
+ {
+  "word": "消化不良",
+  "zh": "阿嬤消化不良。",
+  "pinyin": "Ámà xiāohuà bùliáng.",
+  "en": "Grandma has indigestion.",
+  "tl": "May indigestion si Lola."
+ },
+ {
+  "word": "洗頭",
+  "zh": "阿嬤今天要洗頭。",
+  "pinyin": "Ámà jīntiān yào xǐtóu.",
+  "en": "Grandma is going to wash her hair today.",
+  "tl": "Maghuhugas ng buhok si Lola ngayon."
+ },
+ {
+  "word": "冷",
+  "zh": "阿公說房間太冷。",
+  "pinyin": "Āgōng shuō fángjiān tài lěng.",
+  "en": "Grandpa says the room is too cold.",
+  "tl": "Sabi ni Lolo, masyadong malamig ang kuwarto."
+ },
+ {
+  "word": "換尿布",
+  "zh": "我幫阿嬤換尿布。",
+  "pinyin": "Wǒ bāng ámà huàn niàobù.",
+  "en": "I change Grandma's diaper.",
+  "tl": "Pinapalitan ko ng diaper si Lola."
+ },
+ {
+  "word": "便盆",
+  "zh": "請把便盆拿過來。",
+  "pinyin": "Qǐng bǎ biànpén ná guòlái.",
+  "en": "Please bring the bedpan over.",
+  "tl": "Pakidala rito ang bedpan."
+ },
+ {
+  "word": "尿尿",
+  "zh": "阿公想尿尿。",
+  "pinyin": "Āgōng xiǎng niàoniào.",
+  "en": "Grandpa wants to pee.",
+  "tl": "Gusto umihi ni Lolo."
+ },
+ {
+  "word": "便秘",
+  "zh": "阿嬤便秘三天了。",
+  "pinyin": "Ámà biànmì sān tiān le.",
+  "en": "Grandma has been constipated for three days.",
+  "tl": "Tatlong araw nang hirap dumumi si Lola."
+ },
+ {
+  "word": "拉肚子",
+  "zh": "阿公昨天拉肚子。",
+  "pinyin": "Āgōng zuótiān lādùzi.",
+  "en": "Grandpa had diarrhea yesterday.",
+  "tl": "Nagtae si Lolo kahapon."
+ },
+ {
+  "word": "拍背",
+  "zh": "我幫阿嬤拍背。",
+  "pinyin": "Wǒ bāng ámà pāibèi.",
+  "en": "I pat Grandma's back.",
+  "tl": "Tinatapik ko ang likod ni Lola."
+ },
+ {
+  "word": "抽痰",
+  "zh": "護理師來幫阿公抽痰。",
+  "pinyin": "Hùlǐshī lái bāng āgōng chōután.",
+  "en": "The nurse comes to suction phlegm for Grandpa.",
+  "tl": "Dumating ang nars para i-suction ang plema ni Lolo."
+ },
+ {
+  "word": "痰",
+  "zh": "阿嬤有很多痰。",
+  "pinyin": "Ámà yǒu hěnduō tán.",
+  "en": "Grandma has a lot of phlegm.",
+  "tl": "Maraming plema si Lola."
+ },
+ {
+  "word": "咳嗽",
+  "zh": "阿公晚上一直咳嗽。",
+  "pinyin": "Āgōng wǎnshang yìzhí késòu.",
+  "en": "Grandpa keeps coughing at night.",
+  "tl": "Panay ang ubo ni Lolo sa gabi."
+ },
+ {
+  "word": "量",
+  "zh": "我幫阿嬤量血壓。",
+  "pinyin": "Wǒ bāng ámà liáng xiěyā.",
+  "en": "I measure Grandma's blood pressure.",
+  "tl": "Sinusukat ko ang blood pressure ni Lola."
+ },
+ {
+  "word": "血壓計",
+  "zh": "血壓計在抽屜裡。",
+  "pinyin": "Xiěyājì zài chōutì lǐ.",
+  "en": "The blood pressure monitor is in the drawer.",
+  "tl": "Nasa drawer ang blood pressure monitor."
+ },
+ {
+  "word": "體溫",
+  "zh": "阿公的體溫三十七度。",
+  "pinyin": "Āgōng de tǐwēn sānshíqī dù.",
+  "en": "Grandpa's body temperature is thirty-seven degrees.",
+  "tl": "Tatlumpu't pitong digri ang temperatura ni Lolo."
+ },
+ {
+  "word": "發燒",
+  "zh": "阿嬤昨天晚上發燒。",
+  "pinyin": "Ámà zuótiān wǎnshang fāshāo.",
+  "en": "Grandma had a fever last night.",
+  "tl": "Nilagnat si Lola kagabi."
+ },
+ {
+  "word": "度",
+  "zh": "今天三十度，很熱。",
+  "pinyin": "Jīntiān sānshí dù, hěn rè.",
+  "en": "It is thirty degrees today, very hot.",
+  "tl": "Tatlumpung digri ngayon, napakainit."
+ },
+ {
+  "word": "心跳",
+  "zh": "阿公的心跳很正常。",
+  "pinyin": "Āgōng de xīntiào hěn zhèngcháng.",
+  "en": "Grandpa's heart rate is normal.",
+  "tl": "Normal ang tibok ng puso ni Lolo."
+ },
+ {
+  "word": "血糖",
+  "zh": "阿嬤每天量血糖。",
+  "pinyin": "Ámà měitiān liáng xiětáng.",
+  "en": "Grandma checks her blood sugar every day.",
+  "tl": "Sinusukat ni Lola ang blood sugar niya araw-araw."
+ },
+ {
+  "word": "記錄",
+  "zh": "我把血壓記錄下來。",
+  "pinyin": "Wǒ bǎ xiěyā jìlù xiàlái.",
+  "en": "I write the blood pressure down.",
+  "tl": "Itinatala ko ang blood pressure."
+ },
+ {
+  "word": "正常",
+  "zh": "檢查結果正常。",
+  "pinyin": "Jiǎnchá jiéguǒ zhèngcháng.",
+  "en": "The test result is normal.",
+  "tl": "Normal ang resulta ng pagsusuri."
+ },
+ {
+  "word": "高",
+  "zh": "阿公的血壓太高。",
+  "pinyin": "Āgōng de xiěyā tài gāo.",
+  "en": "Grandpa's blood pressure is too high.",
+  "tl": "Masyadong mataas ang blood pressure ni Lolo."
+ },
+ {
+  "word": "低",
+  "zh": "這個數字有點低。",
+  "pinyin": "Zhège shùzì yǒudiǎn dī.",
+  "en": "This number is a little low.",
+  "tl": "Medyo mababa ang numerong ito."
+ },
+ {
+  "word": "復健",
+  "zh": "阿公每個禮拜去復健。",
+  "pinyin": "Āgōng měi ge lǐbài qù fùjiàn.",
+  "en": "Grandpa goes to rehabilitation every week.",
+  "tl": "Nagpapa-rehab si Lolo linggo-linggo."
+ },
+ {
+  "word": "運動",
+  "zh": "阿嬤早上做運動。",
+  "pinyin": "Ámà zǎoshang zuò yùndòng.",
+  "en": "Grandma exercises in the morning.",
+  "tl": "Nag-eehersisyo si Lola sa umaga."
+ },
+ {
+  "word": "散步",
+  "zh": "我們去公園散步。",
+  "pinyin": "Wǒmen qù gōngyuán sànbù.",
+  "en": "We go for a walk in the park.",
+  "tl": "Maglalakad-lakad kami sa parke."
+ },
+ {
+  "word": "公園",
+  "zh": "公園離家不遠。",
+  "pinyin": "Gōngyuán líjiā bù yuǎn.",
+  "en": "The park is not far from home.",
+  "tl": "Hindi malayo ang parke sa bahay."
+ },
+ {
+  "word": "曬太陽",
+  "zh": "早上帶阿公去曬太陽。",
+  "pinyin": "Zǎoshang dài āgōng qù shài tàiyáng.",
+  "en": "In the morning I take Grandpa to sit in the sun.",
+  "tl": "Isinasama ko si Lolo sa umaga para magpaaraw."
+ },
+ {
+  "word": "跌倒",
+  "zh": "阿嬤跌倒，腳很痛。",
+  "pinyin": "Ámà diédǎo, jiǎo hěn tòng.",
+  "en": "Grandma fell and her leg hurts a lot.",
+  "tl": "Natumba si Lola, masakit na masakit ang binti niya."
+ },
+ {
+  "word": "傷口",
+  "zh": "傷口不要碰水。",
+  "pinyin": "Shāngkǒu búyào pèng shuǐ.",
+  "en": "Do not let the wound touch water.",
+  "tl": "Huwag basain ang sugat."
+ },
+ {
+  "word": "藥膏",
+  "zh": "請在傷口擦藥膏。",
+  "pinyin": "Qǐng zài shāngkǒu cā yàogāo.",
+  "en": "Please put ointment on the wound.",
+  "tl": "Pakipahiran po ng pamahid ang sugat."
+ },
+ {
+  "word": "換藥",
+  "zh": "護理師每天來換藥。",
+  "pinyin": "Hùlǐshī měitiān lái huànyào.",
+  "en": "The nurse comes every day to change the dressing.",
+  "tl": "Pumupunta ang nars araw-araw para magpalit ng benda."
+ },
+ {
+  "word": "乳液",
+  "zh": "阿嬤洗澡後要擦乳液。",
+  "pinyin": "Ámà xǐzǎo hòu yào cā rǔyì.",
+  "en": "Grandma needs lotion after her bath.",
+  "tl": "Kailangang magpahid ng lotion si Lola pagkatapos maligo."
+ },
+ {
+  "word": "擦乾",
+  "zh": "洗完澡要擦乾身體。",
+  "pinyin": "Xǐwán zǎo yào cāgān shēntǐ.",
+  "en": "After a bath, dry the body.",
+  "tl": "Pagkatapos maligo, patuyuin ang katawan."
+ },
+ {
+  "word": "襪子",
+  "zh": "阿公的襪子在哪裡？",
+  "pinyin": "Āgōng de wàzi zài nǎlǐ?",
+  "en": "Where are Grandpa's socks?",
+  "tl": "Nasaan ang medyas ni Lolo?"
+ },
+ {
+  "word": "按摩",
+  "zh": "阿嬤喜歡按摩。",
+  "pinyin": "Ámà xǐhuān ànmó.",
+  "en": "Grandma likes massage.",
+  "tl": "Gusto ni Lola ng masahe."
+ },
+ {
+  "word": "如果",
+  "zh": "如果阿公不舒服，請打電話給我。",
+  "pinyin": "Rúguǒ āgōng bù shūfu, qǐng dǎ diànhuà gěi wǒ.",
+  "en": "If Grandpa feels unwell, please call me.",
+  "tl": "Kung masama ang pakiramdam ni Lolo, tawagan po ninyo ako."
+ },
+ {
+  "word": "回報",
+  "zh": "有事要回報給家屬。",
+  "pinyin": "Yǒushì yào huíbào gěi jiāshǔ.",
+  "en": "Report anything to the family.",
+  "tl": "Mag-ulat sa pamilya kapag may nangyari."
+ },
+ {
+  "word": "褥瘡",
+  "zh": "要常翻身，才不會有褥瘡。",
+  "pinyin": "Yào cháng fānshēn, cái bú huì yǒu rùchuāng.",
+  "en": "Turn the patient often to prevent bedsores.",
+  "tl": "Palitan ang posisyon nang madalas para hindi magkaroon ng bedsore."
+ },
+ {
+  "word": "隱私",
+  "zh": "洗澡要注意隱私。",
+  "pinyin": "Xǐzǎo yào zhùyì yǐnsī.",
+  "en": "Pay attention to privacy during bathing.",
+  "tl": "Igalang ang pribasiya sa pagpapaligo."
+ },
+ {
+  "word": "高血壓",
+  "zh": "阿公有高血壓。",
+  "pinyin": "Āgōng yǒu gāoxiěyā.",
+  "en": "Grandpa has high blood pressure.",
+  "tl": "May altapresyon si Lolo."
+ },
+ {
+  "word": "中風",
+  "zh": "阿嬤去年中風了。",
+  "pinyin": "Ámà qùnián zhòngfēng le.",
+  "en": "Grandma had a stroke last year.",
+  "tl": "Na-stroke si Lola noong nakaraang taon."
+ },
+ {
+  "word": "氣喘",
+  "zh": "孩子有氣喘。",
+  "pinyin": "Háizi yǒu qìchuǎn.",
+  "en": "The child has asthma.",
+  "tl": "May hika ang bata."
+ },
+ {
+  "word": "鼻胃管",
+  "zh": "阿公用鼻胃管吃東西。",
+  "pinyin": "Āgōng yòng bíwèiguǎn chī dōngxi.",
+  "en": "Grandpa eats through a nasogastric tube.",
+  "tl": "Kumakain si Lolo sa pamamagitan ng NG tube."
+ },
+ {
+  "word": "尿壺",
+  "zh": "床邊有一個尿壺。",
+  "pinyin": "Chuáng biān yǒu yí ge niàohú.",
+  "en": "There is a urinal bottle by the bed.",
+  "tl": "May urinal sa tabi ng kama."
+ },
+ {
+  "word": "掃地",
+  "zh": "我早上掃地。",
+  "pinyin": "Wǒ zǎoshang sǎodì.",
+  "en": "I sweep the floor in the morning.",
+  "tl": "Nagwawalis ako ng sahig sa umaga."
+ },
+ {
+  "word": "拖地",
+  "zh": "掃完地再拖地。",
+  "pinyin": "Sǎo wán dì zài tuōdì.",
+  "en": "Mop the floor after sweeping.",
+  "tl": "Maglampaso pagkatapos magwalis."
+ },
+ {
+  "word": "掃把",
+  "zh": "掃把在陽台。",
+  "pinyin": "Sàobǎ zài yángtái.",
+  "en": "The broom is on the balcony.",
+  "tl": "Nasa balkonahe ang walis."
+ },
+ {
+  "word": "拖把",
+  "zh": "拖把還是濕的。",
+  "pinyin": "Tuōbǎ háishì shī de.",
+  "en": "The mop is still wet.",
+  "tl": "Basa pa ang mop."
+ },
+ {
+  "word": "抹布",
+  "zh": "請用抹布擦桌子。",
+  "pinyin": "Qǐng yòng mǒbù cā zhuōzi.",
+  "en": "Please wipe the table with a rag.",
+  "tl": "Punasan ang mesa gamit ang basahan."
+ },
+ {
+  "word": "吸塵器",
+  "zh": "我用吸塵器打掃客廳。",
+  "pinyin": "Wǒ yòng xīchénqì dǎsǎo kètīng.",
+  "en": "I clean the living room with the vacuum cleaner.",
+  "tl": "Naglilinis ako ng sala gamit ang vacuum cleaner."
+ },
+ {
+  "word": "洗碗",
+  "zh": "吃完飯我去洗碗。",
+  "pinyin": "Chīwán fàn wǒ qù xǐwǎn.",
+  "en": "After the meal I go wash the dishes.",
+  "tl": "Pagkatapos kumain, maghuhugas ako ng pinggan."
+ },
+ {
+  "word": "洗碗精",
+  "zh": "洗碗精快用完了。",
+  "pinyin": "Xǐwǎnjīng kuài yòng wán le.",
+  "en": "The dish soap is almost used up.",
+  "tl": "Malapit nang maubos ang sabon panghugas ng pinggan."
+ },
+ {
+  "word": "洗衣服",
+  "zh": "今天下午洗衣服。",
+  "pinyin": "Jīntiān xiàwǔ xǐ yīfu.",
+  "en": "We do laundry this afternoon.",
+  "tl": "Maglalaba ako mamayang hapon."
+ },
+ {
+  "word": "洗衣精",
+  "zh": "請倒一點洗衣精。",
+  "pinyin": "Qǐng dào yìdiǎn xǐyījīng.",
+  "en": "Please pour a little laundry detergent.",
+  "tl": "Pakilagyan ng kaunting sabong panlaba."
+ },
+ {
+  "word": "晾衣服",
+  "zh": "太陽很大，可以晾衣服。",
+  "pinyin": "Tài yáng hěn dà, kěyǐ liàng yīfu.",
+  "en": "The sun is strong, so we can hang the clothes to dry.",
+  "tl": "Matindi ang araw, puwedeng magsampay ng damit."
+ },
+ {
+  "word": "收衣服",
+  "zh": "下雨了，快去收衣服！",
+  "pinyin": "Xiàyǔ le, kuài qù shōu yīfu!",
+  "en": "It is raining. Quickly bring in the laundry!",
+  "tl": "Umuulan na, bilis, kunin ang sinampay!"
+ },
+ {
+  "word": "摺",
+  "zh": "我幫太太摺衣服。",
+  "pinyin": "Wǒ bāng tàitai zhé yīfu.",
+  "en": "I fold clothes for Madam.",
+  "tl": "Tinutupi ko ang mga damit ni Ma'am."
+ },
+ {
+  "word": "燙衣服",
+  "zh": "星期天我燙衣服。",
+  "pinyin": "Xīngqítiān wǒ tàng yīfu.",
+  "en": "On Sunday I iron clothes.",
+  "tl": "Tuwing Linggo, namamalantsa ako."
+ },
+ {
+  "word": "衣架",
+  "zh": "請拿衣架給我。",
+  "pinyin": "Qǐng ná yījià gěi wǒ.",
+  "en": "Please hand me a clothes hanger.",
+  "tl": "Pakiabot po sa akin ang hanger."
+ },
+ {
+  "word": "烘衣機",
+  "zh": "今天下雨，用烘衣機。",
+  "pinyin": "Jīntiān xiàyǔ, yòng hōngyījī.",
+  "en": "It is raining today, so use the dryer.",
+  "tl": "Umuulan ngayon, gamitin ang dryer."
+ },
+ {
+  "word": "煮飯",
+  "zh": "我六點煮飯。",
+  "pinyin": "Wǒ liù diǎn zhǔfàn.",
+  "en": "I cook rice at six.",
+  "tl": "Nagsasaing ako nang alas sais."
+ },
+ {
+  "word": "炒",
+  "zh": "我來炒青菜。",
+  "pinyin": "Wǒ lái chǎo qīngcài.",
+  "en": "I will stir-fry the vegetables.",
+  "tl": "Ako ang magigisa ng gulay."
+ },
+ {
+  "word": "切",
+  "zh": "請把肉切小塊。",
+  "pinyin": "Qǐng bǎ ròu qiē xiǎo kuài.",
+  "en": "Please cut the meat into small pieces.",
+  "tl": "Pakihiwa ang karne sa maliliit na piraso."
+ },
+ {
+  "word": "洗菜",
+  "zh": "我在廚房洗菜。",
+  "pinyin": "Wǒ zài chúfáng xǐcài.",
+  "en": "I wash vegetables in the kitchen.",
+  "tl": "Naghuhugas ako ng gulay sa kusina."
+ },
+ {
+  "word": "鍋子",
+  "zh": "鍋子很燙，小心！",
+  "pinyin": "Guōzi hěn tàng, xiǎoxīn!",
+  "en": "The pot is very hot, be careful!",
+  "tl": "Napakainit ng kaldero, mag-ingat!"
+ },
+ {
+  "word": "刀子",
+  "zh": "刀子很利，小心！",
+  "pinyin": "Dāozi hěn lì, xiǎoxīn!",
+  "en": "The knife is sharp, be careful!",
+  "tl": "Matalim ang kutsilyo, mag-ingat!"
+ },
+ {
+  "word": "瓦斯",
+  "zh": "要先檢查瓦斯。",
+  "pinyin": "Yào xiān jiǎnchá wǎsī.",
+  "en": "Check the gas first.",
+  "tl": "Tingnan muna ang gasul."
+ },
+ {
+  "word": "關火",
+  "zh": "煮好了，請關火。",
+  "pinyin": "Zhǔ hǎo le, qǐng guānhuǒ.",
+  "en": "It is cooked, please turn off the stove.",
+  "tl": "Luto na, pakipatay ang apoy."
+ },
+ {
+  "word": "電鍋",
+  "zh": "飯在電鍋裡。",
+  "pinyin": "Fàn zài diànguō lǐ.",
+  "en": "The rice is in the rice cooker.",
+  "tl": "Nasa rice cooker ang kanin."
+ },
+ {
+  "word": "買菜",
+  "zh": "我早上去買菜。",
+  "pinyin": "Wǒ zǎoshang qù mǎicài.",
+  "en": "I go grocery shopping in the morning.",
+  "tl": "Namamalengke ako sa umaga."
+ },
+ {
+  "word": "寶寶",
+  "zh": "寶寶睡著了。",
+  "pinyin": "Bǎobǎo shuìzháo le.",
+  "en": "The baby is asleep.",
+  "tl": "Natutulog na ang sanggol."
+ },
+ {
+  "word": "奶瓶",
+  "zh": "奶瓶要洗乾淨。",
+  "pinyin": "Nǎipíng yào xǐ gānjìng.",
+  "en": "The baby bottle must be washed clean.",
+  "tl": "Dapat hugasang mabuti ang bote ng gatas."
+ },
+ {
+  "word": "泡奶",
+  "zh": "我來泡奶給寶寶喝。",
+  "pinyin": "Wǒ lái pàonǎi gěi bǎobǎo hē.",
+  "en": "I will prepare the milk for the baby.",
+  "tl": "Ako ang magtitimpla ng gatas ng sanggol."
+ },
+ {
+  "word": "功課",
+  "zh": "弟弟在寫功課。",
+  "pinyin": "Dìdi zài xiě gōngkè.",
+  "en": "The little boy is doing his homework.",
+  "tl": "Gumagawa ng assignment ang bata."
+ },
+ {
+  "word": "玩",
+  "zh": "小孩在客廳玩。",
+  "pinyin": "Xiǎohái zài kètīng wán.",
+  "en": "The children are playing in the living room.",
+  "tl": "Naglalaro ang mga bata sa sala."
+ },
+ {
+  "word": "哭",
+  "zh": "寶寶一直哭。",
+  "pinyin": "Bǎobǎo yìzhí kū.",
+  "en": "The baby keeps crying.",
+  "tl": "Iyak nang iyak ang sanggol."
+ },
+ {
+  "word": "狗",
+  "zh": "這隻狗很可愛。",
+  "pinyin": "Zhè zhī gǒu hěn kě'ài.",
+  "en": "This dog is very cute.",
+  "tl": "Napakacute ng asong ito."
+ },
+ {
+  "word": "遛狗",
+  "zh": "我每天晚上遛狗。",
+  "pinyin": "Wǒ měitiān wǎnshang liùgǒu.",
+  "en": "I walk the dog every evening.",
+  "tl": "Ipinapasyal ko ang aso tuwing gabi."
+ },
+ {
+  "word": "馬桶",
+  "zh": "馬桶壞了。",
+  "pinyin": "Mǎtǒng huài le.",
+  "en": "The toilet is broken.",
+  "tl": "Sira ang inidoro."
+ },
+ {
+  "word": "房子",
+  "zh": "這間房子很大。",
+  "pinyin": "Zhè jiān fángzi hěn dà.",
+  "en": "This house is very big.",
+  "tl": "Napakalaki ng bahay na ito."
+ },
+ {
+  "word": "整理",
+  "zh": "我整理房間。",
+  "pinyin": "Wǒ zhěnglǐ fángjiān.",
+  "en": "I tidy up the room.",
+  "tl": "Inaayos ko ang kuwarto."
+ },
+ {
+  "word": "陌生人",
+  "zh": "不要幫陌生人開門。",
+  "pinyin": "Búyào bāng mòshēngrén kāimén.",
+  "en": "Do not open the door for strangers.",
+  "tl": "Huwag magbukas ng pinto para sa estranghero."
+ },
+ {
+  "word": "脫鞋",
+  "zh": "進門要脫鞋。",
+  "pinyin": "Jìnmén yào tuōxié.",
+  "en": "Take off your shoes when you enter.",
+  "tl": "Maghubad ng sapatos kapag papasok."
+ },
+ {
+  "word": "樓梯",
+  "zh": "樓梯很滑，小心！",
+  "pinyin": "Lóutī hěn huá, xiǎoxīn!",
+  "en": "The stairs are slippery, be careful!",
+  "tl": "Madulas ang hagdan, mag-ingat!"
+ },
+ {
+  "word": "電梯",
+  "zh": "請搭電梯上樓。",
+  "pinyin": "Qǐng dā diàntī shànglóu.",
+  "en": "Please take the elevator upstairs.",
+  "tl": "Sumakay po kayo ng elevator paakyat."
+ },
+ {
+  "word": "下樓",
+  "zh": "我下樓倒垃圾。",
+  "pinyin": "Wǒ xiàlóu dào lèsè.",
+  "en": "I go downstairs to take out the trash.",
+  "tl": "Bababa ako para magtapon ng basura."
+ },
+ {
+  "word": "窗簾",
+  "zh": "請把窗簾拉開。",
+  "pinyin": "Qǐng bǎ chuānglián lākāi.",
+  "en": "Please open the curtains.",
+  "tl": "Pakibuksan ang kurtina."
+ },
+ {
+  "word": "櫃子",
+  "zh": "碗放在櫃子裡。",
+  "pinyin": "Wǎn fàngzài guìzi lǐ.",
+  "en": "The bowls are in the cabinet.",
+  "tl": "Nasa kabinet ang mga mangkok."
+ },
+ {
+  "word": "抽屜",
+  "zh": "剪刀在抽屜裡。",
+  "pinyin": "Jiǎndāo zài chōutì lǐ.",
+  "en": "The scissors are in the drawer.",
+  "tl": "Nasa drawer ang gunting."
+ },
+ {
+  "word": "畚箕",
+  "zh": "請拿畚箕過來。",
+  "pinyin": "Qǐng ná běnjī guòlái.",
+  "en": "Please bring the dustpan over.",
+  "tl": "Pakidala rito ang pandakot."
+ },
+ {
+  "word": "熨斗",
+  "zh": "小心，熨斗很燙。",
+  "pinyin": "Xiǎoxīn, yùndǒu hěn tàng.",
+  "en": "Careful, the iron is very hot.",
+  "tl": "Mag-ingat, napakainit ng plantsa."
+ },
+ {
+  "word": "澆花",
+  "zh": "我每天早上澆花。",
+  "pinyin": "Wǒ měitiān zǎoshang jiāohuā.",
+  "en": "I water the plants every morning.",
+  "tl": "Nagdidilig ako ng halaman tuwing umaga."
+ },
+ {
+  "word": "濕",
+  "zh": "衣服還是濕的。",
+  "pinyin": "Yīfu háishì shī de.",
+  "en": "The clothes are still wet.",
+  "tl": "Basa pa ang damit."
+ },
+ {
+  "word": "乾",
+  "zh": "衣服乾了。",
+  "pinyin": "Yīfu gān le.",
+  "en": "The clothes are dry.",
+  "tl": "Tuyo na ang damit."
+ },
+ {
+  "word": "工廠",
+  "zh": "工廠離宿舍很近。",
+  "pinyin": "Gōngchǎng lí sùshè hěn jìn.",
+  "en": "The factory is close to the dormitory.",
+  "tl": "Malapit ang pabrika sa dormitoryo."
+ },
+ {
+  "word": "產線",
+  "zh": "我在第三條產線工作。",
+  "pinyin": "Wǒ zài dì-sān tiáo chǎnxiàn gōngzuò.",
+  "en": "I work on production line three.",
+  "tl": "Nagtatrabaho ako sa ikatlong production line."
+ },
+ {
+  "word": "開機",
+  "zh": "先開機，再放材料。",
+  "pinyin": "Xiān kāijī, zài fàng cáiliào.",
+  "en": "Start the machine first, then put in the materials.",
+  "tl": "Buksan muna ang makina bago ilagay ang materyales."
+ },
+ {
+  "word": "關機",
+  "zh": "下班前要關機。",
+  "pinyin": "Xiàbān qián yào guānjī.",
+  "en": "Shut down the machine before leaving work.",
+  "tl": "Patayin ang makina bago umuwi."
+ },
+ {
+  "word": "開關",
+  "zh": "開關在牆上。",
+  "pinyin": "Kāiguān zài qiángshàng.",
+  "en": "The switch is on the wall.",
+  "tl": "Nasa dingding ang switch."
+ },
+ {
+  "word": "零件",
+  "zh": "這個零件壞了。",
+  "pinyin": "Zhège língjiàn huài le.",
+  "en": "This part is broken.",
+  "tl": "Sira ang piyesang ito."
+ },
+ {
+  "word": "材料",
+  "zh": "材料不夠了。",
+  "pinyin": "Cáiliào bú gòu le.",
+  "en": "The materials are not enough.",
+  "tl": "Kulang na ang materyales."
+ },
+ {
+  "word": "產品",
+  "zh": "這個產品很好。",
+  "pinyin": "Zhège chǎnpǐn hěn hǎo.",
+  "en": "This product is very good.",
+  "tl": "Maganda ang produktong ito."
+ },
+ {
+  "word": "品管",
+  "zh": "品管主管來檢查產品。",
+  "pinyin": "Pǐnguǎn zhǔguǎn lái jiǎnchá chǎnpǐn.",
+  "en": "The quality control supervisor comes to inspect the products.",
+  "tl": "Dumating ang tagapamahala ng quality control para suriin ang mga produkto."
+ },
+ {
+  "word": "品質",
+  "zh": "我們要注意品質。",
+  "pinyin": "Wǒmen yào zhùyì pǐnzhí.",
+  "en": "We must pay attention to quality.",
+  "tl": "Kailangang bigyang-pansin ang kalidad."
+ },
+ {
+  "word": "檢查",
+  "zh": "請檢查機器。",
+  "pinyin": "Qǐng jiǎnchá jīqì.",
+  "en": "Please check the machine.",
+  "tl": "Pakisuri po ang makina."
+ },
+ {
+  "word": "數量",
+  "zh": "數量對不對？",
+  "pinyin": "Shùliàng duì bú duì?",
+  "en": "Is the quantity correct?",
+  "tl": "Tama ba ang dami?"
+ },
+ {
+  "word": "數",
+  "zh": "請數一下有幾個。",
+  "pinyin": "Qǐng shǔ yíxià yǒu jǐ ge.",
+  "en": "Please count how many there are.",
+  "tl": "Pakibilang kung ilan ang mga ito."
+ },
+ {
+  "word": "包裝",
+  "zh": "這個產品要包裝好。",
+  "pinyin": "Zhège chǎnpǐn yào bāozhuāng hǎo.",
+  "en": "This product must be packed well.",
+  "tl": "Dapat i-pack nang maayos ang produktong ito."
+ },
+ {
+  "word": "貼",
+  "zh": "請貼上標籤。",
+  "pinyin": "Qǐng tiē shàng biāoqiān.",
+  "en": "Please stick on the label.",
+  "tl": "Pakidikit ang label."
+ },
+ {
+  "word": "紙箱",
+  "zh": "紙箱放在倉庫。",
+  "pinyin": "Zhǐxiāng fàngzài cāngkù.",
+  "en": "The cartons are in the warehouse.",
+  "tl": "Nasa bodega ang mga karton."
+ },
+ {
+  "word": "搬",
+  "zh": "請幫我搬這個箱子。",
+  "pinyin": "Qǐng bāng wǒ bān zhège xiāngzi.",
+  "en": "Please help me carry this box.",
+  "tl": "Pakitulungan po akong buhatin ang kahong ito."
+ },
+ {
+  "word": "推車",
+  "zh": "用推車搬比較快。",
+  "pinyin": "Yòng tuīchē bān bǐjiào kuài.",
+  "en": "Moving it with a trolley is faster.",
+  "tl": "Mas mabilis maglipat gamit ang kariton."
+ },
+ {
+  "word": "堆高機",
+  "zh": "堆高機很危險。",
+  "pinyin": "Duīgāojī hěn wéixiǎn.",
+  "en": "The forklift is dangerous.",
+  "tl": "Delikado ang forklift."
+ },
+ {
+  "word": "倉庫",
+  "zh": "倉庫在後面。",
+  "pinyin": "Cāngkù zài hòumiàn.",
+  "en": "The warehouse is at the back.",
+  "tl": "Nasa likod ang bodega."
+ },
+ {
+  "word": "螺絲",
+  "zh": "這個螺絲掉了。",
+  "pinyin": "Zhège luósī diào le.",
+  "en": "This screw has fallen off.",
+  "tl": "Nahulog ang turnilyong ito."
+ },
+ {
+  "word": "工具",
+  "zh": "工具請放回去。",
+  "pinyin": "Gōngjù qǐng fàng huíqù.",
+  "en": "Please put the tools back.",
+  "tl": "Pakibalik po ang mga gamit."
+ },
+ {
+  "word": "剪刀",
+  "zh": "請借我剪刀。",
+  "pinyin": "Qǐng jiè wǒ jiǎndāo.",
+  "en": "Please lend me the scissors.",
+  "tl": "Pakihiram po ng gunting."
+ },
+ {
+  "word": "膠帶",
+  "zh": "紙箱要貼膠帶。",
+  "pinyin": "Zhǐxiāng yào tiē jiāodài.",
+  "en": "Tape up the carton.",
+  "tl": "Lagyan ng tape ang karton."
+ },
+ {
+  "word": "尺寸",
+  "zh": "這個尺寸不對。",
+  "pinyin": "Zhège chǐcùn bú duì.",
+  "en": "This size is not right.",
+  "tl": "Mali ang sukat na ito."
+ },
+ {
+  "word": "重",
+  "zh": "這個箱子很重。",
+  "pinyin": "Zhège xiāngzi hěn zhòng.",
+  "en": "This box is heavy.",
+  "tl": "Mabigat ang kahong ito."
+ },
+ {
+  "word": "輕",
+  "zh": "這個袋子很輕。",
+  "pinyin": "Zhège dàizi hěn qīng.",
+  "en": "This bag is light.",
+  "tl": "Magaan ang supot na ito."
+ },
+ {
+  "word": "漏",
+  "zh": "水管漏水了。",
+  "pinyin": "Shuǐguǎn lòushuǐ le.",
+  "en": "The pipe is leaking water.",
+  "tl": "Tumutulo ang tubig sa tubo."
+ },
+ {
+  "word": "故障",
+  "zh": "機器故障了。",
+  "pinyin": "Jīqì gùzhàng le.",
+  "en": "The machine has broken down.",
+  "tl": "Nasira ang makina."
+ },
+ {
+  "word": "維修",
+  "zh": "請叫維修的人來。",
+  "pinyin": "Qǐng jiào wéixiū de rén lái.",
+  "en": "Please call the repair person.",
+  "tl": "Pakitawag ang mag-aayos."
+ },
+ {
+  "word": "噪音",
+  "zh": "工廠的噪音很大。",
+  "pinyin": "Gōngchǎng de zàoyīn hěn dà.",
+  "en": "The noise in the factory is very loud.",
+  "tl": "Napakaingay sa pabrika."
+ },
+ {
+  "word": "產量",
+  "zh": "今天的產量很多。",
+  "pinyin": "Jīntiān de chǎnliàng hěnduō.",
+  "en": "Today's output is high.",
+  "tl": "Marami ang nagawa ngayon."
+ },
+ {
+  "word": "清潔",
+  "zh": "下班前要清潔機器。",
+  "pinyin": "Xiàbān qián yào qīngjié jīqì.",
+  "en": "Clean the machine before leaving work.",
+  "tl": "Linisin ang makina bago umuwi."
+ },
+ {
+  "word": "報表",
+  "zh": "請把數量寫在報表上。",
+  "pinyin": "Qǐng bǎ shùliàng xiě zài bàobiǎo shàng.",
+  "en": "Please write the quantity on the report form.",
+  "tl": "Isulat ang dami sa report form."
+ },
+ {
+  "word": "換班",
+  "zh": "我想跟同事換班。",
+  "pinyin": "Wǒ xiǎng gēn tóngshì huànbān.",
+  "en": "I want to swap shifts with a coworker.",
+  "tl": "Gusto kong makipagpalit ng shift sa katrabaho."
+ },
+ {
+  "word": "工號",
+  "zh": "我的工號是五零二。",
+  "pinyin": "Wǒ de gōnghào shì wǔ líng èr.",
+  "en": "My employee number is 502.",
+  "tl": "Numero 502 ang employee number ko."
+ },
+ {
+  "word": "一直",
+  "zh": "機器一直在響。",
+  "pinyin": "Jīqì yìzhí zài xiǎng.",
+  "en": "The machine keeps making noise.",
+  "tl": "Patuloy na tumutunog ang makina."
+ },
+ {
+  "word": "那邊",
+  "zh": "倉庫在那邊。",
+  "pinyin": "Cāngkù zài nàbiān.",
+  "en": "The warehouse is over there.",
+  "tl": "Nandoon ang bodega."
+ },
+ {
+  "word": "台",
+  "zh": "這台機器很新。",
+  "pinyin": "Zhè tái jīqì hěn xīn.",
+  "en": "This machine is new.",
+  "tl": "Bago ang makinang ito."
+ },
+ {
+  "word": "農場",
+  "zh": "農場在山上。",
+  "pinyin": "Nóngcháng zài shānshàng.",
+  "en": "The farm is in the mountains.",
+  "tl": "Nasa bundok ang bukid."
+ },
+ {
+  "word": "田",
+  "zh": "田裡有很多水。",
+  "pinyin": "Tián lǐ yǒu hěnduō shuǐ.",
+  "en": "There is a lot of water in the field.",
+  "tl": "Maraming tubig sa bukid."
+ },
+ {
+  "word": "菜園",
+  "zh": "菜園裡有高麗菜。",
+  "pinyin": "Càiyuán lǐ yǒu gāolícài.",
+  "en": "There is cabbage in the vegetable garden.",
+  "tl": "May repolyo sa hardin ng gulay."
+ },
+ {
+  "word": "溫室",
+  "zh": "溫室裡很熱。",
+  "pinyin": "Wēnshì lǐ hěn rè.",
+  "en": "It is hot in the greenhouse.",
+  "tl": "Mainit sa loob ng greenhouse."
+ },
+ {
+  "word": "種",
+  "zh": "我們在田裡種菜。",
+  "pinyin": "Wǒmen zài tián lǐ zhòng cài.",
+  "en": "We plant vegetables in the field.",
+  "tl": "Nagtatanim kami ng gulay sa bukid."
+ },
+ {
+  "word": "種子",
+  "zh": "請把種子放進土裡。",
+  "pinyin": "Qǐng bǎ zhǒngzǐ fàngjìn tǔ lǐ.",
+  "en": "Please put the seeds in the soil.",
+  "tl": "Ilagay ang mga buto sa lupa."
+ },
+ {
+  "word": "水管",
+  "zh": "請把水管拿過來。",
+  "pinyin": "Qǐng bǎ shuǐguǎn ná guòlái.",
+  "en": "Please bring the hose over.",
+  "tl": "Pakidala rito ang hose."
+ },
+ {
+  "word": "肥料",
+  "zh": "肥料在倉庫裡。",
+  "pinyin": "Féiliào zài cāngkù lǐ.",
+  "en": "The fertilizer is in the warehouse.",
+  "tl": "Nasa bodega ang pataba."
+ },
+ {
+  "word": "施肥",
+  "zh": "下午要施肥。",
+  "pinyin": "Xiàwǔ yào shīféi.",
+  "en": "We need to fertilize in the afternoon.",
+  "tl": "Magpapataba kami mamayang hapon."
+ },
+ {
+  "word": "噴",
+  "zh": "請在葉子上噴水。",
+  "pinyin": "Qǐng zài yèzi shàng pēnshuǐ.",
+  "en": "Please spray water on the leaves.",
+  "tl": "Pakisprayan ng tubig ang mga dahon."
+ },
+ {
+  "word": "除草",
+  "zh": "早上我們除草。",
+  "pinyin": "Zǎoshang wǒmen chúcǎo.",
+  "en": "In the morning we weed.",
+  "tl": "Sa umaga, nagbubunot kami ng damo."
+ },
+ {
+  "word": "草",
+  "zh": "田裡的草很多。",
+  "pinyin": "Tián lǐ de cǎo hěnduō.",
+  "en": "There are many weeds in the field.",
+  "tl": "Maraming damo sa bukid."
+ },
+ {
+  "word": "採",
+  "zh": "請小心採水果。",
+  "pinyin": "Qǐng xiǎoxīn cǎi shuǐguǒ.",
+  "en": "Please pick the fruit carefully.",
+  "tl": "Dahan-dahang pumitas ng prutas."
+ },
+ {
+  "word": "採收",
+  "zh": "下個星期要採收。",
+  "pinyin": "Xià ge xīngqí yào cǎishōu.",
+  "en": "We will harvest next week.",
+  "tl": "Aanihin na sa susunod na linggo."
+ },
+ {
+  "word": "籃子",
+  "zh": "籃子裡有很多水果。",
+  "pinyin": "Lánzi lǐ yǒu hěnduō shuǐguǒ.",
+  "en": "There is a lot of fruit in the basket.",
+  "tl": "Maraming prutas sa basket."
+ },
+ {
+  "word": "鋤頭",
+  "zh": "用鋤頭挖土。",
+  "pinyin": "Yòng chútou wātǔ.",
+  "en": "Dig the soil with a hoe.",
+  "tl": "Humukay ng lupa gamit ang asarol."
+ },
+ {
+  "word": "鐮刀",
+  "zh": "鐮刀很利，小心！",
+  "pinyin": "Liándāo hěn lì, xiǎoxīn!",
+  "en": "The sickle is sharp, be careful!",
+  "tl": "Matalim ang karit, mag-ingat!"
+ },
+ {
+  "word": "剪",
+  "zh": "請把樹枝剪短。",
+  "pinyin": "Qǐng bǎ shùzhī jiǎnduǎn.",
+  "en": "Please trim the branches short.",
+  "tl": "Pakigupit ang mga sanga nang mas maikli."
+ },
+ {
+  "word": "樹",
+  "zh": "那棵樹很高。",
+  "pinyin": "Nà kē shù hěn gāo.",
+  "en": "That tree is very tall.",
+  "tl": "Napakataas ng punong iyon."
+ },
+ {
+  "word": "葉子",
+  "zh": "葉子變黃了。",
+  "pinyin": "Yèzi biàn huáng le.",
+  "en": "The leaves have turned yellow.",
+  "tl": "Naninilaw na ang mga dahon."
+ },
+ {
+  "word": "花",
+  "zh": "園子裡有很多花。",
+  "pinyin": "Yuánzi lǐ yǒu hěnduō huā.",
+  "en": "There are many flowers in the garden.",
+  "tl": "Maraming bulaklak sa hardin."
+ },
+ {
+  "word": "香蕉",
+  "zh": "我早上吃一根香蕉。",
+  "pinyin": "Wǒ zǎoshang chī yì gēn xiāngjiāo.",
+  "en": "I eat a banana in the morning.",
+  "tl": "Kumakain ako ng saging tuwing umaga."
+ },
+ {
+  "word": "高麗菜",
+  "zh": "這顆高麗菜很大。",
+  "pinyin": "Zhè kē gāolícài hěn dà.",
+  "en": "This cabbage is very big.",
+  "tl": "Napakalaki ng repolyong ito."
+ },
+ {
+  "word": "草莓",
+  "zh": "草莓很甜。",
+  "pinyin": "Cǎoméi hěn tián.",
+  "en": "The strawberries are sweet.",
+  "tl": "Matamis ang mga strawberry."
+ },
+ {
+  "word": "雞",
+  "zh": "雞在雞舍裡。",
+  "pinyin": "Jī zài jīshè lǐ.",
+  "en": "The chickens are in the chicken house.",
+  "tl": "Nasa manukan ang mga manok."
+ },
+ {
+  "word": "撿",
+  "zh": "請把雞蛋撿起來。",
+  "pinyin": "Qǐng bǎ jīdàn jiǎn qǐlái.",
+  "en": "Please pick up the eggs.",
+  "tl": "Pakikuha ang mga itlog."
+ },
+ {
+  "word": "牛",
+  "zh": "農場有三隻牛。",
+  "pinyin": "Nóngcháng yǒu sān zhī niú.",
+  "en": "The farm has three cows.",
+  "tl": "May tatlong baka sa bukid."
+ },
+ {
+  "word": "飼料",
+  "zh": "請拿飼料給雞吃。",
+  "pinyin": "Qǐng ná sìliào gěi jī chī.",
+  "en": "Please get feed for the chickens.",
+  "tl": "Pakikuha ng patuka para sa mga manok."
+ },
+ {
+  "word": "曬",
+  "zh": "把衣服拿去曬。",
+  "pinyin": "Bǎ yīfu ná qù shài.",
+  "en": "Take the clothes out to dry in the sun.",
+  "tl": "Ilabas ang mga damit para ibilad sa araw."
+ },
+ {
+  "word": "帽子",
+  "zh": "太陽很大，請戴帽子。",
+  "pinyin": "Tài yáng hěn dà, qǐng dài màozi.",
+  "en": "The sun is strong, please wear a hat.",
+  "tl": "Matindi ang araw, magsuot po kayo ng sombrero."
+ },
+ {
+  "word": "雨鞋",
+  "zh": "下雨天要穿雨鞋。",
+  "pinyin": "Xiàyǔ tiān yào chuān yǔxié.",
+  "en": "Wear rain boots on rainy days.",
+  "tl": "Magsuot ng botang pang-ulan kapag umuulan."
+ },
+ {
+  "word": "蟲",
+  "zh": "菜上有很多蟲。",
+  "pinyin": "Cài shàng yǒu hěnduō chóng.",
+  "en": "There are many bugs on the vegetables.",
+  "tl": "Maraming insekto sa mga gulay."
+ },
+ {
+  "word": "蛇",
+  "zh": "田裡有蛇，要小心。",
+  "pinyin": "Tián lǐ yǒu shé, yào xiǎoxīn.",
+  "en": "There are snakes in the field, be careful.",
+  "tl": "May ahas sa bukid, mag-ingat."
+ },
+ {
+  "word": "蚊子",
+  "zh": "晚上蚊子很多。",
+  "pinyin": "Wǎnshang wénzi hěnduō.",
+  "en": "There are many mosquitoes at night.",
+  "tl": "Maraming lamok sa gabi."
+ },
+ {
+  "word": "推",
+  "zh": "請把門推開。",
+  "pinyin": "Qǐng bǎ mén tuīkāi.",
+  "en": "Please push the door open.",
+  "tl": "Pakitulak ang pinto."
+ },
+ {
+  "word": "拉",
+  "zh": "請把門拉開。",
+  "pinyin": "Qǐng bǎ mén lākāi.",
+  "en": "Please pull the door open.",
+  "tl": "Pakihila ang pinto."
+ },
+ {
+  "word": "挖",
+  "zh": "我們要挖一個洞。",
+  "pinyin": "Wǒmen yào wā yí ge dòng.",
+  "en": "We need to dig a hole.",
+  "tl": "Kailangan naming humukay ng butas."
+ },
+ {
+  "word": "土",
+  "zh": "這裡的土很軟。",
+  "pinyin": "Zhèlǐ de tǔ hěn ruǎn.",
+  "en": "The soil here is soft.",
+  "tl": "Malambot ang lupa rito."
+ },
+ {
+  "word": "那些",
+  "zh": "那些箱子是新的。",
+  "pinyin": "Nàxiē xiāngzi shì xīn de.",
+  "en": "Those boxes are new.",
+  "tl": "Bago ang mga kahong iyon."
+ },
+ {
+  "word": "傍晚",
+  "zh": "傍晚的時候很涼快。",
+  "pinyin": "Bāngwǎn de shíhòu hěn liángkuài.",
+  "en": "It is cool at dusk.",
+  "tl": "Presko ang hangin kapag takipsilim."
+ },
+ {
+  "word": "醫院",
+  "zh": "醫院離這裡不遠。",
+  "pinyin": "Yīyuàn lí zhèlǐ bù yuǎn.",
+  "en": "The hospital is not far from here.",
+  "tl": "Hindi malayo ang ospital mula rito."
+ },
+ {
+  "word": "診所",
+  "zh": "我去診所看醫生。",
+  "pinyin": "Wǒ qù zhěnsuǒ kàn yīshēng.",
+  "en": "I go to the clinic to see a doctor.",
+  "tl": "Pumupunta ako sa klinika para magpatingin sa doktor."
+ },
+ {
+  "word": "醫生",
+  "zh": "醫生說要多休息。",
+  "pinyin": "Yīshēng shuō yào duō xiūxí.",
+  "en": "The doctor says to rest more.",
+  "tl": "Sabi ng doktor, magpahinga nang mabuti."
+ },
+ {
+  "word": "護理師",
+  "zh": "護理師幫阿公量血壓。",
+  "pinyin": "Hùlǐshī bāng āgōng liáng xiěyā.",
+  "en": "The nurse measures Grandpa's blood pressure.",
+  "tl": "Sinusukat ng nars ang blood pressure ni Lolo."
+ },
+ {
+  "word": "牙醫",
+  "zh": "我明天要去看牙醫。",
+  "pinyin": "Wǒ míngtiān yào qù kàn yáyī.",
+  "en": "I am going to see the dentist tomorrow.",
+  "tl": "Pupunta ako sa dentista bukas."
+ },
+ {
+  "word": "看醫生",
+  "zh": "阿嬤今天要看醫生。",
+  "pinyin": "Ámà jīntiān yào kàn yīshēng.",
+  "en": "Grandma is going to see the doctor today.",
+  "tl": "Magpapatingin sa doktor si Lola ngayon."
+ },
+ {
+  "word": "藥局",
+  "zh": "藥局在診所旁邊。",
+  "pinyin": "Yàojú zài zhěnsuǒ pángbiān.",
+  "en": "The pharmacy is next to the clinic.",
+  "tl": "Katabi ng klinika ang botika."
+ },
+ {
+  "word": "藥師",
+  "zh": "藥師說這個藥飯後吃。",
+  "pinyin": "Yàoshī shuō zhège yào fànhòu chī.",
+  "en": "The pharmacist says to take this medicine after meals.",
+  "tl": "Sabi ng parmasyutiko, inumin ang gamot na ito pagkatapos kumain."
+ },
+ {
+  "word": "頭",
+  "zh": "請小心你的頭！",
+  "pinyin": "Qǐng xiǎoxīn nǐ de tóu!",
+  "en": "Watch your head!",
+  "tl": "Ingat ang ulo mo!"
+ },
+ {
+  "word": "頭暈",
+  "zh": "我今天有一點頭暈。",
+  "pinyin": "Wǒ jīntiān yǒu yìdiǎn tóuyūn.",
+  "en": "I feel a little dizzy today.",
+  "tl": "Medyo nahihilo ako ngayon."
+ },
+ {
+  "word": "肚子",
+  "zh": "阿公的肚子有一點脹。",
+  "pinyin": "Āgōng de dùzi yǒu yìdiǎn zhàng.",
+  "en": "Grandpa's stomach feels a little bloated.",
+  "tl": "Medyo kumakabag ang tiyan ni Lolo."
+ },
+ {
+  "word": "肚子痛",
+  "zh": "阿公說肚子痛。",
+  "pinyin": "Āgōng shuō dùzi tòng.",
+  "en": "Grandpa says he has a stomachache.",
+  "tl": "Sabi ni Lolo, masakit ang tiyan niya."
+ },
+ {
+  "word": "牙痛",
+  "zh": "牙痛的時候要看牙醫。",
+  "pinyin": "Yátòng de shíhòu yào kàn yáyī.",
+  "en": "See a dentist when you have a toothache.",
+  "tl": "Magpatingin sa dentista kapag masakit ang ngipin."
+ },
+ {
+  "word": "喉嚨",
+  "zh": "我的喉嚨很痛。",
+  "pinyin": "Wǒ de hóulong hěn tòng.",
+  "en": "My throat hurts a lot.",
+  "tl": "Masakit na masakit ang lalamunan ko."
+ },
+ {
+  "word": "感冒",
+  "zh": "阿嬤感冒了。",
+  "pinyin": "Ámà gǎnmào le.",
+  "en": "Grandma has a cold.",
+  "tl": "May sipon at ubo si Lola."
+ },
+ {
+  "word": "鼻子",
+  "zh": "她的鼻子很紅。",
+  "pinyin": "Tā de bízi hěn hóng.",
+  "en": "Her nose is very red.",
+  "tl": "Pulang-pula ang ilong niya."
+ },
+ {
+  "word": "流鼻水",
+  "zh": "我一直流鼻水。",
+  "pinyin": "Wǒ yìzhí liú bíshuǐ.",
+  "en": "My nose keeps running.",
+  "tl": "Tumutulo ang sipon ko."
+ },
+ {
+  "word": "眼睛",
+  "zh": "阿公的眼睛不舒服。",
+  "pinyin": "Āgōng de yǎnjīng bù shūfu.",
+  "en": "Grandpa's eyes are uncomfortable.",
+  "tl": "Masama ang pakiramdam ng mata ni Lolo."
+ },
+ {
+  "word": "耳朵",
+  "zh": "阿嬤的耳朵聽不清楚。",
+  "pinyin": "Ámà de ěrduo tīng bù qīngchǔ.",
+  "en": "Grandma cannot hear clearly.",
+  "tl": "Hindi malinaw ang pandinig ni Lola."
+ },
+ {
+  "word": "手",
+  "zh": "請洗手。",
+  "pinyin": "Qǐng xǐshǒu.",
+  "en": "Please wash your hands.",
+  "tl": "Maghugas po kayo ng kamay."
+ },
+ {
+  "word": "腳",
+  "zh": "我的腳很痛。",
+  "pinyin": "Wǒ de jiǎo hěn tòng.",
+  "en": "My foot hurts a lot.",
+  "tl": "Masakit na masakit ang paa ko."
+ },
+ {
+  "word": "背",
+  "zh": "阿公的背很痛。",
+  "pinyin": "Āgōng de bèi hěn tòng.",
+  "en": "Grandpa's back hurts.",
+  "tl": "Masakit ang likod ni Lolo."
+ },
+ {
+  "word": "腰",
+  "zh": "阿嬤的腰不舒服。",
+  "pinyin": "Ámà de yāo bù shūfu.",
+  "en": "Grandma's lower back is uncomfortable.",
+  "tl": "Masakit ang baywang ni Lola."
+ },
+ {
+  "word": "想吐",
+  "zh": "我覺得想吐。",
+  "pinyin": "Wǒ juéde xiǎng tù.",
+  "en": "I feel like vomiting.",
+  "tl": "Nasusuka ako."
+ },
+ {
+  "word": "吐",
+  "zh": "阿公吐了。",
+  "pinyin": "Āgōng tù le.",
+  "en": "Grandpa vomited.",
+  "tl": "Nagsuka si Lolo."
+ },
+ {
+  "word": "次",
+  "zh": "一個星期我去市場兩次。",
+  "pinyin": "Yí ge xīngqí wǒ qù shìcháng liǎng cì.",
+  "en": "I go to the market twice a week.",
+  "tl": "Dalawang beses akong pumupunta sa palengke sa isang linggo."
+ },
+ {
+  "word": "顆",
+  "zh": "一次吃兩顆藥。",
+  "pinyin": "Yí cì chī liǎng kē yào.",
+  "en": "Take two pills each time.",
+  "tl": "Dalawang tableta ang iniinom sa bawat oras."
+ },
+ {
+  "word": "睡前",
+  "zh": "這包藥要睡前吃。",
+  "pinyin": "Zhè bāo yào yào shuìqián chī.",
+  "en": "Take this pack of medicine before bed.",
+  "tl": "Inumin ang pakete ng gamot na ito bago matulog."
+ },
+ {
+  "word": "打針",
+  "zh": "醫生說要打針。",
+  "pinyin": "Yīshēng shuō yào dǎzhēn.",
+  "en": "The doctor says an injection is needed.",
+  "tl": "Sabi ng doktor, kailangang turukan."
+ },
+ {
+  "word": "驗血",
+  "zh": "明天早上要驗血。",
+  "pinyin": "Míngtiān zǎoshang yào yànxiě.",
+  "en": "A blood test is needed tomorrow morning.",
+  "tl": "Bukas ng umaga, kailangang magpakuha ng dugo."
+ },
+ {
+  "word": "住院",
+  "zh": "阿公要住院三天。",
+  "pinyin": "Āgōng yào zhùyuàn sān tiān.",
+  "en": "Grandpa has to stay in the hospital for three days.",
+  "tl": "Maco-confine si Lolo nang tatlong araw."
+ },
+ {
+  "word": "嚴重",
+  "zh": "阿嬤的病不嚴重。",
+  "pinyin": "Ámà de bìng bù yánzhòng.",
+  "en": "Grandma's illness is not serious.",
+  "tl": "Hindi malala ang sakit ni Lola."
+ },
+ {
+  "word": "好多了",
+  "zh": "我吃了藥，好多了。",
+  "pinyin": "Wǒ chī le yào, hǎo duō le.",
+  "en": "I took the medicine and feel much better.",
+  "tl": "Uminom ako ng gamot, mas mabuti na ang pakiramdam ko."
+ },
+ {
+  "word": "藥水",
+  "zh": "孩子要喝藥水。",
+  "pinyin": "Háizi yào hē yàoshuǐ.",
+  "en": "The child needs to take liquid medicine.",
+  "tl": "Kailangang uminom ng gamot na likido ang bata."
+ },
+ {
+  "word": "開藥",
+  "zh": "醫生幫阿公開藥。",
+  "pinyin": "Yīshēng bāng āgōng kāiyào.",
+  "en": "The doctor prescribes medicine for Grandpa.",
+  "tl": "Nagreseta ng gamot ang doktor para kay Lolo."
+ },
+ {
+  "word": "症狀",
+  "zh": "請說一下你的症狀。",
+  "pinyin": "Qǐng shuō yíxià nǐ de zhèngzhuàng.",
+  "en": "Please tell me your symptoms.",
+  "tl": "Pakisabi po ang mga sintomas ninyo."
+ },
+ {
+  "word": "部分負擔",
+  "zh": "看醫生要付部分負擔。",
+  "pinyin": "Kàn yīshēng yào fù bùfèn fùdān.",
+  "en": "You pay a co-payment when seeing a doctor.",
+  "tl": "May co-payment kapag nagpapatingin sa doktor."
+ },
+ {
+  "word": "掛號費",
+  "zh": "掛號費一百五十塊。",
+  "pinyin": "Guàhàofèi yìbǎi wǔshí kuài.",
+  "en": "The registration fee is 150 dollars.",
+  "tl": "Isang daan at limampung dolyar ang bayad sa pagpaparehistro."
+ },
+ {
+  "word": "最好",
+  "zh": "感冒最好多休息。",
+  "pinyin": "Gǎnmào zuìhǎo duō xiūxí.",
+  "en": "When you have a cold, it is best to rest more.",
+  "tl": "Kapag may sipon at ubo, pinakamabuting magpahinga nang marami."
+ },
+ {
+  "word": "頭髮",
+  "zh": "阿嬤的頭髮很長。",
+  "pinyin": "Ámà de tóufǎ hěn zhǎng.",
+  "en": "Grandma's hair is very long.",
+  "tl": "Mahaba ang buhok ni Lola."
+ },
+ {
+  "word": "手臂",
+  "zh": "他的手臂受傷了。",
+  "pinyin": "Tā de shǒubì shòushāng le.",
+  "en": "His arm is injured.",
+  "tl": "Nasugatan ang braso niya."
+ },
+ {
+  "word": "腿",
+  "zh": "阿公的腿沒有力氣。",
+  "pinyin": "Āgōng de tuǐ méiyǒu lìqì.",
+  "en": "Grandpa's legs have no strength.",
+  "tl": "Walang lakas ang mga binti ni Lolo."
+ },
+ {
+  "word": "膝蓋",
+  "zh": "阿嬤的膝蓋很痛。",
+  "pinyin": "Ámà de xīgài hěn tòng.",
+  "en": "Grandma's knees hurt a lot.",
+  "tl": "Masakit na masakit ang tuhod ni Lola."
+ },
+ {
+  "word": "心臟",
+  "zh": "阿公的心臟不好。",
+  "pinyin": "Āgōng de xīnzàng bù hǎo.",
+  "en": "Grandpa's heart is not good.",
+  "tl": "Mahina ang puso ni Lolo."
+ },
+ {
+  "word": "充電器",
+  "zh": "我的充電器壞了。",
+  "pinyin": "Wǒ de chōngdiànqì huài le.",
+  "en": "My charger is broken.",
+  "tl": "Sira ang charger ko."
+ },
+ {
+  "word": "訊號",
+  "zh": "這裡沒有訊號。",
+  "pinyin": "Zhèlǐ méiyǒu xùnhào.",
+  "en": "There is no signal here.",
+  "tl": "Walang signal dito."
+ },
+ {
+  "word": "上網",
+  "zh": "我晚上上網看新聞。",
+  "pinyin": "Wǒ wǎnshang shàngwǎng kàn xīnwén.",
+  "en": "I go online to read the news at night.",
+  "tl": "Nagi-internet ako sa gabi para magbasa ng balita."
+ },
+ {
+  "word": "下載",
+  "zh": "請幫我下載這張照片。",
+  "pinyin": "Qǐng bāng wǒ xiàzài zhè zhāng zhàopiàn.",
+  "en": "Please download this photo for me.",
+  "tl": "Pakidownload po ang litratong ito para sa akin."
+ },
+ {
+  "word": "打電話",
+  "zh": "我想打電話回家。",
+  "pinyin": "Wǒ xiǎng dǎ diànhuà huíjiā.",
+  "en": "I want to call home.",
+  "tl": "Gusto kong tumawag sa amin."
+ },
+ {
+  "word": "傳",
+  "zh": "請傳照片給我。",
+  "pinyin": "Qǐng chuán zhàopiàn gěi wǒ.",
+  "en": "Please send me the photo.",
+  "tl": "Pakipadala sa akin ang litrato."
+ },
+ {
+  "word": "訊息",
+  "zh": "我收到老闆的訊息。",
+  "pinyin": "Wǒ shōudào lǎobǎn de xùnxí.",
+  "en": "I received a message from the boss.",
+  "tl": "Nakatanggap ako ng mensahe mula sa amo."
+ },
+ {
+  "word": "儲值卡",
+  "zh": "我買了一張儲值卡。",
+  "pinyin": "Wǒ mǎi le yì zhāng chǔzhíkǎ.",
+  "en": "I bought a prepaid card.",
+  "tl": "Bumili ako ng prepaid card."
+ },
+ {
+  "word": "門號",
+  "zh": "我的門號是新的。",
+  "pinyin": "Wǒ de ménhào shì xīn de.",
+  "en": "My mobile number is new.",
+  "tl": "Bago ang mobile number ko."
+ },
+ {
+  "word": "想家",
+  "zh": "過年的時候我很想家。",
+  "pinyin": "Guònián de shíhòu wǒ hěn xiǎngjiā.",
+  "en": "I feel homesick at New Year.",
+  "tl": "Nangungulila ako sa pamilya kapag Bagong Taon."
+ },
+ {
+  "word": "家",
+  "zh": "我家在菲律賓。",
+  "pinyin": "Wǒ jiā zài Fēilǜbīn.",
+  "en": "My home is in the Philippines.",
+  "tl": "Nasa Pilipinas ang bahay namin."
+ },
+ {
+  "word": "爸爸",
+  "zh": "我爸爸是農夫。",
+  "pinyin": "Wǒ bàba shì nóngfū.",
+  "en": "My dad is a farmer.",
+  "tl": "Magsasaka ang tatay ko."
+ },
+ {
+  "word": "媽媽",
+  "zh": "我媽媽今天生日。",
+  "pinyin": "Wǒ māma jīntiān shēngrì.",
+  "en": "Today is my mom's birthday.",
+  "tl": "Kaarawan ngayon ng nanay ko."
+ },
+ {
+  "word": "老公",
+  "zh": "我老公在工廠上班。",
+  "pinyin": "Wǒ lǎogōng zài gōngchǎng shàngbān.",
+  "en": "My husband works at a factory.",
+  "tl": "Nagtatrabaho sa pabrika ang asawa kong lalaki."
+ },
+ {
+  "word": "老婆",
+  "zh": "我老婆在家裡照顧孩子。",
+  "pinyin": "Wǒ lǎopó zài jiālǐ zhàogù háizi.",
+  "en": "My wife takes care of the children at home.",
+  "tl": "Inaalagaan ng asawa kong babae ang mga bata sa bahay."
+ },
+ {
+  "word": "包裹",
+  "zh": "我有一個包裹。",
+  "pinyin": "Wǒ yǒu yí ge bāoguǒ.",
+  "en": "I have a parcel.",
+  "tl": "May padala akong pakete."
+ },
+ {
+  "word": "寄",
+  "zh": "我想寄包裹回家。",
+  "pinyin": "Wǒ xiǎng jì bāoguǒ huíjiā.",
+  "en": "I want to mail a parcel home.",
+  "tl": "Gusto kong magpadala ng pakete sa amin."
+ },
+ {
+  "word": "郵局",
+  "zh": "郵局在銀行旁邊。",
+  "pinyin": "Yóujú zài yínháng pángbiān.",
+  "en": "The post office is next to the bank.",
+  "tl": "Katabi ng bangko ang post office."
+ },
+ {
+  "word": "天氣",
+  "zh": "今天天氣不好。",
+  "pinyin": "Jīntiān tiānqì bù hǎo.",
+  "en": "The weather is bad today.",
+  "tl": "Hindi maganda ang panahon ngayon."
+ },
+ {
+  "word": "地震",
+  "zh": "昨天晚上有地震。",
+  "pinyin": "Zuótiān wǎnshang yǒu dìzhèn.",
+  "en": "There was an earthquake last night.",
+  "tl": "May lindol kagabi."
+ },
+ {
+  "word": "晴天",
+  "zh": "明天是晴天。",
+  "pinyin": "Míngtiān shì qíngtiān.",
+  "en": "Tomorrow will be a sunny day.",
+  "tl": "Maaraw bukas."
+ },
+ {
+  "word": "陰天",
+  "zh": "今天是陰天。",
+  "pinyin": "Jīntiān shì yīntiān.",
+  "en": "Today is a cloudy day.",
+  "tl": "Maulap ngayon."
+ },
+ {
+  "word": "風",
+  "zh": "今天風很大。",
+  "pinyin": "Jīntiān fēng hěn dà.",
+  "en": "The wind is strong today.",
+  "tl": "Malakas ang hangin ngayon."
+ },
+ {
+  "word": "外套",
+  "zh": "我的外套在椅子上。",
+  "pinyin": "Wǒ de wàitào zài yǐzi shàng.",
+  "en": "My jacket is on the chair.",
+  "tl": "Nasa upuan ang jacket ko."
+ },
+ {
+  "word": "停電",
+  "zh": "昨天晚上停電了。",
+  "pinyin": "Zuótiān wǎnshang tíngdiàn le.",
+  "en": "The power went out last night.",
+  "tl": "Nagkaroon ng brownout kagabi."
+ },
+ {
+  "word": "新聞",
+  "zh": "阿公喜歡看新聞。",
+  "pinyin": "Āgōng xǐhuān kàn xīnwén.",
+  "en": "Grandpa likes to watch the news.",
+  "tl": "Mahilig manood ng balita si Lolo."
+ },
+ {
+  "word": "手電筒",
+  "zh": "停電時要用手電筒。",
+  "pinyin": "Tíngdiàn shí yào yòng shǒudiàntǒng.",
+  "en": "Use a flashlight when the power is out.",
+  "tl": "Gumamit ng flashlight kapag brownout."
+ },
+ {
+  "word": "可能",
+  "zh": "明天可能會下雨。",
+  "pinyin": "Míngtiān kěnéng huì xiàyǔ.",
+  "en": "It may rain tomorrow.",
+  "tl": "Baka umulan bukas."
+ },
+ {
+  "word": "真的",
+  "zh": "真的嗎？",
+  "pinyin": "Zhēn de ma?",
+  "en": "Really?",
+  "tl": "Talaga?"
+ },
+ {
+  "word": "冬天",
+  "zh": "冬天很冷。",
+  "pinyin": "Dōngtiān hěn lěng.",
+  "en": "Winter is very cold.",
+  "tl": "Napakalamig kapag taglamig."
+ },
+ {
+  "word": "夏天",
+  "zh": "夏天常常下雨。",
+  "pinyin": "Xiàtiān chángcháng xiàyǔ.",
+  "en": "It often rains in summer.",
+  "tl": "Madalas umulan kapag tag-init."
+ },
+ {
+  "word": "哥哥",
+  "zh": "我哥哥在日本工作。",
+  "pinyin": "Wǒ gēge zài Rìběn gōngzuò.",
+  "en": "My older brother works in Japan.",
+  "tl": "Nagtatrabaho sa Japan ang kuya ko."
+ },
+ {
+  "word": "弟弟",
+  "zh": "我弟弟還在上學。",
+  "pinyin": "Wǒ dìdi hái zài shàngxué.",
+  "en": "My younger brother is still in school.",
+  "tl": "Nag-aaral pa ang kapatid kong lalaki."
+ },
+ {
+  "word": "妹妹",
+  "zh": "我妹妹很會唱歌。",
+  "pinyin": "Wǒ mèimei hěn huì chànggē.",
+  "en": "My younger sister sings well.",
+  "tl": "Magaling kumanta ang kapatid kong babae."
+ },
+ {
+  "word": "警察",
+  "zh": "警察在路口。",
+  "pinyin": "Jǐngchá zài lùkǒu.",
+  "en": "The police officer is at the intersection.",
+  "tl": "Nasa kanto ang pulis."
+ },
+ {
+  "word": "警察局",
+  "zh": "警察局在哪裡？",
+  "pinyin": "Jǐngchájú zài nǎlǐ?",
+  "en": "Where is the police station?",
+  "tl": "Nasaan ang presinto?"
+ },
+ {
+  "word": "消防車",
+  "zh": "消防車馬上到。",
+  "pinyin": "Xiāofángchē mǎshàng dào.",
+  "en": "The fire truck is arriving right away.",
+  "tl": "Parating na ang trak ng bumbero."
+ },
+ {
+  "word": "一一九",
+  "zh": "火災請打一一九。",
+  "pinyin": "Huǒzāi qǐng dǎ yī yī jiǔ.",
+  "en": "Call 119 in case of fire.",
+  "tl": "Tumawag sa 119 kapag may sunog."
+ },
+ {
+  "word": "一一零",
+  "zh": "遇到小偷請打一一零。",
+  "pinyin": "Yùdào xiǎotōu qǐng dǎ yī yī líng.",
+  "en": "Call 110 when you meet a thief.",
+  "tl": "Tumawag sa 110 kapag may magnanakaw."
+ },
+ {
+  "word": "專線",
+  "zh": "這是外籍勞工的專線。",
+  "pinyin": "Zhè shì wàijí láogōng de zhuānxiàn.",
+  "en": "This is the hotline for foreign workers.",
+  "tl": "Ito ang hotline para sa mga dayuhang manggagawa."
+ },
+ {
+  "word": "勞工局",
+  "zh": "勞工局可以幫助移工。",
+  "pinyin": "Láogōngjú kěyǐ bāngzhù yígōng.",
+  "en": "The Labor Affairs Bureau can help migrant workers.",
+  "tl": "Makakatulong ang Labor Affairs Bureau sa mga migranteng manggagawa."
+ },
+ {
+  "word": "馬尼拉經濟文化辦事處",
+  "zh": "馬尼拉經濟文化辦事處可以幫助菲律賓人。",
+  "pinyin": "Mǎnílā Jīngjì Wénhuà Bànshìchù kěyǐ bāngzhù Fēilǜbīnrén.",
+  "en": "MECO can help Filipinos.",
+  "tl": "Makakatulong ang MECO sa mga Pilipino."
+ },
+ {
+  "word": "緊急",
+  "zh": "緊急的時候請打電話。",
+  "pinyin": "Jǐnjí de shíhòu qǐng dǎ diànhuà.",
+  "en": "Please call in an emergency.",
+  "tl": "Tumawag kapag may emerhensiya."
+ },
+ {
+  "word": "狀況",
+  "zh": "請說一下現在的狀況。",
+  "pinyin": "Qǐng shuō yíxià xiànzài de zhuàngkuàng.",
+  "en": "Please tell me the current situation.",
+  "tl": "Pakisabi ang kasalukuyang sitwasyon."
+ },
+ {
+  "word": "幫助",
+  "zh": "謝謝你的幫助。",
+  "pinyin": "Xièxie nǐ de bāngzhù.",
+  "en": "Thank you for your help.",
+  "tl": "Salamat sa tulong mo."
+ },
+ {
+  "word": "求助",
+  "zh": "有困難可以向勞工局求助。",
+  "pinyin": "Yǒu kùnnán kěyǐ xiàng láogōngjú qiúzhù.",
+  "en": "If you have difficulties, ask the Labor Affairs Bureau for help.",
+  "tl": "Kapag may problema, puwedeng humingi ng tulong sa Labor Affairs Bureau."
+ },
+ {
+  "word": "拜託",
+  "zh": "拜託你，幫幫我。",
+  "pinyin": "Bàituō nǐ, bāngbāng wǒ.",
+  "en": "Please, help me.",
+  "tl": "Pakiusap, tulungan mo ako."
+ },
+ {
+  "word": "生氣",
+  "zh": "老闆今天很生氣。",
+  "pinyin": "Lǎobǎn jīntiān hěn shēngqì.",
+  "en": "The boss is very angry today.",
+  "tl": "Galit na galit ang amo ngayon."
+ },
+ {
+  "word": "打人",
+  "zh": "打人是不對的。",
+  "pinyin": "Dǎ rén shì bú duì de.",
+  "en": "Hitting people is wrong.",
+  "tl": "Mali ang manakit ng tao."
+ },
+ {
+  "word": "罵人",
+  "zh": "罵人是不對的。",
+  "pinyin": "Màrén shì bú duì de.",
+  "en": "Cursing at people is wrong.",
+  "tl": "Mali ang murahin o pagalitan nang masama ang tao."
+ },
+ {
+  "word": "偷",
+  "zh": "他偷了我的手機。",
+  "pinyin": "Tā tōu le wǒ de shǒujī.",
+  "en": "He stole my cell phone.",
+  "tl": "Ninakaw niya ang cellphone ko."
+ },
+ {
+  "word": "小偷",
+  "zh": "昨天晚上有小偷。",
+  "pinyin": "Zuótiān wǎnshang yǒu xiǎotōu.",
+  "en": "There was a thief last night.",
+  "tl": "May magnanakaw kagabi."
+ },
+ {
+  "word": "被",
+  "zh": "我的錢被偷了。",
+  "pinyin": "Wǒ de qián bèi tōu le.",
+  "en": "My money was stolen.",
+  "tl": "Ninakaw ang pera ko."
+ },
+ {
+  "word": "申訴",
+  "zh": "我想向勞工局申訴。",
+  "pinyin": "Wǒ xiǎng xiàng láogōngjú shēnsù.",
+  "en": "I want to file a complaint with the Labor Affairs Bureau.",
+  "tl": "Gusto kong magreklamo sa Labor Affairs Bureau."
+ },
+ {
+  "word": "權益",
+  "zh": "我們要知道自己的權益。",
+  "pinyin": "Wǒmen yào zhīdào zìjǐ de quányì.",
+  "en": "We must know our rights.",
+  "tl": "Dapat nating malaman ang ating mga karapatan."
+ },
+ {
+  "word": "法律",
+  "zh": "台灣的法律保護移工。",
+  "pinyin": "Táiwān de fǎlǜ bǎohù yígōng.",
+  "en": "Taiwan's laws protect migrant workers.",
+  "tl": "Pinoprotektahan ng batas ng Taiwan ang mga migranteng manggagawa."
+ },
+ {
+  "word": "違法",
+  "zh": "這樣做是違法的。",
+  "pinyin": "Zhèyàng zuò shì wéifǎ de.",
+  "en": "Doing this is illegal.",
+  "tl": "Labag sa batas ang ganitong gawain."
+ },
+ {
+  "word": "公平",
+  "zh": "老闆對大家很公平。",
+  "pinyin": "Lǎobǎn duì dàjiā hěn gōngpíng.",
+  "en": "The boss is fair to everyone.",
+  "tl": "Patas ang amo sa lahat."
+ },
+ {
+  "word": "不公平",
+  "zh": "這樣不公平。",
+  "pinyin": "Zhèyàng bù gōngpíng.",
+  "en": "This is not fair.",
+  "tl": "Hindi ito patas."
+ },
+ {
+  "word": "免費",
+  "zh": "這個電話是免費的。",
+  "pinyin": "Zhège diànhuà shì miǎnfèi de.",
+  "en": "This phone call is free.",
+  "tl": "Libre ang tawag na ito."
+ },
+ {
+  "word": "二十四小時",
+  "zh": "專線二十四小時都有人接。",
+  "pinyin": "Zhuānxiàn èrshísì xiǎoshí dōu yǒurén jiē.",
+  "en": "Someone answers the hotline 24 hours a day.",
+  "tl": "May sumasagot sa hotline nang dalawampu't apat na oras."
+ },
+ {
+  "word": "中文",
+  "zh": "他的中文說得很好。",
+  "pinyin": "Tā de Zhōngwén shuō dé hěn hǎo.",
+  "en": "He speaks Chinese very well.",
+  "tl": "Napakagaling niyang magsalita ng Chinese."
+ },
+ {
+  "word": "地點",
+  "zh": "請告訴我地點。",
+  "pinyin": "Qǐng gàosù wǒ dìdiǎn.",
+  "en": "Please tell me the location.",
+  "tl": "Pakisabi po ang lokasyon."
+ },
+ {
+  "word": "路",
+  "zh": "這條路很長。",
+  "pinyin": "Zhè tiáo lù hěn zhǎng.",
+  "en": "This road is very long.",
+  "tl": "Napakahaba ng daang ito."
+ },
+ {
+  "word": "樓",
+  "zh": "廁所在二樓。",
+  "pinyin": "Cèsuǒ zài èr lóu.",
+  "en": "The restroom is on the second floor.",
+  "tl": "Nasa ikalawang palapag ang CR."
+ },
+ {
+  "word": "附近",
+  "zh": "附近有藥局嗎？",
+  "pinyin": "Fùjìn yǒu yàojú ma?",
+  "en": "Is there a pharmacy nearby?",
+  "tl": "May botika ba sa malapit?"
+ },
+ {
+  "word": "不能",
+  "zh": "這裡不能抽菸。",
+  "pinyin": "Zhèlǐ bù néng chōuyān.",
+  "en": "You cannot smoke here.",
+  "tl": "Bawal manigarilyo rito."
+ },
+ {
+  "word": "回答",
+  "zh": "請回答我的問題。",
+  "pinyin": "Qǐng huídá wǒ de wèntí.",
+  "en": "Please answer my question.",
+  "tl": "Pakisagot po ang tanong ko."
+ },
+ {
+  "word": "移動",
+  "zh": "請不要移動病人。",
+  "pinyin": "Qǐng búyào yídòng bìngrén.",
+  "en": "Please do not move the patient.",
+  "tl": "Huwag pong ilipat ang pasyente."
+ },
+ {
+  "word": "意識",
+  "zh": "阿公沒有意識了。",
+  "pinyin": "Āgōng méiyǒu yìshì le.",
+  "en": "Grandpa is not conscious.",
+  "tl": "Wala nang malay si Lolo."
+ },
+ {
+  "word": "說話",
+  "zh": "阿嬤還能說話。",
+  "pinyin": "Ámà hái néng shuōhuà.",
+  "en": "Grandma can still talk.",
+  "tl": "Nakakapagsalita pa si Lola."
+ },
+ {
+  "word": "冷靜",
+  "zh": "請冷靜，慢慢說。",
+  "pinyin": "Qǐng lěngjìng, mànmàn shuō.",
+  "en": "Please stay calm and speak slowly.",
+  "tl": "Huminahon po kayo at magsalita nang dahan-dahan."
+ },
+ {
+  "word": "電話號碼",
+  "zh": "請告訴我你的電話號碼。",
+  "pinyin": "Qǐng gàosù wǒ nǐ de diànhuà hàomǎ.",
+  "en": "Please tell me your phone number.",
+  "tl": "Pakisabi po ang numero ng telepono ninyo."
+ },
+ {
+  "word": "面試",
+  "zh": "明天我有一個面試。",
+  "pinyin": "Míngtiān wǒ yǒu yí ge miànshì.",
+  "en": "I have an interview tomorrow.",
+  "tl": "May interview ako bukas."
+ },
+ {
+  "word": "自我介紹",
+  "zh": "請做自我介紹。",
+  "pinyin": "Qǐng zuò zìwǒ jièshào.",
+  "en": "Please introduce yourself.",
+  "tl": "Magpakilala po kayo."
+ },
+ {
+  "word": "老大",
+  "zh": "我是家裡的老大。",
+  "pinyin": "Wǒ shì jiālǐ de lǎodà.",
+  "en": "I am the eldest child in my family.",
+  "tl": "Ako ang panganay sa pamilya."
+ },
+ {
+  "word": "學歷",
+  "zh": "請問你的學歷是什麼？",
+  "pinyin": "Qǐngwèn nǐ de xuélì shì shénme?",
+  "en": "What is your education level?",
+  "tl": "Ano po ang antas ng edukasyon ninyo?"
+ },
+ {
+  "word": "經驗",
+  "zh": "我有三年的看護經驗。",
+  "pinyin": "Wǒ yǒu sān nián de kānhù jīngyàn.",
+  "en": "I have three years of caregiving experience.",
+  "tl": "May tatlong taon akong karanasan sa pag-aalaga."
+ },
+ {
+  "word": "當",
+  "zh": "我以前在醫院當看護。",
+  "pinyin": "Wǒ yǐqián zài yīyuàn dāng kānhù.",
+  "en": "I used to work as a caregiver at a hospital.",
+  "tl": "Dati akong caregiver sa ospital."
+ },
+ {
+  "word": "鹽",
+  "zh": "請放一點鹽。",
+  "pinyin": "Qǐng fàng yìdiǎn yán.",
+  "en": "Please add a little salt.",
+  "tl": "Maglagay po ng kaunting asin."
+ },
+ {
+  "word": "醋",
+  "zh": "我想在麵裡加醋。",
+  "pinyin": "Wǒ xiǎng zài miàn lǐ jiācù.",
+  "en": "I want to add vinegar to the noodles.",
+  "tl": "Gusto kong maglagay ng suka sa pansit."
+ },
+ {
+  "word": "油",
+  "zh": "鍋子裡要放一點油。",
+  "pinyin": "Guōzi lǐ yào fàng yìdiǎn yóu.",
+  "en": "Put a little oil in the pot.",
+  "tl": "Maglagay ng kaunting mantika sa kaldero."
+ },
+ {
+  "word": "太白粉",
+  "zh": "請加一點太白粉。",
+  "pinyin": "Qǐng jiā yìdiǎn tàibáifěn.",
+  "en": "Please add a little cornstarch.",
+  "tl": "Magdagdag ng kaunting gawgaw."
+ },
+ {
+  "word": "砧板",
+  "zh": "切菜要用砧板。",
+  "pinyin": "Qiècài yào yòng zhēnbǎn.",
+  "en": "Use a cutting board when cutting vegetables.",
+  "tl": "Gumamit ng sangkalan sa paghiwa ng gulay."
+ },
+ {
+  "word": "菜刀",
+  "zh": "菜刀在櫃子裡。",
+  "pinyin": "Càidāo zài guìzi lǐ.",
+  "en": "The kitchen knife is in the cabinet.",
+  "tl": "Nasa kabinet ang kutsilyo sa kusina."
+ },
+ {
+  "word": "蒸",
+  "zh": "魚用蒸的很好吃。",
+  "pinyin": "Yú yòng zhēng de hěn hǎochī.",
+  "en": "Steamed fish is delicious.",
+  "tl": "Masarap ang isdang pinasingawan."
+ },
+ {
+  "word": "炸",
+  "zh": "我們今天炸雞肉。",
+  "pinyin": "Wǒmen jīntiān zhá jīròu.",
+  "en": "We are deep-frying chicken today.",
+  "tl": "Magpiprito kami ng manok ngayon."
+ },
+ {
+  "word": "煎",
+  "zh": "我來煎一個蛋。",
+  "pinyin": "Wǒ lái jiān yí ge dàn.",
+  "en": "I will fry an egg.",
+  "tl": "Ako ang magppiprito ng itlog."
+ },
+ {
+  "word": "滷",
+  "zh": "阿公想吃滷肉。",
+  "pinyin": "Āgōng xiǎng chī lǔròu.",
+  "en": "Grandpa wants to eat braised pork.",
+  "tl": "Gusto ni Lolo ng baboy na nilaga sa toyo."
+ },
+ {
+  "word": "淡",
+  "zh": "這個湯太淡了。",
+  "pinyin": "Zhège tāng tài dàn le.",
+  "en": "This soup is too bland.",
+  "tl": "Masyadong matabang ang sabaw na ito."
+ },
+ {
+  "word": "味道",
+  "zh": "這個味道很好。",
+  "pinyin": "Zhège wèidào hěn hǎo.",
+  "en": "This taste is very good.",
+  "tl": "Napakasarap ng lasa nito."
+ },
+ {
+  "word": "冷凍庫",
+  "zh": "魚放在冷凍庫。",
+  "pinyin": "Yú fàngzài lěngdòngkù.",
+  "en": "The fish is in the freezer.",
+  "tl": "Nasa freezer ang isda."
+ },
+ {
+  "word": "解凍",
+  "zh": "肉要先解凍。",
+  "pinyin": "Ròu yào xiān jiědòng.",
+  "en": "The meat must be thawed first.",
+  "tl": "Dapat i-defrost muna ang karne."
+ },
+ {
+  "word": "盛飯",
+  "zh": "我幫阿公盛飯。",
+  "pinyin": "Wǒ bāng āgōng chéng fàn.",
+  "en": "I serve rice for Grandpa.",
+  "tl": "Sinasandukan ko ng kanin si Lolo."
+ },
+ {
+  "word": "請進",
+  "zh": "請進，請坐。",
+  "pinyin": "Qǐng jìn, qǐng zuò.",
+  "en": "Please come in and have a seat.",
+  "tl": "Tuloy po kayo, maupo po kayo."
+ },
+ {
+  "word": "忘記",
+  "zh": "我忘記帶手機了。",
+  "pinyin": "Wǒ wàngjì dài shǒujī le.",
+  "en": "I forgot to bring my cell phone.",
+  "tl": "Nakalimutan kong dalhin ang cellphone ko."
+ },
+ {
+  "word": "記住",
+  "zh": "請記住這個電話號碼。",
+  "pinyin": "Qǐng jìzhù zhège diànhuà hàomǎ.",
+  "en": "Please remember this phone number.",
+  "tl": "Pakitandaan ang numero ng telepono na ito."
+ },
+ {
+  "word": "確定",
+  "zh": "請確定門關好了。",
+  "pinyin": "Qǐng quèdìng mén guān hǎo le.",
+  "en": "Please make sure the door is closed.",
+  "tl": "Pakisigurong nakasara ang pinto."
+ },
+ {
+  "word": "睡著",
+  "zh": "阿嬤睡著了。",
+  "pinyin": "Ámà shuìzháo le.",
+  "en": "Grandma has fallen asleep.",
+  "tl": "Nakatulog na si Lola."
+ },
+ {
+  "word": "交代",
+  "zh": "太太交代我早點回來。",
+  "pinyin": "Tàitai jiāodài wǒ zǎodiǎn huílái.",
+  "en": "Madam told me to come back early.",
+  "tl": "Nagbilin si Ma'am na umuwi ako nang maaga."
+ },
+ {
+  "word": "習慣",
+  "zh": "我慢慢習慣台灣的生活。",
+  "pinyin": "Wǒ mànmàn xíguàn Táiwān de shēnghuó.",
+  "en": "I am slowly getting used to life in Taiwan.",
+  "tl": "Unti-unti na akong nasasanay sa buhay sa Taiwan."
+ },
+ {
+  "word": "家裡",
+  "zh": "家裡沒有人。",
+  "pinyin": "Jiālǐ méiyǒu rén.",
+  "en": "There is no one at home.",
+  "tl": "Walang tao sa bahay."
+ },
+ {
+  "word": "名字",
+  "zh": "你的名字怎麼寫？",
+  "pinyin": "Nǐ de míngzi zěnme xiě?",
+  "en": "How do you write your name?",
+  "tl": "Paano isulat ang pangalan mo?"
+ },
+ {
+  "word": "什麼",
+  "zh": "你今天想吃什麼？",
+  "pinyin": "Nǐ jīntiān xiǎng chī shénme?",
+  "en": "What do you want to eat today?",
+  "tl": "Ano ang gusto mong kainin ngayon?"
+ },
+ {
+  "word": "菲律賓",
+  "zh": "菲律賓的天氣很熱。",
+  "pinyin": "Fēilǜbīn de tiānqì hěn rè.",
+  "en": "The weather in the Philippines is very hot.",
+  "tl": "Napakainit ng panahon sa Pilipinas."
+ },
+ {
+  "word": "台灣",
+  "zh": "我喜歡台灣的水果。",
+  "pinyin": "Wǒ xǐhuān Táiwān de shuǐguǒ.",
+  "en": "I like Taiwan's fruit.",
+  "tl": "Gusto ko ang mga prutas sa Taiwan."
+ },
+ {
+  "word": "菲律賓人",
+  "zh": "菲律賓人喜歡唱歌。",
+  "pinyin": "Fēilǜbīnrén xǐhuān chànggē.",
+  "en": "Filipinos like to sing.",
+  "tl": "Mahilig kumanta ang mga Pilipino."
+ },
+ {
+  "word": "台灣人",
+  "zh": "台灣人很友善。",
+  "pinyin": "Táiwānrén hěn yǒushàn.",
+  "en": "Taiwanese people are friendly.",
+  "tl": "Magiliw ang mga Taiwanese."
+ },
+ {
+  "word": "看護",
+  "zh": "看護要照顧阿公吃藥。",
+  "pinyin": "Kānhù yào zhàogù āgōng chīyào.",
+  "en": "The caregiver has to make sure Grandpa takes his medicine.",
+  "tl": "Kailangang tiyakin ng caregiver na umiinom ng gamot si Lolo."
+ },
+ {
+  "word": "幫傭",
+  "zh": "她在台北當幫傭。",
+  "pinyin": "Tā zài Táiběi dāng bāngyōng.",
+  "en": "She works as a domestic helper in Taipei.",
+  "tl": "Nagtatrabaho siya bilang kasambahay sa Taipei."
+ },
+ {
+  "word": "阿嬤",
+  "zh": "阿嬤今天身體很好。",
+  "pinyin": "Ámà jīntiān shēntǐ hěn hǎo.",
+  "en": "Grandma is in good health today.",
+  "tl": "Maganda ang pakiramdam ni Lola ngayon."
+ },
+ {
+  "word": "奶奶",
+  "zh": "我奶奶住在台中。",
+  "pinyin": "Wǒ nǎinai zhù zài Táizhōng.",
+  "en": "My grandma lives in Taichung.",
+  "tl": "Nakatira sa Taichung ang lola ko."
+ },
+ {
+  "word": "號碼",
+  "zh": "請寫下你的號碼。",
+  "pinyin": "Qǐng xiěxià nǐ de hàomǎ.",
+  "en": "Please write down your number.",
+  "tl": "Pakisulat ang numero mo."
+ },
+ {
+  "word": "電話",
+  "zh": "我的電話沒電了。",
+  "pinyin": "Wǒ de diànhuà méi diàn le.",
+  "en": "My phone is out of battery.",
+  "tl": "Lowbat na ang cellphone ko."
+ },
+ {
+  "word": "現在",
+  "zh": "現在我要去市場。",
+  "pinyin": "Xiànzài wǒ yào qù shìcháng.",
+  "en": "Now I am going to the market.",
+  "tl": "Pupunta na ako sa palengke ngayon."
+ },
+ {
+  "word": "幾點",
+  "zh": "你幾點睡覺？",
+  "pinyin": "Nǐ jǐ diǎn shuìjiào?",
+  "en": "What time do you go to sleep?",
+  "tl": "Anong oras ka natutulog?"
+ },
+ {
+  "word": "今天",
+  "zh": "今天我們去醫院。",
+  "pinyin": "Jīntiān wǒmen qù yīyuàn.",
+  "en": "Today we are going to the hospital.",
+  "tl": "Ngayon, pupunta kami sa ospital."
+ },
+ {
+  "word": "星期",
+  "zh": "這個星期我很忙。",
+  "pinyin": "Zhège xīngqí wǒ hěn máng.",
+  "en": "I am very busy this week.",
+  "tl": "Abala ako ngayong linggo."
+ },
+ {
+  "word": "生日",
+  "zh": "阿嬤的生日在三月。",
+  "pinyin": "Ámà de shēngrì zài sān yuè.",
+  "en": "Grandma's birthday is in March.",
+  "tl": "Sa Marso ang kaarawan ni Lola."
+ },
+ {
+  "word": "早上",
+  "zh": "早上我先給阿公量血壓。",
+  "pinyin": "Zǎoshang wǒ xiān gěi āgōng liáng xiěyā.",
+  "en": "In the morning I first measure Grandpa's blood pressure.",
+  "tl": "Sa umaga, sinusukat ko muna ang blood pressure ni Lolo."
+ },
+ {
+  "word": "下午",
+  "zh": "下午我帶阿嬤去散步。",
+  "pinyin": "Xiàwǔ wǒ dài ámà qù sànbù.",
+  "en": "In the afternoon I take Grandma for a walk.",
+  "tl": "Sa hapon, isinasama ko si Lola sa paglalakad."
+ },
+ {
+  "word": "後天",
+  "zh": "後天我要去銀行。",
+  "pinyin": "Hòutiān wǒ yào qù yínháng.",
+  "en": "The day after tomorrow I am going to the bank.",
+  "tl": "Sa makalawa, pupunta ako sa bangko."
+ },
+ {
+  "word": "總是",
+  "zh": "老闆總是很準時。",
+  "pinyin": "Lǎobǎn zǒngshì hěn zhǔnshí.",
+  "en": "The boss is always on time.",
+  "tl": "Laging nasa oras ang amo."
+ },
+ {
+  "word": "護照",
+  "zh": "請把護照給我看。",
+  "pinyin": "Qǐng bǎ hùzhào gěi wǒ kàn.",
+  "en": "Please show me your passport.",
+  "tl": "Pakipakita po ang pasaporte ninyo."
+ },
+ {
+  "word": "居留證",
+  "zh": "居留證要帶在身上。",
+  "pinyin": "Jūliúzhèng yào dài zài shēnshàng.",
+  "en": "Carry your residence permit with you.",
+  "tl": "Dalhin palagi ang ARC."
+ },
+ {
+  "word": "仲介",
+  "zh": "仲介打電話給我。",
+  "pinyin": "Zhòngjiè dǎ diànhuà gěi wǒ.",
+  "en": "The broker called me.",
+  "tl": "Tinawagan ako ng ahente."
+ },
+ {
+  "word": "簽名",
+  "zh": "請在合約上簽名。",
+  "pinyin": "Qǐng zài héyuē shàng qiānmíng.",
+  "en": "Please sign the contract.",
+  "tl": "Pakipirmahan po ang kontrata."
+ },
+ {
+  "word": "不見了",
+  "zh": "我的手機不見了。",
+  "pinyin": "Wǒ de shǒujī bú jiàn le.",
+  "en": "My cell phone is missing.",
+  "tl": "Nawawala ang cellphone ko."
+ },
+ {
+  "word": "保管",
+  "zh": "請把貴重的東西保管好。",
+  "pinyin": "Qǐng bǎ guìzhòng de dōngxi bǎoguǎn hǎo.",
+  "en": "Please keep valuables safe.",
+  "tl": "Pakitago nang maayos ang mga mahalagang gamit."
+ },
+ {
+  "word": "自己",
+  "zh": "我自己會洗衣服。",
+  "pinyin": "Wǒ zìjǐ huì xǐ yīfu.",
+  "en": "I can wash my clothes by myself.",
+  "tl": "Kaya kong maglaba nang mag-isa."
+ },
+ {
+  "word": "房間",
+  "zh": "我的房間在二樓。",
+  "pinyin": "Wǒ de fángjiān zài èr lóu.",
+  "en": "My room is on the second floor.",
+  "tl": "Nasa ikalawang palapag ang kuwarto ko."
+ },
+ {
+  "word": "冷氣",
+  "zh": "請開冷氣，好熱。",
+  "pinyin": "Qǐng kāi lěngqì, hǎo rè.",
+  "en": "Please turn on the air conditioner. It is so hot.",
+  "tl": "Pakibuksan ang aircon, napakainit."
+ },
+ {
+  "word": "壞了",
+  "zh": "我的手機壞了。",
+  "pinyin": "Wǒ de shǒujī huài le.",
+  "en": "My cell phone is broken.",
+  "tl": "Sira ang cellphone ko."
+ },
+ {
+  "word": "垃圾",
+  "zh": "垃圾要丟到哪裡？",
+  "pinyin": "Lèsè yào diūdào nǎlǐ?",
+  "en": "Where should the trash be thrown?",
+  "tl": "Saan itatapon ang basura?"
+ },
+ {
+  "word": "垃圾車",
+  "zh": "垃圾車來了，快去倒垃圾。",
+  "pinyin": "Lèsèchē lái le, kuài qù dào lèsè.",
+  "en": "The garbage truck is here. Quick, take out the trash.",
+  "tl": "Dumating na ang trak ng basura, bilis, magtapon ka na."
+ },
+ {
+  "word": "垃圾袋",
+  "zh": "請給我一個大垃圾袋。",
+  "pinyin": "Qǐng gěi wǒ yí ge dà lèsèdài.",
+  "en": "Please give me a big garbage bag.",
+  "tl": "Pakibigyan po ako ng malaking supot ng basura."
+ },
+ {
+  "word": "資源回收",
+  "zh": "資源回收要洗乾淨。",
+  "pinyin": "Zīyuán huíshōu yào xǐ gānjìng.",
+  "en": "Recyclables need to be washed clean.",
+  "tl": "Dapat hugasan ang mga ire-recycle."
+ },
+ {
+  "word": "寶特瓶",
+  "zh": "請把寶特瓶壓扁。",
+  "pinyin": "Qǐng bǎ bǎotèpíng yābiǎn.",
+  "en": "Please flatten the plastic bottles.",
+  "tl": "Pakipisain ang mga plastik na bote."
+ },
+ {
+  "word": "不可以",
+  "zh": "這裡不可以停車。",
+  "pinyin": "Zhèlǐ bù kěyǐ tíngchē.",
+  "en": "You may not park here.",
+  "tl": "Bawal pumarada rito."
+ },
+ {
+  "word": "抽菸",
+  "zh": "他在外面抽菸。",
+  "pinyin": "Tā zài wàimiàn chōuyān.",
+  "en": "He is smoking outside.",
+  "tl": "Naninigarilyo siya sa labas."
+ },
+ {
+  "word": "便當",
+  "zh": "這個便當多少錢？",
+  "pinyin": "Zhège biàndāng duōshǎo qián?",
+  "en": "How much is this lunch box?",
+  "tl": "Magkano ang lunch box na ito?"
+ },
+ {
+  "word": "雞肉",
+  "zh": "阿嬤喜歡吃雞肉。",
+  "pinyin": "Ámà xǐhuān chī jīròu.",
+  "en": "Grandma likes to eat chicken.",
+  "tl": "Mahilig kumain ng manok si Lola."
+ },
+ {
+  "word": "站牌",
+  "zh": "我在站牌等公車。",
+  "pinyin": "Wǒ zài zhànpái děng gōngchē.",
+  "en": "I wait for the bus at the bus stop.",
+  "tl": "Naghihintay ako ng bus sa hintuan."
+ },
+ {
+  "word": "月台",
+  "zh": "火車在第二月台。",
+  "pinyin": "Huǒchē zài dì-èr yuètái.",
+  "en": "The train is on platform two.",
+  "tl": "Nasa ikalawang plataporma ang tren."
+ },
+ {
+  "word": "騎樓",
+  "zh": "下雨天，我們走騎樓。",
+  "pinyin": "Xiàyǔ tiān, wǒmen zǒu qílóu.",
+  "en": "On rainy days, we walk under the arcade.",
+  "tl": "Kapag umuulan, dumadaan kami sa bangketang may bubong."
+ },
+ {
+  "word": "休息日",
+  "zh": "我的休息日是星期天。",
+  "pinyin": "Wǒ de xiūxírì shì xīngqítiān.",
+  "en": "My day off is Sunday.",
+  "tl": "Linggo ang day off ko."
+ },
+ {
+  "word": "轉乘",
+  "zh": "在台北車站轉乘捷運。",
+  "pinyin": "Zài Táiběi chēzhàn zhuǎnchéng jiéyùn.",
+  "en": "Transfer to the MRT at Taipei Main Station.",
+  "tl": "Lumipat sa MRT sa Taipei Main Station."
+ }
+]

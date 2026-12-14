@@ -18,7 +18,7 @@ function main() {
 
   const allowedVocabStatus = new Set(['course-source', 'curated-draft-needs-native-review', 'native-reviewed']);
   const allowedExampleStatus = new Set(['existing-course-content', 'new-curated-content', 'curated-draft-needs-native-review', 'draft-generated-needs-native-review', 'native-reviewed']);
-  const allowedExampleSource = new Set(['course-unit', 'taiwan-standard-addition', 'generated-vocabulary-practice']);
+  const allowedExampleSource = new Set(['course-unit', 'taiwan-standard-addition', 'vocabulary-example', 'generated-vocabulary-practice']);
 
   ok('master', Array.isArray(vocab), errors, 'vocabulary must be an array');
   ok('master', Array.isArray(examples), errors, 'examples must be an array');

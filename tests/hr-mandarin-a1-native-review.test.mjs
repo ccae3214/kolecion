@@ -37,16 +37,16 @@ test('審閱時發現的菲律賓語錯誤已改正，且不會再出現', () =>
   assert.equal(MANDARIN_A1_TL['Domestic Work'], 'Gawaing Pambahay');
 });
 
-test('練習句框：不再出現標示牌前綴或斜線義項，並使用修正後的句型', () => {
-  const generated = master.examples.filter(example => example.source === 'generated-vocabulary-practice');
-  assert.equal(generated.length, 860);
-  for (const example of generated) {
-    assert.doesNotMatch(example.tl, /⚠️|\s\/\s/, example.id);
-    assert.doesNotMatch(example.en, /⚠️/, example.id);
-    assert.match(example.noteEn, /not a natural conversation line/);
+test('詞彙例句：860 句都是手寫的真實句子（不是「請跟我唸」句框），Filipino 也有逐句寫好', () => {
+  const sentences = master.examples.filter(example => example.source === 'vocabulary-example');
+  assert.equal(sentences.length, 860);
+  const vocabulary = new Map(master.vocabulary.map(entry => [entry.id, entry]));
+  for (const example of sentences) {
+    assert.ok(example.zh.includes(vocabulary.get(example.targetTermId).zh), `${example.id}: 例句要用到這個詞`);
+    assert.doesNotMatch(example.zh + example.en + example.tl, /請跟我唸|Ulitin ninyo pagkatapos ko|Please repeat after me|這個詞是|我會說「/, example.id);
+    assert.doesNotMatch(example.en + example.tl, /⚠️|\?\.|""/, example.id);
+    assert.equal(example.noteEn, '');
   }
-  assert.ok(generated.some(example => example.tl.startsWith('Ulitin ninyo pagkatapos ko:')));
-  assert.ok(generated.some(example => example.tl.startsWith('Paumanhin po, ano po ang ibig sabihin ng')));
 });
 
 test('網站的菲律賓語對照（學習頁用）已同步最新修正', async () => {

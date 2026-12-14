@@ -1,0 +1,205 @@
+吃飯 | 吃飯以前要洗手。 | Wash your hands before eating. | Maghugas ng kamay bago kumain.
+飯 | 我想多吃一點飯。 | I would like to eat a bit more rice. | Gusto kong kumain pa ng kaunting kanin.
+麵 | 這碗麵很好吃。 | This bowl of noodles is delicious. | Masarap ang mangkok ng pansit na ito.
+牛肉 | 阿公不吃牛肉。 | Grandpa does not eat beef. | Hindi kumakain ng karneng baka si Lolo.
+海鮮 | 這家店的海鮮很新鮮。 | The seafood at this shop is very fresh. | Napakasariwa ng seafood sa tindahang ito.
+蛋 | 早餐我吃一個蛋。 | I eat one egg for breakfast. | Kumakain ako ng isang itlog sa almusal.
+青菜 | 請多吃青菜。 | Please eat more vegetables. | Kumain po kayo ng mas maraming gulay.
+水果 | 阿嬤喜歡吃水果。 | Grandma likes to eat fruit. | Mahilig kumain ng prutas si Lola.
+飲料 | 你想喝什麼飲料？ | What drink would you like? | Anong inumin ang gusto mo?
+茶 | 老闆在喝茶。 | The boss is drinking tea. | Umiinom ng tsaa ang amo.
+珍珠奶茶 | 我想買一杯珍珠奶茶。 | I want to buy a cup of bubble milk tea. | Gusto kong bumili ng isang baso ng milk tea na may pearl.
+開水 | 請給我一杯開水。 | Please give me a glass of drinking water. | Pakibigyan po ako ng isang baso ng pinakuluang tubig.
+冰 | 夏天我喜歡喝冰水。 | In summer I like to drink iced water. | Kapag tag-init, gusto kong uminom ng malamig na tubig.
+熱 | 這杯茶很熱。 | This tea is very hot. | Napakainit ng tsaang ito.
+辣 | 這個菜太辣了。 | This dish is too spicy. | Masyadong maanghang ang ulam na ito.
+不辣 | 請給我不辣的。 | Please give me the not spicy one. | Pakibigyan po ako ng hindi maanghang.
+甜 | 這個芒果很甜。 | This mango is very sweet. | Napakatamis ng mangga.
+鹹 | 湯有一點鹹。 | The soup is a little salty. | Medyo maalat ang sabaw.
+好吃 | 你煮的菜很好吃。 | The food you cook is delicious. | Masarap ang niluluto mo.
+餓 | 我很餓。 | I am very hungry. | Gutom na gutom ako.
+飽 | 謝謝，我吃飽了。 | Thank you, I am full. | Salamat po, busog na ako.
+渴 | 走了很久，我很渴。 | I walked for a long time and I am very thirsty. | Matagal akong naglakad kaya uhaw na uhaw ako.
+便利商店 | 便利商店在前面。 | The convenience store is ahead. | Nasa unahan ang convenience store.
+超商 | 我在超商買早餐。 | I buy breakfast at the convenience store. | Bumibili ako ng almusal sa convenience store.
+店員 | 店員說可以微波。 | The clerk said it can be microwaved. | Sabi ng tindero, puwedeng i-microwave.
+加熱 | 請幫我加熱便當。 | Please heat up my lunch box. | Pakiinit po ang lunch box ko.
+袋子 | 請給我一個袋子。 | Please give me a bag. | Pakibigyan po ako ng isang supot.
+筷子 | 我不太會用筷子。 | I am not very good at using chopsticks. | Hindi ako masyadong marunong gumamit ng chopsticks.
+湯匙 | 阿公用湯匙吃飯。 | Grandpa eats with a spoon. | Kumakain si Lolo gamit ang kutsara.
+碗 | 請把碗洗乾淨。 | Please wash the bowls clean. | Pakihugasang mabuti ang mga mangkok.
+杯 | 我要一杯熱茶。 | I would like a cup of hot tea. | Gusto ko ng isang tasa ng mainit na tsaa.
+瓶 | 請給我一瓶水。 | Please give me a bottle of water. | Pakibigyan po ako ng isang bote ng tubig.
+菜單 | 請給我菜單。 | Please give me the menu. | Pakibigyan po ako ng menu.
+點餐 | 我想先點餐。 | I would like to order first. | Gusto ko munang umorder.
+份 | 我要兩份便當。 | I want two lunch boxes. | Gusto ko ng dalawang order ng lunch box.
+素食 | 他吃素食。 | He eats vegetarian food. | Vegetarian ang kinakain niya.
+早餐 | 早餐我吃麵包。 | For breakfast I eat bread. | Tinapay ang kinakain ko sa almusal.
+午餐 | 午餐吃什麼？ | What is for lunch? | Ano ang tanghalian?
+晚餐 | 晚餐我煮了魚。 | I cooked fish for dinner. | Nagluto ako ng isda para sa hapunan.
+夜市 | 週末我們去夜市。 | On the weekend we go to the night market. | Sa weekend, pupunta kami sa night market.
+一共 | 一共多少錢？ | How much is it in total? | Magkano po lahat?
+蘋果 | 我喜歡吃蘋果。 | I like to eat apples. | Gusto kong kumain ng mansanas.
+芒果 | 台灣的芒果很甜。 | Taiwan's mangoes are very sweet. | Napakatamis ng mga mangga sa Taiwan.
+西瓜 | 夏天吃西瓜最好。 | Eating watermelon in summer is the best. | Pinakamasarap kumain ng pakwan kapag tag-init.
+鳳梨 | 鳳梨有一點酸。 | The pineapple is a little sour. | Medyo maasim ang pinya.
+葡萄 | 這些葡萄很新鮮。 | These grapes are very fresh. | Sariwang-sariwa ang mga ubas na ito.
+芭樂 | 阿嬤喜歡吃芭樂。 | Grandma likes to eat guava. | Mahilig kumain ng bayabas si Lola.
+果汁 | 我想喝果汁。 | I want to drink juice. | Gusto kong uminom ng juice.
+紅蘿蔔 | 請把紅蘿蔔切小塊。 | Please cut the carrot into small pieces. | Pakihiwa ang karot sa maliliit na piraso.
+洋蔥 | 洋蔥要先洗乾淨。 | Wash the onion first. | Hugasan muna ang sibuyas.
+大蒜 | 煮魚要放大蒜。 | Put garlic in when cooking fish. | Maglagay ng bawang kapag nagluluto ng isda.
+薑 | 煮湯要放薑。 | Put ginger in when cooking soup. | Maglagay ng luya kapag nagluluto ng sabaw.
+蔥 | 請放一點蔥。 | Please add a little green onion. | Pakilagyan po ng kaunting dahon ng sibuyas.
+馬鈴薯 | 馬鈴薯要煮久一點。 | Potatoes need to be cooked a little longer. | Dapat mas matagal lutuin ang patatas.
+小黃瓜 | 我要一條小黃瓜。 | I want one cucumber. | Gusto ko ng isang pipino.
+地瓜 | 冬天吃地瓜很好。 | Eating sweet potatoes in winter is nice. | Masarap kumain ng kamote kapag taglamig.
+公車站 | 公車站在前面。 | The bus stop is ahead. | Nasa unahan ang hintuan ng bus.
+火車 | 火車九點出發。 | The train leaves at nine. | Aalis ang tren nang alas nuwebe.
+高鐵 | 我想坐高鐵去台中。 | I want to take the high-speed rail to Taichung. | Gusto kong sumakay ng high-speed rail papuntang Taichung.
+計程車 | 我們搭計程車去醫院。 | We take a taxi to the hospital. | Sasakay kami ng taxi papunta sa ospital.
+機車 | 老闆騎機車上班。 | The boss rides a scooter to work. | Nagmo-motor papunta sa trabaho ang amo.
+腳踏車 | 我有一台腳踏車。 | I have a bicycle. | May bisikleta ako.
+坐 | 請坐這裡。 | Please sit here. | Maupo po kayo rito.
+搭 | 我搭捷運上班。 | I take the MRT to work. | Sumasakay ako ng MRT papunta sa trabaho.
+騎 | 我不會騎機車。 | I do not know how to ride a scooter. | Hindi ako marunong magmotor.
+開車 | 老闆開車載我們去市場。 | The boss drives us to the market. | Minamaneho ng amo ang sasakyan papunta sa palengke.
+票 | 我要買一張票。 | I want to buy a ticket. | Gusto kong bumili ng isang tiket.
+車站 | 車站有很多人。 | There are many people at the station. | Maraming tao sa istasyon.
+上車 | 請從前門上車。 | Please get on at the front door. | Sumakay po kayo sa harapang pinto.
+下車 | 我在下一站下車。 | I will get off at the next stop. | Bababa ako sa susunod na hintuan.
+換車 | 在台北車站要換車。 | You need to transfer at Taipei Main Station. | Kailangang lumipat ng sasakyan sa Taipei Main Station.
+那裡 | 市場就在那裡。 | The market is right there. | Nandoon lang ang palengke.
+左邊 | 超商在左邊。 | The convenience store is on the left. | Nasa kaliwa ang convenience store.
+右邊 | 請走右邊。 | Please walk on the right. | Pakilakad po sa kanan.
+前面 | 前面有一家藥局。 | There is a pharmacy ahead. | May botika sa unahan.
+後面 | 椅子在桌子後面。 | The chair is behind the table. | Nasa likod ng mesa ang upuan.
+旁邊 | 銀行在超商旁邊。 | The bank is next to the convenience store. | Katabi ng convenience store ang bangko.
+對面 | 車站在馬路對面。 | The station is across the road. | Nasa kabilang kalsada ang istasyon.
+外面 | 外面很冷。 | It is cold outside. | Malamig sa labas.
+裡面 | 錢包在包包裡面。 | The wallet is inside the bag. | Nasa loob ng bag ang pitaka.
+往 | 請往前走。 | Please walk forward. | Pakilakad po nang diretso.
+轉 | 到紅綠燈請右轉。 | Please turn right at the traffic light. | Kumanan po kayo sa traffic light.
+遠 | 車站離這裡很遠。 | The station is far from here. | Malayo ang istasyon mula rito.
+近 | 市場很近。 | The market is near. | Malapit ang palengke.
+紅綠燈 | 前面有紅綠燈。 | There is a traffic light ahead. | May traffic light sa unahan.
+地圖 | 我看地圖找路。 | I look at the map to find the way. | Tumitingin ako sa mapa para hanapin ang daan.
+迷路 | 我迷路了。 | I am lost. | Naliligaw ako.
+怎麼 | 這個字怎麼唸？ | How do you read this word? | Paano bigkasin ang salitang ito?
+多久 | 走路要多久？ | How long does it take to walk? | Gaano katagal ang lakarin?
+博愛座 | 博愛座要給老人坐。 | Priority seats are for the elderly. | Ang priority seat ay para sa matatanda.
+離 | 我家離車站很近。 | My home is close to the station. | Malapit ang bahay ko sa istasyon.
+買 | 我想買一件衣服。 | I want to buy a piece of clothing. | Gusto kong bumili ng damit.
+賣 | 這家店賣水果。 | This shop sells fruit. | Nagbebenta ng prutas ang tindahang ito.
+錢 | 我的錢不夠。 | I do not have enough money. | Kulang ang pera ko.
+塊 | 這個麵包二十塊。 | This bread is twenty dollars. | Dalawampung dolyar ang tinapay na ito.
+元 | 一共一百元。 | It is one hundred dollars in total. | Isang daang dolyar lahat.
+台幣 | 我要換台幣。 | I want to exchange for Taiwan dollars. | Gusto kong magpapalit ng Taiwan dollar.
+披索 | 我家人用披索。 | My family uses pesos. | Piso ang ginagamit ng pamilya ko.
+貴 | 這件衣服太貴了。 | This piece of clothing is too expensive. | Masyadong mahal ang damit na ito.
+太 | 這杯茶太甜了。 | This tea is too sweet. | Masyadong matamis ang tsaang ito.
+超市 | 我去超市買菜。 | I go to the supermarket to buy groceries. | Pumupunta ako sa supermarket para mamili ng pagkain.
+件 | 我要買兩件衣服。 | I want to buy two pieces of clothing. | Gusto kong bumili ng dalawang damit.
+鞋子 | 我的鞋子很舊。 | My shoes are very old. | Luma na ang sapatos ko.
+大 | 這個箱子太大了。 | This box is too big. | Masyadong malaki ang kahong ito.
+小 | 這件衣服太小了。 | This piece of clothing is too small. | Masyadong maliit ang damit na ito.
+顏色 | 你喜歡什麼顏色？ | What color do you like? | Anong kulay ang gusto mo?
+紅色 | 我要紅色的。 | I want the red one. | Gusto ko ang pula.
+白色 | 阿嬤喜歡白色的衣服。 | Grandma likes white clothes. | Gusto ni Lola ang mga puting damit.
+黑色 | 這雙鞋是黑色的。 | These shoes are black. | Itim ang pares ng sapatos na ito.
+藍色 | 天空是藍色的。 | The sky is blue. | Asul ang langit.
+試穿 | 我可以試穿嗎？ | May I try it on? | Puwede ko po bang isukat?
+付錢 | 在哪裡付錢？ | Where do I pay? | Saan po ako magbabayad?
+現金 | 我付現金。 | I will pay in cash. | Cash ang ibabayad ko.
+刷卡 | 可以刷卡嗎？ | Can I pay by card? | Puwede po bang magbayad gamit ang card?
+找錢 | 老闆有找錢給我。 | The shop owner gave me change. | Nagsukli sa akin ang may-ari.
+收據 | 請給我收據。 | Please give me a receipt. | Pakibigyan po ako ng resibo.
+發票 | 請給我發票。 | Please give me the uniform invoice. | Pakibigyan po ako ng uniform invoice.
+打折 | 今天全部打折。 | Everything is on discount today. | May diskwento ang lahat ngayon.
+銀行 | 銀行幾點開門？ | What time does the bank open? | Anong oras nagbubukas ang bangko?
+提款機 | 提款機在超商裡面。 | The ATM is inside the convenience store. | Nasa loob ng convenience store ang ATM.
+提款卡 | 我的提款卡不見了。 | I lost my ATM card. | Nawawala ang ATM card ko.
+領錢 | 我去領錢。 | I am going to withdraw money. | Magwi-withdraw ako ng pera.
+存錢 | 我每個月存錢。 | I save money every month. | Nag-iipon ako ng pera bawat buwan.
+手續費 | 手續費要一百五十塊。 | The service fee is one hundred fifty dollars. | Isang daan at limampung dolyar ang bayad sa serbisyo.
+寄錢 | 我想寄錢給家人。 | I want to send money to my family. | Gusto kong magpadala ng pera sa pamilya ko.
+家人 | 我很想念家人。 | I miss my family very much. | Miss na miss ko na ang pamilya ko.
+帳戶 | 錢在我的帳戶裡。 | The money is in my account. | Nasa account ko ang pera.
+換 | 我想換一個大一點的。 | I want to change to a bigger one. | Gusto kong magpalit ng mas malaki.
+大約 | 到車站大約十分鐘。 | It takes about ten minutes to the station. | Mga sampung minuto papunta sa istasyon.
+黃色 | 這件衣服是黃色的。 | This piece of clothing is yellow. | Dilaw ang damit na ito.
+灰色 | 我有一件灰色的外套。 | I have a gray jacket. | May abuhing jacket ako.
+咖啡色 | 他的鞋子是咖啡色的。 | His shoes are brown. | Kulay-kape ang sapatos niya.
+橘色 | 我喜歡橘色的衣服。 | I like orange clothes. | Gusto ko ang kahel na damit.
+紫色 | 她穿紫色的裙子。 | She wears a purple skirt. | Lila ang suot niyang palda.
+厚 | 冬天要穿厚外套。 | In winter you need to wear a thick coat. | Kapag taglamig, kailangang magsuot ng makapal na jacket.
+薄 | 夏天穿薄衣服。 | In summer we wear thin clothes. | Kapag tag-init, nagsusuot ng manipis na damit.
+下班 | 我五點下班。 | I get off work at five. | Alas singko ako natatapos sa trabaho.
+早班 | 這個星期我上早班。 | This week I work the morning shift. | Ngayong linggo, morning shift ako.
+晚班 | 我今天上晚班。 | I work the evening shift today. | Evening shift ako ngayon.
+大夜班 | 他每個星期上大夜班。 | He works the night shift every week. | Night shift siya bawat linggo.
+輪班 | 工廠的人要輪班。 | People at the factory work rotating shifts. | Salit-salit ang shift ng mga tao sa pabrika.
+準時 | 請準時上班。 | Please be on time for work. | Pumasok po kayo sa trabaho nang nasa oras.
+遲到 | 他今天又遲到了。 | He is late again today. | Nahuli na naman siya ngayon.
+主管 | 主管在開會。 | The supervisor is in a meeting. | Nasa meeting ang supervisor.
+同事 | 我的同事很好。 | My coworkers are very nice. | Mababait ang mga katrabaho ko.
+開始 | 會議九點開始。 | The meeting starts at nine. | Magsisimula ang meeting nang alas nuwebe.
+做 | 你在做什麼？ | What are you doing? | Ano ang ginagawa mo?
+快 | 這台車很快。 | This car is fast. | Mabilis ang sasakyang ito.
+快一點 | 我們要快一點。 | We need to be a bit faster. | Kailangan nating bilisan nang kaunti.
+慢慢來 | 別急，慢慢來。 | Do not rush. Take your time. | Huwag magmadali, dahan-dahan lang.
+好的 | 好的，我馬上做。 | Okay, I will do it right away. | Sige po, gagawin ko kaagad.
+知道了 | 知道了，謝謝。 | Got it, thank you. | Naiintindihan ko na, salamat po.
+聽懂 | 你聽懂了嗎？ | Did you understand? | Naintindihan mo ba?
+看 | 請看這裡。 | Please look here. | Pakitingnan po rito.
+這樣 | 這樣做可以嗎？ | Is it okay to do it this way? | Puwede bang ganito ang gawin?
+那樣 | 不要那樣做。 | Do not do it like that. | Huwag gawin iyon nang ganoon.
+對 | 對，就是這個。 | Yes, it is this one. | Tama, ito nga.
+錯 | 這個字寫錯了。 | This word is written wrong. | Mali ang pagkakasulat ng salitang ito.
+再一次 | 請再一次說明。 | Please explain one more time. | Pakipaliwanag po ulit.
+幫 | 請幫我搬箱子。 | Please help me move the boxes. | Pakitulungan po akong magbuhat ng mga kahon.
+拿來 | 請把工具拿來。 | Please bring the tools over. | Pakidala rito ang mga gamit.
+放 | 請放在桌子上。 | Please put it on the table. | Pakilagay po sa mesa.
+休息時間 | 休息時間十分鐘。 | The break time is ten minutes. | Sampung minuto ang oras ng pahinga.
+午休 | 午休我吃便當。 | At the lunch break I eat a lunch box. | Sa lunch break, kumakain ako ng lunch box.
+工作服 | 上班要穿工作服。 | You must wear a work uniform at work. | Kailangang magsuot ng uniporme sa trabaho.
+會議 | 下午有一個會議。 | There is a meeting this afternoon. | May meeting mamayang hapon.
+訓練 | 新同事要先訓練。 | New coworkers must be trained first. | Kailangang sanayin muna ang mga bagong katrabaho.
+學 | 我在學中文。 | I am learning Chinese. | Nag-aaral ako ng Chinese.
+教 | 老師教我們寫字。 | The teacher teaches us to write. | Tinuturuan kami ng guro na magsulat.
+忙 | 今天工廠很忙。 | The factory is very busy today. | Abala ang pabrika ngayon.
+累 | 我今天很累。 | I am very tired today. | Pagod na pagod ako ngayon.
+辛苦了 | 今天辛苦了，早點休息。 | Thanks for your hard work today. Rest early. | Salamat sa pagsisikap mo ngayon, magpahinga ka nang maaga.
+沒問題 | 沒問題，我會做。 | No problem, I can do it. | Walang problema, kaya ko.
+先 | 你先走，我等一下來。 | You go first, I will come in a moment. | Mauna ka na, susunod ako mamaya.
+然後 | 先洗手，然後吃飯。 | Wash your hands first, then eat. | Maghugas muna ng kamay, saka kumain.
+跟 | 我跟朋友去市場。 | I am going to the market with a friend. | Pupunta ako sa palengke kasama ang kaibigan ko.
+會 | 明天會下雨。 | It will rain tomorrow. | Uulan bukas.
+難 | 這個字很難寫。 | This word is hard to write. | Mahirap isulat ang salitang ito.
+容易 | 這個工作很容易。 | This job is easy. | Madali ang trabahong ito.
+危險 | 這裡很危險。 | It is very dangerous here. | Napakadelikado rito.
+注意 | 請注意安全。 | Please pay attention to safety. | Mag-ingat po sa kaligtasan.
+禁止 | 這裡禁止停車。 | Parking is prohibited here. | Bawal pumarada rito.
+禁止吸菸 | 門口有「禁止吸菸」的牌子。 | There is a "No smoking" sign at the door. | May karatulang "Bawal manigarilyo" sa pintuan.
+請勿觸摸 | 機器上寫著「請勿觸摸」。 | The machine says "Do not touch". | Nakasulat sa makina ang "Huwag hawakan".
+閒人勿進 | 工廠門口寫著「閒人勿進」。 | The factory door says "Staff only". | Nakasulat sa pintuan ng pabrika ang "Bawal pumasok ang hindi empleyado".
+入口 | 入口在大樓的左邊。 | The entrance is on the left of the building. | Nasa kaliwa ng gusali ang pasukan.
+高壓電 | 看到「高壓電」，不要靠近。 | When you see "High voltage", do not go near. | Kapag nakita ang "Mataas na boltahe", huwag lumapit.
+有毒 | 這個瓶子「有毒」，不能喝。 | This bottle is toxic. Do not drink it. | May lason ang boteng ito, huwag inumin.
+易燃 | 這是易燃的東西。 | This is a flammable item. | Madaling magliyab ang bagay na ito.
+手套 | 工作時要戴手套。 | You must wear gloves when working. | Kailangang magsuot ng guwantes sa trabaho.
+口罩 | 我每天戴口罩上班。 | I wear a mask to work every day. | Nagsusuot ako ng face mask papunta sa trabaho araw-araw.
+護目鏡 | 請戴上護目鏡。 | Please put on safety goggles. | Pakisuot po ang safety goggles.
+耳塞 | 機器很吵，要戴耳塞。 | The machine is noisy, so wear earplugs. | Maingay ang makina, kaya magsuot ng earplug.
+安全鞋 | 工廠要穿安全鞋。 | You must wear safety shoes at the factory. | Kailangang magsuot ng safety shoes sa pabrika.
+戴 | 他戴著一頂帽子。 | He is wearing a hat. | May suot siyang sombrero.
+穿 | 天氣冷，請穿外套。 | It is cold, please wear a coat. | Malamig, magsuot po kayo ng jacket.
+別 | 別擔心，沒問題。 | Do not worry, no problem. | Huwag mag-alala, walang problema.
+不要 | 請不要說話。 | Please do not talk. | Huwag po kayong magsalita.
+按鈕 | 請按這個紅色的按鈕。 | Please press this red button. | Pakipindot po ang pulang buton na ito.
+停 | 機器停了。 | The machine has stopped. | Huminto ang makina.
+碰 | 請不要碰那個東西。 | Please do not touch that thing. | Huwag po ninyong hawakan ang bagay na iyon.
+火 | 這裡不能玩火。 | You cannot play with fire here. | Bawal maglaro ng apoy rito.
+滅火器 | 滅火器在門旁邊。 | The fire extinguisher is next to the door. | Nasa tabi ng pinto ang fire extinguisher.
+逃生 | 看到火要馬上逃生。 | If you see fire, escape immediately. | Kapag may nakitang apoy, tumakas kaagad.
+痛 | 我的頭很痛。 | I have a bad headache. | Masakit na masakit ang ulo ko.

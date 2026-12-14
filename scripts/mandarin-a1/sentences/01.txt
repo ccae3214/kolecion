@@ -1,0 +1,205 @@
+媽 | 我媽媽在菲律賓。 | My mom is in the Philippines. | Nasa Pilipinas ang nanay ko.
+麻 | 這條繩子是麻做的。 | This rope is made of hemp. | Gawa sa hemp ang lubid na ito.
+馬 | 路上有一匹馬。 | There is a horse on the road. | May kabayo sa daan.
+罵 | 老闆沒有罵我。 | The boss did not scold me. | Hindi ako pinagalitan ng amo ko.
+嗎 | 你吃飯了嗎？ | Have you eaten? | Kumain ka na ba?
+湯 | 阿嬤想喝熱湯。 | Grandma wants some hot soup. | Gusto ni Lola ng mainit na sabaw.
+糖 | 阿公不能吃太多糖。 | Grandpa cannot have too much sugar. | Hindi puwedeng kumain si Lolo ng sobrang asukal.
+躺 | 阿嬤想躺一下。 | Grandma wants to lie down for a while. | Gusto ni Lola na humiga sandali.
+燙 | 小心，湯很燙！ | Careful, the soup is very hot! | Mag-ingat, napakainit ng sabaw!
+書 | 桌上有一本書。 | There is a book on the table. | May libro sa mesa.
+熟 | 魚熟了，可以吃了。 | The fish is cooked. You can eat now. | Luto na ang isda, puwede nang kumain.
+水 | 請給我一杯水。 | Please give me a glass of water. | Pakibigyan po ako ng isang baso ng tubig.
+睡 | 阿嬤晚上十點睡。 | Grandma goes to sleep at ten at night. | Natutulog si Lola nang alas diyes ng gabi.
+你 | 你住在哪裡？ | Where do you live? | Saan ka nakatira?
+好 | 今天天氣很好。 | The weather is nice today. | Maganda ang panahon ngayon.
+我 | 我是新來的看護。 | I am the new caregiver. | Ako ang bagong caregiver.
+他 | 他是我的老闆。 | He is my boss. | Siya ang amo ko.
+她 | 她是我的室友。 | She is my roommate. | Siya ang kasama ko sa kuwarto.
+是 | 這是我的房間。 | This is my room. | Ito ang kuwarto ko.
+不 | 我不吃辣。 | I do not eat spicy food. | Hindi ako kumakain ng maanghang.
+女 | 這是女生宿舍。 | This is the women's dormitory. | Ito ang dormitoryo ng mga babae.
+綠 | 這個蘋果是綠的。 | This apple is green. | Berde ang mansanas na ito.
+去 | 我們下午去醫院。 | We are going to the hospital this afternoon. | Pupunta kami sa ospital mamayang hapon.
+魚 | 今天晚上煮魚。 | We are cooking fish tonight. | Magluluto kami ng isda ngayong gabi.
+雨 | 外面下大雨了。 | It is raining hard outside. | Malakas ang ulan sa labas.
+吃 | 阿公中午吃麵。 | Grandpa eats noodles at noon. | Pansit ang kinakain ni Lolo sa tanghali.
+喝 | 請多喝水。 | Please drink plenty of water. | Uminom po kayo ng maraming tubig.
+請 | 請坐。 | Please have a seat. | Maupo po kayo.
+請問 | 請問，廁所在哪裡？ | Excuse me, where is the restroom? | Paumanhin po, nasaan po ang CR?
+懂 | 這個字我不懂。 | I do not understand this word. | Hindi ko naiintindihan ang salitang ito.
+聽 | 請仔細聽。 | Please listen carefully. | Makinig po kayong mabuti.
+說 | 他會說中文。 | He can speak Chinese. | Marunong siyang magsalita ng Chinese.
+再 | 請明天再來。 | Please come again tomorrow. | Pakibalik po bukas.
+慢 | 阿嬤走路很慢。 | Grandma walks very slowly. | Napakabagal maglakad ni Lola.
+老師 | 老師在教我中文。 | The teacher is teaching me Chinese. | Tinuturuan ako ng guro ng Chinese.
+同學 | 他是我的同學。 | He is my classmate. | Kaklase ko siya.
+你好 | 你好，我是安娜。 | Hello, I am Anna. | Kumusta, ako si Anna.
+您好 | 您好，請問有什麼事？ | Hello, how may I help you? | Magandang araw po, ano po ang maitutulong ko?
+早安 | 老闆，早安！今天天氣很好。 | Good morning, boss! The weather is nice today. | Magandang umaga po, boss! Maganda ang panahon ngayon.
+午安 | 午安，要不要喝茶？ | Good afternoon. Would you like some tea? | Magandang hapon po, gusto ninyo po ba ng tsaa?
+晚安 | 阿公，晚安，明天見！ | Good night, Grandpa. See you tomorrow! | Magandang gabi po, Lolo. Hanggang bukas!
+歡迎 | 歡迎你來我家。 | Welcome to my home. | Maligayang pagdating sa bahay ko.
+謝謝 | 謝謝你幫我。 | Thank you for helping me. | Salamat sa pagtulong mo sa akin.
+不客氣 | 不客氣，這是我應該做的。 | You are welcome. It is my job. | Walang anuman po, trabaho ko po ito.
+對不起 | 對不起，我來晚了。 | Sorry, I am late. | Pasensya na po, nahuli ako.
+沒關係 | 沒關係，慢慢來。 | It is okay. Take your time. | Ayos lang, dahan-dahan lang.
+不好意思 | 不好意思，借過一下。 | Excuse me, may I get through? | Pasensya na po, makikiraan po.
+再見 | 老師再見！ | Goodbye, teacher! | Paalam po, guro!
+明天見 | 明天見，路上小心！ | See you tomorrow. Take care on the way! | Hanggang bukas, mag-ingat ka sa daan!
+姓 | 我姓王。 | My surname is Wang. | Wang ang apelyido ko.
+貴姓 | 先生，請問貴姓？ | Sir, may I ask your surname? | Sir, ano po ang apelyido ninyo?
+叫 | 我叫瑪麗亞。 | My name is Maria. | Maria ang pangalan ko.
+誰 | 這是誰的鑰匙？ | Whose key is this? | Kaninong susi ito?
+哪 | 你是哪一國人？ | Which country are you from? | Taga-saang bansa ka?
+國家 | 你的國家天氣怎麼樣？ | What is the weather like in your country? | Kumusta ang panahon sa bansa mo?
+印尼 | 我的室友是印尼人。 | My roommate is Indonesian. | Indones ang kasama ko sa kuwarto.
+越南 | 他從越南來。 | He comes from Vietnam. | Galing siya sa Vietnam.
+泰國 | 泰國菜很好吃。 | Thai food is delicious. | Masarap ang pagkaing Thai.
+人 | 這裡有很多人。 | There are many people here. | Maraming tao rito.
+朋友 | 她是我的好朋友。 | She is my good friend. | Siya ang matalik kong kaibigan.
+工作 | 我在工廠工作。 | I work at a factory. | Nagtatrabaho ako sa pabrika.
+移工 | 很多移工在台灣工作。 | Many migrant workers work in Taiwan. | Maraming migranteng manggagawa ang nagtatrabaho sa Taiwan.
+作業員 | 他是工廠的作業員。 | He is an operator at the factory. | Operator siya sa pabrika.
+農工 | 我在農場當農工。 | I work as a farm worker on a farm. | Nagtatrabaho ako bilang manggagawa sa sakahan.
+先生 | 王先生是我的老闆。 | Mr. Wang is my boss. | Si Mr. Wang ang amo ko.
+小姐 | 這位小姐是新同事。 | This young lady is a new coworker. | Bagong katrabaho ang binibining ito.
+太太 | 太太，我可以幫您嗎？ | Ma'am, may I help you? | Ma'am, matutulungan ko po ba kayo?
+阿公 | 阿公在看電視。 | Grandpa is watching TV. | Nanonood ng TV si Lolo.
+老闆 | 老闆今天不在。 | The boss is not here today. | Wala ang amo ngayon.
+雇主 | 我的雇主很好。 | My employer is very nice. | Napakabait ng employer ko.
+很 | 今天很熱。 | It is very hot today. | Napakainit ngayon.
+高興 | 我很高興來台灣。 | I am happy to be in Taiwan. | Masaya akong makarating sa Taiwan.
+認識 | 我認識他。 | I know him. | Kilala ko siya.
+也 | 我也是菲律賓人。 | I am Filipino too. | Pilipino rin ako.
+呢 | 我很好，你呢？ | I am fine. And you? | Mabuti ako, ikaw naman?
+歲 | 阿公八十歲了。 | Grandpa is eighty years old. | Walumpung taong gulang na si Lolo.
+我們 | 我們一起去吧。 | Let us go together. | Sabay tayong pumunta.
+你們 | 你們吃飯了嗎？ | Have you all eaten? | Kumain na ba kayo?
+他們 | 他們在客廳看電視。 | They are watching TV in the living room. | Nanonood sila ng TV sa sala.
+爺爺 | 我爺爺住在鄉下。 | My grandpa lives in the countryside. | Nakatira sa probinsya ang lolo ko.
+外公 | 外公每天早上散步。 | Grandpa takes a walk every morning. | Naglalakad si Lolo tuwing umaga.
+外婆 | 外婆做的菜很好吃。 | The food my grandma makes is delicious. | Masarap ang niluluto ng lola ko.
+年輕 | 她很年輕，才二十歲。 | She is very young, only twenty. | Napakabata niya, bente anyos pa lang.
+零 | 我的房間是二零三號。 | My room is number 203. | Numero 203 ang kuwarto ko.
+一 | 我有一個哥哥。 | I have one older brother. | May isa akong kuya.
+二 | 我二月來台灣。 | I came to Taiwan in February. | Dumating ako sa Taiwan noong Pebrero.
+三 | 我有三個小孩。 | I have three children. | May tatlo akong anak.
+四 | 我住在四樓。 | I live on the fourth floor. | Nakatira ako sa ikaapat na palapag.
+五 | 五個人住一間房。 | Five people live in one room. | Limang tao ang nakatira sa isang kuwarto.
+六 | 我六點下班。 | I get off work at six. | Alas sais ako natatapos sa trabaho.
+七 | 一個星期有七天。 | A week has seven days. | May pitong araw ang isang linggo.
+八 | 阿嬤八點吃藥。 | Grandma takes her medicine at eight. | Alas otso umiinom ng gamot si Lola.
+九 | 九點我們去公園。 | We go to the park at nine. | Alas nuwebe kami pupunta sa parke.
+十 | 十個箱子都搬好了。 | All ten boxes have been moved. | Nailipat na ang sampung kahon.
+百 | 這個要一百塊。 | This costs one hundred dollars. | Isang daang dolyar ito.
+千 | 我每個月寄兩千塊回家。 | I send two thousand dollars home every month. | Nagpapadala ako ng dalawang libong dolyar sa amin bawat buwan.
+萬 | 這台機車要兩萬塊。 | This scooter costs twenty thousand dollars. | Dalawampung libong dolyar ang motor na ito.
+兩 | 請給我兩個便當。 | Please give me two lunch boxes. | Pakibigyan po ako ng dalawang lunch box.
+幾 | 你有幾個小孩？ | How many children do you have? | Ilan ang anak mo?
+多少 | 這個多少錢？ | How much is this? | Magkano ito?
+點 | 現在三點了。 | It is three o'clock now. | Alas tres na ngayon.
+分 | 現在九點十分。 | It is ten past nine now. | Alas nuwebe diyes na ngayon.
+半 | 我們六點半吃飯。 | We eat at half past six. | Kumakain kami nang alas sais y medya.
+時間 | 現在是吃藥的時間。 | It is time for the medicine now. | Oras na para uminom ng gamot.
+小時 | 我每天工作八個小時。 | I work eight hours every day. | Walong oras akong nagtatrabaho araw-araw.
+明天 | 明天我休息。 | I have a day off tomorrow. | Day off ko bukas.
+昨天 | 昨天我很累。 | I was very tired yesterday. | Pagod na pagod ako kahapon.
+每天 | 阿嬤每天吃三次藥。 | Grandma takes medicine three times every day. | Tatlong beses umiinom ng gamot si Lola araw-araw.
+禮拜 | 下個禮拜我要請假。 | I want to take leave next week. | Magle-leave ako sa susunod na linggo.
+星期一 | 星期一我要去醫院。 | I am going to the hospital on Monday. | Pupunta ako sa ospital sa Lunes.
+星期天 | 星期天我休息。 | I rest on Sunday. | Nagpapahinga ako tuwing Linggo.
+週末 | 週末我想打電話回家。 | On the weekend I want to call home. | Sa weekend, gusto kong tumawag sa amin.
+月 | 這個月我要寄錢回家。 | This month I will send money home. | Ngayong buwan, magpapadala ako ng pera sa amin.
+號 | 今天幾號？ | What is the date today? | Anong petsa ngayon?
+年 | 我來台灣兩年了。 | I have been in Taiwan for two years. | Dalawang taon na ako sa Taiwan.
+今年 | 今年我想回家過年。 | This year I want to go home for the New Year. | Ngayong taon, gusto kong umuwi para sa Bagong Taon.
+上個月 | 上個月我生病了。 | I got sick last month. | Nagkasakit ako noong nakaraang buwan.
+下個月 | 下個月我的朋友要來台灣。 | My friend is coming to Taiwan next month. | Pupunta sa Taiwan ang kaibigan ko sa susunod na buwan.
+上午 | 上午我在客廳打掃。 | In the morning I clean the living room. | Sa umaga, naglilinis ako ng sala.
+中午 | 中午我們吃便當。 | We eat lunch boxes at noon. | Tanghali kumakain kami ng lunch box.
+晚上 | 晚上八點阿嬤要睡覺。 | Grandma goes to bed at eight in the evening. | Alas otso ng gabi matutulog si Lola.
+什麼時候 | 你什麼時候下班？ | When do you get off work? | Anong oras ka matatapos sa trabaho?
+第 | 這是我第二次來台灣。 | This is my second time in Taiwan. | Pangalawang beses ko na ito sa Taiwan.
+前天 | 前天我去銀行。 | The day before yesterday I went to the bank. | Kamakalawa, pumunta ako sa bangko.
+有時候 | 我有時候走路上班。 | Sometimes I walk to work. | Minsan naglalakad ako papunta sa trabaho.
+從來不 | 我從來不遲到。 | I am never late. | Hindi ako kailanman nahuhuli.
+機場 | 機場很大。 | The airport is very big. | Napakalaki ng paliparan.
+飛機 | 飛機三點到。 | The plane arrives at three. | Darating ang eroplano nang alas tres.
+簽證 | 我的簽證下個月到期。 | My visa expires next month. | Mawawalan ng bisa ang visa ko sa susunod na buwan.
+證件 | 請帶好你的證件。 | Please bring your documents. | Pakidala po ang mga dokumento ninyo.
+合約 | 請先看合約。 | Please read the contract first. | Pakibasa po muna ang kontrata.
+公司 | 這家公司很大。 | This company is big. | Malaki ang kumpanyang ito.
+翻譯 | 請翻譯給我聽。 | Please translate it for me. | Pakisalin po para sa akin.
+行李 | 我的行李很重。 | My luggage is heavy. | Mabigat ang bagahe ko.
+箱子 | 箱子在床下面。 | The suitcase is under the bed. | Nasa ilalim ng kama ang maleta.
+地址 | 請寫你的地址。 | Please write your address. | Pakisulat po ang address ninyo.
+宿舍 | 宿舍離公司很近。 | The dormitory is close to the company. | Malapit ang dormitoryo sa kumpanya.
+照片 | 這是我家人的照片。 | This is a photo of my family. | Litrato ito ng pamilya ko.
+體檢 | 明天早上要去體檢。 | Tomorrow morning I have a health checkup. | Bukas ng umaga, may medical checkup ako.
+指紋 | 請按指紋。 | Please press your fingerprint. | Pakipindot po ang daliri ninyo para sa fingerprint.
+填 | 請填這張表。 | Please fill in this form. | Pakipunan po ang form na ito.
+表格 | 這個表格我不會寫。 | I do not know how to fill in this form. | Hindi ko alam kung paano sagutan ang form na ito.
+影印 | 請幫我影印護照。 | Please photocopy my passport for me. | Pakikopya po ang pasaporte ko.
+等 | 請等我五分鐘。 | Please wait for me for five minutes. | Pakihintay po ako ng limang minuto.
+排隊 | 大家都在排隊。 | Everyone is lining up. | Lahat ay nakapila.
+帶 | 出門要帶鑰匙。 | Bring your key when you go out. | Dalhin ang susi kapag lalabas.
+給 | 請給我一張紙。 | Please give me a piece of paper. | Pakibigyan po ako ng isang papel.
+拿 | 請幫我拿那個袋子。 | Please get that bag for me. | Pakikuha po ang bag na iyon.
+找 | 我在找我的鑰匙。 | I am looking for my key. | Hinahanap ko ang susi ko.
+在 | 阿嬤在房間。 | Grandma is in her room. | Nasa kuwarto si Lola.
+這 | 這是什麼？ | What is this? | Ano ito?
+那 | 那是我的包包。 | That is my bag. | Iyon ang bag ko.
+有 | 這裡有廁所嗎？ | Is there a restroom here? | May CR ba rito?
+沒有 | 我沒有時間。 | I do not have time. | Wala akong oras.
+的 | 這是我的手機。 | This is my cell phone. | Ito ang cellphone ko.
+幫忙 | 請你幫忙一下。 | Please help me out. | Pakitulungan po ninyo ako.
+問題 | 我有一個問題。 | I have a question. | May tanong po ako.
+知道 | 我不知道這個字。 | I do not know this word. | Hindi ko alam ang salitang ito.
+可以 | 我可以進來嗎？ | May I come in? | Puwede po ba akong pumasok?
+要 | 我要一杯水。 | I want a glass of water. | Gusto ko ng isang baso ng tubig.
+來 | 老闆明天會來。 | The boss will come tomorrow. | Darating bukas ang amo.
+到 | 公車五分鐘後到。 | The bus arrives in five minutes. | Darating ang bus makalipas ang limang minuto.
+接 | 我去機場接朋友。 | I am going to the airport to pick up a friend. | Susunduin ko ang kaibigan ko sa paliparan.
+住 | 我住在三樓。 | I live on the third floor. | Nakatira ako sa ikatlong palapag.
+新 | 這是新的床單。 | This is a new bedsheet. | Bagong sapin ng kama ito.
+第一次 | 這是我第一次搭捷運。 | This is my first time riding the MRT. | Ito ang unang beses kong sumakay ng MRT.
+外國人 | 他是外國人。 | He is a foreigner. | Dayuhan siya.
+聯絡 | 有問題請聯絡我。 | Please contact me if there is a problem. | Kung may problema, makipag-ugnayan po kayo sa akin.
+床 | 這張床很舒服。 | This bed is comfortable. | Komportable ang kamang ito.
+棉被 | 晚上冷，要蓋棉被。 | It is cold at night, so use a blanket. | Malamig sa gabi, kaya magkumot ka.
+枕頭 | 我需要一個枕頭。 | I need a pillow. | Kailangan ko ng unan.
+桌子 | 桌子上有水果。 | There is fruit on the table. | May prutas sa mesa.
+椅子 | 請坐這張椅子。 | Please sit on this chair. | Maupo po kayo sa upuang ito.
+衣櫃 | 衣服放在衣櫃裡。 | The clothes are in the wardrobe. | Nasa aparador ang mga damit.
+廁所 | 廁所在那邊。 | The restroom is over there. | Nandoon ang CR.
+浴室 | 浴室的燈壞了。 | The bathroom light is broken. | Sira ang ilaw sa banyo.
+廚房 | 我在廚房煮飯。 | I am cooking in the kitchen. | Nagluluto ako sa kusina.
+冰箱 | 牛奶在冰箱裡。 | The milk is in the refrigerator. | Nasa ref ang gatas.
+洗衣機 | 洗衣機在陽台。 | The washing machine is on the balcony. | Nasa balkonahe ang washing machine.
+電風扇 | 天氣很熱，請開電風扇。 | It is hot. Please turn on the electric fan. | Mainit, pakibuksan ang electric fan.
+燈 | 客廳的燈很亮。 | The living room light is bright. | Maliwanag ang ilaw sa sala.
+開 | 請開門。 | Please open the door. | Pakibuksan po ang pinto.
+關 | 請把門關好。 | Please close the door properly. | Pakisara nang maayos ang pinto.
+門 | 我家的門是紅色的。 | The door of my home is red. | Pula ang pinto ng bahay ko.
+窗戶 | 請打開窗戶。 | Please open the window. | Pakibukas po ang bintana.
+鑰匙 | 我忘了帶鑰匙。 | I forgot to bring my key. | Nakalimutan kong dalhin ang susi ko.
+熱水 | 洗澡要用熱水。 | Use hot water to take a bath. | Gumamit ng mainit na tubig sa pagligo.
+插座 | 這個插座可以用嗎？ | Can this outlet be used? | Magagamit ba ang saksakan na ito?
+修 | 冷氣壞了，請人來修。 | The air conditioner is broken. Please get someone to repair it. | Sira ang aircon, magpatawag ng mag-aayos.
+室友 | 我的室友很安靜。 | My roommate is very quiet. | Napakatahimik ng kasama ko sa kuwarto.
+廚餘 | 廚餘不能丟在一般垃圾裡。 | Food scraps must not go in the general trash. | Hindi puwedeng itapon ang tira-tirang pagkain sa karaniwang basura.
+紙類 | 舊報紙是紙類。 | Old newspapers count as paper. | Papel para sa recycling ang mga lumang diyaryo.
+鐵罐 | 鐵罐要洗乾淨再回收。 | Rinse the tin cans before recycling. | Hugasan ang mga lata bago i-recycle.
+分類 | 垃圾要分類。 | Trash must be sorted. | Kailangang ihiwalay ang basura.
+丟 | 請不要亂丟垃圾。 | Please do not litter. | Huwag pong magtapon ng basura kung saan-saan.
+倒垃圾 | 我晚上去倒垃圾。 | I take out the trash in the evening. | Nagtatapon ako ng basura sa gabi.
+安靜 | 晚上請保持安靜。 | Please keep quiet at night. | Pakitahimikan po sa gabi.
+吵 | 隔壁很吵。 | The next room is noisy. | Maingay sa katabing kuwarto.
+乾淨 | 房間很乾淨。 | The room is very clean. | Napakalinis ng kuwarto.
+髒 | 這條毛巾很髒。 | This towel is dirty. | Marumi ang tuwalyang ito.
+規定 | 宿舍有很多規定。 | The dormitory has many rules. | Maraming patakaran sa dormitoryo.
+洗澡 | 阿公在洗澡。 | Grandpa is taking a bath. | Naliligo si Lolo.
+桶子 | 這個桶子是裝水的。 | This bucket is for holding water. | Lalagyan ng tubig ang timbang ito.
+滿 | 杯子滿了。 | The cup is full. | Puno na ang baso.
+空 | 冰箱是空的。 | The refrigerator is empty. | Walang laman ang ref.

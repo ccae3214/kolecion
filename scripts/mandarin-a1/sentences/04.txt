@@ -1,0 +1,200 @@
+重 | 這個箱子很重。 | This box is heavy. | Mabigat ang kahong ito.
+輕 | 這個袋子很輕。 | This bag is light. | Magaan ang supot na ito.
+漏 | 水管漏水了。 | The pipe is leaking water. | Tumutulo ang tubig sa tubo.
+故障 | 機器故障了。 | The machine has broken down. | Nasira ang makina.
+維修 | 請叫維修的人來。 | Please call the repair person. | Pakitawag ang mag-aayos.
+噪音 | 工廠的噪音很大。 | The noise in the factory is very loud. | Napakaingay sa pabrika.
+產量 | 今天的產量很多。 | Today's output is high. | Marami ang nagawa ngayon.
+清潔 | 下班前要清潔機器。 | Clean the machine before leaving work. | Linisin ang makina bago umuwi.
+報表 | 請把數量寫在報表上。 | Please write the quantity on the report form. | Isulat ang dami sa report form.
+換班 | 我想跟同事換班。 | I want to swap shifts with a coworker. | Gusto kong makipagpalit ng shift sa katrabaho.
+工號 | 我的工號是五零二。 | My employee number is 502. | Numero 502 ang employee number ko.
+一直 | 機器一直在響。 | The machine keeps making noise. | Patuloy na tumutunog ang makina.
+那邊 | 倉庫在那邊。 | The warehouse is over there. | Nandoon ang bodega.
+台 | 這台機器很新。 | This machine is new. | Bago ang makinang ito.
+農場 | 農場在山上。 | The farm is in the mountains. | Nasa bundok ang bukid.
+田 | 田裡有很多水。 | There is a lot of water in the field. | Maraming tubig sa bukid.
+菜園 | 菜園裡有高麗菜。 | There is cabbage in the vegetable garden. | May repolyo sa hardin ng gulay.
+溫室 | 溫室裡很熱。 | It is hot in the greenhouse. | Mainit sa loob ng greenhouse.
+種 | 我們在田裡種菜。 | We plant vegetables in the field. | Nagtatanim kami ng gulay sa bukid.
+種子 | 請把種子放進土裡。 | Please put the seeds in the soil. | Ilagay ang mga buto sa lupa.
+水管 | 請把水管拿過來。 | Please bring the hose over. | Pakidala rito ang hose.
+肥料 | 肥料在倉庫裡。 | The fertilizer is in the warehouse. | Nasa bodega ang pataba.
+施肥 | 下午要施肥。 | We need to fertilize in the afternoon. | Magpapataba kami mamayang hapon.
+噴 | 請在葉子上噴水。 | Please spray water on the leaves. | Pakisprayan ng tubig ang mga dahon.
+除草 | 早上我們除草。 | In the morning we weed. | Sa umaga, nagbubunot kami ng damo.
+草 | 田裡的草很多。 | There are many weeds in the field. | Maraming damo sa bukid.
+採 | 請小心採水果。 | Please pick the fruit carefully. | Dahan-dahang pumitas ng prutas.
+採收 | 下個星期要採收。 | We will harvest next week. | Aanihin na sa susunod na linggo.
+籃子 | 籃子裡有很多水果。 | There is a lot of fruit in the basket. | Maraming prutas sa basket.
+鋤頭 | 用鋤頭挖土。 | Dig the soil with a hoe. | Humukay ng lupa gamit ang asarol.
+鐮刀 | 鐮刀很利，小心！ | The sickle is sharp, be careful! | Matalim ang karit, mag-ingat!
+剪 | 請把樹枝剪短。 | Please trim the branches short. | Pakigupit ang mga sanga nang mas maikli.
+樹 | 那棵樹很高。 | That tree is very tall. | Napakataas ng punong iyon.
+葉子 | 葉子變黃了。 | The leaves have turned yellow. | Naninilaw na ang mga dahon.
+花 | 園子裡有很多花。 | There are many flowers in the garden. | Maraming bulaklak sa hardin.
+香蕉 | 我早上吃一根香蕉。 | I eat a banana in the morning. | Kumakain ako ng saging tuwing umaga.
+高麗菜 | 這顆高麗菜很大。 | This cabbage is very big. | Napakalaki ng repolyong ito.
+草莓 | 草莓很甜。 | The strawberries are sweet. | Matamis ang mga strawberry.
+雞 | 雞在雞舍裡。 | The chickens are in the chicken house. | Nasa manukan ang mga manok.
+撿 | 請把雞蛋撿起來。 | Please pick up the eggs. | Pakikuha ang mga itlog.
+牛 | 農場有三隻牛。 | The farm has three cows. | May tatlong baka sa bukid.
+飼料 | 請拿飼料給雞吃。 | Please get feed for the chickens. | Pakikuha ng patuka para sa mga manok.
+曬 | 把衣服拿去曬。 | Take the clothes out to dry in the sun. | Ilabas ang mga damit para ibilad sa araw.
+帽子 | 太陽很大，請戴帽子。 | The sun is strong, please wear a hat. | Matindi ang araw, magsuot po kayo ng sombrero.
+雨鞋 | 下雨天要穿雨鞋。 | Wear rain boots on rainy days. | Magsuot ng botang pang-ulan kapag umuulan.
+蟲 | 菜上有很多蟲。 | There are many bugs on the vegetables. | Maraming insekto sa mga gulay.
+蛇 | 田裡有蛇，要小心。 | There are snakes in the field, be careful. | May ahas sa bukid, mag-ingat.
+蚊子 | 晚上蚊子很多。 | There are many mosquitoes at night. | Maraming lamok sa gabi.
+推 | 請把門推開。 | Please push the door open. | Pakitulak ang pinto.
+拉 | 請把門拉開。 | Please pull the door open. | Pakihila ang pinto.
+挖 | 我們要挖一個洞。 | We need to dig a hole. | Kailangan naming humukay ng butas.
+土 | 這裡的土很軟。 | The soil here is soft. | Malambot ang lupa rito.
+那些 | 那些箱子是新的。 | Those boxes are new. | Bago ang mga kahong iyon.
+傍晚 | 傍晚的時候很涼快。 | It is cool at dusk. | Presko ang hangin kapag takipsilim.
+醫院 | 醫院離這裡不遠。 | The hospital is not far from here. | Hindi malayo ang ospital mula rito.
+診所 | 我去診所看醫生。 | I go to the clinic to see a doctor. | Pumupunta ako sa klinika para magpatingin sa doktor.
+醫生 | 醫生說要多休息。 | The doctor says to rest more. | Sabi ng doktor, magpahinga nang mabuti.
+護理師 | 護理師幫阿公量血壓。 | The nurse measures Grandpa's blood pressure. | Sinusukat ng nars ang blood pressure ni Lolo.
+牙醫 | 我明天要去看牙醫。 | I am going to see the dentist tomorrow. | Pupunta ako sa dentista bukas.
+看醫生 | 阿嬤今天要看醫生。 | Grandma is going to see the doctor today. | Magpapatingin sa doktor si Lola ngayon.
+藥局 | 藥局在診所旁邊。 | The pharmacy is next to the clinic. | Katabi ng klinika ang botika.
+藥師 | 藥師說這個藥飯後吃。 | The pharmacist says to take this medicine after meals. | Sabi ng parmasyutiko, inumin ang gamot na ito pagkatapos kumain.
+頭 | 請小心你的頭！ | Watch your head! | Ingat ang ulo mo!
+頭暈 | 我今天有一點頭暈。 | I feel a little dizzy today. | Medyo nahihilo ako ngayon.
+肚子 | 阿公的肚子有一點脹。 | Grandpa's stomach feels a little bloated. | Medyo kumakabag ang tiyan ni Lolo.
+肚子痛 | 阿公說肚子痛。 | Grandpa says he has a stomachache. | Sabi ni Lolo, masakit ang tiyan niya.
+牙痛 | 牙痛的時候要看牙醫。 | See a dentist when you have a toothache. | Magpatingin sa dentista kapag masakit ang ngipin.
+喉嚨 | 我的喉嚨很痛。 | My throat hurts a lot. | Masakit na masakit ang lalamunan ko.
+感冒 | 阿嬤感冒了。 | Grandma has a cold. | May sipon at ubo si Lola.
+鼻子 | 她的鼻子很紅。 | Her nose is very red. | Pulang-pula ang ilong niya.
+流鼻水 | 我一直流鼻水。 | My nose keeps running. | Tumutulo ang sipon ko.
+眼睛 | 阿公的眼睛不舒服。 | Grandpa's eyes are uncomfortable. | Masama ang pakiramdam ng mata ni Lolo.
+耳朵 | 阿嬤的耳朵聽不清楚。 | Grandma cannot hear clearly. | Hindi malinaw ang pandinig ni Lola.
+手 | 請洗手。 | Please wash your hands. | Maghugas po kayo ng kamay.
+腳 | 我的腳很痛。 | My foot hurts a lot. | Masakit na masakit ang paa ko.
+背 | 阿公的背很痛。 | Grandpa's back hurts. | Masakit ang likod ni Lolo.
+腰 | 阿嬤的腰不舒服。 | Grandma's lower back is uncomfortable. | Masakit ang baywang ni Lola.
+想吐 | 我覺得想吐。 | I feel like vomiting. | Nasusuka ako.
+吐 | 阿公吐了。 | Grandpa vomited. | Nagsuka si Lolo.
+次 | 一個星期我去市場兩次。 | I go to the market twice a week. | Dalawang beses akong pumupunta sa palengke sa isang linggo.
+顆 | 一次吃兩顆藥。 | Take two pills each time. | Dalawang tableta ang iniinom sa bawat oras.
+睡前 | 這包藥要睡前吃。 | Take this pack of medicine before bed. | Inumin ang pakete ng gamot na ito bago matulog.
+打針 | 醫生說要打針。 | The doctor says an injection is needed. | Sabi ng doktor, kailangang turukan.
+驗血 | 明天早上要驗血。 | A blood test is needed tomorrow morning. | Bukas ng umaga, kailangang magpakuha ng dugo.
+住院 | 阿公要住院三天。 | Grandpa has to stay in the hospital for three days. | Maco-confine si Lolo nang tatlong araw.
+嚴重 | 阿嬤的病不嚴重。 | Grandma's illness is not serious. | Hindi malala ang sakit ni Lola.
+好多了 | 我吃了藥，好多了。 | I took the medicine and feel much better. | Uminom ako ng gamot, mas mabuti na ang pakiramdam ko.
+藥水 | 孩子要喝藥水。 | The child needs to take liquid medicine. | Kailangang uminom ng gamot na likido ang bata.
+開藥 | 醫生幫阿公開藥。 | The doctor prescribes medicine for Grandpa. | Nagreseta ng gamot ang doktor para kay Lolo.
+症狀 | 請說一下你的症狀。 | Please tell me your symptoms. | Pakisabi po ang mga sintomas ninyo.
+部分負擔 | 看醫生要付部分負擔。 | You pay a co-payment when seeing a doctor. | May co-payment kapag nagpapatingin sa doktor.
+掛號費 | 掛號費一百五十塊。 | The registration fee is 150 dollars. | Isang daan at limampung dolyar ang bayad sa pagpaparehistro.
+最好 | 感冒最好多休息。 | When you have a cold, it is best to rest more. | Kapag may sipon at ubo, pinakamabuting magpahinga nang marami.
+頭髮 | 阿嬤的頭髮很長。 | Grandma's hair is very long. | Mahaba ang buhok ni Lola.
+手臂 | 他的手臂受傷了。 | His arm is injured. | Nasugatan ang braso niya.
+腿 | 阿公的腿沒有力氣。 | Grandpa's legs have no strength. | Walang lakas ang mga binti ni Lolo.
+膝蓋 | 阿嬤的膝蓋很痛。 | Grandma's knees hurt a lot. | Masakit na masakit ang tuhod ni Lola.
+心臟 | 阿公的心臟不好。 | Grandpa's heart is not good. | Mahina ang puso ni Lolo.
+充電器 | 我的充電器壞了。 | My charger is broken. | Sira ang charger ko.
+訊號 | 這裡沒有訊號。 | There is no signal here. | Walang signal dito.
+上網 | 我晚上上網看新聞。 | I go online to read the news at night. | Nagi-internet ako sa gabi para magbasa ng balita.
+下載 | 請幫我下載這張照片。 | Please download this photo for me. | Pakidownload po ang litratong ito para sa akin.
+打電話 | 我想打電話回家。 | I want to call home. | Gusto kong tumawag sa amin.
+傳 | 請傳照片給我。 | Please send me the photo. | Pakipadala sa akin ang litrato.
+訊息 | 我收到老闆的訊息。 | I received a message from the boss. | Nakatanggap ako ng mensahe mula sa amo.
+儲值卡 | 我買了一張儲值卡。 | I bought a prepaid card. | Bumili ako ng prepaid card.
+門號 | 我的門號是新的。 | My mobile number is new. | Bago ang mobile number ko.
+想家 | 過年的時候我很想家。 | I feel homesick at New Year. | Nangungulila ako sa pamilya kapag Bagong Taon.
+家 | 我家在菲律賓。 | My home is in the Philippines. | Nasa Pilipinas ang bahay namin.
+爸爸 | 我爸爸是農夫。 | My dad is a farmer. | Magsasaka ang tatay ko.
+媽媽 | 我媽媽今天生日。 | Today is my mom's birthday. | Kaarawan ngayon ng nanay ko.
+老公 | 我老公在工廠上班。 | My husband works at a factory. | Nagtatrabaho sa pabrika ang asawa kong lalaki.
+老婆 | 我老婆在家裡照顧孩子。 | My wife takes care of the children at home. | Inaalagaan ng asawa kong babae ang mga bata sa bahay.
+包裹 | 我有一個包裹。 | I have a parcel. | May padala akong pakete.
+寄 | 我想寄包裹回家。 | I want to mail a parcel home. | Gusto kong magpadala ng pakete sa amin.
+郵局 | 郵局在銀行旁邊。 | The post office is next to the bank. | Katabi ng bangko ang post office.
+天氣 | 今天天氣不好。 | The weather is bad today. | Hindi maganda ang panahon ngayon.
+地震 | 昨天晚上有地震。 | There was an earthquake last night. | May lindol kagabi.
+晴天 | 明天是晴天。 | Tomorrow will be a sunny day. | Maaraw bukas.
+陰天 | 今天是陰天。 | Today is a cloudy day. | Maulap ngayon.
+風 | 今天風很大。 | The wind is strong today. | Malakas ang hangin ngayon.
+外套 | 我的外套在椅子上。 | My jacket is on the chair. | Nasa upuan ang jacket ko.
+停電 | 昨天晚上停電了。 | The power went out last night. | Nagkaroon ng brownout kagabi.
+新聞 | 阿公喜歡看新聞。 | Grandpa likes to watch the news. | Mahilig manood ng balita si Lolo.
+手電筒 | 停電時要用手電筒。 | Use a flashlight when the power is out. | Gumamit ng flashlight kapag brownout.
+可能 | 明天可能會下雨。 | It may rain tomorrow. | Baka umulan bukas.
+真的 | 真的嗎？ | Really? | Talaga?
+冬天 | 冬天很冷。 | Winter is very cold. | Napakalamig kapag taglamig.
+夏天 | 夏天常常下雨。 | It often rains in summer. | Madalas umulan kapag tag-init.
+哥哥 | 我哥哥在日本工作。 | My older brother works in Japan. | Nagtatrabaho sa Japan ang kuya ko.
+弟弟 | 我弟弟還在上學。 | My younger brother is still in school. | Nag-aaral pa ang kapatid kong lalaki.
+妹妹 | 我妹妹很會唱歌。 | My younger sister sings well. | Magaling kumanta ang kapatid kong babae.
+警察 | 警察在路口。 | The police officer is at the intersection. | Nasa kanto ang pulis.
+警察局 | 警察局在哪裡？ | Where is the police station? | Nasaan ang presinto?
+消防車 | 消防車馬上到。 | The fire truck is arriving right away. | Parating na ang trak ng bumbero.
+一一九 | 火災請打一一九。 | Call 119 in case of fire. | Tumawag sa 119 kapag may sunog.
+一一零 | 遇到小偷請打一一零。 | Call 110 when you meet a thief. | Tumawag sa 110 kapag may magnanakaw.
+專線 | 這是外籍勞工的專線。 | This is the hotline for foreign workers. | Ito ang hotline para sa mga dayuhang manggagawa.
+勞工局 | 勞工局可以幫助移工。 | The Labor Affairs Bureau can help migrant workers. | Makakatulong ang Labor Affairs Bureau sa mga migranteng manggagawa.
+馬尼拉經濟文化辦事處 | 馬尼拉經濟文化辦事處可以幫助菲律賓人。 | MECO can help Filipinos. | Makakatulong ang MECO sa mga Pilipino.
+緊急 | 緊急的時候請打電話。 | Please call in an emergency. | Tumawag kapag may emerhensiya.
+狀況 | 請說一下現在的狀況。 | Please tell me the current situation. | Pakisabi ang kasalukuyang sitwasyon.
+幫助 | 謝謝你的幫助。 | Thank you for your help. | Salamat sa tulong mo.
+求助 | 有困難可以向勞工局求助。 | If you have difficulties, ask the Labor Affairs Bureau for help. | Kapag may problema, puwedeng humingi ng tulong sa Labor Affairs Bureau.
+拜託 | 拜託你，幫幫我。 | Please, help me. | Pakiusap, tulungan mo ako.
+生氣 | 老闆今天很生氣。 | The boss is very angry today. | Galit na galit ang amo ngayon.
+打人 | 打人是不對的。 | Hitting people is wrong. | Mali ang manakit ng tao.
+罵人 | 罵人是不對的。 | Cursing at people is wrong. | Mali ang murahin o pagalitan nang masama ang tao.
+偷 | 他偷了我的手機。 | He stole my cell phone. | Ninakaw niya ang cellphone ko.
+小偷 | 昨天晚上有小偷。 | There was a thief last night. | May magnanakaw kagabi.
+被 | 我的錢被偷了。 | My money was stolen. | Ninakaw ang pera ko.
+申訴 | 我想向勞工局申訴。 | I want to file a complaint with the Labor Affairs Bureau. | Gusto kong magreklamo sa Labor Affairs Bureau.
+權益 | 我們要知道自己的權益。 | We must know our rights. | Dapat nating malaman ang ating mga karapatan.
+法律 | 台灣的法律保護移工。 | Taiwan's laws protect migrant workers. | Pinoprotektahan ng batas ng Taiwan ang mga migranteng manggagawa.
+違法 | 這樣做是違法的。 | Doing this is illegal. | Labag sa batas ang ganitong gawain.
+公平 | 老闆對大家很公平。 | The boss is fair to everyone. | Patas ang amo sa lahat.
+不公平 | 這樣不公平。 | This is not fair. | Hindi ito patas.
+免費 | 這個電話是免費的。 | This phone call is free. | Libre ang tawag na ito.
+二十四小時 | 專線二十四小時都有人接。 | Someone answers the hotline 24 hours a day. | May sumasagot sa hotline nang dalawampu't apat na oras.
+中文 | 他的中文說得很好。 | He speaks Chinese very well. | Napakagaling niyang magsalita ng Chinese.
+地點 | 請告訴我地點。 | Please tell me the location. | Pakisabi po ang lokasyon.
+路 | 這條路很長。 | This road is very long. | Napakahaba ng daang ito.
+樓 | 廁所在二樓。 | The restroom is on the second floor. | Nasa ikalawang palapag ang CR.
+附近 | 附近有藥局嗎？ | Is there a pharmacy nearby? | May botika ba sa malapit?
+不能 | 這裡不能抽菸。 | You cannot smoke here. | Bawal manigarilyo rito.
+回答 | 請回答我的問題。 | Please answer my question. | Pakisagot po ang tanong ko.
+移動 | 請不要移動病人。 | Please do not move the patient. | Huwag pong ilipat ang pasyente.
+意識 | 阿公沒有意識了。 | Grandpa is not conscious. | Wala nang malay si Lolo.
+說話 | 阿嬤還能說話。 | Grandma can still talk. | Nakakapagsalita pa si Lola.
+冷靜 | 請冷靜，慢慢說。 | Please stay calm and speak slowly. | Huminahon po kayo at magsalita nang dahan-dahan.
+電話號碼 | 請告訴我你的電話號碼。 | Please tell me your phone number. | Pakisabi po ang numero ng telepono ninyo.
+面試 | 明天我有一個面試。 | I have an interview tomorrow. | May interview ako bukas.
+自我介紹 | 請做自我介紹。 | Please introduce yourself. | Magpakilala po kayo.
+老大 | 我是家裡的老大。 | I am the eldest child in my family. | Ako ang panganay sa pamilya.
+學歷 | 請問你的學歷是什麼？ | What is your education level? | Ano po ang antas ng edukasyon ninyo?
+經驗 | 我有三年的看護經驗。 | I have three years of caregiving experience. | May tatlong taon akong karanasan sa pag-aalaga.
+當 | 我以前在醫院當看護。 | I used to work as a caregiver at a hospital. | Dati akong caregiver sa ospital.
+鹽 | 請放一點鹽。 | Please add a little salt. | Maglagay po ng kaunting asin.
+醋 | 我想在麵裡加醋。 | I want to add vinegar to the noodles. | Gusto kong maglagay ng suka sa pansit.
+油 | 鍋子裡要放一點油。 | Put a little oil in the pot. | Maglagay ng kaunting mantika sa kaldero.
+太白粉 | 請加一點太白粉。 | Please add a little cornstarch. | Magdagdag ng kaunting gawgaw.
+砧板 | 切菜要用砧板。 | Use a cutting board when cutting vegetables. | Gumamit ng sangkalan sa paghiwa ng gulay.
+菜刀 | 菜刀在櫃子裡。 | The kitchen knife is in the cabinet. | Nasa kabinet ang kutsilyo sa kusina.
+蒸 | 魚用蒸的很好吃。 | Steamed fish is delicious. | Masarap ang isdang pinasingawan.
+炸 | 我們今天炸雞肉。 | We are deep-frying chicken today. | Magpiprito kami ng manok ngayon.
+煎 | 我來煎一個蛋。 | I will fry an egg. | Ako ang magppiprito ng itlog.
+滷 | 阿公想吃滷肉。 | Grandpa wants to eat braised pork. | Gusto ni Lolo ng baboy na nilaga sa toyo.
+淡 | 這個湯太淡了。 | This soup is too bland. | Masyadong matabang ang sabaw na ito.
+味道 | 這個味道很好。 | This taste is very good. | Napakasarap ng lasa nito.
+冷凍庫 | 魚放在冷凍庫。 | The fish is in the freezer. | Nasa freezer ang isda.
+解凍 | 肉要先解凍。 | The meat must be thawed first. | Dapat i-defrost muna ang karne.
+盛飯 | 我幫阿公盛飯。 | I serve rice for Grandpa. | Sinasandukan ko ng kanin si Lolo.
+請進 | 請進，請坐。 | Please come in and have a seat. | Tuloy po kayo, maupo po kayo.
+忘記 | 我忘記帶手機了。 | I forgot to bring my cell phone. | Nakalimutan kong dalhin ang cellphone ko.
+記住 | 請記住這個電話號碼。 | Please remember this phone number. | Pakitandaan ang numero ng telepono na ito.
+確定 | 請確定門關好了。 | Please make sure the door is closed. | Pakisigurong nakasara ang pinto.
+睡著 | 阿嬤睡著了。 | Grandma has fallen asleep. | Nakatulog na si Lola.
+交代 | 太太交代我早點回來。 | Madam told me to come back early. | Nagbilin si Ma'am na umuwi ako nang maaga.
+習慣 | 我慢慢習慣台灣的生活。 | I am slowly getting used to life in Taiwan. | Unti-unti na akong nasasanay sa buhay sa Taiwan.
+家裡 | 家裡沒有人。 | There is no one at home. | Walang tao sa bahay.

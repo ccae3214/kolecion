@@ -39,6 +39,7 @@ import { nextActionForStage } from '@/lib/hr-case-flow';
 import { stepDetailLabel } from '@/lib/hr-worker-progress';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import { parseResumePdf, resumeImportDoneText, resumeImportErrorText } from '@/lib/hr-resume-import';
+import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import HrResumeFieldControl from '@/components/HrResumeFieldControl';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import HrWorkflowProgress from '@/components/HrWorkflowProgress';
@@ -124,6 +125,7 @@ export default function HrManagement({ actor }) {
   const [modal, setModal] = useState('');
   const [editingRecord, setEditingRecord] = useState(null);
   const [resumeWorker, setResumeWorker] = useState(null);
+  const [resumeDownloadingId, setResumeDownloadingId] = useState(null);
   const [consentWorker, setConsentWorker] = useState(null);
   const [interviewWorker, setInterviewWorker] = useState(null);
   const [selectedCase, setSelectedCase] = useState(null);
@@ -246,6 +248,13 @@ export default function HrManagement({ actor }) {
     finally { setSaving(false); }
   }
 
+  // 系統管理員下載工作者履歷 PDF（照片與權限由 /api/hr/workers/[id]/resume-photo 檢查）。
+  async function downloadResume(worker) {
+    setResumeDownloadingId(worker.id);
+    try { await downloadWorkerResumePdf(worker, lang); }
+    catch (error) { setMessage({ type: 'error', text: error.message || '履歷 PDF 產生失敗。' }); }
+    finally { setResumeDownloadingId(null); }
+  }
   async function deleteRecord(type, record) {
     const labels = { employer: '雇主／客戶', worker: '工作者', case: '案件', agency: '仲介機構' };
     const name = type === 'case' ? record.case_number : record.name;
@@ -379,7 +388,7 @@ export default function HrManagement({ actor }) {
           {active==='workflow'&&<WorkflowList rows={filteredWorkflow} requirements={data.requirements} steps={data.applicationSteps||[]} enrollments={data.trainingEnrollments||[]} certifications={data.certifications||[]} update={update} saving={saving} search={search} setSearch={setSearch}/>}
           {active==='tasks'&&<TaskList rows={quickFilter==='pendingTasks'?filteredTasks.filter(row=>row.status!=='done'):filteredTasks} cases={data.cases} search={search} setSearch={setSearch} update={update} saving={saving} add={()=>openModal('task')}/>}
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
-          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} consent={data.role==='admin'?setConsentWorker:undefined} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
+          {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} download={data.role==='admin'?downloadResume:undefined} downloadingId={resumeDownloadingId} consent={data.role==='admin'?setConsentWorker:undefined} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
@@ -497,16 +506,18 @@ function ContactList({kind,rows,search,setSearch,update,add,edit,remove,document
     </> : <Empty title={`尚無${kind}資料`} text="建立資料後可在新增案件時選用。" action={`新增${kind}`} onClick={add}/>}
   </section>;
 }
-function WorkerList({rows,search,setSearch,update,add,edit,resume,interview,consent,remove}) {
+function WorkerList({rows,search,setSearch,update,add,edit,resume,download,downloadingId,interview,consent,remove}) {
+  const { lang } = useLanguage();
+  const downloadButton=row=>download&&<button className={styles.smallButton} disabled={downloadingId!=null} onClick={()=>void download(row)}>{downloadingId===row.id?pickLang(lang,'產生中…','Generating…','Ginagawa…'):'下載履歷 PDF'}</button>;
   return <section className={styles.panel}>
     <div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋姓名、國籍、聯絡方式"/><span className={styles.rowCount}>{rows.length} 位工作者</span></div>
     {rows.length ? <>
-      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
+      <div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>姓名</th><th>國籍</th><th>聯絡電話</th><th>Email</th><th>工作意向</th><th>狀態</th><th>操作</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong></td><td>{row.nationality||'—'}</td><td>{row.phone||'—'}</td><td>{row.email||'—'}</td><td>{row.job_preference||'—'}</td><td><Status value={row.status} options={RECORD_STATUSES}/></td><td><div className={styles.rowActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{downloadButton(row)}{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div></td></tr>)}</tbody></table></div>
       <ul className={styles.mobileRecords}>{rows.map(row=><li className={styles.mobileRecordItem} key={`mobile-${row.id}`}><details className={styles.mobileRecordCard}>
         <summary className={styles.mobileRecordSummary}><span className={styles.mobileRecordHeader}><span className={styles.mobileRecordName}>{row.name}</span><Status value={row.status} options={RECORD_STATUSES}/><span aria-hidden="true" className={styles.mobileDisclosureIcon}>⌄</span></span>
           <span className={styles.mobileRecordDetails}><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>國籍</span><span className={styles.mobileRecordValue}>{row.nationality||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>聯絡電話</span><span className={styles.mobileRecordValue}>{row.phone||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>Email</span><span className={styles.mobileRecordValue}>{row.email||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>工作意向</span><span className={styles.mobileRecordValue}>{row.job_preference||'—'}</span></span></span>
         </summary>
-        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
+        <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{downloadButton(row)}{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
       </details></li>)}</ul>
     </> : <Empty title="尚無工作者資料" text="新增工作者後可建立案件並追蹤進度。" action="新增工作者" onClick={add}/>}
   </section>;
@@ -561,6 +572,8 @@ function WorkerResumeModal({worker,update,close}) {
   const [photoCropFile,setPhotoCropFile]=useState(null);
   const [importing,setImporting]=useState(false);
   const [importMessage,setImportMessage]=useState('');
+  const [downloading,setDownloading]=useState(false);
+  async function downloadPdf(){setDownloading(true);setError('');try{await downloadWorkerResumePdf(worker,lang);}catch(err){setError(err.message||'履歷 PDF 產生失敗。');}finally{setDownloading(false);}}
   useEffect(()=>{
     let active=true;
     fetch(`/api/hr/workers/${worker.id}/resume-photo`,{cache:'no-store'}).then(async response=>{
@@ -618,7 +631,7 @@ function WorkerResumeModal({worker,update,close}) {
       {RESUME_EXPERIENCE_FIELDS.map(([field,label])=>{const rows=normalizeResumeExperiences(profile,field).filter(row=>row.workplace||row.period||row.title||row.content);return rows.length?<section className={styles.resumeViewGroup} key={field}><h3>{label}</h3>{rows.map((row,index)=><article className={styles.resumeViewExperience} key={`${field}-${index}`}><strong>{row.workplace||`${label} ${index+1}`}</strong>{row.period&&<span>{row.period}</span>}{row.title&&<span>{row.title}</span>}{row.content&&<p>{row.content}</p>}</article>)}</section>:null})}
       {profile.remarks&&<section className={styles.resumeViewGroup}><h3>備註</h3><p>{profile.remarks}</p></section>}
       {!hasResume&&<Empty title="尚未建立履歷" text="可由管理者建立並維護這位工作者的完整履歷。"/>}
-      {error&&<p className={styles.formError} role="alert">{error}</p>}<div className={styles.modalActions}>{hasResume&&<button type="button" className={styles.secondaryButton} disabled={saving} onClick={()=>void clearResume()}>清除整份履歷</button>}<button type="button" className={styles.primaryButton} onClick={()=>setEditing(true)}>編輯履歷</button></div>
+      {error&&<p className={styles.formError} role="alert">{error}</p>}<div className={styles.modalActions}>{hasResume&&<button type="button" className={styles.secondaryButton} disabled={downloading} onClick={()=>void downloadPdf()}>{downloading?pickLang(lang,'產生中…','Generating…','Ginagawa…'):'下載履歷 PDF'}</button>}{hasResume&&<button type="button" className={styles.secondaryButton} disabled={saving} onClick={()=>void clearResume()}>清除整份履歷</button>}<button type="button" className={styles.primaryButton} onClick={()=>setEditing(true)}>編輯履歷</button></div>
     </>}
   </section></div>;
 }

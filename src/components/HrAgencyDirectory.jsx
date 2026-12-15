@@ -5,6 +5,7 @@ import { agencySnapshot } from '@/lib/hr-workflow';
 import HrAgencyCertifications from '@/components/HrAgencyCertifications';
 import HrAgencyProfile from '@/components/HrAgencyProfile';
 import HrAgencyRecords from '@/components/HrAgencyRecords';
+import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import styles from './HrJourney.module.css';
 
 export default function HrAgencyDirectory({ data, edit, update, remove, navigate }) {
@@ -31,7 +32,8 @@ export default function HrAgencyDirectory({ data, edit, update, remove, navigate
       <div className={styles.relationGrid}><div><h3>機構成員與責任</h3>{detail.members.length ? <ul>{detail.members.map(member => <li key={member.id}>{member.display_name} · {member.admin_scope === 'agency' ? '機構管理者' : selected.agency_type === 'taiwan' ? '台灣仲介' : '菲律賓仲介'} · {member.active ? '啟用' : '停用'}</li>)}</ul> : <p>尚未指派機構成員，請到會員帳號確認歸屬。</p>}<button type="button" onClick={() => navigate('members')}>查看會員帳號</button></div>
       <div><h3>所屬雇主與工作者</h3><p>{detail.employers.length} 位所屬雇主 · {detail.workers.length} 位所屬工作者</p><ul>{[...detail.employers.map(row => ({ ...row, key: `e-${row.id}` })), ...detail.workers.map(row => ({ ...row, key: `w-${row.id}` }))].map(row => <li key={row.key}>{row.name}</li>)}</ul></div>
       <div><h3>相關需求與案件</h3>{detail.orders.length ? <ul>{detail.orders.map(order => <li key={order.id}>需求 #{order.id} · {order.job_type} · {({ open: '媒合中', filled: '已額滿', cancelled: '已取消' })[order.status] || order.status}</li>)}</ul> : <p>目前沒有相關需求。</p>}<p>{detail.cases.length} 件相關案件</p>{detail.unassigned > 0 && <p className={styles.notice}>請在媒合需求單指派負責業務。</p>}<button type="button" onClick={() => navigate('job-orders')}>查看媒合需求單</button></div></div>
-      {isAdmin && <div className={styles.actions}><button type="button" aria-pressed={tool === 'profile'} onClick={() => setTool(tool === 'profile' ? null : 'profile')}>機構資料與證照</button>{selected.agency_type === 'taiwan' && <button type="button" aria-pressed={tool === 'records'} onClick={() => setTool(tool === 'records' ? null : 'records')}>機構紀錄</button>}</div>}
+      {isAdmin && <div className={styles.actions}><button type="button" aria-pressed={tool === 'profile'} onClick={() => setTool(tool === 'profile' ? null : 'profile')}>機構資料與證照</button>{selected.agency_type === 'taiwan' && <button type="button" aria-pressed={tool === 'records'} onClick={() => setTool(tool === 'records' ? null : 'records')}>機構紀錄</button>}{selected.agency_type === 'philippines' && <button type="button" aria-pressed={tool === 'followups'} onClick={() => setTool(tool === 'followups' ? null : 'followups')}>在台工作者追蹤紀錄</button>}</div>}
+      {isAdmin && tool === 'followups' && selected.agency_type === 'philippines' && <HrWelfareFollowups key={`followups-${selected.id}`} agencyId={selected.id} />}
       {isAdmin && tool === 'profile' && <HrAgencyProfile key={`profile-${selected.id}`} agencyId={selected.id} />}
       {isAdmin && tool === 'records' && selected.agency_type === 'taiwan' && (() => { const own = (data.employers || []).filter(item => Number(item.agency_id) === Number(selected.id)); const ids = new Set(own.map(item => Number(item.id))); return <HrAgencyRecords key={`records-${selected.id}`} agencyId={selected.id} employers={own} jobOrders={(data.jobOrders || []).filter(item => ids.has(Number(item.employer_id)))} cases={(data.cases || []).filter(item => ids.has(Number(item.employer_id)))} />; })()}
     </section>}

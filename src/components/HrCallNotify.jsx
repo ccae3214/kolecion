@@ -56,6 +56,36 @@ const sameKey = (buffer, bytes) => {
   return a.length === bytes.length && a.every((value, index) => value === bytes[index]);
 };
 
+// 記住「這台裝置的使用者開過通知」：瀏覽器自己丟掉訂閱（過期、清資料後權限還在）時，頁面會自動補訂閱，不用再手動重開。
+// 使用者自己按關閉就會清掉；沒有權限時不會自動跳權限詢問（只有權限已允許才會補）。
+const WANT_KEY = 'hr-push-wanted';
+const RESYNC_MS = 6 * 60 * 60 * 1000; // 網頁一直開著（尤其是已安裝的 App）時，每 6 小時回到前景就再確認一次訂閱
+const wantsPush = () => { try { return window.localStorage.getItem(WANT_KEY) === '1'; } catch { return false; } };
+const rememberPush = on => { try { if (on) window.localStorage.setItem(WANT_KEY, '1'); else window.localStorage.removeItem(WANT_KEY); } catch { /* 無痕或封鎖儲存空間：只是不會自動補訂閱 */ } };
+
+// 確認這台裝置的訂閱還有效並登記到伺服器；訂閱不見或金鑰換過時，若使用者開過通知就自動重新訂閱。回傳通知現在是否開著。
+async function syncSubscription(config, language) {
+  const key = normalizeVapidPublicKey(config.publicKey);
+  if (!key) return false;
+  const bytes = urlBase64ToUint8Array(key);
+  const registration = await withTimeout(registerWorker(), 20000, 'ServiceWorkerTimeout');
+  let subscription = await withTimeout(registration.pushManager.getSubscription(), 15000, 'SubscriptionTimeout');
+  if (subscription && !sameKey(subscription.options?.applicationServerKey, bytes)) {
+    if (!wantsPush()) return false;
+    await subscription.unsubscribe();
+    subscription = null;
+  }
+  const created = !subscription;
+  if (created) {
+    if (!wantsPush()) return false;
+    subscription = await withTimeout(registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes }), 20000, 'SubscriptionTimeout');
+  }
+  const result = await withTimeout(callApi('POST', { type: 'subscribe', subscription: subscription.toJSON(), lang: language }), 15000, 'SubscriptionTimeout');
+  if (!result.ok) { if (created) await subscription.unsubscribe().catch(() => {}); return false; }
+  rememberPush(true);
+  return true;
+}
+
 export default function HrCallNotify({ children }) {
   const { lang } = useLanguage();
   const language = isSupportedLanguage(lang) ? lang : 'zh';
@@ -67,6 +97,7 @@ export default function HrCallNotify({ children }) {
   const [showHelp, setShowHelp] = useState(false);
   const [busy, setBusy] = useState(null);
   const action = useRef(false);
+  const lastSync = useRef(0);
   const [message, setMessage] = useState(null);
 
   const detect = useCallback(() => {
@@ -112,19 +143,27 @@ export default function HrCallNotify({ children }) {
     let active = true;
     (async () => {
       let on = false;
-      try {
-        const key = normalizeVapidPublicKey(config.publicKey);
-        const registration = await withTimeout(registerWorker(), 20000, 'ServiceWorkerTimeout');
-        const existing = await withTimeout(registration.pushManager.getSubscription(), 15000, 'SubscriptionTimeout');
-        if (!active) return;
-        if (existing && key && sameKey(existing.options?.applicationServerKey, urlBase64ToUint8Array(key))) {
-          on = (await withTimeout(callApi('POST', { type: 'subscribe', subscription: existing.toJSON(), lang: language }), 15000, 'SubscriptionTimeout')).ok;
-        }
-      } catch { /* 沒辦法確認時維持關閉狀態，使用者可以手動重新開啟 */ }
+      try { on = await syncSubscription(config, language); } catch { /* 沒辦法確認時維持關閉狀態，使用者可以手動重新開啟 */ }
+      lastSync.current = Date.now();
       if (active) setSubscriptionState({ config, language, on });
     })();
     return () => { active = false; };
   }, [config, language, canCheck, confirmed, busy]);
+
+  // 網頁（或已安裝的 App）一直開著時，回到前景就再確認一次，訂閱被瀏覽器換掉或丟掉也能自動補上。
+  useEffect(() => {
+    if (!canCheck || !confirmed) return undefined;
+    const onVisible = async () => {
+      if (document.visibilityState !== 'visible' || action.current || Date.now() - lastSync.current < RESYNC_MS) return;
+      lastSync.current = Date.now();
+      try {
+        const on = await syncSubscription(config, language);
+        if (on !== subscribed) setSubscriptionState({ config, language, on });
+      } catch { /* 暫時連不上就維持現狀，下次回到前景再試 */ }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [config, language, canCheck, confirmed, subscribed]);
 
   const visible = environment && (!config || config.enabled);
 
@@ -156,6 +195,7 @@ export default function HrCallNotify({ children }) {
       const result = await callApi('POST', { type: 'subscribe', subscription: subscription.toJSON(), lang: language });
       if (!result.ok) { if (created) await subscription.unsubscribe().catch(() => {}); fail(t.errors.server, result.data); return; }
       on = true;
+      rememberPush(true);
     } catch (error) {
       if (error?.name === 'PermissionTimeout') fail(t.errors.permissionTimeout, null, error);
       else fail(t.errors.subscribe, null, error);
@@ -172,6 +212,7 @@ export default function HrCallNotify({ children }) {
         const removed = await subscription.unsubscribe();
         if (!removed && await registration.pushManager.getSubscription()) { fail(t.errors.disable); return; }
       }
+      rememberPush(false);
       setSubscriptionState({ config, language, on: false });
     } catch (error) { fail(t.errors.disable, null, error); }
   };

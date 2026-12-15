@@ -85,7 +85,8 @@ const todayText = () => new Date().toISOString().slice(0, 10);
 const blank = kind => ({ kind, recordDate: todayText(), employerId: '', workerId: '', jobOrderId: '', note: '', file: null, pickerKey: 0, data: kind === 'receipt' ? { payer: 'employer', item: 'service_fee' } : kind === 'absence_report' ? { reportKind: 'absent_3_days' } : {} });
 const sizeText = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round((bytes || 0) / 1024))} KB`;
 
-export default function HrAgencyRecords({ employers = [], jobOrders = [], cases = [] }) {
+// agencyId：系統管理者指定要看／管理哪一間台灣仲介的紀錄；仲介管理者自己用時不用給。
+export default function HrAgencyRecords({ employers = [], jobOrders = [], cases = [], agencyId = null }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [kind, setKind] = useState('employer_contract');
@@ -100,13 +101,13 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/hr/agency-records', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/agency-records${agencyId ? `?agencyId=${encodeURIComponent(agencyId)}` : ''}`, { cache: 'no-store' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorOf(json) || t.failRead);
       setRows(json.rows || []); setCanManage(!!json.canManage);
     } catch (error) { setMessage({ type: 'error', text: error.message }); setRows([]); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, agencyId]);
   useEffect(() => { void load(); }, [load]);
 
   const workers = useMemo(() => {
@@ -128,7 +129,7 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
     setSaving(true); setMessage(null);
     try {
       const body = new FormData();
-      body.set('payload', JSON.stringify({ kind: form.kind, recordDate: form.recordDate, employerId: form.employerId, workerId: form.workerId, jobOrderId: form.jobOrderId, note: form.note, data: form.data }));
+      body.set('payload', JSON.stringify({ ...(agencyId ? { agencyId } : {}), kind: form.kind, recordDate: form.recordDate, employerId: form.employerId, workerId: form.workerId, jobOrderId: form.jobOrderId, note: form.note, data: form.data }));
       if (form.file) body.set('file', form.file);
       const response = await fetch('/api/hr/agency-records', { method: 'POST', body });
       const json = await response.json().catch(() => ({}));

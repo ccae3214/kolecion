@@ -98,7 +98,8 @@ const toForm = ({ agency, profile }) => ({
 });
 const EMPTY_DRAFT = { certType: 'license', expiresOn: '', note: '', file: null, pickerKey: 0 };
 
-export default function HrAgencyProfile({ onSaved }) {
+// agencyId：系統管理者指定要看／編輯哪一間仲介；仲介管理者自己用時不用給（由登入身分決定）。
+export default function HrAgencyProfile({ onSaved, agencyId = null }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [data, setData] = useState(null);
@@ -112,14 +113,14 @@ export default function HrAgencyProfile({ onSaved }) {
   // resetForm：只有第一次讀取與儲存成功後才用伺服器資料覆蓋表單，避免上傳證書時蓋掉還沒儲存的修改。
   const load = useCallback(async resetForm => {
     try {
-      const response = await fetch('/api/hr/agency-profile', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/agency-profile${agencyId ? `?agencyId=${encodeURIComponent(agencyId)}` : ''}`, { cache: 'no-store' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorOf(json) || t.failRead);
       setData(json);
       if (resetForm) setForm(toForm(json));
     } catch (error) { setMessage({ type: 'error', text: error.message }); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, agencyId]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { void load(true); }, [load]);
 
@@ -130,7 +131,7 @@ export default function HrAgencyProfile({ onSaved }) {
     event.preventDefault();
     setSaving(true); setMessage(null);
     try {
-      const response = await fetch('/api/hr/agency-profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      const response = await fetch('/api/hr/agency-profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(agencyId ? { ...form, agencyId } : form) });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorOf(json) || t.failSave);
       setData(json); setForm(toForm(json));
@@ -145,6 +146,7 @@ export default function HrAgencyProfile({ onSaved }) {
     setBusyId('upload'); setMessage(null);
     try {
       const body = new FormData();
+      if (agencyId) body.set('agencyId', String(agencyId));
       body.set('certType', draft.certType); body.set('expiresOn', draft.expiresOn); body.set('note', draft.note); body.set('file', draft.file);
       const response = await fetch('/api/hr/agency-certificates', { method: 'POST', body });
       const json = await response.json().catch(() => ({}));

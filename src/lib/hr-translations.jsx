@@ -463,6 +463,8 @@ const FLOW_EN = {
   "目前沒有分派給你的需求，請由雇主或台灣仲介建立或轉交。": "No requests are assigned to you. An employer or Taiwan agency must create or forward one.",
   "機構詳情": "Agency details",
   "查看機構詳情": "View agency details",
+  "機構資料與證照": "Agency profile and certificates",
+  "機構紀錄": "Agency records",
   "收起詳情": "Close details",
   "搜尋仲介": "Search agencies",
   "輸入機構名稱": "Enter agency name",

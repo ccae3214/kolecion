@@ -269,7 +269,7 @@ export async function notifyAfterDocumentReview({ workerId, submissionId = null,
  * 工作者的會員帳號停用或沒有帳號時不通知。
  * @returns {Promise<number>} 已寫入站內通知的帳號數（0 代表這位工作者沒有可通知的帳號）
  */
-export async function notifyWorkerInterview({ workerId, interviewAt, method = 'line', location = '', note = '' }, deps = {}) {
+export async function notifyWorkerInterview({ workerId, interviewAt, method = 'line', location = '', note = '', chatRooms = null }, deps = {}) {
   const run = deps.run || query;
   const when = interviewTimeText(interviewAt);
   if (!when) return 0;
@@ -285,7 +285,7 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
     try {
       const subs = (await web.subscriptionsFor([`member:${member.id}`])).get(`member:${member.id}`) || [];
       for (const sub of subs) {
-        const notice = interviewPushNotice(payload, sub.lang || 'zh');
+        const notice = interviewPushNotice(payload, sub.lang || 'zh', chatRooms?.get(Number(member.id)) || 0);
         if (!notice) continue;
         try { await web.sendPush(sub, JSON.stringify(notice), { TTL: 86400 }); delivered += 1; } catch (error) {
           if (error?.statusCode === 404 || error?.statusCode === 410) await web.removeSubscription(sub.endpoint).catch(() => {});

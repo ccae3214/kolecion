@@ -48,3 +48,10 @@ test('鈴鐺接上收件匣，並在 migrations 登記', () => {
   assert.match(readFileSync(new URL('../src/components/HrReminders.jsx', import.meta.url), 'utf8'), /\/api\/hr\/inbox/);
   assert.match(readFileSync(new URL('../src/lib/hr-migrations.js', import.meta.url), 'utf8'), /\['inbox'/);
 });
+
+test('鈴鐺面板內有開啟手機推播的開關（沒開推播就收不到鎖屏通知）', () => {
+  const reminders = readFileSync(new URL('../src/components/HrReminders.jsx', import.meta.url), 'utf8');
+  assert.match(reminders, /import HrCallNotify from '@\/components\/HrCallNotify'/);
+  assert.match(reminders, /<HrCallNotify \/>/);
+  for (const hint of ['開啟手機推播後', 'Turn on phone push', 'Kapag naka-on ang push']) assert.ok(reminders.includes(hint), hint);
+});

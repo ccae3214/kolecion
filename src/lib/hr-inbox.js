@@ -1,6 +1,7 @@
 // 站內通知（收件匣）：存「事件種類＋資料」，顯示時才依看的人的語言組成文字，所以換語言就換語言。
 // 目前只有面試通知（kind = 'interview'）。純函式，不碰資料庫。
 import { interviewTimeText } from './hr-interview-time.js';
+import { chatRoomPath } from './hr-chat-link.js';
 
 export const INBOX_KINDS = ['interview'];
 export const INBOX_LIST_LIMIT = 30;
@@ -42,11 +43,11 @@ export function inboxText(kind, payload, lang = 'zh') {
   return { title: t.title, body: lines.join('\n') };
 }
 
-// 網頁推播（鎖屏通知）用的簡短文字。
-export function interviewPushNotice(payload, lang = 'zh') {
+// 網頁推播（鎖屏通知）用的簡短文字。roomId 是這則面試通知出現的聊天室，有的話點通知會直接開到那個聊天室。
+export function interviewPushNotice(payload, lang = 'zh', roomId = 0) {
   const text = inboxText('interview', payload, lang);
   if (!text) return null;
   const t = TEXT[lang] || TEXT.zh;
   const time = interviewTimeText(payload.interviewAt);
-  return { kind: 'notice', title: text.title, body: t.body(time), tag: 'hr-interview', url: '/hr', roomId: 0, callId: '', ts: Date.now() };
+  return { kind: 'notice', title: text.title, body: t.body(time), tag: 'hr-interview', url: chatRoomPath(roomId), roomId: Number(roomId) || 0, callId: '', ts: Date.now() };
 }

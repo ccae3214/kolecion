@@ -42,7 +42,10 @@ const INTERVIEW_NOTICE_FAIL = {
 };
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
-import { ensureSchema } from '@/lib/hr-schema';
+import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
+import { getReaderKey } from '@/lib/hr-chat-room-access';
+import { buildInterviewPayload } from '@/lib/hr-inbox';
+import { postInterviewChatNotices } from '@/lib/hr-chat-notice';
 import { canReviewWorkerRequests } from '@/lib/hr-agency-worker-requests';
 import { countPendingWorkerRequests } from '@/lib/hr-agency-worker-requests-store';
 import { canReviewEmployerRequests, pendingEmployerRequests, reviewEmployerRequest } from '@/lib/hr-employer-request-review';
@@ -475,7 +478,18 @@ async function handlePatch(request) {
       if (!['line', 'chat'].includes(method)) return NextResponse.json({ error: '請選擇面試方式。' }, { status: 400 });
       const worker = (await query('SELECT id,name FROM hr_workers WHERE id=$1', [id]))[0];
       if (!worker) return NextResponse.json({ error: '找不到此工作者。' }, { status: 404 });
-      const sent = await notifyWorkerInterview({ workerId: id, interviewAt: interviewAt.value, method, location: clean(body.location, 200), note: clean(body.note, 500) });
+      // 同一份通知也以管理者的私訊出現在工作者的聊天室（失敗不影響面試通知）。
+      const notice = { interviewAt: interviewAt.value, method, location: clean(body.location, 200), note: clean(body.note, 500) };
+      let chatRooms = new Map();
+      try {
+        await ensureChatSchema();
+        const workerMembers = await query('SELECT id, line_user_id, role FROM hr_members WHERE worker_id=$1 AND active=TRUE', [id]);
+        chatRooms = await postInterviewChatNotices(query, {
+          sender: { key: getReaderKey(principal, session), memberId: principal.id || null, name: principal.name || session.user?.name || '管理者', role: principal.role },
+          members: workerMembers, payload: buildInterviewPayload(notice),
+        });
+      } catch (error) { console.error('hr_interview_chat_failed', error?.code || error?.name || 'Error'); }
+      const sent = await notifyWorkerInterview({ workerId: id, ...notice, chatRooms });
       if (!sent) {
         const reason = await diagnoseWorkerNoticeFailure(id).catch(() => 'send_failed');
         return NextResponse.json({ error: INTERVIEW_NOTICE_FAIL[reason] || INTERVIEW_NOTICE_FAIL.send_failed, code: reason }, { status: 409 });

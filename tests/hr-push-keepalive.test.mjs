@@ -68,3 +68,13 @@ test('頁面：開過通知的裝置在訂閱消失時自動補訂閱，回到�
   assert.ok(source.includes('rememberPush(false)'), '關閉通知要清掉「想要通知」的記錄');
   assert.ok(source.indexOf('Notification.requestPermission') < source.indexOf('async function syncSubscription') || !source.slice(source.indexOf('async function syncSubscription'), source.indexOf('export default function')).includes('requestPermission'), '自動補訂閱不能跳權限詢問');
 });
+
+test('通知開啟後顯示「怎麼保持收得到通知」，中文、英文、Filipino 都有', async () => {
+  const core = await read('../src/lib/hr-call-notify-client-core.js');
+  assert.equal((core.match(/keep: \{ title:/g) || []).length, 3);
+  const component = await read('../src/components/HrCallNotify.jsx');
+  assert.ok(component.includes('{subscribed && <details className={styles.keep}>') && component.includes('t.keep.steps.map'));
+  const { NOTIFY_COPY } = await import('../src/lib/hr-call-notify-client-core.js');
+  for (const lang of ['zh', 'en', 'tl']) assert.equal(NOTIFY_COPY[lang].keep.steps.length, 5, lang);
+  assert.notEqual(NOTIFY_COPY.tl.keep.title, NOTIFY_COPY.en.keep.title);
+});

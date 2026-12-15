@@ -1,5 +1,6 @@
 // 工作者履歷 PDF（在瀏覽器端產生）。會員工作區（HrMemberPortal）與管理端（HrManagement）共用。
 import { pickLang } from '@/lib/language';
+import { workerResumeFileName } from '@/lib/hr-resume-filename';
 import { readLanguageLevels, resumeChoiceList } from '@/lib/hr-resume-fields';
 import { translateHrText } from '@/lib/hr-translations';
 
@@ -116,7 +117,7 @@ export async function createWorkerResumePdf(worker, lang='zh') {
   definitions.sort((a,b)=>a[0]-b[0]);
   for(const [id,bytes] of definitions){offsets[id]=length;push(bytes);}
   const xrefOffset=length,maxId=definitions.at(-1)[0];let xref=`xref\n0 ${maxId+1}\n0000000000 65535 f \n`;for(let id=1;id<=maxId;id++)xref+=`${String(offsets[id]).padStart(10,'0')} 00000 n \n`;push(addText(`${xref}trailer\n<< /Size ${maxId+1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`));
-  const blob=new Blob(objects,{type:'application/pdf'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`${pickLang(lang, '工作者履歷', 'worker-resume')}-${worker.id||'profile'}.pdf`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const blob=new Blob(objects,{type:'application/pdf'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=workerResumeFileName(worker,pickLang(lang, '工作者履歷', 'worker-resume'));document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
 // 下載履歷 PDF：照片不在列表資料裡，要另外向伺服器要（權限由 /api/hr/workers/[id]/resume-photo 檢查）。

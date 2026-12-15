@@ -347,3 +347,7 @@
 :global(.hr-member-shell) .mobileRecordActions a:global(.table-action){display:inline-flex;align-items:center;justify-content:center;text-align:center}
 :global(.hr-member-shell) .mobileRecordActions a:global(.table-action){min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink-2);font-size:13px;font-weight:700;text-decoration:none}
 .mobileRecordHeader .status{flex-shrink:0;white-space:nowrap}
+
+.filterChip,.filterChipActive{padding:5px 14px;border:1px solid #cfdad4;border-radius:999px;background:#fff;color:#14231d;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.filterChipActive{background:#176b54;border-color:#176b54;color:#fff}
+.missingNote{display:block;margin-top:3px;color:#a14a00;font-size:12px;font-weight:600;line-height:1.5;white-space:normal;overflow-wrap:anywhere}

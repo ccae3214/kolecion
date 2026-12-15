@@ -12,21 +12,10 @@ import { readJson } from '@/lib/hr-read-json';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
+import { isFilled, workerMissingFields } from '@/lib/hr-resume-completeness';
 import { inboxText } from '@/lib/hr-inbox';
 
 const DAYS_AHEAD = 7;
-const WORKER_RESUME_FIELDS = [
-  ['birthDate', '出生日期'],
-  ['gender', '性別'],
-  ['birthplace', '出生地'],
-  ['address', '地址'],
-  ['height', '身高'],
-  ['weight', '體重'],
-  ['maritalStatus', '婚姻狀況'],
-  ['educationLevels', '教育程度'],
-  ['languageOptions', '語言能力'],
-  ['workedAbroad', '是否曾在海外工作'],
-];
 const EMPLOYER_FIELDS = [
   ['name', '雇主／客戶名稱'],
   ['contact_name', '聯絡人'],
@@ -35,22 +24,6 @@ const EMPLOYER_FIELDS = [
   ['address', '地址'],
 ];
 const AGENCY_FIELDS = [['name', '仲介名稱'], ['country', '國家／地區']];
-
-function isFilled(value) {
-  return Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && String(value).trim() !== '';
-}
-
-function hasLanguageInfo(profile) {
-  if (isFilled(profile.languageOptions)) return true;
-  const legacy = String(profile.languages || '').trim();
-  if (!legacy) return false;
-  try {
-    const parsed = JSON.parse(legacy);
-    return parsed && typeof parsed === 'object' ? Object.keys(parsed).length > 0 : isFilled(parsed);
-  } catch {
-    return true;
-  }
-}
 
 function collectProfileReminders(data) {
   const reminders = [];
@@ -63,17 +36,7 @@ function collectProfileReminders(data) {
 
   workers.filter(worker => worker.status === 'active' && (data.role !== 'admin' || workerMembers.has(Number(worker.id))))
     .forEach(worker => {
-      const profile = worker.resume_profile || {};
-      const missing = [
-        ...(!isFilled(worker.nationality) ? ['國籍'] : []),
-        ...(!isFilled(worker.phone) ? ['聯絡電話'] : []),
-        ...(!isFilled(worker.job_preference) ? ['工作意向'] : []),
-        ...WORKER_RESUME_FIELDS.filter(([field]) => !(
-          field === 'educationLevels' ? isFilled(profile.educationLevels || profile.education)
-            : field === 'languageOptions' ? hasLanguageInfo(profile)
-              : isFilled(profile[field])
-        )).map(([, label]) => label),
-      ];
+      const missing = workerMissingFields(worker);
       if (missing.length) reminders.push({
         id: `worker:${worker.id}`,
         type: 'worker',

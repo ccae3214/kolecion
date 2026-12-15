@@ -47,7 +47,7 @@ npm run db:backup
    ```
 
 4. Run `npm run db:backup` once and confirm it logs an R2 key, byte size, and SHA-256 after the local `pg_restore --list` check. The uploader uses the account's R2 S3 endpoint, a timestamped unique object key and conditional create (`If-None-Match: *`), then downloads the new object and recomputes its SHA-256 and size. A failed upload or read-back verification exits with an error; the completed local dump remains available.
-5. In Windows Task Scheduler, configure the same deployment computer to run the daily command below at **03:00**, with the project's repository root as **Start in**. Ensure it runs as the same Windows account that can access Docker Desktop, the repository `.env`, the public key, and the local `backups\` directory. Do not install the task until the bucket and all four required credentials are configured and a manual upload is verified.
+5. In Windows Task Scheduler, configure the same deployment computer to run the daily command below at **17:00**, with the project's repository root as **Start in**. Ensure it runs as the same Windows account that can access Docker Desktop, the repository `.env`, the public key, and the local `backups\` directory. Do not install the task until the bucket and all four required credentials are configured and a manual upload is verified.
 
 ### Encrypted `.env` copy
 
@@ -82,8 +82,8 @@ npm run db:restore -- .\backups\kolecion_db_<timestamp>.dump
 
 ### 每天自動備份（Windows）/ Daily automatic backup (Windows)
 
-用系統管理員身分開啟 PowerShell，執行一次即可（每天凌晨 3:00；使用目前 repository 路徑）：
-Run once in an administrator PowerShell (every day at 03:00; uses the current repository path):
+用系統管理員身分開啟 PowerShell，執行一次即可（每天下午 5:00；使用目前 repository 路徑）：
+Run once in an administrator PowerShell (every day at 17:00; uses the current repository path):
 
 ```powershell
 $ProjectRoot = (Resolve-Path .).Path
@@ -91,14 +91,14 @@ $Npm = (Get-Command npm.cmd).Source
 $Cmd = (Get-Command cmd.exe).Source
 $PublicKey = 'C:\path\to\backup_public.pem'
 $Action = New-ScheduledTaskAction -Execute $Cmd -Argument ('/c ""{0}" run db:backup -- --keep 30 --skip-demo-notes --env-public-key "{1}""' -f $Npm, $PublicKey) -WorkingDirectory $ProjectRoot
-$FirstRun = (Get-Date).Date.AddDays(1).AddHours(3)
+$FirstRun = (Get-Date).Date.AddDays(1).AddHours(17)
 $Trigger = New-ScheduledTaskTrigger -Daily -At $FirstRun
 $Principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
 Register-ScheduledTask -TaskName 'Kolecion_DB_Backup' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Description 'Daily verified PostgreSQL and encrypted environment backup to R2' -Force
 ```
 
-The task runs as the registering account while that account is signed in; `StartWhenAvailable` catches a missed 03:00 run after the next sign-in. That account must be able to access Docker Desktop, `.env`, the public key, and R2. Check Task Scheduler's **Last Run Result** and the R2 upload verification output. `--skip-demo-notes` is only appropriate when the optional database is absent.
+The task runs as the registering account while that account is signed in; `StartWhenAvailable` catches a missed 17:00 run after the next sign-in. That account must be able to access Docker Desktop, `.env`, the public key, and R2. Check Task Scheduler's **Last Run Result** and the R2 upload verification output. `--skip-demo-notes` is only appropriate when the optional database is absent.
 
 > **請定期把 `backups\` 複製到另一顆硬碟或雲端。** 備份和資料庫放在同一台電腦，電腦壞掉時兩者會一起消失。
 > **Copy `backups\` to another drive or cloud storage regularly.** If backups live on the same computer as the database, a disk failure takes both.

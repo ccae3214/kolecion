@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildInterviewPayload, inboxText, interviewPushNotice } from '../src/lib/hr-inbox.js';
+import { createInboxNotice, listInbox, markInboxRead } from '../src/lib/hr-inbox-store.js';
+import { resetMigrationJobs } from '../src/lib/migrate-once.js';
+
+const AT = '2027-01-05T06:00:00.000Z';
+
+test('站內通知文字依語言組成，時間是台灣時間', () => {
+  const payload = buildInterviewPayload({ interviewAt: AT, method: 'chat', location: '線上', note: '帶護照' });
+  const zh = inboxText('interview', payload, 'zh');
+  assert.match(zh.title, /面試通知/); assert.match(zh.body, /2027\/01\/05 14:00（台灣時間）/); assert.match(zh.body, /Kolecion 聊天室/); assert.match(zh.body, /備註：帶護照/);
+  const en = inboxText('interview', payload, 'en');
+  assert.match(en.title, /Interview notice/); assert.match(en.body, /Taiwan time/);
+  assert.match(inboxText('interview', payload, 'tl').title, /interview/i);
+  assert.equal(inboxText('unknown', payload, 'zh'), null);
+  assert.equal(inboxText('interview', { interviewAt: 'bad' }, 'zh'), null);
+});
+
+test('網頁推播通知格式：kind=notice，點擊回到 /hr', () => {
+  const notice = interviewPushNotice(buildInterviewPayload({ interviewAt: AT }), 'en');
+  assert.equal(notice.kind, 'notice'); assert.equal(notice.url, '/hr'); assert.match(notice.body, /2027\/01\/05 14:00/);
+});
+
+test('收件匣資料庫操作只用登入者自己的會員 id', async () => {
+  resetMigrationJobs();
+  const calls = [];
+  const db = { query: async (sql, params) => { calls.push({ sql, params }); if (/INSERT/.test(sql)) return { rows: [{ id: 9 }] }; if (/count\(\*\)/.test(sql)) return { rows: [{ n: 2 }] }; if (/UPDATE/.test(sql)) return { rowCount: 1 }; if (/SELECT/.test(sql)) return { rows: [{ id: 9, kind: 'interview', payload: {}, created_at: 'x', read_at: null }] }; return { rows: [] }; } };
+  assert.equal(await createInboxNotice(db, 5, 'interview', { a: 1 }), 9);
+  await assert.rejects(() => createInboxNotice(db, 5, 'bogus', {}));
+  assert.deepEqual(await listInbox(db, 5), { items: [{ id: 9, kind: 'interview', payload: {}, created_at: 'x', read_at: null }], unread: 2 });
+  assert.equal(await markInboxRead(db, 5, { id: 9 }), 1);
+  const single = calls.filter(call => /UPDATE/.test(call.sql)).at(-1);
+  assert.match(single.sql, /id=\$1 AND member_id=\$2/); assert.deepEqual(single.params, [9, 5]);
+  assert.equal(await markInboxRead(db, 5, { id: 'x' }), 0);
+  assert.deepEqual(await listInbox(db, 0), { items: [], unread: 0 });
+});
+
+test('API 路由：登入者自己的收件匣、改動需同源、會員 id 不接受前端傳入', () => {
+  const route = readFileSync(new URL('../src/app/api/hr/inbox/route.js', import.meta.url), 'utf8');
+  assert.match(route, /principal\?\.id/);
+  assert.match(route, /requestIsSameOrigin/);
+  assert.ok(!/body\.memberId|searchParams/.test(route));
+});
+
+test('鈴鐺接上收件匣，並在 migrations 登記', () => {
+  assert.match(readFileSync(new URL('../src/components/HrReminders.jsx', import.meta.url), 'utf8'), /\/api\/hr\/inbox/);
+  assert.match(readFileSync(new URL('../src/lib/hr-migrations.js', import.meta.url), 'utf8'), /\['inbox'/);
+});

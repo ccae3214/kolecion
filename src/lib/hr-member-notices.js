@@ -2,6 +2,7 @@ import { query } from '@/lib/db';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
 import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
 import { interviewTimeText } from '@/lib/hr-interview-time';
+import { buildInterviewPayload, interviewPushNotice } from '@/lib/hr-inbox';
 
 // 會員相關的 LINE 通知（沒綁 LINE、有 email 的會員改寄 email，例如 Google 登入的會員）。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
 // 只在「一個完整進度完成」時通知：
@@ -261,14 +262,39 @@ export async function notifyAfterDocumentReview({ workerId, submissionId = null,
 }
 
 /**
- * 系統管理者直接對工作者發送面試通知（LINE，沒綁 LINE 的改寄 email；語言依收件人設定）。
- * @returns {Promise<number>} 實際發出的通知數（0 代表這位工作者沒有可接收通知的帳號）
+ * 系統管理者直接對工作者發送面試通知。
+ *   1. 站內通知（收件匣）：一定寫入，不依賴 LINE，LINE 額度用完也看得到。
+ *   2. 網頁推播：這位工作者有開啟推播的裝置會跳出通知（語言依該裝置登記的語言）。
+ *   3. LINE／Email：只有「沒有任何裝置收到網頁推播」時才當備援，節省 LINE 每月額度；失敗只記 log。
+ * 工作者的會員帳號停用或沒有帳號時不通知。
+ * @returns {Promise<number>} 已寫入站內通知的帳號數（0 代表這位工作者沒有可通知的帳號）
  */
 export async function notifyWorkerInterview({ workerId, interviewAt, method = 'line', location = '', note = '' }, deps = {}) {
   const run = deps.run || query;
   const when = interviewTimeText(interviewAt);
   if (!when) return 0;
-  const recipients = await run(`SELECT line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [workerId]);
+  const payload = buildInterviewPayload({ interviewAt, method, location, note });
+  const members = (await run('SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND active=TRUE', [workerId])) || [];
+  const store = deps.inbox || (await defaultInbox());
+  const web = deps.webPush || (await defaultWebPush());
+  let stored = 0;
+  const fallback = [];
+  for (const member of members) {
+    try { await store.create(member.id, 'interview', payload); stored += 1; } catch (error) { console.error('hr_inbox_write_failed', error?.message || 'Error'); continue; }
+    let delivered = 0;
+    try {
+      const subs = (await web.subscriptionsFor([`member:${member.id}`])).get(`member:${member.id}`) || [];
+      for (const sub of subs) {
+        const notice = interviewPushNotice(payload, sub.lang || 'zh');
+        if (!notice) continue;
+        try { await web.sendPush(sub, JSON.stringify(notice), { TTL: 86400 }); delivered += 1; } catch (error) {
+          if (error?.statusCode === 404 || error?.statusCode === 410) await web.removeSubscription(sub.endpoint).catch(() => {});
+          else console.error('hr_member_notice_webpush_failed', error?.statusCode || error?.message || 'Error');
+        }
+      }
+    } catch (error) { console.error('hr_member_notice_webpush_failed', error?.message || 'Error'); }
+    if (!delivered) fallback.push({ ...member, role: 'worker' });
+  }
   const build = language => {
     const lines = [COPY.interviewHeader[language], COPY.interviewIntro[language], `${COPY.interviewTime[language]}：${when}（${COPY.interviewTz[language]}）`];
     lines.push(`${COPY.interviewMethod[language]}：${(method === 'chat' ? COPY.interviewMethodChat : COPY.interviewMethodLine)[language]}`);
@@ -277,7 +303,31 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
     lines.push('', COPY.interviewFooter[language]);
     return lines.join('\n');
   };
-  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps);
+  if (fallback.length) await sendEach(fallback.filter(m => lineIdOk(m.line_user_id) || emailChannelFor(m)), build, deps);
+  return stored;
+}
+
+async function defaultInbox() {
+  const [{ default: pool }, store] = await Promise.all([import('@/lib/db'), import('@/lib/hr-inbox-store')]);
+  return { create: (memberId, kind, payload) => store.createInboxNotice(pool, memberId, kind, payload) };
+}
+
+async function defaultWebPush() {
+  const push = await import('@/lib/hr-call-notify-store');
+  if (!push.pushConfigured()) return { subscriptionsFor: async () => new Map(), sendPush: async () => {}, removeSubscription: async () => {} };
+  return { subscriptionsFor: push.subscriptionsFor, sendPush: push.sendWebPush, removeSubscription: push.removeSubscription };
+}
+
+/**
+ * 面試通知沒有寫入任何站內通知時，找出原因（給管理者看，不用翻伺服器 log）。
+ * @returns {Promise<'no_account'|'inactive'|'send_failed'>}
+ */
+export async function diagnoseWorkerNoticeFailure(workerId, deps = {}) {
+  const run = deps.run || query;
+  const members = (await run('SELECT active FROM hr_members WHERE worker_id=$1', [workerId])) || [];
+  if (!members.length) return 'no_account';
+  if (!members.some(m => m.active)) return 'inactive';
+  return 'send_failed';
 }
 
 /**

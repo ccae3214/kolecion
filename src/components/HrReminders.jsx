@@ -12,6 +12,7 @@ import { readJson } from '@/lib/hr-read-json';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
+import { inboxText } from '@/lib/hr-inbox';
 
 const DAYS_AHEAD = 7;
 const WORKER_RESUME_FIELDS = [
@@ -166,6 +167,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   const [expiryReminders, setExpiryReminders] = useState([]);
   const [profileReminders, setProfileReminders] = useState([]);
   const [unreadRooms, setUnreadRooms] = useState([]);
+  const [inbox, setInbox] = useState({ items: [], unread: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -178,7 +180,9 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
         ]);
         const [hr, chat] = await Promise.all([readJson(hrResponse), readJson(chatResponse)]);
         if (!hrResponse.ok || !chatResponse.ok) throw new Error('提醒暫時無法載入');
+        const inboxData = await fetch('/api/hr/inbox', { cache: 'no-store' }).then(response => (response.ok ? response.json() : null)).catch(() => null);
         if (!active) return;
+        if (inboxData && Array.isArray(inboxData.items)) setInbox({ items: inboxData.items, unread: Number(inboxData.unread) || 0 });
         setDateReminders(collectDateReminders(hr));
         setExpiryReminders(hr.expiryReminders || []);
         setProfileReminders(collectProfileReminders(hr));
@@ -241,8 +245,20 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
     };
   }, [open]);
 
+  const markInbox = async payload => {
+    try {
+      const response = await fetch('/api/hr/inbox', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!response.ok) return;
+      setInbox(current => {
+        const items = current.items.map(item => (payload.all || Number(item.id) === Number(payload.id) ? { ...item, read_at: item.read_at || new Date().toISOString() } : item));
+        return { items, unread: items.filter(item => !item.read_at).length };
+      });
+    } catch { /* 下次重新整理時會再同步 */ }
+  };
+  const inboxCopy = lang === 'zh' ? { heading: '通知', markAll: '全部標為已讀' } : lang === 'tl' ? { heading: 'Mga abiso', markAll: 'Markahan lahat bilang nabasa' } : { heading: 'Notifications', markAll: 'Mark all as read' };
+  const inboxRows = inbox.items.map(item => ({ item, text: inboxText(item.kind, item.payload, lang) })).filter(row => row.text);
   const unreadCount = unreadRooms.reduce((sum, room) => sum + Number(room.unreadCount || 0), 0);
-  const reminderCount = unreadCount + dateReminders.length + expiryReminders.length + trainingReminders.length + profileReminders.length;
+  const reminderCount = unreadCount + inbox.unread + dateReminders.length + expiryReminders.length + trainingReminders.length + profileReminders.length;
   const bell = variant === 'bell';
   // 一般模式：沒有任何提醒（或還在讀取）時不顯示整個提醒視窗；有提醒時才出現。鈴鐺模式一律顯示鈴鐺。
   if (!bell) {
@@ -250,6 +266,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   }
   const shownCount = loading ? 0 : reminderCount;
   const body = <>
+    {inboxRows.length > 0 && <div className={styles.group}><h3>{inboxCopy.heading}</h3>{inboxRows.map(({ item, text }) => <button type="button" className={styles.item} key={`inbox-${item.id}`} onClick={() => { if (!item.read_at) void markInbox({ id: item.id }); }}><span className={item.read_at ? styles.dotRead : styles.dotChat}/><span className={styles.itemText}><strong>{text.title}</strong><small style={{ whiteSpace: 'pre-line', overflow: 'visible', textOverflow: 'clip' }}>{text.body}</small><small>{new Date(item.created_at).toLocaleString(lang === 'zh' ? 'zh-TW' : lang === 'tl' ? 'fil-PH' : 'en-US')}</small></span></button>)}{inbox.unread > 0 && <button type="button" className={styles.markAll} onClick={() => void markInbox({ all: true })}>{inboxCopy.markAll}</button>}</div>}
     {unreadRooms.length > 0 && <div className={styles.group}><h3>聊天室未讀</h3>{unreadRooms.map(room => <button type="button" className={styles.item} key={room.id} onClick={() => onOpenChat?.(Number(room.id))}><span className={styles.dotChat}/><span className={styles.itemText}><strong>{room.title}</strong><small>{translateChatSystemMessage(room.lastMessage, lang, text => translateHrText(text, 'en')) || '有新訊息'}</small></span><b>{room.unreadCount}</b></button>)}</div>}
     {expiryReminders.length > 0 && <div className={styles.group}><h3>到期提醒</h3>{expiryReminders.map(item => <button type="button" className={styles.item} key={`${item.kind}:${item.workerId}`} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.overdue ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{(REMINDER_LABELS[item.kind] || POST_ARRIVAL_LABELS[item.kind])[item.overdue ? 'overdue' : 'upcoming']}</strong><small>{item.workerName} · {item.dueOn} · {item.overdue ? `逾期 ${Math.abs(item.daysLeft)} 天` : item.daysLeft === 0 ? '今天' : `剩 ${item.daysLeft} 天`}</small></span></button>)}</div>}
     {trainingReminders.length > 0 && <div className={styles.group}><h3>訓練課程與證照日期</h3>{trainingReminders.map(item => <button type="button" className={styles.item} key={item.id} onClick={() => onOpenTraining?.()}><span className={styles.dotDate}/><span className={styles.itemText}><strong>{whenLabel(item.days)} · {item.title}</strong><small>{item.course} · {item.className} · {item.date}</small></span></button>)}</div>}

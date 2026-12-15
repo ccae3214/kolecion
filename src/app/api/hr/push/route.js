@@ -9,7 +9,7 @@ import {
   buildTestNotice, createRateLimiter, normalizeLanguage, normalizeSubscription,
 } from '@/lib/hr-call-notify-core';
 import {
-  deleteSubscription, pushConfigured, saveSubscription, sendWebPush, subscriptionsFor, removeSubscription,
+  deleteSubscription, pushConfigured, replaceSubscription, saveSubscription, sendWebPush, subscriptionsFor, removeSubscription,
 } from '@/lib/hr-call-notify-store';
 
 export const runtime = 'nodejs';
@@ -56,7 +56,9 @@ export async function POST(request) {
     if(body.type==='subscribe'){
       const subscription=normalizeSubscription(body.subscription);
       if(!subscription)return NextResponse.json({error:'通知訂閱資料不正確。',en:'Invalid notification subscription.'},{status:400});
-      await saveSubscription(who.key,subscription,{lang,userAgent:request.headers.get('user-agent')||''});
+      const meta={lang,userAgent:request.headers.get('user-agent')||''};
+      if(typeof body.oldEndpoint==='string'&&body.oldEndpoint)await replaceSubscription(who.key,body.oldEndpoint,subscription,meta);
+      else await saveSubscription(who.key,subscription,meta);
       return NextResponse.json({ok:true});
     }
     if(body.type==='test'){

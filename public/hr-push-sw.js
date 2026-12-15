@@ -38,6 +38,31 @@ self.addEventListener('push', event => {
   })());
 });
 
+// 瀏覽器自己換掉或讓推播訂閱過期時（Chrome／Firefox 偶爾會，Safari 較少），自動重新訂閱並通知伺服器換成新網址，
+// 使用者不用再手動關掉重開。登入已過期時伺服器會拒絕，這時就等使用者下次打開網站，由頁面補訂閱。
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription || await self.registration.pushManager.getSubscription();
+      let subscription = event.newSubscription || null;
+      if (!subscription) {
+        let key = old && old.options && old.options.applicationServerKey;
+        if (!key) {
+          const config = await fetch('/api/hr/push', { credentials: 'same-origin', cache: 'no-store' }).then(response => (response.ok ? response.json() : null));
+          if (!config || !config.enabled || !config.publicKey) return;
+          const padded = config.publicKey.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (config.publicKey.length % 4)) % 4);
+          key = Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+        }
+        subscription = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      }
+      await fetch('/api/hr/push', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'subscribe', subscription: subscription.toJSON(), oldEndpoint: old ? old.endpoint : undefined }),
+      });
+    } catch { /* 失敗就等使用者下次打開網站，頁面會自動補訂閱 */ }
+  })());
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || '/hr', self.location.origin).href;

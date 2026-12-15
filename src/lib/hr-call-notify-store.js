@@ -44,6 +44,15 @@ export async function saveSubscription(memberKey, subscription, { lang = 'zh', u
     SELECT id FROM hr_push_subscriptions WHERE member_key=$1 ORDER BY last_seen_at DESC, id DESC LIMIT ${MAX_SUBSCRIPTIONS_PER_KEY})`, [memberKey]);
 }
 
+// 瀏覽器換了訂閱網址（pushsubscriptionchange）：沿用舊裝置的語言設定，存好新的再刪掉舊的。
+export async function replaceSubscription(memberKey, oldEndpoint, subscription, { lang = 'zh', userAgent = '' } = {}) {
+  await ensurePushSchema();
+  const previous = oldEndpoint && oldEndpoint !== subscription.endpoint
+    ? (await query('SELECT lang FROM hr_push_subscriptions WHERE endpoint=$1 AND member_key=$2', [String(oldEndpoint), memberKey]))[0] : null;
+  await saveSubscription(memberKey, subscription, { lang: previous?.lang || lang, userAgent });
+  if (previous) await deleteSubscription(memberKey, oldEndpoint);
+}
+
 export async function deleteSubscription(memberKey, endpoint) {
   await ensurePushSchema();
   await query('DELETE FROM hr_push_subscriptions WHERE endpoint=$1 AND member_key=$2', [String(endpoint || ''), memberKey]);

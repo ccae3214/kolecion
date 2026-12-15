@@ -81,7 +81,7 @@ export async function GET() {
     const load = (key, sql) => (scope.skip[key] ? Promise.resolve([]) : query(sql));
     const [allEmployers, allWorkers, allCases, allTasks, allRequirements, allSubmissions, allActivity, agencies, members, allApplicationSteps, allJobOrders, allOrderAgencies, allRoutes, allCandidates, allAgencyContacts, allCertifications, workerIdsWithCases] = await Promise.all([
       load('employers', `SELECT e.* FROM hr_employers e WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_employer_id=e.id AND m.employer_id IS NULL)${scope.where.employers} ORDER BY e.status, e.name, e.id`),
-      load('workers', `SELECT w.* FROM hr_workers w WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_worker_id=w.id AND m.worker_id IS NULL)${scope.where.workers} ORDER BY w.status, w.name, w.id`),
+      load('workers', `SELECT w.*,(EXISTS(SELECT 1 FROM hr_worker_photos wp WHERE wp.worker_id=w.id) OR COALESCE(w.resume_profile->>'photoDataUrl','')<>'') AS has_photo FROM hr_workers w WHERE NOT EXISTS (SELECT 1 FROM hr_members m WHERE m.last_worker_id=w.id AND m.worker_id IS NULL)${scope.where.workers} ORDER BY w.status, w.name, w.id`),
       load('cases', `SELECT c.*, e.name AS employer_name, e.agency_id AS employer_agency_id, ${caseTaiwanAgencySql()} AS case_taiwan_agency_id, e.employer_type,
         (SELECT m.display_name FROM hr_job_order_candidates jc JOIN hr_job_order_routes jr ON jr.id=jc.route_id JOIN hr_job_order_agencies ja ON ja.id=jr.order_agency_id JOIN hr_members m ON m.id=ja.broker_member_id WHERE jc.case_id=c.id ORDER BY jc.id LIMIT 1) AS broker_name,
         w.name AS worker_name, w.agency_id AS worker_agency_id, assigned_member.display_name AS assigned_member_name,

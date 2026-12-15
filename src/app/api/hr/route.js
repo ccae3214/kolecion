@@ -7,7 +7,7 @@ import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments } from '@/lib/hr-requirements';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
-import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail, notifyWorkerInterview } from '@/lib/hr-member-notices';
+import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
 import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
@@ -33,6 +33,13 @@ import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
+
+// 面試通知沒送出的原因（管理者畫面直接顯示）。
+const INTERVIEW_NOTICE_FAIL = {
+  no_account: '此工作者還沒有登入帳號，系統無法通知，請改用電話或 LINE 直接聯絡。',
+  inactive: '此工作者的帳號已停用，未發送面試通知。',
+  send_failed: '面試通知寫入失敗，請稍後再試。',
+};
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
 import { ensureSchema } from '@/lib/hr-schema';
@@ -469,7 +476,10 @@ async function handlePatch(request) {
       const worker = (await query('SELECT id,name FROM hr_workers WHERE id=$1', [id]))[0];
       if (!worker) return NextResponse.json({ error: '找不到此工作者。' }, { status: 404 });
       const sent = await notifyWorkerInterview({ workerId: id, interviewAt: interviewAt.value, method, location: clean(body.location, 200), note: clean(body.note, 500) });
-      if (!sent) return NextResponse.json({ error: '此工作者沒有可接收通知的 LINE 或 Email，未發送面試通知。' }, { status: 409 });
+      if (!sent) {
+        const reason = await diagnoseWorkerNoticeFailure(id).catch(() => 'send_failed');
+        return NextResponse.json({ error: INTERVIEW_NOTICE_FAIL[reason] || INTERVIEW_NOTICE_FAIL.send_failed, code: reason }, { status: 409 });
+      }
       return NextResponse.json({ workerId: id, sent });
     }
     if (body.type === 'job-order-candidate-interview') {

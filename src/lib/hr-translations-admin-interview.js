@@ -4,7 +4,7 @@ export const ADMIN_INTERVIEW_EN = {
   '發送面試通知': 'Send interview notice',
   '發送中': 'Sending',
   '系統管理者': 'System administrator',
-  '通知會直接發送給這位工作者的 LINE（沒綁 LINE 則寄 Email），時間以台灣時間為準。': 'The notice is sent directly to this worker on LINE (or by email if LINE is not linked). Times are in Taiwan time.',
+  '通知會出現在這位工作者的 App 內通知（鈴鐺），有開啟推播的裝置也會跳出通知；沒有任何裝置收到推播時才補發 LINE／Email。時間以台灣時間為準。': 'The notice appears in this worker\'s in-app notifications (bell), and devices with push enabled get a pop-up. LINE or email is only used as a backup when no device received the push. Times are in Taiwan time.',
   '面試時間（台灣時間）': 'Interview time (Taiwan time)',
   '面試方式': 'Interview method',
   'Kolecion 聊天室': 'Kolecion chat room',
@@ -19,6 +19,9 @@ export const ADMIN_INTERVIEW_EN = {
   '請選擇工作者。': 'Please choose a worker.',
   '找不到此工作者。': 'Worker not found.',
   '此工作者沒有可接收通知的 LINE 或 Email，未發送面試通知。': 'This worker has no LINE or email account that can receive notices, so no interview notice was sent.',
+  '此工作者還沒有登入帳號，系統無法通知，請改用電話或 LINE 直接聯絡。': 'This worker has no login account yet, so the system cannot notify them. Please contact them by phone or LINE directly.',
+  '面試通知寫入失敗，請稍後再試。': 'Could not save the interview notice. Please try again later.',
+  '此工作者的帳號已停用，未發送面試通知。': 'This worker\'s account is disabled, so no interview notice was sent.',
   '面試通知發送失敗，請稍後再試。': 'Could not send the interview notice. Please try again later.',
 };
 

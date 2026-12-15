@@ -13,6 +13,15 @@ export function canUseFollowups(principal) {
   return principal?.role === 'agency' && principal.agency_type === 'philippines' && validId(principal.agency_id);
 }
 
+// 系統管理員可以代任何一間菲律賓仲介查看與新增追蹤紀錄（要明確指定是哪一間，伺服器會確認它是菲律賓仲介）。
+export function canAdminFollowups(principal) {
+  return principal?.role === 'admin';
+}
+
+export function requestedAgencyId(value) {
+  return validId(value) ? Number(value) : null;
+}
+
 export function normalizeFollowup(input = {}, today = new Date().toISOString().slice(0, 10)) {
   const date = text(input.contactDate, 10);
   let dateOk = false;

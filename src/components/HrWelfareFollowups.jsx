@@ -23,7 +23,9 @@ function recentQuarters() {
   return [0, 1, 2, 3].map(back => `${Math.floor((index - back) / 4)}-Q${((index - back) % 4) + 1}`);
 }
 
-export default function HrWelfareFollowups() {
+// agencyId：系統管理者指定要看／記錄哪一間菲律賓仲介的追蹤；仲介自己用時不用給。
+export default function HrWelfareFollowups({ agencyId = null }) {
+  const agencyQuery = agencyId ? `agencyId=${encodeURIComponent(agencyId)}` : '';
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [data, setData] = useState({ workers: [], rows: [] });
@@ -34,11 +36,11 @@ export default function HrWelfareFollowups() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/hr/welfare-followups', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/welfare-followups${agencyQuery ? `?${agencyQuery}` : ''}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('read');
       setData(await response.json());
     } catch { setMessage({ type: 'error', key: 'fail' }); }
-  }, []);
+  }, [agencyQuery]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（掛載時載入）
   useEffect(() => { void load(); }, [load]);
 
@@ -46,7 +48,7 @@ export default function HrWelfareFollowups() {
     event.preventDefault();
     setSaving(true); setMessage(null);
     try {
-      const response = await fetch('/api/hr/welfare-followups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      const response = await fetch('/api/hr/welfare-followups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(agencyId ? { ...form, agencyId } : form) });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) { setMessage({ type: 'error', key: 'fail', code: json.code }); return; }
       setForm(blank()); setMessage({ type: 'success', key: 'saved' });
@@ -68,7 +70,7 @@ export default function HrWelfareFollowups() {
       <label className={`${styles.field} ${styles.wide}`}><span>{t.note}</span><input value={form.note} maxLength={1000} onChange={set('note')} required /></label>
       <div className={`${styles.uploadRow} ${styles.wide}`}><span /><button type="submit" disabled={saving}>{t.save}</button></div>
     </form>
-    <p><label>{t.quarter} <select value={quarter} onChange={event => setQuarter(event.target.value)}>{recentQuarters().map(value => <option key={value}>{value}</option>)}</select></label> <a href={`/api/hr/welfare-followups?quarter=${quarter}`}>{t.download}</a></p>
+    <p><label>{t.quarter} <select value={quarter} onChange={event => setQuarter(event.target.value)}>{recentQuarters().map(value => <option key={value}>{value}</option>)}</select></label> <a href={`/api/hr/welfare-followups?quarter=${quarter}${agencyQuery ? `&${agencyQuery}` : ''}`}>{t.download}</a></p>
     {data.rows.length ? <ul className={styles.list}>{data.rows.map(row => <li className={styles.item} key={row.id}><span className={styles.itemMain}><strong>{row.worker_name}</strong><small>{row.contact_date} · {t.types[row.contact_type]} · {t.statuses[row.status]} · {row.created_by}</small><small>{row.note}</small></span></li>)}</ul> : <p>{t.none}</p>}
   </section>;
 }

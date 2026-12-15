@@ -465,6 +465,7 @@ const FLOW_EN = {
   "查看機構詳情": "View agency details",
   "機構資料與證照": "Agency profile and certificates",
   "機構紀錄": "Agency records",
+  "在台工作者追蹤紀錄": "Deployed worker follow-ups",
   "收起詳情": "Close details",
   "搜尋仲介": "Search agencies",
   "輸入機構名稱": "Enter agency name",

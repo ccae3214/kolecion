@@ -1317,6 +1317,7 @@ export const TL_DICTIONARY = {
   "View agency details": "Tingnan ang detalye ng ahensya",
   "Agency profile and certificates": "Profile at mga sertipiko ng ahensya",
   "Agency records": "Mga talaan ng ahensya",
+  "Deployed worker follow-ups": "Mga follow-up sa mga manggagawang nasa Taiwan",
   "Activity log": "Talaan ng aktibidad",
   "Close details": "Isara ang detalye",
   "Search agencies": "Maghanap ng ahensya",

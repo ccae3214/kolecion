@@ -6,7 +6,7 @@ import { copyFor } from '@/lib/language';
 import { CASE_FEE_LABELS, CASE_FEE_TYPES, defaultAmountFor, formatPeso, summarizeFees } from '@/lib/hr-case-fees';
 import styles from './HrCaseFees.module.css';
 
-// 案件費用（僅系統管理員，掛在案件詳情視窗）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
+// 案件費用（僅系統管理員，放在「費用與請款」，只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
 const COPY = {
   zh: {
     title: '案件費用（PHP）', lead: '只有系統管理員看得到，工人與雇主頁面不會顯示。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',

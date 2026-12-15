@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
+import HrCaseFees from '@/components/HrCaseFees';
 import {
   BILLING_FEE_TYPES, BILLING_METHODS, BILLING_PAYERS, formatMoney, invoiceBalance, invoiceStatus, isInvoiceOverdue, parseBillingAmount, summarizeInvoices, taipeiToday,
 } from '@/lib/hr-billing';
@@ -16,6 +17,7 @@ const COPY = {
     title: '費用與請款',
     lead: '針對案件開立請款單、登記收款並自動對帳。這裡只做記帳與對帳，不開立統一發票；收費是否符合規定，請依「法定留存紀錄」的收據存根處理。請款單與收款不能刪除，填錯請使用「作廢」。',
     loading: '讀取中…', failRead: '無法讀取費用資料。', failSave: '儲存失敗', failAction: '操作失敗', saving: '儲存中…',
+    caseFees: { title: '案件費用（PHP）', lead: '僅系統管理員可見；只顯示已錄用案件，工人與雇主頁面不會顯示。', hiredCase: '已錄用案件', none: '目前沒有已錄用案件。', failRead: '無法讀取已錄用案件。' },
     summary: { invoiced: '已開立', received: '已收款', outstanding: '未收餘額', overdue: '逾期未收' },
     unitCount: n => `${n} 張`,
     filters: { all: '全部', open: '未收清', overdue: '逾期', paid: '已收清', void: '已作廢' },
@@ -44,6 +46,7 @@ const COPY = {
     title: 'Fees & invoices',
     lead: 'Issue an invoice for a case, record payments and reconcile automatically. This only tracks billing and payments; it does not issue a uniform invoice (統一發票). Whether a fee is permitted is handled through the receipt stubs in “Statutory records”. Invoices and payments cannot be deleted; use “Void” if something was entered by mistake.',
     loading: 'Loading…', failRead: 'Unable to load the fee data.', failSave: 'Failed to save', failAction: 'Action failed', saving: 'Saving…',
+    caseFees: { title: 'Case fees (PHP)', lead: 'Visible to system admins only. Only hired cases are listed; worker and employer pages never show them.', hiredCase: 'Hired case', none: 'There are no hired cases yet.', failRead: 'Could not load hired cases.' },
     summary: { invoiced: 'Invoiced', received: 'Received', outstanding: 'Outstanding', overdue: 'Overdue' },
     unitCount: n => `${n} ${n === 1 ? 'invoice' : 'invoices'}`,
     filters: { all: 'All', open: 'Unsettled', overdue: 'Overdue', paid: 'Paid in full', void: 'Voided' },
@@ -73,7 +76,7 @@ const COPY = {
 const blankInvoice = () => ({ caseId: '', payer: 'employer', feeType: 'service_fee', amount: '', dueDate: '', description: '' });
 const blankPayment = invoice => ({ amount: String(invoiceBalance(invoice) || ''), paidOn: taipeiToday(), method: 'transfer', note: '' });
 
-export default function HrBilling() {
+export default function HrBilling({ admin = false }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [data, setData] = useState(null);
@@ -86,6 +89,8 @@ export default function HrBilling() {
   const [payingId, setPayingId] = useState(null);
   const [payForm, setPayForm] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [caseFees, setCaseFees] = useState({ loading: admin, cases: [], selectedId: '' });
+  const [caseFeesError, setCaseFeesError] = useState(null);
   const errorOf = json => t.errors[json?.code] || json?.error;
 
   const load = useCallback(async () => {
@@ -99,6 +104,25 @@ export default function HrBilling() {
   }, [lang]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（掛載時載入）
   useEffect(() => { void load(); }, [load]);
+
+  // 案件費用只由系統管理員載入；台灣仲介的「費用與請款」完全不會碰到這個 API。
+  const loadCaseFees = useCallback(async () => {
+    if (!admin) return;
+    try {
+      const response = await fetch('/api/hr/case-fees', { cache: 'no-store' });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || t.caseFees.failRead);
+      const cases = json.cases || [];
+      setCaseFees(prev => ({ loading: false, cases, selectedId: cases.some(item => Number(item.id) === Number(prev.selectedId)) ? prev.selectedId : String(cases[0]?.id || '') }));
+      setCaseFeesError(null);
+    } catch (error) {
+      setCaseFees({ loading: false, cases: [], selectedId: '' });
+      setCaseFeesError(error.message);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- errorOf/t 只隨語言改變
+  }, [admin, lang]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（僅系統管理員讀取）
+  useEffect(() => { void loadCaseFees(); }, [loadCaseFees]);
 
   const today = taipeiToday();
   const invoices = data?.invoices;
@@ -168,6 +192,19 @@ export default function HrBilling() {
       {[['invoiced', summary.invoiced, t.unitCount(summary.count)], ['received', summary.received, ''], ['outstanding', summary.outstanding, ''], ['overdue', summary.overdueAmount, t.unitCount(summary.overdueCount)]].map(([key, amount, sub]) =>
         <div key={key} className={`${styles.stat}${key === 'overdue' && summary.overdueCount ? ` ${styles.statWarn}` : ''}`}><span>{t.summary[key]}</span><strong>{formatMoney(amount)}</strong>{sub && <small>{sub}</small>}</div>)}
     </div>}
+
+    {admin && <section className={styles.caseFees} aria-label={t.caseFees.title}>
+      <div className={styles.caseFeesHead}><h3>{t.caseFees.title}</h3><p>{t.caseFees.lead}</p></div>
+      {caseFeesError && <p className={styles.error} role="alert">{caseFeesError}</p>}
+      {caseFees.loading ? <p>{t.loading}</p> : !caseFees.cases.length ? <p className={styles.muted}>{t.caseFees.none}</p> : <>
+        <label className={styles.caseFeesPicker}>{t.caseFees.hiredCase}
+          <select value={caseFees.selectedId} onChange={event => setCaseFees(prev => ({ ...prev, selectedId: event.target.value }))}>
+            {caseFees.cases.map(item => <option key={item.id} value={item.id}>{[item.case_number, item.worker_name, item.employer_name].filter(Boolean).join(' · ')}</option>)}
+          </select>
+        </label>
+        {caseFees.selectedId && <HrCaseFees caseId={caseFees.selectedId}/>}
+      </>}
+    </section>}
 
     {showForm && <form className={styles.form} onSubmit={submitInvoice}>
       <label className={`${styles.field} ${styles.wide}`}>{t.case}

@@ -282,7 +282,7 @@ test('路由、頁面都接上了：權限、同源檢查、操作紀錄、台�
   assert.ok(portal.includes("{activeWorkspaceTab==='agencyEmployer'&&isTaiwanOperator && !editingEmployer && <HrBilling/>}"));
   const management = await read('../src/components/HrManagement.jsx');
   assert.ok(management.includes("['billing','費用與請款',null]"));
-  assert.ok(management.includes("{caseView==='billing'?<HrBilling/>:"));
+  assert.ok(management.includes("{caseView==='billing'?<HrBilling admin={data.role==='admin'}/>:"));
 });
 
 test('英文：每個項目、每個伺服器錯誤代碼、狀態、方式都有中英文，管理者頁籤標籤已接進 translateHrText', async () => {

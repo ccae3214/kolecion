@@ -6,12 +6,13 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatPeso, isAdminPrincipal } from '@/lib/hr-case-fees';
-import { createCaseFees, deleteCaseFee, ensureCaseFeeSchema, listCaseFees, updateCaseFee } from '@/lib/hr-case-fees-store';
+import { createCaseFees, deleteCaseFee, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, updateCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // 案件費用（僅系統管理員；工人、雇主、仲介一律 403）。
+//   GET    不帶參數  → { cases }（只列已錄用案件，供「費用與請款」選擇）
 //   GET    ?caseId=  → { fees, jobType }
 //   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note? } 新增單筆
 //   PATCH  { id, amount?, status?, paidOn?, note? }
@@ -48,7 +49,8 @@ export async function GET(request) {
   try {
     const ctx = await context();
     if (ctx.error) return ctx.error;
-    return respond(await listCaseFees(pool, ctx.principal, new URL(request.url).searchParams.get('caseId')));
+    const caseId = new URL(request.url).searchParams.get('caseId');
+    return respond(caseId ? await listCaseFees(pool, ctx.principal, caseId) : await listHiredCaseFeesCases(pool, ctx.principal));
   } catch (error) {
     console.error('hr_case_fees_read_failed', error?.code || error?.name || 'Error');
     return fail('server', 500);

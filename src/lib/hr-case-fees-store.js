@@ -41,6 +41,16 @@ export async function listCaseFees(db, principal, caseId) {
   return { status: 200, body: { fees: rows, jobType: found.job_type || '', caseNumber: found.case_number } };
 }
 
+// 「已錄用」＝需求單人選 status='passed' 且已綁定案件；撤銷錄用時案件會被刪除，不會出現在這裡。
+export async function listHiredCaseFeesCases(db, principal) {
+  if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
+  const rows = (await db.query(`SELECT c.id,c.case_number,c.job_type,w.name AS worker_name,e.name AS employer_name
+      FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+      WHERE EXISTS (SELECT 1 FROM hr_job_order_candidates cand WHERE cand.case_id=c.id AND cand.status='passed')
+      ORDER BY c.id DESC LIMIT 500`)).rows || [];
+  return { status: 200, body: { cases: rows } };
+}
+
 // 新增單筆費用，或 plan:true 依職類一鍵建立預設費用（已存在的項目不重複建立）。
 export async function createCaseFees(db, principal, body, actor) {
   if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');

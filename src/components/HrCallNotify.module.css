@@ -11,3 +11,7 @@
 .test{display:block;margin-inline-start:auto;min-height:44px;padding:0 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#176b54;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
 .feedback .message{margin:0;padding:8px 10px;border-radius:10px;background:#ecf8f2;color:#176b54}
 .feedback .isError{background:#fdecea;color:#b42318}
+.keep{margin:4px 0}
+.keep summary{display:flex;align-items:center;min-height:44px;color:#176b54;font-weight:700;cursor:pointer;touch-action:manipulation}
+.keep summary:focus-visible{outline:2px solid #176b54;outline-offset:2px}
+.keep .steps{list-style:disc}

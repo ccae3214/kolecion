@@ -263,6 +263,10 @@ export default function HrCallNotify({ children, onStatus }) {
         {plain && <p>{plain}</p>}
         <p>{t.lineNote}</p>
       </div>}
+      {subscribed && <details className={styles.keep}>
+        <summary>{t.keep.title}</summary>
+        <ul className={styles.steps}>{t.keep.steps.map(step => <li key={step}>{step}</li>)}</ul>
+      </details>}
       {subscribed && <button type="button" className={styles.test} disabled={!!busy} onClick={() => void run('test', sendTest)}>{busy === 'test' ? t.working : t.test}</button>}
     </div>}
   </>;

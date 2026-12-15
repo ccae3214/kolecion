@@ -86,7 +86,7 @@ async function syncSubscription(config, language) {
   return true;
 }
 
-export default function HrCallNotify({ children }) {
+export default function HrCallNotify({ children, onStatus }) {
   const { lang } = useLanguage();
   const language = isSupportedLanguage(lang) ? lang : 'zh';
   const t = copyFor(NOTIFY_COPY, language);
@@ -237,6 +237,8 @@ export default function HrCallNotify({ children }) {
   const plain = { insecure: t.insecure, inapp: t.inapp, unsupported: t.unsupported }[environment];
 
   const available = environment === 'available';
+  // 讓外面的提示卡知道目前狀態（有沒有開、環境能不能開）；不影響這個元件自己的運作。
+  useEffect(() => { onStatus?.({ environment, visible: !!visible, subscribed, checking }); }, [onStatus, environment, visible, subscribed, checking]);
   const touchToggle = () => {
     const current = detect();
     if (current !== 'available') { setShowHelp(value => !value); return; }

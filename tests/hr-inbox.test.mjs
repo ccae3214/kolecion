@@ -48,3 +48,22 @@ test('鈴鐺接上收件匣，並在 migrations 登記', () => {
   assert.match(readFileSync(new URL('../src/components/HrReminders.jsx', import.meta.url), 'utf8'), /\/api\/hr\/inbox/);
   assert.match(readFileSync(new URL('../src/lib/hr-migrations.js', import.meta.url), 'utf8'), /\['inbox'/);
 });
+
+test('鈴鐺面板內有開啟手機推播的開關（沒開推播就收不到鎖屏通知）', () => {
+  const reminders = readFileSync(new URL('../src/components/HrReminders.jsx', import.meta.url), 'utf8');
+  assert.match(reminders, /import HrCallNotify from '@\/components\/HrCallNotify'/);
+  assert.match(reminders, /<HrCallNotify \/>/);
+  for (const hint of ['開啟手機推播後', 'Turn on phone push', 'Kapag naka-on ang push']) assert.ok(reminders.includes(hint), hint);
+});
+
+test('登入後有「開啟手機推播」提示卡：已允許的裝置自動補訂閱、可略過、三種語言', () => {
+  const prompt = readFileSync(new URL('../src/components/HrPushPrompt.jsx', import.meta.url), 'utf8');
+  assert.match(prompt, /<HrCallNotify onStatus=\{onStatus\} \/>/);
+  assert.match(prompt, /hidden=\{!show\}/, 'HrCallNotify 一直掛著才能自動補訂閱，沒要顯示時只藏外框');
+  assert.match(prompt, /!status\.subscribed/);
+  assert.match(prompt, /localStorage/);
+  for (const text of ['開啟手機推播', 'Turn on phone push', 'I-on ang push', '之後再說', 'Maybe later', 'Mamaya na lang']) assert.ok(prompt.includes(text), text);
+  const portal = readFileSync(new URL('../src/components/HrMemberPortal.jsx', import.meta.url), 'utf8');
+  assert.match(portal, /\['worker','employer','agency'\]\.includes\(data\.role\)&&<HrPushPrompt \/>/);
+  assert.match(readFileSync(new URL('../src/components/HrCallNotify.jsx', import.meta.url), 'utf8'), /onStatus\?\.\(/);
+});

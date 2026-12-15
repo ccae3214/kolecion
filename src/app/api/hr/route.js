@@ -36,11 +36,9 @@ import { parseInterviewAt } from '@/lib/hr-interview-time';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。
 const INTERVIEW_NOTICE_FAIL = {
-  no_account: '此工作者還沒有登入帳號（沒綁 LINE、也沒有 Email），系統無法通知，請改用電話或 LINE 直接聯絡。',
+  no_account: '此工作者還沒有登入帳號，系統無法通知，請改用電話或 LINE 直接聯絡。',
   inactive: '此工作者的帳號已停用，未發送面試通知。',
-  no_channel: '此工作者的帳號沒有綁定 LINE，也沒有可用的 Email，未發送面試通知。',
-  mail_off: '此工作者只有 Email，但系統尚未設定寄信服務，未發送面試通知。',
-  send_failed: 'LINE 或 Email 發送失敗（可能對方已封鎖官方帳號），未發送面試通知。',
+  send_failed: '面試通知寫入失敗，請稍後再試。',
 };
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';

@@ -544,7 +544,7 @@ function WorkerInterviewModal({worker,close,onSent}) {
     } catch(err) {setError(err.message||'面試通知發送失敗，請稍後再試。');setSending(false);}
   }
   return <div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)close()}}><form ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKeyDown} className={styles.modal} onSubmit={send} autoComplete="off" role="dialog" aria-modal="true" aria-labelledby="worker-interview-title">
-    <div className={styles.modalHeader}><div><span className={styles.kicker}>系統管理者</span><h2 id="worker-interview-title">發送面試通知：{worker.name}</h2><p className={styles.formHint}>通知會直接發送給這位工作者的 LINE（沒綁 LINE 則寄 Email），時間以台灣時間為準。</p></div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div>
+    <div className={styles.modalHeader}><div><span className={styles.kicker}>系統管理者</span><h2 id="worker-interview-title">發送面試通知：{worker.name}</h2><p className={styles.formHint}>通知會出現在這位工作者的 App 內通知（鈴鐺），有開啟推播的裝置也會跳出通知；沒有任何裝置收到推播時才補發 LINE／Email。時間以台灣時間為準。</p></div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉"><X size={18}/></button></div>
     <div className={styles.formGrid}>
       <Field name="interviewAt" type="datetime-local" label="面試時間（台灣時間）" required/>
       <label className={styles.field}>面試方式<select name="method" value={method} onChange={event=>setMethod(event.target.value)}><option value="line">LINE</option><option value="chat">Kolecion 聊天室</option></select></label>

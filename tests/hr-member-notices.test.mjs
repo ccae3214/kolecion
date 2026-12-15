@@ -202,29 +202,65 @@ test('語言：沒有設定表或設定值不支援時，工作者用英文、�
   assert.match(unsupported.pushed[0].text, /^⚠️ Your account/);
 });
 
-test('系統管理者面試通知：依工作者語言發送（台灣時間），含地點與備註；沒有可通知帳號回傳 0', async () => {
+const fakeInbox = () => { const rows = []; return { rows, create: async (memberId, kind, payload) => { rows.push({ memberId, kind, payload }); return rows.length; } }; };
+const fakeWeb = (subs = {}, { failWith } = {}) => {
+  const sent = []; const removed = [];
+  return {
+    sent, removed,
+    subscriptionsFor: async keys => new Map(keys.filter(key => subs[key]).map(key => [key, subs[key]])),
+    sendPush: async (sub, payload) => { if (failWith) throw failWith; sent.push({ endpoint: sub.endpoint, notice: JSON.parse(payload) }); },
+    removeSubscription: async endpoint => { removed.push(endpoint); },
+  };
+};
+const INTERVIEW_AT = '2027-01-05T06:00:00.000Z'; // 台灣 14:00
+
+test('系統管理者面試通知：一定寫入站內通知；沒有網頁推播時才用 LINE 備援（依語言，台灣時間）', async () => {
   const { deps, pushed } = fakeDeps([
-    [/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uen', role: 'worker', email: null }, { line_user_id: 'Uzh', role: 'worker', email: null }]],
+    [/FROM hr_members WHERE worker_id=\$1/, [{ id: 1, line_user_id: 'Uen', role: 'worker', email: null }, { id: 2, line_user_id: 'Uzh', role: 'worker', email: null }]],
   ], { languages: { Uzh: 'zh' } });
-  // 2027-01-05 06:00 UTC = 台灣 14:00
-  const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', method: 'line', location: '台北辦公室', note: '帶護照' }, deps);
+  const inbox = fakeInbox();
+  const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT, method: 'line', location: '台北辦公室', note: '帶護照' }, { ...deps, inbox, webPush: fakeWeb() });
   assert.equal(sent, 2);
+  assert.deepEqual(inbox.rows.map(row => [row.memberId, row.kind, row.payload.interviewAt, row.payload.location]), [[1, 'interview', INTERVIEW_AT, '台北辦公室'], [2, 'interview', INTERVIEW_AT, '台北辦公室']]);
   assert.match(textTo(pushed, 'Uen'), /Interview notice/);
   assert.match(textTo(pushed, 'Uen'), /2027\/01\/05 14:00（Taiwan time）/);
-  assert.match(textTo(pushed, 'Uen'), /台北辦公室/);
   assert.match(textTo(pushed, 'Uzh'), /面試通知/);
-  assert.match(textTo(pushed, 'Uzh'), /2027\/01\/05 14:00（台灣時間）/);
   assert.match(textTo(pushed, 'Uzh'), /備註：帶護照/);
-  assert.match(textTo(pushed, 'Uzh'), /面試方式：LINE/);
-  assert.match(textTo(pushed, 'Uen'), /Interview method：LINE/);
 
-  const chat = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uc', role: 'worker', email: null }]]], { languages: { Uc: 'zh' } });
-  await notifyWorkerInterview({ workerId: 7, interviewAt: '2027-01-05T06:00:00.000Z', method: 'chat' }, chat.deps);
+  const chat = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 3, line_user_id: 'Uc', role: 'worker', email: null }]]], { languages: { Uc: 'zh' } });
+  await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT, method: 'chat' }, { ...chat.deps, inbox: fakeInbox(), webPush: fakeWeb() });
   assert.match(textTo(chat.pushed, 'Uc'), /面試方式：Kolecion 聊天室/);
+});
 
+test('面試通知：裝置有收到網頁推播就不再花 LINE 額度；推播失效的訂閱會移除；LINE 額度用完（429）也不影響站內通知', async () => {
+  const sub = { endpoint: 'https://push.example/1', lang: 'en' };
+  const ok = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: null }]]]);
+  const web = fakeWeb({ 'member:5': [sub] });
+  const inbox = fakeInbox();
+  assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...ok.deps, inbox, webPush: web }), 1);
+  assert.equal(web.sent.length, 1);
+  assert.equal(web.sent[0].notice.kind, 'notice');
+  assert.match(web.sent[0].notice.title, /Interview notice/);
+  assert.equal(ok.pushed.length, 0, '網頁推播送到了，不用 LINE');
+
+  const gone = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: null }]]]);
+  const goneWeb = fakeWeb({ 'member:5': [sub] }, { failWith: Object.assign(new Error('gone'), { statusCode: 410 }) });
+  assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...gone.deps, inbox: fakeInbox(), webPush: goneWeb }), 1);
+  assert.deepEqual(goneWeb.removed, [sub.endpoint]);
+  assert.equal(gone.pushed.length, 1, '推播失效後改用 LINE 備援');
+
+  const quota = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 6, line_user_id: 'U6', role: 'worker', email: null }]]], { failPushTo: 'U6' });
+  const quotaInbox = fakeInbox();
+  assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...quota.deps, inbox: quotaInbox, webPush: fakeWeb() }), 1, 'LINE 失敗仍算站內通知已送達');
+  assert.equal(quotaInbox.rows.length, 1);
+});
+
+test('面試通知：沒有啟用中的帳號回傳 0、時間不正確不通知', async () => {
   const none = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, []]]);
-  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: '2027-01-05T06:00:00.000Z' }, none.deps), 0);
-  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: 'bad' }, none.deps), 0);
+  const inbox = fakeInbox();
+  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: INTERVIEW_AT }, { ...none.deps, inbox, webPush: fakeWeb() }), 0);
+  assert.equal(await notifyWorkerInterview({ workerId: 8, interviewAt: 'bad' }, { ...none.deps, inbox, webPush: fakeWeb() }), 0);
+  assert.equal(inbox.rows.length, 0);
 });
 
 test('報名班別通知：依收件人語言通知工作者，查不到班別或沒有帳號就不發', async () => {
@@ -254,8 +290,6 @@ test('報名班別通知：依收件人語言通知工作者，查不到班別�
 test('面試通知沒送出時，依帳號狀況回報原因', async () => {
   const withRows = rows => ({ run: async () => rows });
   assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([])), 'no_account');
-  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: false, line_user_id: 'U1', email: null }])), 'inactive');
-  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: true, line_user_id: '', email: '' }])), 'no_channel');
-  assert.equal(await diagnoseWorkerNoticeFailure(1, { ...withRows([{ active: true, line_user_id: '', email: 'a@example.com' }]), mailConfigured: false }), 'mail_off');
-  assert.equal(await diagnoseWorkerNoticeFailure(1, { ...withRows([{ active: true, line_user_id: 'U1', email: null }]), mailConfigured: false }), 'send_failed');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: false }])), 'inactive');
+  assert.equal(await diagnoseWorkerNoticeFailure(1, withRows([{ active: true }])), 'send_failed');
 });

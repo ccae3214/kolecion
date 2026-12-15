@@ -19,6 +19,7 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
   const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/hr';
   const isChat = data.kind === 'chat';
+  const isNotice = data.kind === 'notice'; // 站內通知（例如面試通知）：不必一直霸佔畫面，但前景時也要顯示
   const options = {
     body: String(data.body || ''),
     tag: String(data.tag || 'hr-call'), // 同一個聊天室的來電（或訊息）只留一則，重撥／再來訊息時用 renotify 再提醒一次
@@ -30,10 +31,10 @@ self.addEventListener('push', event => {
     data: { url, roomId: Number(data.roomId) || 0 },
   };
   // 聊天訊息比來電不緊急：不要求一定要點掉、震動短一點
-  if (isChat) { options.requireInteraction = false; options.vibrate = [200, 100, 200]; }
+  if (isChat || isNotice) { options.requireInteraction = false; options.vibrate = [200, 100, 200]; }
   event.waitUntil((async () => {
     if (isChat && MAY_SKIP_WHEN_VISIBLE && await userIsLooking()) return;
-    await self.registration.showNotification(String(data.title || (isChat ? '💬' : '📞')), options);
+    await self.registration.showNotification(String(data.title || (isChat ? '💬' : isNotice ? '🔔' : '📞')), options);
   })());
 });
 

@@ -54,7 +54,7 @@ test('錄用／未錄用改用站內確認框，並回傳與顯示新案件編�
 test('雇主首頁的進度條：目前步驟不再畫成已完成，用語與需求與配對頁一致', () => {
   assert.ok(portal.includes('const steps=MATCH_STEPS;'));
   assert.ok(portal.includes("className={index<journey.step||order.status==='filled'?'complete':index===journey.step&&order.status!=='cancelled'?'current':''}"));
-  assert.ok(!portal.includes("'需求已建立','收到推薦','安排面試','完成錄用'"));
+  assert.ok(!portal.includes("'需求已建立','收到指定','安排面試','完成錄用'"));
 });
 
 test('面試時間不能選到過去', () => {
@@ -76,7 +76,7 @@ test('手機版文件篩選鈕：長標籤換到第二排，不疊在隔壁按�
   assert.ok(portal.includes('.hr-member-shell .order-filter-bar{overflow-x:auto;flex-wrap:nowrap;gap:6px}'));
 });
 
-test('菲律賓仲介推薦成功後清空表單', () => {
+test('菲律賓仲介指定成功後清空表單', () => {
   assert.ok(portal.includes("const ok=await submitWorkflow({type:'job-order-candidate',routeId:route.id,workerId:f.get('workerId'),notes:f.get('notes')});if(ok)form.reset();"));
 });
 

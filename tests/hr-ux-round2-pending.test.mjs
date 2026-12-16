@@ -33,16 +33,16 @@ test('仲介「下一步」：真正的待辦排在補機構資料之前，缺�
   assert.equal(workspaceTasks(agency({ agencyProfileGaps: [] })).title, '台灣仲介工作起點');
 });
 
-test('菲律賓仲介：收到需求但還沒推薦時，下一步是推薦工作者', () => {
+test('菲律賓仲介：收到需求但還沒指定時，下一步是指定工作者', () => {
   const data = agency({ agencyType: 'philippines', agencyId: 4, agencyProfileGaps: [], workers: [{ id: 7, agency_id: 4 }] });
-  assert.equal(workspaceTasks(data).title, '推薦工作者給雇主');
+  assert.equal(workspaceTasks(data).title, '指定工作者給雇主');
   assert.equal(workspaceTasks({ ...data, workers: [] }).title, '新增你負責的工作者');
   assert.equal(workspaceTasks({ ...data, orderCandidates: [{ route_id: 20, job_order_id: 1, status: 'proposed' }] }).title, '菲律賓仲介工作起點');
 });
 
 test('首頁數字一致：仲介看到已排定的面試；工作者的待辦包含待上傳文件', () => {
   assert.ok(portal.includes('<article><strong>{interviewsScheduled}</strong><span>面試安排中</span></article>'));
-  assert.ok(!portal.includes('<span>待面試推薦</span>'));
+  assert.ok(!portal.includes('<span>待面試指定</span>'));
   assert.ok(portal.includes('needsCorrection.filter(doc=>Number(doc.worker_id)===Number(item.worker_id)).length} 項待辦'));
 });
 

@@ -77,7 +77,7 @@ async function prepare(request, method) {
     type = typeof body.type === 'string' ? body.type : '';
     id = method === 'POST' ? null : targetIdOf(type, body);
   }
-  // 推薦工作者：操作對象是工作者（編號在 workerId），先查名字才記得到。
+  // 指定工作者：操作對象是工作者（編號在 workerId），先查名字才記得到。
   const before = await lookupTarget(type === 'job-order-candidate' ? 'worker' : type, type === 'job-order-candidate' ? idOf(body.workerId) : id);
   // 操作前的完整快照（只有人與機構這類資料才有，其餘為 null）。
   const snapshot = method === 'POST' ? null : await takeSnapshot(runQuery, type, id);

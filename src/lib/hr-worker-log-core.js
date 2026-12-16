@@ -28,7 +28,7 @@ export const WORKER_LOG_ACTIONS = {
   unacknowledge: { zh: '取消確認', en: 'Unconfirmed' },
   learn: { zh: '學習', en: 'Learning' },
   quiz: { zh: '小測驗', en: 'Quiz' },
-  recommend: { zh: '推薦', en: 'Recommended' },
+  recommend: { zh: '指定', en: 'Designated' },
   withdraw: { zh: '撤回', en: 'Withdrawn' },
   interview: { zh: '面試', en: 'Interview' },
 };
@@ -74,7 +74,7 @@ const either = (flag, yes, no) => result(...(flag ? yes : no));
 
 const POST_DESCRIBERS = {
   worker: () => result('create', '建立了工作者資料', 'Created the worker profile'),
-  'job-order-candidate': () => result('recommend', '被推薦到雇主的工作需求', 'Was recommended for an employer job order'),
+  'job-order-candidate': () => result('recommend', '被指定到雇主的工作需求', 'Was designated for an employer job order'),
 };
 
 const DELETE_DESCRIBERS = {
@@ -147,7 +147,7 @@ const PATCH_DESCRIBERS = {
   'member-admin-scope': () => result('update', '調整了管理者權限', 'Changed the administrator scope'),
   'member-restore': () => result('enable', '還原了會員帳號', 'Restored the member account'),
   'job-order-candidate-interview': describeInterview,
-  'job-order-candidate-withdraw': () => result('withdraw', '推薦已被撤回', 'The recommendation was withdrawn'),
+  'job-order-candidate-withdraw': () => result('withdraw', '指定已被撤回', 'The designation was withdrawn'),
 };
 
 const DESCRIBERS_BY_METHOD = { POST: POST_DESCRIBERS, DELETE: DELETE_DESCRIBERS };

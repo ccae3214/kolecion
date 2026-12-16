@@ -96,7 +96,7 @@ test('核准：機構已停用時不能核准', async () => {
   assert.ok(!pool.log.some(item => /INSERT INTO hr_workers|UPDATE hr_members/.test(item.text)));
 });
 
-test('退回：移除申請人並放開推薦人欄位；不是自己的申請找不到', async () => {
+test('退回：移除申請人並放開指定人欄位；不是自己的申請找不到', async () => {
   const pool = fakePool();
   const result = await rejectWorkerRequest(pool, { memberId: 5, agencyId: 7 });
   assert.equal(result.member.id, 5);

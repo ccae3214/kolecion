@@ -24,7 +24,7 @@ function fakePool({ caseRow = { id: 7, case_number: 'HR-2026-0007', worker_id: 3
 const find = (pool, prefix) => pool.calls.find(call => call.sql.startsWith(prefix));
 const order = pool => pool.calls.map(call => call.sql.split(' ').slice(0, 3).join(' '));
 
-test('撤銷錄用：人選回到推薦中、刪案件、清掉自動帶入的面試日期、需求單重新開放，同一個交易 COMMIT', async () => {
+test('撤銷錄用：人選回到指定中、刪案件、清掉自動帶入的面試日期、需求單重新開放，同一個交易 COMMIT', async () => {
   const pool = fakePool();
   const result = await revertHire(pool, '7');
   assert.equal(result.status, 200);

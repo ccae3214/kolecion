@@ -107,8 +107,8 @@ export function translateEmployerPattern(text, translate) {
   const confirmReject = text.match(/^確認未錄用 (.+)？$/);
   if (confirmReject) return `Mark ${confirmReject[1]} as not hired?`;
   // 站內確認框的句子（確認框不在會員頁的自動翻譯範圍內，呼叫端用 translateHrText 先翻好）。
-  const withdraw = text.match(/^撤回「(.+)」的推薦？只會撤回尚未安排面試的推薦，工作者資料與紀錄都會保留。$/);
-  if (withdraw) return `Withdraw the recommendation for “${withdraw[1]}”? Only recommendations without an interview can be withdrawn; worker records are kept.`;
+  const withdraw = text.match(/^撤回「(.+)」的指定？只會撤回尚未安排面試的指定，工作者資料與紀錄都會保留。$/);
+  if (withdraw) return `Withdraw the designation for “${withdraw[1]}”? Only designations without an interview can be withdrawn; worker records are kept.`;
   const deleteOrder = text.match(/^確定刪除需求單 #(\d+)？刪除後無法復原。$/);
   if (deleteOrder) return `Delete job order #${deleteOrder[1]}? This cannot be undone.`;
   const certPair = text.match(/^確定(解除|撤回)「(.+) ⇄ (.+)」？$/);

@@ -31,7 +31,7 @@ export async function GET(request) {
         AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id)
         AND NOT EXISTS(SELECT 1 FROM hr_job_order_candidates jc JOIN hr_job_order_routes r ON r.id=jc.route_id
           JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND jc.worker_id=w.id
-          AND NOT (jc.status='rejected' AND jc.notes LIKE '%[employer-withdrawal]%'))
+          AND NOT (jc.status='rejected' AND (jc.notes LIKE '%[employer-withdrawal]%' OR jc.notes LIKE '%[agency-withdrawal]%')))
       ORDER BY w.name`, [orderId, pickableWorkerJobTypes(order.job_type), order.agency_id])).rows;
     return NextResponse.json({ workers });
   } catch (error) {

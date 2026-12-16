@@ -515,7 +515,7 @@ async function handlePatch(request) {
         }
         if(isWithdrawnRecommendation(item)){
           await client.query('ROLLBACK');
-          return NextResponse.json({error:'此推薦已撤回，無法安排面試或錄用。'},{status:409});
+          return NextResponse.json({error:'此指定已撤回，無法安排面試或錄用。'},{status:409});
         }
         if(status==='passed'&&!caseId){
           const count=await client.query("SELECT count(*)::int n FROM hr_job_order_candidates WHERE status='passed' AND route_id IN (SELECT r.id FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1)",[item.job_order_id]);
@@ -1262,7 +1262,7 @@ async function handleDelete(request) {
           const used=(await client.query(`SELECT EXISTS(SELECT 1 FROM hr_cases WHERE worker_id=$1) AS has_cases,
             EXISTS(SELECT 1 FROM hr_job_order_candidates WHERE worker_id=$1) AS has_candidates`,[target.worker_id])).rows[0];
           if(used.has_cases){await client.query('ROLLBACK');return NextResponse.json({error:'此會員對應的工作者還有案件，請先刪除相關案件後再刪除會員帳號。'},{status:409});}
-          if(used.has_candidates){await client.query('ROLLBACK');return NextResponse.json({error:'此會員對應的工作者已被推薦到媒合需求單，請先處理推薦紀錄後再刪除會員帳號。'},{status:409});}
+          if(used.has_candidates){await client.query('ROLLBACK');return NextResponse.json({error:'此會員對應的工作者已被指定到媒合需求單，請先處理指定紀錄後再刪除會員帳號。'},{status:409});}
         }
         if(target.employer_id){
           const used=(await client.query(`SELECT EXISTS(SELECT 1 FROM hr_cases WHERE employer_id=$1) AS has_cases,
@@ -1292,7 +1292,7 @@ async function handleDelete(request) {
         if(deleteType==='case'){
           const found=await client.query('SELECT id FROM hr_cases WHERE id=$1 FOR UPDATE',[id]);
           if(!found.rowCount)return await refuse('找不到案件。',404);
-          // 待辦、活動紀錄、證照與申請程序會隨案件刪除；媒合需求單上的推薦人選保留為歷史，
+          // 待辦、活動紀錄、證照與申請程序會隨案件刪除；媒合需求單上的指定人選保留為歷史，
           // 但「已錄用」改為「錄用已取消」（rejected + 標記），不然需求單仍顯示已額滿、工作者卻又能被挑選，兩邊對不起來。
           const cancelled=await client.query(`UPDATE hr_job_order_candidates SET case_id=NULL,
               status=CASE WHEN status='passed' THEN 'rejected' ELSE status END,
@@ -1337,7 +1337,7 @@ async function handleDelete(request) {
           const used=(await client.query(`SELECT EXISTS(SELECT 1 FROM hr_cases WHERE worker_id=$1) AS has_cases,
             EXISTS(SELECT 1 FROM hr_job_order_candidates WHERE worker_id=$1) AS has_candidates`,[id])).rows[0];
           if(used.has_cases)return await refuse('此工作者還有案件，請先刪除相關案件後再刪除工作者。');
-          if(used.has_candidates)return await refuse('此工作者已被推薦到媒合需求單，請先處理推薦紀錄後再刪除。');
+          if(used.has_candidates)return await refuse('此工作者已被指定到媒合需求單，請先處理指定紀錄後再刪除。');
           // 工作者的文件與履歷資料會一併刪除。
           // 同步刪除綁定的會員帳號。
           await client.query('UPDATE hr_job_order_candidates SET proposed_by=NULL WHERE proposed_by IN (SELECT id FROM hr_members WHERE worker_id=$1)',[id]);

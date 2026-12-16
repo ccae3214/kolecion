@@ -10,7 +10,7 @@ const COPY = {
   zh: { title: '雇主案件總覽', lead: '點開雇主，一次看到他的需求單、來台案件與訂金。卡關最久的雇主排在最前面。', empty: '還沒有雇主。',
     open: (orders, cases) => `${orders} 張進行中需求｜${cases} 個進行中案件`, stalled: n => `${n} 件卡關`,
     orders: '需求單', cases: '來台案件', deposits: '訂金', noOrders: '沒有需求單。', noCases: '沒有來台案件。', noDeposits: '沒有已錄用的人選。',
-    steps: ['需求建立', '挑選／推薦人選', '面試確認', '錄用辦件'], filled: '已額滿', cancelled: '已取消', hired: (a, b) => `已錄用 ${a}/${b} 人`,
+    steps: ['需求建立', '挑選／指定人選', '面試確認', '錄用辦件'], filled: '已額滿', cancelled: '已取消', hired: (a, b) => `已錄用 ${a}/${b} 人`,
     idle: n => `${n} 天沒進度`, state: '下一步狀態：', progress: (a, b) => `程序 ${a}/${b}`, onHold: '暫停中', closed: '已結案',
     paid: amount => `已登記 NT$ ${amount}`, unpaid: '尚未登記訂金', goOrders: '前往需求與配對', goProcess: '前往赴台申請程序', request: '需求', caseLabel: '案件' },
   en: { title: 'Employer case overview', lead: 'Open an employer to see their requests, in-Taiwan cases and deposits in one place. Employers with the longest-stuck cases come first.', empty: 'No employers yet.',

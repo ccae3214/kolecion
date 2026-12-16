@@ -44,18 +44,23 @@ test('only English UI is translated, and ordinary chat text is never changed', (
 
 test('the server still writes messages that the patterns understand', async () => {
   const source = await read('../src/app/api/hr/_post/job-orders.js');
-  function template(marker, samples) {
-    const start = source.indexOf(marker);
-    assert.ok(start >= 0, `job-orders.js 找不到系統訊息：${marker}`);
-    const open = source.indexOf('`', start);
-    const close = source.indexOf('`', open + 1);
+  const retractSource = await read('../src/lib/hr-order-retract.js');
+  function template(marker, samples, from = source) {
+    const start = from.indexOf(marker);
+    assert.ok(start >= 0, `找不到系統訊息：${marker}`);
+    const open = from.indexOf('`', start);
+    const close = from.indexOf('`', open + 1);
     let index = 0;
-    return source.slice(open + 1, close).replace(/\$\{[^}]+\}/g, () => samples[index++]);
+    return from.slice(open + 1, close).replace(/\$\{[^}]+\}/g, () => samples[index++]);
   }
   const assigned = template('const message=`管理者已將媒合需求單', ['5', '測試雇主', '台北仲介', 'Manila Agency']);
   assert.ok(translateChatSystemPattern(assigned), `指派訊息的句型已變更，請同步更新 hr-translations-chat.js：${assigned}`);
-  const picked = template('const message=`雇主 ', ['測試雇主', '5', 'Maria Santos', '家庭幫傭']);
+  const picked = template(':`雇主 ', ['測試雇主', '5', 'Maria Santos', '家庭幫傭']);
   assert.ok(translateChatSystemPattern(picked), `挑選訊息的句型已變更，請同步更新 hr-translations-chat.js：${picked}`);
+  const adminDesignated = template('?`系統管理者已將工作者', ['Maria Santos', '5', '測試雇主', '家庭幫傭']);
+  assert.match(translateChatSystemPattern(adminDesignated), /^A system administrator designated worker Maria Santos .* for job order #5 \(employer 測試雇主\)/, `管理者指定訊息的句型已變更：${adminDesignated}`);
+  const adminWithdrew = template('`系統管理者已撤回需求單', ['5', 'Maria Santos', '測試雇主'], retractSource);
+  assert.equal(translateChatSystemPattern(adminWithdrew), 'A system administrator withdrew candidate Maria Santos from job order #5 (employer 測試雇主).', `管理者撤回訊息的句型已變更：${adminWithdrew}`);
 });
 
 test('chat and reminders show the translated text', async () => {

@@ -37,12 +37,12 @@ const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0 
 const fail = (status, error) => ({ status, body: { error } });
 
 // 通知這張需求單的台灣仲介與相關菲律賓仲介（跟「挑選工作者」同一套聊天室通知）。
-async function notifyAgencies(client, agencyIds, principal, message) {
+async function notifyAgencies(client, agencyIds, principal, message, withActorPrefix = true) {
   for (const agencyId of [...new Set(agencyIds.map(Number).filter(Boolean))]) {
     const room = await client.query(`INSERT INTO hr_chat_rooms(room_type,agency_id) VALUES('agency',$1)
       ON CONFLICT(agency_id) WHERE room_type='agency' DO UPDATE SET agency_id=EXCLUDED.agency_id RETURNING id`, [agencyId]);
     await client.query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body) VALUES($1,$2,$3,$4,$5)`,
-      [room.rows[0].id, principal.id || null, principal.name || '雇主', principal.role, pickActorPrefix(principal.role) + message]);
+      [room.rows[0].id, principal.id || null, principal.name || '雇主', principal.role, (withActorPrefix ? pickActorPrefix(principal.role) : '') + message]);
   }
 }
 
@@ -96,8 +96,10 @@ export async function withdrawCandidate(pool, principal, body) {
     if (!canWithdrawCandidate(item)) { await client.query('ROLLBACK'); return fail(409, RETRACT_ERRORS.notWithdrawable); }
     const updated = await client.query(`UPDATE hr_job_order_candidates SET status='rejected',interview_at=NULL,notes=COALESCE(notes,'')||$2,updated_at=NOW()
       WHERE id=$1 RETURNING *`, [candidateId, `${EMPLOYER_WITHDRAWAL_MARKER}${new Date().toISOString().slice(0, 10)}`]);
+    // 系統管理者用自己的名義撤回；雇主或台灣仲介撤回則照原本寫「雇主已撤回」。
+    const byAdmin = principal.role === 'admin';
     await notifyAgencies(client, [item.taiwan_agency_id, item.worker_agency_id], principal,
-      `雇主 ${item.employer_name} 已撤回需求單 #${item.job_order_id} 的人選 ${item.worker_name}。`);
+      byAdmin ? `系統管理者已撤回需求單 #${item.job_order_id} 的人選 ${item.worker_name}（雇主 ${item.employer_name}）。` : `雇主 ${item.employer_name} 已撤回需求單 #${item.job_order_id} 的人選 ${item.worker_name}。`, !byAdmin);
     await client.query('COMMIT');
     return { status: 200, body: updated.rows[0] };
   } catch (error) {

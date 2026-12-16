@@ -22,7 +22,7 @@ export const EMPLOYER_LOG_ACTIONS = {
   enable: { zh: '啟用', en: 'Enabled' },
   disable: { zh: '停用', en: 'Disabled' },
   assign: { zh: '指派', en: 'Assigned' },
-  recommend: { zh: '推薦', en: 'Recommended' },
+  recommend: { zh: '指定', en: 'Designated' },
   pick: { zh: '挑選', en: 'Picked' },
   interview: { zh: '面試', en: 'Interview' },
   withdraw: { zh: '撤回', en: 'Withdrawn' },
@@ -71,7 +71,7 @@ const POST_DESCRIBERS = {
   'job-order-admin-create': ({ n }) => result('create', ...withItem(n, '建立了需求單', 'Created a job order')),
   'job-order-admin-assignment': () => result('assign', '指派了台灣仲介', 'Assigned a Taiwan agency'),
   'job-order-admin-philippines-assignment': () => result('assign', '指派了菲律賓仲介', 'Assigned Philippines agencies'),
-  'job-order-candidate': ({ n }) => result('recommend', ...withItem(n, '推薦了工作者', 'Recommended worker')),
+  'job-order-candidate': ({ n }) => result('recommend', ...withItem(n, '指定了工作者', 'Designated worker')),
   'job-order-employer-candidate': ({ n }) => result('pick', ...withItem(n, '挑選了工作者', 'Picked worker')),
 };
 
@@ -102,7 +102,7 @@ const PATCH_DESCRIBERS = {
   'job-order-candidate-interview': describeInterview,
   'job-order-employer-cancel': () => result('cancel', '取消了需求單', 'Cancelled the job order'),
   'job-order-employer-withdraw': ({ n }) => result('withdraw', ...withItem(n, '撤回了人選', 'Withdrew candidate')),
-  'job-order-candidate-withdraw': ({ n }) => result('withdraw', ...withItem(n, '撤回了推薦的工作者', 'Withdrew the recommendation of worker')),
+  'job-order-candidate-withdraw': ({ n }) => result('withdraw', ...withItem(n, '撤回了指定的工作者', 'Withdrew the designation of worker')),
   'job-order-candidate-deposit': ({ n }) => result('deposit', ...withItem(n, '記錄了訂金：', 'Recorded a deposit:')),
 };
 

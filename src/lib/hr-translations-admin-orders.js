@@ -22,7 +22,7 @@ export const ADMIN_ORDER_EN = {
   '面試時間格式不正確。': 'The interview time format is not valid.',
   '此需求單已額滿或取消，無法更新面試或錄用。': 'This job order is filled or cancelled, so the interview or hire cannot be updated.',
   '台灣仲介與此人選的菲律賓仲介目前沒有有效的相互認證，無法安排面試或錄用。': 'The Taiwan agency and this candidate’s Philippine agency have no valid mutual certification, so an interview or hire is not possible.',
-  '此推薦已撤回，無法安排面試或錄用。': 'This recommendation was withdrawn.',
+  '此指定已撤回，無法安排面試或錄用。': 'This designation was withdrawn.',
   '此工作者已有進行中的正式申辦案件，不能重複錄用。': 'This worker already has an active case and cannot be hired again.',
   '此需求單的錄用人數已達需求人數。': 'This job order has already reached its headcount.',
   '此需求單已額滿或取消，無法再挑選工作者。': 'This job order is filled or cancelled. No more workers can be picked.',
@@ -47,7 +47,7 @@ export const ADMIN_ORDER_EN = {
   '雇主資料尚未指派所屬台灣仲介，請先設定。': 'This employer has no Taiwan agency assigned. Please set one first.',
   '指定業務必須是雇主所屬仲介的有效會員。': 'The assigned broker must be an active member of the employer’s agency.',
   '此需求單已有錄用工作者建立案件，無法刪除；請改將狀態設為「已取消」。': 'This job order already has a case created for a hired worker and cannot be deleted. Set its status to “Cancelled” instead.',
-  '仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。': 'The agency assignments and recommended candidate records will be deleted too. This cannot be undone.',
+  '仲介指派與指定人選紀錄會一併刪除，此操作無法復原。': 'The agency assignments and designated candidate records will be deleted too. This cannot be undone.',
 };
 
 // 含動態內容的訊息（需求單編號與標題）。
@@ -56,7 +56,7 @@ export function translateAdminOrderPattern(text) {
   if (match) return `Edit job order #${match[1]}`;
   match = text.match(/^已刪除需求單 #(\d+)$/);
   if (match) return `Deleted job order #${match[1]}`;
-  match = text.match(/^確定刪除需求單 #(\d+)（(.*)）？仲介指派與推薦人選紀錄會一併刪除，此操作無法復原。$/s);
-  if (match) return `Delete job order #${match[1]} (${match[2]})? The agency assignments and recommended candidate records will be deleted too. This cannot be undone.`;
+  match = text.match(/^確定刪除需求單 #(\d+)（(.*)）？仲介指派與指定人選紀錄會一併刪除，此操作無法復原。$/s);
+  if (match) return `Delete job order #${match[1]} (${match[2]})? The agency assignments and designated candidate records will be deleted too. This cannot be undone.`;
   return '';
 }

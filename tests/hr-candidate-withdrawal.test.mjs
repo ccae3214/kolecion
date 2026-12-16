@@ -4,7 +4,7 @@ import { WITHDRAWAL_MARKER, canWithdrawRecommendation, isWithdrawnRecommendation
 import { withdrawRecommendation } from '../src/lib/hr-candidate-withdrawal-store.js';
 
 const principal = { id: 7, role: 'agency', agency_type: 'philippines', agency_id: 2 };
-const pending = { id: 8, status: 'proposed', agency_recommendation: true, interview_at: null, case_id: null, order_status: 'open', notes: '原推薦說明' };
+const pending = { id: 8, status: 'proposed', agency_recommendation: true, interview_at: null, case_id: null, order_status: 'open', notes: '原指定說明' };
 const fixedDate = () => new Date('2026-11-10T09:00:00.000Z');
 function fixture(row = pending, failUpdate = false) {
   const calls = [];
@@ -24,7 +24,7 @@ function fixture(row = pending, failUpdate = false) {
   return { pool: { connect: async () => client }, calls, released: () => released };
 }
 
-test('pending agency recommendation is withdrawable', () => assert.equal(canWithdrawRecommendation(pending), true));
+test('pending agency designation is withdrawable', () => assert.equal(canWithdrawRecommendation(pending), true));
 for (const [name, change] of [
   ['scheduled', {status:'scheduled'}], ['hired', {status:'passed',case_id:9}], ['rejected', {status:'rejected'}],
   ['interview timestamp', {interview_at:'2026-11-11T09:00:00Z'}], ['case link', {case_id:9}], ['employer selection', {agency_recommendation:false}],
@@ -33,7 +33,7 @@ test('withdrawal status is distinct from employer rejection', () => {
   assert.equal(isWithdrawnRecommendation({...pending,status:'rejected',notes:'雇主未錄用'}),false);
   const row={...pending,status:'rejected',notes:pending.notes+WITHDRAWAL_MARKER+'{"memberId":7}'};
   assert.equal(isWithdrawnRecommendation(row),true);
-  assert.equal(recommendationStatus(row),'已撤回推薦');
+  assert.equal(recommendationStatus(row),'已撤回指定');
   assert.equal(isWithdrawnRecommendation({...row,status:'proposed'}),false);
 });
 test('wrong roles are rejected without connecting to DB', async () => {
@@ -52,7 +52,7 @@ test('cross-agency or missing candidate fails closed with non-enumerating 404', 
   assert.match(query.sql,/FOR UPDATE OF c,o/);
   assert.deepEqual(query.args,[8,2]); assert.equal(f.calls.at(-1).sql,'ROLLBACK'); assert.equal(f.released(),true);
 });
-test('withdrawal changes only recommendation, appends actor/time, retains original notes', async () => {
+test('withdrawal changes only designation, appends actor/time, retains original notes', async () => {
   const f=fixture();const r=await withdrawRecommendation(f.pool,principal,8,fixedDate);
   assert.equal(r.status,200);assert.equal(r.body.withdrawn,true);
   const update=f.calls.find(c=>c.sql.startsWith('UPDATE'));

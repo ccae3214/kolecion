@@ -19,8 +19,8 @@ const COPY = {
     },
     actions: {
       confirm_eta: '與菲律賓仲介確認：工作者最快何時能備齊文件、完成訓練、OEC 與簽證，再回覆雇主預估到職日。',
-      reply_eta: '回覆台灣仲介：可推薦的工作者，以及每位工作者預計何時能備齊文件、完成訓練、OEC 與簽證。',
-      remind_employer: '提醒雇主查看推薦的人選並安排面試。',
+      reply_eta: '回覆台灣仲介：可指定的工作者，以及每位工作者預計何時能備齊文件、完成訓練、OEC 與簽證。',
+      remind_employer: '提醒雇主查看指定的人選並安排面試。',
       confirm_candidate_docs: '請菲律賓仲介確認人選目前的文件狀況與可面試的時間。',
       prepare_candidate: '備妥人選的履歷與文件，並把可面試的時間回報台灣仲介。',
       confirm_interview: '確認面試時間與方式；面試後向雇主收錄用結果，並通知菲律賓仲介。',
@@ -51,7 +51,7 @@ const COPY = {
     },
     actions: {
       confirm_eta: 'Check with the Philippine agency how soon the worker can finish the documents, training, OEC and visa, then give the employer an estimated arrival date.',
-      reply_eta: 'Reply to the Taiwan agency with the workers you can recommend and when each one can finish the documents, training, OEC and visa.',
+      reply_eta: 'Reply to the Taiwan agency with the workers you can designate and when each one can finish the documents, training, OEC and visa.',
       remind_employer: 'Remind the employer to review the proposed candidates and arrange an interview.',
       confirm_candidate_docs: 'Ask the Philippine agency to confirm the candidate’s current document status and interview availability.',
       prepare_candidate: 'Prepare the candidate’s resume and documents, and report their interview availability to the Taiwan agency.',

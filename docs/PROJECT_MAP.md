@@ -125,7 +125,7 @@ Skills 僅安裝於 Agent profile，不放入專案或 Docker runtime。
 - scripts/verify-linked-records.py：固定隔離容器／DB，20 項真實 UI／API／PostgreSQL 故障與併發驗證，包含 main 自動更新／CSP 保留檢查。
 - docs/LINKED_RECORD_REVIEW.md：本輪合作人自我審查、merge 方向／tree 查核、完成項目、手動步驟與殘餘風險。
 - docs/review/linked-record-results.json：從實際 log 解析的最終摘要，不含憑證。
-- src/app/api/hr/route.js：本輪 5 個正向編輯與反向 member-profile 接線；既有角色／機構限制、推薦與主流程保留。
+- src/app/api/hr/route.js：本輪 5 個正向編輯與反向 member-profile 接線；既有角色／機構限制、指定與主流程保留。
 - src/lib/hr-translations.jsx：本輪驗證／保留 Email／作用範圍錯誤的英文對照。
 
 ## 架構與執行環境
@@ -148,7 +148,7 @@ Skills 僅安裝於 Agent profile，不放入專案或 Docker runtime。
 
 DEMO 商店／展示、NOTE 筆記頁面與相關 API 已從執行專案移除；已保存的可攜式快照需從另外保存的資料夾複製，不再由此專案重新匯出。
 
-## 本輪新增檔案：推薦撤回
+## 本輪新增檔案：指定撤回
 
 - src/lib/hr-candidate-withdrawal.js：純狀態／顯示與既有 notes 事件標記。
 - src/lib/hr-candidate-withdrawal-store.js：伺服器交易、機構／來源與狀態判定、鎖定、冪等。
@@ -162,7 +162,7 @@ DEMO 商店／展示、NOTE 筆記頁面與相關 API 已從執行專案移除�
 
 | 路徑 | 責任 |
 | --- | --- |
-| src/app/api/hr/route.js | schema initializer、HR 讀寫、雇主需求／直接選工、管理者指派、菲律賓推薦、面試／錄用；B 待審旗標，另有本輪批准的撤回 action、來源欄位與防復活保護 |
+| src/app/api/hr/route.js | schema initializer、HR 讀寫、雇主需求／直接選工、管理者指派、菲律賓指定、面試／錄用；B 待審旗標，另有本輪批准的撤回 action、來源欄位與防復活保護 |
 | src/lib/hr-access.js、src/auth.js、src/lib/security.js | main 的身分、session、角色與 request 保護；既有角色不變；本輪另經批准限定菲律賓仲介撤回 action |
 | src/components/HrManagement.jsx／module.css | 保留 main 管理搜尋、履歷、文件審核等；接入仲介目錄、流程與桌面／手機額滿控制 |
 | src/components/HrMemberPortal.jsx | main 會員表單與所屬機構、工作摘要、履歷、文件、選工；B 加工作起點、獨立配對分頁與待審重讀 |

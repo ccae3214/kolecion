@@ -7,7 +7,7 @@ export function membershipState(data = {}) {
   return ['worker', 'employer', 'agency', 'training_center'].includes(data.requestedRole) ? 'waiting' : 'choose';
 }
 // 需求建立後雇主就能直接挑選（台灣仲介由雇主所屬機構決定，不再有「仲介分工」這一步）。
-export const MATCH_STEPS = ['需求建立', '挑選／推薦人選', '面試確認', '錄用辦件'];
+export const MATCH_STEPS = ['需求建立', '挑選／指定人選', '面試確認', '錄用辦件'];
 export function orderJourney(order, assignments = [], routes = [], candidates = []) {
   const dispatches = assignments.filter(row => sameId(row.job_order_id, order.id));
   const forwarded = routes.filter(row => dispatches.some(item => sameId(item.id, row.order_agency_id)));
@@ -19,8 +19,8 @@ export function orderJourney(order, assignments = [], routes = [], candidates = 
     : !actionable ? '已完成錄用，請到來台程序追蹤後續辦件。'
     : step >= 2 ? '雇主確認面試結果；錄用後會建立正式案件。'
     : people.some(row => row.status === 'proposed') ? '等待雇主安排面試或確認人選。'
-    // 已派送但還沒有人選：雇主可以自己挑，也可以等菲律賓仲介推薦，兩種都要講清楚，避免雇主以為只能等。
-    : forwarded.length ? '尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介推薦。'
+    // 已派送但還沒有人選：雇主可以自己挑，也可以等菲律賓仲介指定，兩種都要講清楚，避免雇主以為只能等。
+    : forwarded.length ? '尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介指定。'
     : '雇主可從所屬台灣仲介已認證的菲律賓仲介中，挑選符合工作類型的工作者。';
   return { step, actionable, hired, dispatches, routes: forwarded, candidates: people, next };
 }
@@ -78,7 +78,7 @@ export function agencySnapshot(agency, data) {
 }
 export function workspaceTasks(data) {
   const openOrders = (data.jobOrders || []).filter(order => orderJourney(order, data.orderAgencies, data.orderRoutes, data.orderCandidates).actionable);
-  if (data.role === 'employer') return { title: '雇主工作起點', hint: '先建立需求，再由合作仲介推薦人選；錄用後進入辦件。', action: '前往需求與配對', tab: 'matching', count: openOrders.length };
+  if (data.role === 'employer') return { title: '雇主工作起點', hint: '先建立需求，再由合作仲介指定人選；錄用後進入辦件。', action: '前往需求與配對', tab: 'matching', count: openOrders.length };
   if (data.role === 'agency') {
     // 「下一步」先放真正待辦（待審文件 → 已排的面試 → 需求分工），機構資料缺漏改成卡片上的附註，不再蓋過新的工作。
     const gaps = Array.isArray(data.agencyProfileGaps) ? data.agencyProfileGaps : [];
@@ -98,11 +98,11 @@ export function workspaceTasks(data) {
       const ownWorkers = (data.workers || []).filter(worker => sameId(worker.agency_id, data.agencyId));
       const myRoutes = (data.orderRoutes || []).filter(row => sameId(row.philippines_agency_id, data.agencyId));
       const waiting = myRoutes.filter(route => openOrders.some(order => sameId(order.id, route.job_order_id)) && !(data.orderCandidates || []).some(item => sameId(item.route_id, route.id) && item.status !== 'rejected')).length;
-      if (waiting && ownWorkers.length) return withNotice({ title: '推薦工作者給雇主', hint: '收到的需求還沒有推薦人選，挑選符合工作類型的工作者推薦給雇主面試。', action: '查看需求與配對', tab: 'matching', count: waiting, countLabel: '張需求待推薦' });
-      if (!ownWorkers.length && !gaps.length) return { title: '新增你負責的工作者', hint: '先建立工作者與履歷，收到台灣仲介的需求時才能推薦人選。', action: '前往工作者資料', tab: 'agencyEmployer', count: 0, countLabel: '位工作者' };
+      if (waiting && ownWorkers.length) return withNotice({ title: '指定工作者給雇主', hint: '收到的需求還沒有指定人選，挑選符合工作類型的工作者指定給雇主面試。', action: '查看需求與配對', tab: 'matching', count: waiting, countLabel: '張需求待指定' });
+      if (!ownWorkers.length && !gaps.length) return { title: '新增你負責的工作者', hint: '先建立工作者與履歷，收到台灣仲介的需求時才能指定人選。', action: '前往工作者資料', tab: 'agencyEmployer', count: 0, countLabel: '位工作者' };
     }
     if (gaps.length) return { title: '先補齊仲介機構資料', hint: '填寫聯絡人、電話並上傳仲介證書，合作仲介與管理者才能確認你的機構，也才能辦理相互認證。', action: '前往機構資料', tab: 'basic', count: gaps.length, countLabel: '項資料待補' };
-    return { title: data.agencyType === 'taiwan' ? '台灣仲介工作起點' : '菲律賓仲介工作起點', hint: data.agencyType === 'taiwan' ? '確認負責業務，追蹤雇主選工、錄用與來台進度。' : '查看收到的需求、推薦合適的工作者，再處理文件審核與申辦進度。', action: '查看需求與配對', tab: 'matching', count: openOrders.length };
+    return { title: data.agencyType === 'taiwan' ? '台灣仲介工作起點' : '菲律賓仲介工作起點', hint: data.agencyType === 'taiwan' ? '確認負責業務，追蹤雇主選工、錄用與來台進度。' : '查看收到的需求、指定合適的工作者，再處理文件審核與申辦進度。', action: '查看需求與配對', tab: 'matching', count: openOrders.length };
   }
   return { title: '工作者工作起點', hint: '先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。', action: '查看必要文件', tab: 'documents', count: (data.requirements || []).filter(workerNeedsUpload).length };
 }

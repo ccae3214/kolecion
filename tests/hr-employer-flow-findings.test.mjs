@@ -88,7 +88,7 @@ test('5. 英文介面：React 改既有文字時也要翻譯；補上缺的字�
   assert.ok(!portal.includes('<strong>需求 #{order.id} · {order.employer_name}'));
 });
 
-test('6. 案件剛建立時，菲律賓仲介的提示是開始備文件，不是回覆可推薦的工作者', () => {
+test('6. 案件剛建立時，菲律賓仲介的提示是開始備文件，不是回覆可指定的工作者', () => {
   assert.deepEqual(caseNextSteps([], 'philippines').actions, [{ id: 'start_docs', with: ['taiwan'] }]);
   assert.deepEqual(caseNextSteps([], 'taiwan').actions, [{ id: 'confirm_eta', with: ['philippines'] }]);
 });
@@ -113,7 +113,7 @@ test('8. 刪除錄用建立的案件：候選改為「錄用已取消」，需�
   assert.equal(isHireCancelledByCaseDeletion(cancelled), true);
   assert.equal(isWithdrawnRecommendation(cancelled), false);
   assert.equal(recommendationStatus(cancelled), '錄用已取消（案件已刪除）');
-  assert.equal(recommendationStatus({ status: 'rejected', notes: `x${WITHDRAWAL_MARKER}y` }), '已撤回推薦');
+  assert.equal(recommendationStatus({ status: 'rejected', notes: `x${WITHDRAWAL_MARKER}y` }), '已撤回指定');
   assert.equal(recommendationStatus({ status: 'rejected', notes: '' }), '未錄用');
   assert.match(route, /status=CASE WHEN status='passed' THEN 'rejected' ELSE status END/);
   assert.match(route, /UPDATE hr_job_orders o SET status='open',updated_at=NOW\(\)\s+WHERE o\.status='filled'/);

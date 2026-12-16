@@ -45,9 +45,9 @@
 
 歷史 PR #12：https://github.com/ccae3214/kolecion/pull/12 。已在 feature 分支整合 main `e0e5a71` 並解決五個內容衝突；先備份／實際還原查核，再執行已批准的隔離 DB 遷移。Node 55 項、Chromium 既有回歸 26 項＋撤回專項 15 項通過，Docker build 成功。只更新 PR，不合併 main、不部署；最新 CI 以 PR checks 為準。main 已恢復 CI／Deploy workflows，合併可能自動部署。
 
-合作人審查入口：[docs/REVIEW_REPORT.md](docs/REVIEW_REPORT.md)，包含推薦撤回規則、資料／鎖定設計、實測矩陣與未驗風險。推薦錯誤時使用「撤回推薦」，不刪除工作者本人。
+合作人審查入口：[docs/REVIEW_REPORT.md](docs/REVIEW_REPORT.md)，包含指定撤回規則、資料／鎖定設計、實測矩陣與未驗風險。指定錯誤時使用「撤回指定」，不刪除工作者本人。
 
-## 本機接手驗收入口（B 三流程與推薦撤回）
+## 本機接手驗收入口（B 三流程與指定撤回）
 
 目前以 feature 分支整合 main，使用獨立測試站，並完成 B：仲介關係目錄、角色化工作起點、需求與配對五階段、新會員申請／待審指引。網站已在本機重建，仍不連真實 LINE／Google。
 使用 Windows 瀏覽器開啟 <http://localhost:8088/hr/login>；帳號、密碼讀取方式、WSL 操作、環境變數與實際驗證結果只看 [docs/LOCAL_REVIEW.md](docs/LOCAL_REVIEW.md)。

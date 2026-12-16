@@ -66,11 +66,11 @@ test('P1-3 挑選區瀏覽方式切換：選中深綠底白字，權重蓋過會
   assert.ok(!/(^|[^.t])\.root\.root button/m.test(css), '還有權重不足的 .root.root button 規則');
 });
 
-test('P1-4 已派送但沒有人選時，提示雇主可以自己挑；挑選成功不再說「推薦」', () => {
+test('P1-4 已派送但沒有人選時，提示雇主可以自己挑；挑選成功不再說「指定」', () => {
   const flow = orderJourney({ id: 1, status: 'open', headcount: 1 }, [{ id: 10, job_order_id: 1 }], [{ id: 20, order_agency_id: 10 }], []);
-  assert.equal(flow.next, '尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介推薦。');
+  assert.equal(flow.next, '尚無人選：雇主可按「挑選人選」自行挑選，或等待菲律賓仲介指定。');
   assert.ok(portal.includes("payload.type==='job-order-employer-candidate')setOperationMessage('已挑選人選，接著可安排面試。');"));
-  assert.ok(portal.includes("journey.candidates.some(row=>row.status==='proposed')?{label:'查看推薦人選',tab:'matching'}:{label:'挑選人選',tab:'matching'}"));
+  assert.ok(portal.includes("journey.candidates.some(row=>row.status==='proposed')?{label:'查看指定人選',tab:'matching'}:{label:'挑選人選',tab:'matching'}"));
   assert.equal(ORDER_FILTER_EN['已挑選人選，接著可安排面試。'], 'You picked the candidate. You can now schedule an interview.');
   assert.ok(tl.includes('"You picked the candidate. You can now schedule an interview.":'));
 });

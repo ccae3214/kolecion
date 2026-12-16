@@ -9,6 +9,9 @@ import { tlText } from './language.js';
 const ASSIGNED = /^管理者已將媒合需求單 #(\d+)（(.+)）直接指派給台灣仲介 (.+?) 與菲律賓仲介 (.+)，請雙方直接聯繫媒合。$/;
 const PICKED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已從需求單 #(\d+) 挑選工作者 (.+)（([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
 
+// 系統管理者用自己的名義指定／撤回人選（不是「代雇主」）。
+const ADMIN_DESIGNATED = /^系統管理者已將工作者 (.+) 指定到需求單 #(\d+)（雇主 (.+)，([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
+const ADMIN_WITHDREW = /^系統管理者已撤回需求單 #(\d+) 的人選 (.+)（雇主 (.+)）。$/;
 const CANCELLED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已取消需求單 #(\d+)（([^（）]+)）。$/;
 const WITHDREW = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已撤回需求單 #(\d+) 的人選 (.+)。$/;
 const actorOf = (behalf, employer) => (!behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`);
@@ -27,6 +30,13 @@ export function translateChatSystemPattern(text, translate = value => value) {
     const actor = !behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`;
     return `${actor} selected worker ${worker} (${translate(jobType)}) from job order #${orderId}. The Taiwan and Philippines agencies should get in touch to arrange the next interview.`;
   }
+  const adminDesignated = trimmed.match(ADMIN_DESIGNATED);
+  if (adminDesignated) {
+    const [, worker, orderId, employer, jobType] = adminDesignated;
+    return `A system administrator designated worker ${worker} (${translate(jobType)}) for job order #${orderId} (employer ${employer}). The Taiwan and Philippines agencies should get in touch to arrange the next interview.`;
+  }
+  const adminWithdrew = trimmed.match(ADMIN_WITHDREW);
+  if (adminWithdrew) return `A system administrator withdrew candidate ${adminWithdrew[2]} from job order #${adminWithdrew[1]} (employer ${adminWithdrew[3]}).`;
   const cancelled = trimmed.match(CANCELLED);
   if (cancelled) return `${actorOf(cancelled[1], cancelled[2])} cancelled job order #${cancelled[3]} (${translate(cancelled[4])}).`;
   const withdrew = trimmed.match(WITHDREW);

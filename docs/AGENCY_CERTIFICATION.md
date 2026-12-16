@@ -3,7 +3,7 @@
 > 2026-11-12 查核警示：main 809259b 的現行程式已接線，但下方「套用」提到的 scripts/apply-agency-certification-wiring.mjs 與 tests/hr-agency-certification.test.mjs 均不存在，不能當目前可執行操作。此警示不變更下列業務規則；驗證入口待釐清，見 NOTIFICATION_DISCOVERY.md。
 
 規則：同一組（台灣仲介 A、菲律賓仲介 B）必須**雙方都確認**，才算認證完成。
-未認證時：A 的雇主看不到 B 的工人、不能挑選；B 不能向 A 的需求單推薦人選；雙方不能安排面試／錄用／建案。
+未認證時：A 的雇主看不到 B 的工人、不能挑選；B 不能向 A 的需求單指定人選；雙方不能安排面試／錄用／建案。
 
 ## 流程
 1. 任一方的**仲介管理者**在「需求與配對」分頁按「申請認證」→ 狀態「等待對方確認」。
@@ -15,8 +15,8 @@
 ## 資料與關卡
 - 資料表 `hr_agency_certifications`（每組一筆，UNIQUE）；資料庫 CHECK：`certified` 必須兩邊確認時間都有值。
 - 導入時，已有案件或媒合路線的組合自動標為 `grandfathered` 已認證，避免進行中的案件中斷；之後被解除的不會被重新打開。
-- 後端關卡（`src/app/api/hr/route.js`）：雇主可挑選名單、雇主挑選工人、菲律賓仲介推薦、管理者指派菲律賓仲介、面試排程／錄用、管理者建案。
-- 解除認證**不會刪除**既有推薦、案件；但之後不能再安排面試或錄用。拒絕人選（rejected）不受限。
+- 後端關卡（`src/app/api/hr/route.js`）：雇主可挑選名單、雇主挑選工人、菲律賓仲介指定、管理者指派菲律賓仲介、面試排程／錄用、管理者建案。
+- 解除認證**不會刪除**既有指定、案件；但之後不能再安排面試或錄用。拒絕人選（rejected）不受限。
 - 新 API：`GET/POST /api/hr/agency-certifications`（action：request／approve／reject／revoke／certify）。
 
 ## 套用

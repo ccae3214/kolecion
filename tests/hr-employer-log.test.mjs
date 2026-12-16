@@ -12,13 +12,13 @@ test('雇主自己建立需求單、挑選工作者會被描述', () => {
   assert.equal(describeEmployerOperation({ method: 'POST', type: 'job-order-employer-candidate', name: 'Ana' }).zh, '挑選了工作者「Ana」');
 });
 
-test('管理者或仲介代雇主操作時，敘述會註明代雇主；推薦等本來就不是雇主做的操作不加', () => {
+test('管理者或仲介代雇主操作時，敘述會註明代雇主；指定等本來就不是雇主做的操作不加', () => {
   const pick = describeEmployerOperation({ method: 'POST', type: 'job-order-employer-candidate', name: 'Ana', onBehalf: true });
   assert.equal(pick.zh, '代雇主挑選了工作者「Ana」');
   assert.equal(pick.en, 'Picked worker "Ana" on the employer\'s behalf');
   const hire = describeEmployerOperation({ method: 'PATCH', type: 'job-order-candidate-interview', body: { status: 'passed' }, name: 'Ana', onBehalf: true });
   assert.equal(hire.zh, '代雇主錄用了「Ana」');
-  assert.equal(describeEmployerOperation({ method: 'POST', type: 'job-order-candidate', name: 'Ana', onBehalf: true }).zh, '推薦了工作者「Ana」');
+  assert.equal(describeEmployerOperation({ method: 'POST', type: 'job-order-candidate', name: 'Ana', onBehalf: true }).zh, '指定了工作者「Ana」');
 });
 
 test('面試結果三種狀態，其他狀態不記錄', () => {

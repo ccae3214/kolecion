@@ -25,7 +25,7 @@ export const CASE_FEE_LABELS = {
 export const CASE_FEE_ERRORS = {
   forbidden: '只有系統管理員可以管理案件費用。', bad_body: '請求內容不正確。', bad_case: '找不到此案件。', bad_fee: '找不到此費用紀錄。',
   bad_type: '請選擇費用項目。', bad_amount: '金額不正確，請輸入大於 0、最多 10,000,000 的數字（PHP）。', bad_date: '日期格式不正確。',
-  note_long: '備註太長（最多 300 字）。', bad_action: '不支援的操作。', server: '伺服器發生錯誤，請稍後再試。',
+  note_long: '備註太長（最多 300 字）。', bad_action: '不支援的操作。', reason_required: '請填寫作廢原因。', reason_long: '作廢原因太長（最多 300 字）。', already_void: '已經作廢。', server: '伺服器發生錯誤，請稍後再試。',
 };
 
 export const isFamilyJobType = jobType => FAMILY_JOB_TYPES.includes(String(jobType || ''));
@@ -55,6 +55,7 @@ export function parseFeeAmount(value) {
 }
 
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+export const MAX_FEE_REASON_LENGTH = 300;
 
 // 驗證並整理輸入；回傳 { value } 或 { code }。
 export function normalizeFeeInput(input, { partial = false } = {}) {
@@ -86,9 +87,21 @@ export function normalizeFeeInput(input, { partial = false } = {}) {
   return { value };
 }
 
+// 作廢原因：必填。回傳 { value } 或 { code }。
+export function normalizeFeeVoidInput(input) {
+  const body = input && typeof input === 'object' ? input : {};
+  const id = Number(body.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return { code: 'bad_fee' };
+  const reason = String(body.reason || '').trim();
+  if (!reason) return { code: 'reason_required' };
+  if (reason.length > MAX_FEE_REASON_LENGTH) return { code: 'reason_long' };
+  return { value: { id, reason } };
+}
+
 export function summarizeFees(rows) {
   const out = { total: 0, paid: 0, outstanding: 0, byPayer: { employer: { total: 0, paid: 0, outstanding: 0 }, worker: { total: 0, paid: 0, outstanding: 0 } } };
   for (const row of rows || []) {
+    if (row?.voided_at) continue;
     const amount = Number(row.amount) || 0;
     const paid = row.status === 'paid';
     const bucket = out.byPayer[row.payer];

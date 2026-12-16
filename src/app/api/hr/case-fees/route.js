@@ -6,7 +6,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatPeso, isAdminPrincipal } from '@/lib/hr-case-fees';
-import { createCaseFees, deleteCaseFee, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, updateCaseFee } from '@/lib/hr-case-fees-store';
+import { createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,8 +15,8 @@ export const dynamic = 'force-dynamic';
 //   GET    不帶參數  → { cases }（只列已錄用案件，供「費用與請款」選擇）
 //   GET    ?caseId=  → { fees, jobType }
 //   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note? } 新增單筆
-//   PATCH  { id, amount?, status?, paidOn?, note? }
-//   DELETE ?id=
+//   PATCH  { id, amount?, status?, paidOn?, note? }  更新
+//   PATCH  { type:'void-fee', id, reason }          作廢（保留紀錄，不硬刪除）
 
 const fail = (code, status) => NextResponse.json({ error: CASE_FEE_ERRORS[code] || code, code }, { status });
 const actorName = (session, principal) => String(principal.name || session.user?.name || session.user?.email || 'LINE 登入').slice(0, 254);
@@ -83,25 +83,16 @@ export async function PATCH(request) {
   try {
     const ctx = await context();
     if (ctx.error) return ctx.error;
+    if (body.type === 'void-fee') {
+      const result = await voidCaseFee(pool, ctx.principal, body, actorName(ctx.session, ctx.principal));
+      if (result.status < 300) await audit(ctx, '更新', result, `作廢案件費用「${zhLabel(result.body.feeType)}」`).catch(() => console.error('hr_case_fees_audit_failed'));
+      return respond(result);
+    }
     const result = await updateCaseFee(pool, ctx.principal, body);
     if (result.status < 300) await audit(ctx, '更新', result, `更新案件費用「${zhLabel(result.body.feeType)}」`).catch(() => console.error('hr_case_fees_audit_failed'));
     return respond(result);
   } catch (error) {
     console.error('hr_case_fees_update_failed', error?.code || error?.name || 'Error');
-    return fail('server', 500);
-  }
-}
-
-export async function DELETE(request) {
-  if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交資料。', code: 'origin' }, { status: 403 });
-  try {
-    const ctx = await context();
-    if (ctx.error) return ctx.error;
-    const result = await deleteCaseFee(pool, ctx.principal, new URL(request.url).searchParams.get('id'));
-    if (result.status < 300) await audit(ctx, '刪除', result, `刪除案件費用「${zhLabel(result.body.feeType)}」`).catch(() => console.error('hr_case_fees_audit_failed'));
-    return respond(result);
-  } catch (error) {
-    console.error('hr_case_fees_delete_failed', error?.code || error?.name || 'Error');
     return fail('server', 500);
   }
 }

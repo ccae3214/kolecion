@@ -531,6 +531,7 @@ async function handlePatch(request) {
             await insertWorkerDocuments(client,item.worker_id,hiredWorker.rows[0]?.resume_profile);
             await insertCaseCertifications(client,caseId,item.job_type);
             await client.query(`INSERT INTO hr_application_steps(case_id,step_key,label) VALUES ${APPLICATION_STEPS.map((_,index)=>`($1,$${index*2+2},$${index*2+3})`).join(',')} ON CONFLICT(case_id,step_key) DO NOTHING`,[caseId,...APPLICATION_STEPS.flat()]);
+            await ensureDefaultCaseFeesForCase(client, caseId, actor);
             await client.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) VALUES($1,$2,$3,$4)',[caseId,actor,'面試錄用並建立正式申辦案件',caseNumber]);
             // 「配工／雇主面試日期」自動帶入：有面試時間用面試當天（台灣日期），沒有就用錄用當天。
             // 寫在工作者層級，由 hr_worker_steps_sync_cases trigger 同步到這位工作者尚未結案的案件（含剛建立的這件）。

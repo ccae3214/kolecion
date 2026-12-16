@@ -1,5 +1,26 @@
-// 費用與請款的英文對照。畫面本身（HrBilling.jsx）自帶中英文文案；這裡只放走 translateHrText 的文字，
-// 也就是管理者「案件管理」頁籤的標籤。由 hr-translations.jsx 的 translateHrText 串接使用。
-export const BILLING_EN = {
-  '費用與請款': 'Fees & Invoices',
+﻿// 費用與請款/案件費用相關英文對照（供 admin audit summary 翻譯）。
+const CASE_FEE_TYPE_EN = {
+  '認證費': 'Certification fee',
+  '中文訓練費（Kolecion）': 'Chinese training fee (Kolecion)',
+  '體檢費（第一次）': 'Medical exam (first)',
+  '體檢費（複檢）': 'Medical exam (recheck)',
+  'Placement fee': 'Placement fee',
 };
+const feeTypeEn = text => CASE_FEE_TYPE_EN[text] || text;
+
+export function translateBillingPattern(text) {
+  // `${actorName}系統管理員${phrase}`
+  const actor = text.match(/^(.*)系統管理員(.+)$/);
+  if (!actor) return '';
+  const who = actor[1];
+  const phrase = actor[2];
+  let tail = '';
+  let m;
+  if ((m = phrase.match(/^依職類建立(\d+) 筆案件費用$/))) tail = `created ${m[1]} default case fee${m[1] === '1' ? '' : 's'} by job type`;
+  else if ((m = phrase.match(/^新增案件費用「(.+)」(.+)$/))) tail = `added case fee "${feeTypeEn(m[1])}" ${m[2]}`;
+  else if ((m = phrase.match(/^更新案件費用「(.+)」$/))) tail = `updated case fee "${feeTypeEn(m[1])}"`;
+  else if ((m = phrase.match(/^作廢案件費用「(.+)」$/))) tail = `voided case fee "${feeTypeEn(m[1])}"`;
+  else if ((m = phrase.match(/^刪除案件費用「(.+)」$/))) tail = `deleted case fee "${feeTypeEn(m[1])}"`;
+  else return '';
+  return `${who} (admin) ${tail}`;
+}

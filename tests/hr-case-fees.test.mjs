@@ -4,9 +4,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CASE_FEE_DEFAULT_AMOUNT, CASE_FEE_LABELS, CASE_FEE_PAYER, CASE_FEE_TYPES, defaultAmountFor, defaultFeePlan, normalizeFeeInput, parseFeeAmount, summarizeFees,
+  CASE_FEE_DEFAULT_AMOUNT, CASE_FEE_LABELS, CASE_FEE_PAYER, CASE_FEE_TYPES, defaultAmountFor, defaultFeePlan, normalizeFeeInput, normalizeFeeVoidInput, parseFeeAmount, summarizeFees,
 } from '../src/lib/hr-case-fees.js';
-import { createCaseFees, deleteCaseFee, listCaseFees, listHiredCaseFeesCases, updateCaseFee } from '../src/lib/hr-case-fees-store.js';
+import { createCaseFees, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '../src/lib/hr-case-fees-store.js';
 
 test('金額預設值符合約定', () => {
   assert.deepEqual(CASE_FEE_DEFAULT_AMOUNT, { certification_fee: 6000, chinese_training_fee: 20000, medical_first: 4000, medical_recheck: 2000, placement_fee: 60000 });
@@ -36,6 +36,9 @@ test('金額與輸入驗證', () => {
   assert.equal(normalizeFeeInput({ feeType: 'medical_first', amount: 4000 }).value.payer, 'worker');
   assert.equal(normalizeFeeInput({ id: 1, paidOn: '2026-02-30' }, { partial: true }).code, 'bad_date');
   assert.equal(normalizeFeeInput({ note: 'x'.repeat(301) }, { partial: true }).code, 'note_long');
+  assert.equal(normalizeFeeVoidInput({ id: 1, reason: '' }).code, 'reason_required');
+  assert.equal(normalizeFeeVoidInput({ id: 1, reason: 'x'.repeat(301) }).code, 'reason_long');
+  assert.deepEqual(normalizeFeeVoidInput({ id: 9, reason: ' 誤植 ' }).value, { id: 9, reason: '誤植' });
 });
 
 test('合計依付款人與已收／未收分開計算', () => {
@@ -44,6 +47,16 @@ test('合計依付款人與已收／未收分開計算', () => {
   ]);
   assert.equal(s.total, 30000); assert.equal(s.paid, 10000); assert.equal(s.outstanding, 20000);
   assert.equal(s.byPayer.worker.outstanding, 20000);
+});
+
+test('作廢的費用不計入合計，但紀錄仍可保留', () => {
+  const s = summarizeFees([
+    { payer: 'worker', amount: 20000, status: 'unpaid' },
+    { payer: 'worker', amount: 4000, status: 'paid', voided_at: '2026-12-15T00:00:00Z' },
+  ]);
+  assert.equal(s.total, 20000);
+  assert.equal(s.paid, 0);
+  assert.equal(s.outstanding, 20000);
 });
 
 test('中英文費用名稱齊全', () => {
@@ -56,7 +69,7 @@ test('非系統管理員一律被擋，連資料庫都不會碰', async () => {
     const principal = { role };
     for (const result of [
       await listCaseFees(db, principal, 1), await listHiredCaseFeesCases(db, principal), await createCaseFees(db, principal, { caseId: 1, plan: true }, 'x'),
-      await updateCaseFee(db, principal, { id: 1, amount: 5 }), await deleteCaseFee(db, principal, 1),
+      await updateCaseFee(db, principal, { id: 1, amount: 5 }), await voidCaseFee(db, principal, { id: 1, reason: '誤植' }, 'x'),
     ]) { assert.equal(result.status, 403); assert.equal(result.body.code, 'forbidden'); }
   }
 });
@@ -74,6 +87,54 @@ test('管理員依職類一鍵建立，已存在的項目不重複', async () =>
   assert.deepEqual(inserts.map(p => [p[2], p[3], p[4]]), [['chinese_training_fee', 'worker', 20000], ['placement_fee', 'worker', 60000]]);
 });
 
+
+test('listCaseFees auto-creates default fees by job type (idempotent)', async () => {
+  const inserts = [];
+  let feeTypes = [];
+  const db = { query: async (sql, params) => {
+    if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 7, case_number: 'C-7', job_type: '家庭看護' }] };
+    if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: feeTypes.map(fee_type => ({ fee_type })) };
+    if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); feeTypes.push(params[2]); return { rows: [{ id: inserts.length }] }; }
+    if (/FROM hr_case_fees WHERE case_id=\$1 ORDER BY id/.test(sql)) return { rows: feeTypes.map((fee_type, i) => ({ id: i+1, case_id: 7, fee_type, payer: 'worker', amount: 1, status: 'unpaid', voided_at: null })) };
+    throw new Error(sql);
+  } };
+  const result = await listCaseFees(db, { role: 'admin' }, 7);
+  assert.equal(result.status, 200);
+  assert.deepEqual(inserts.map(p => p[2]), ['certification_fee', 'chinese_training_fee', 'medical_first']);
+  inserts.length = 0;
+  const result2 = await listCaseFees(db, { role: 'admin' }, 7);
+  assert.equal(result2.status, 200);
+  assert.deepEqual(inserts, []);
+});
+
+test('voided fee type is not auto-recreated', async () => {
+  const inserts = [];
+  const db = { query: async (sql, params) => {
+    if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 8, case_number: 'C-8', job_type: '家庭看護' }] };
+    // medical_first was voided but still exists -> must NOT be recreated
+    if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [{ fee_type: 'certification_fee' }, { fee_type: 'chinese_training_fee' }, { fee_type: 'medical_first' }] };
+    if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); return { rows: [{ id: 99 }] }; }
+    if (/FROM hr_case_fees WHERE case_id=\$1 ORDER BY id/.test(sql)) return { rows: [] };
+    throw new Error(sql);
+  } };
+  const result = await listCaseFees(db, { role: 'admin' }, 8);
+  assert.equal(result.status, 200);
+  assert.deepEqual(inserts, []);
+});
+
+test('ensureDefaultCaseFeesForCase 可在建案時自動建立預設費用', async () => {
+  const inserts = [];
+  const db = { query: async (sql, params) => {
+    if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 9, case_number: 'C-9', job_type: '工廠技術工' }] };
+    if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [] };
+    if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); return { rows: [{ id: inserts.length }] }; }
+    throw new Error(sql);
+  } };
+  const { ensureDefaultCaseFeesForCase } = await import('../src/lib/hr-case-fees-store.js');
+  const out = await ensureDefaultCaseFeesForCase(db, 9, 'admin');
+  assert.deepEqual(out, { created: 3, label: 'C-9' });
+  assert.deepEqual(inserts.map(p => [p[2], p[4], String(p[5])]), [['chinese_training_fee', 20000, 'admin'], ['medical_first', 4000, 'admin'], ['placement_fee', 60000, 'admin']]);
+});
 test('管理員只取得已錄用案件（人選 passed 且綁定案件）', async () => {
   const sqls = [];
   const db = { query: async sql => {
@@ -94,30 +155,47 @@ function walk(dir, out = []) {
 }
 
 test('費用資料只出現在管理員專用檔案，不外洩到工人／雇主／其他 API', () => {
-  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrBilling.jsx']);
-  for (const file of walk(SRC)) {
-    const rel = file.slice(SRC.length).replace(/\\/g, '/');
-    if (allowed.has(rel)) continue;
-    const text = readFileSync(file, 'utf8');
-    if (rel === 'lib/hr-migrations.js') continue;
-    assert.ok(!/hr_case_fees|case-fees|HrCaseFees/.test(text), `${rel} 不可碰案件費用`);
-  }
+  const src = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return src(path);
+    return ['.js', '.jsx', '.mjs', '.css'].includes(path.slice(path.lastIndexOf('.'))) ? [path] : [];
+  });
+  const needle = /case-fee|case_fees|hr_case_fees|HrCaseFees/i;
+  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrBilling.jsx', 'components/HrBilling.module.css', 'lib/hr-migrations.js', 'app/api/hr/route.js']);
+  const files = src(SRC).filter(path => needle.test(readFileSync(path, 'utf8'))).map(path => path.slice(SRC.length).replace(/\\/g, '/'));
+  for (const f of files) assert.ok(allowed.has(f), 'unexpected file references case fees: ' + f);
+  for (const required of ['lib/hr-case-fees-store.js','app/api/hr/case-fees/route.js','components/HrCaseFees.jsx','components/HrBilling.jsx']) assert.ok(files.includes(required), 'missing: '+required);
+
+  // 錄用建案時可自動建立預設費用（伺服器內部），但 route.js 不可讀取/回傳費用資料。
+  const hrRoute = readFileSync(join(SRC, 'app/api/hr/route.js'), 'utf8');
+  assert.match(hrRoute, /ensureDefaultCaseFeesForCase\(client, caseId, actor\)/);
+  assert.doesNotMatch(hrRoute, /listCaseFees|createCaseFees|voidCaseFee|hr_case_fees/);
+
   const mgmt = readFileSync(join(SRC, 'components/HrManagement.jsx'), 'utf8');
-  assert.doesNotMatch(mgmt, /HrCaseFees|case-fees/);
-  assert.match(mgmt, /<HrBilling admin=\{data\.role==='admin'\}/);
+  assert.match(mgmt, /<HrBilling admin=\{data\.role==='admin'\}\/?>/);
+  assert.match(mgmt, /caseFees/);
+  assert.doesNotMatch(mgmt, /<HrBilling\/>/);
+
   const billing = readFileSync(join(SRC, 'components/HrBilling.jsx'), 'utf8');
   assert.match(billing, /export default function HrBilling\(\{ admin = false \}\)/);
-  assert.match(billing, /\{admin && <section className=\{styles\.caseFees\}/);
-  assert.match(billing, /<HrCaseFees caseId=\{caseFees\.selectedId\}/);
+  assert.match(billing, /\/api\/hr\/case-fees/);
+  assert.match(billing, /<HrCaseFees caseId=\{caseFees\.selectedId\}\/>/);
+  assert.doesNotMatch(billing, /\/api\/hr\/billing/);
+
   const portal = readFileSync(join(SRC, 'components/HrMemberPortal.jsx'), 'utf8');
-  assert.match(portal, /<HrBilling\/>/);
+  assert.doesNotMatch(portal, /HrBilling|hr-billing/);
+
   const route = readFileSync(join(SRC, 'app/api/hr/case-fees/route.js'), 'utf8');
   assert.match(route, /listHiredCaseFeesCases/);
   assert.match(route, /isAdminPrincipal\(principal\)/);
-  assert.equal((route.match(/requestIsSameOrigin/g) || []).length, 4);
+  assert.match(route, /voidCaseFee/);
+  assert.match(route, /type === 'void-fee'/);
+  assert.doesNotMatch(route, /export async function DELETE/);
+  assert.equal((route.match(/requestIsSameOrigin/g) || []).length, 3);
 });
 
 test('畫面文案中英文成對', () => {
   const text = readFileSync(join(SRC, 'components/HrCaseFees.jsx'), 'utf8');
-  for (const key of ['title:', 'lead:', 'markPaid:', 'confirmDelete:', 'labels:']) assert.equal(text.split(key).length - 1, 2, key);
+  for (const key of ['title:', 'lead:', 'markPaid:', 'voidAction:', 'voidPrompt:', 'labels:']) assert.equal(text.split(key).length - 1, 2, key);
+  assert.doesNotMatch(text, /confirmDelete|刪除這筆費用/);
 });

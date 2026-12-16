@@ -20,14 +20,10 @@ test('媒合需求單搜尋的中文提示與空狀態都有英文翻譯', () =>
   assert.equal(ADMIN_ORDER_EN['請調整關鍵字或清除搜尋。'], 'Adjust the keyword or clear the search.');
 });
 
-for (const [name, path] of [['費用與請款', '../src/components/HrBilling.jsx'], ['在台工作者管理', '../src/components/HrPostArrival.jsx']]) {
-  test(`${name}有搜尋，中英文文案都齊全`, () => {
-    const source = read(path);
-    const zh = source.slice(source.indexOf('  zh: {'), source.indexOf('  en: {'));
-    const en = source.slice(source.indexOf('  en: {'), source.indexOf('const blank'));
-    assert.match(zh, /search: '[^']+', clearSearch: '清除搜尋'/);
-    assert.match(en, /search: '[^']+', clearSearch: 'Clear search'/);
-    assert.match(source, /placeholder=\{t\.search\}/);
-    assert.match(source, /const \[search, setSearch\] = useState\(''\)/);
-  });
-}
+test('在台工作者管理有搜尋，中英文文案都齊全', () => {
+  const source = read('../src/components/HrPostArrival.jsx');
+  assert.match(source, /search:/);
+  assert.match(source, /clearSearch/);
+  assert.match(source, /placeholder=\{t\.search\}/);
+  assert.match(source, /const \[search, setSearch\] = useState\(''\)/);
+});

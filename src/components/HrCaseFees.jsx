@@ -9,21 +9,21 @@ import styles from './HrCaseFees.module.css';
 // 案件費用（僅系統管理員，放在「費用與請款」，只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
 const COPY = {
   zh: {
-    title: '案件費用（PHP）', lead: '只有系統管理員看得到，工人與雇主頁面不會顯示。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',
+    title: '案件費用（PHP）', lead: '只有系統管理員看得到，工人與雇主頁面不會顯示。費用不能刪除，填錯請使用「作廢」。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',
     plan: '依職類建立預設費用', add: '新增費用', cancel: '取消', save: '新增', none: '尚未記錄任何費用。',
     summary: { total: '應收合計', paid: '已收', outstanding: '未收' }, employer: '雇主支付', worker: '工人支付',
     feeType: '費用項目', amount: '金額（PHP）', note: '備註（選填）', paidOn: '收款日',
-    paid: '已收', unpaid: '未收', markPaid: '標為已收', markUnpaid: '改回未收', edit: '改金額', remove: '刪除',
-    confirmDelete: '確定刪除這筆費用？', promptAmount: '請輸入新的金額（PHP）：', planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
+    paid: '已收', unpaid: '未收', markPaid: '標為已收', markUnpaid: '改回未收', edit: '改金額', voidAction: '作廢', voided: '已作廢', reason: '原因',
+    promptAmount: '請輸入新的金額（PHP）：', voidPrompt: '請輸入作廢這筆費用的原因（紀錄仍會保留）：', planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
     labels: CASE_FEE_LABELS.zh, payers: { employer: '雇主', worker: '工人' },
   },
   en: {
-    title: 'Case fees (PHP)', lead: 'Visible to system admins only. Never shown on worker or employer pages.', loading: 'Loading…', failRead: 'Could not load case fees.', failSave: 'Save failed',
+    title: 'Case fees (PHP)', lead: 'Visible to system admins only. Never shown on worker or employer pages. Fees cannot be deleted; use “Void” if something was entered by mistake.', loading: 'Loading…', failRead: 'Could not load case fees.', failSave: 'Save failed',
     plan: 'Create default fees for this job type', add: 'Add fee', cancel: 'Cancel', save: 'Add', none: 'No fees recorded yet.',
     summary: { total: 'Total due', paid: 'Received', outstanding: 'Outstanding' }, employer: 'Paid by employer', worker: 'Paid by worker',
     feeType: 'Fee type', amount: 'Amount (PHP)', note: 'Note (optional)', paidOn: 'Paid on',
-    paid: 'Paid', unpaid: 'Unpaid', markPaid: 'Mark paid', markUnpaid: 'Mark unpaid', edit: 'Edit amount', remove: 'Delete',
-    confirmDelete: 'Delete this fee?', promptAmount: 'Enter the new amount (PHP):', planDone: n => n ? `Created ${n} default fee(s).` : 'Default fees already exist.',
+    paid: 'Paid', unpaid: 'Unpaid', markPaid: 'Mark paid', markUnpaid: 'Mark unpaid', edit: 'Edit amount', voidAction: 'Void', voided: 'Voided', reason: 'Reason',
+    promptAmount: 'Enter the new amount (PHP):', voidPrompt: 'Enter the reason for voiding this fee (the record is kept):', planDone: n => n ? `Created ${n} default fee(s).` : 'Default fees already exist.',
     labels: CASE_FEE_LABELS.en, payers: { employer: 'Employer', worker: 'Worker' },
   },
 };
@@ -68,7 +68,7 @@ export default function HrCaseFees({ caseId }) {
   };
   const runPlan = async () => { const body = await send('POST', { caseId, plan: true }); if (body) setMessage({ type: 'success', text: t.planDone(body.created) }); };
   const editAmount = fee => { const value = window.prompt(t.promptAmount, String(fee.amount)); if (value !== null && value.trim()) send('PATCH', { id: fee.id, amount: value }); };
-  const removeFee = fee => { if (window.confirm(t.confirmDelete)) send('DELETE', null, `/api/hr/case-fees?id=${fee.id}`); };
+  const voidFee = fee => { const reason = window.prompt(t.voidPrompt, ''); if (reason && reason.trim()) send('PATCH', { type: 'void-fee', id: fee.id, reason }); };
 
   return <section className={styles.wrap} aria-label={t.title}>
     <div className={styles.head}><div><h3>{t.title}</h3><p>{t.lead}</p></div>
@@ -86,15 +86,15 @@ export default function HrCaseFees({ caseId }) {
         <label className={styles.wide}>{t.note}<input maxLength={300} value={form.note} onChange={event => setForm(prev => ({ ...prev, note: event.target.value }))}/></label>
         <div className={styles.actions}><button type="button" className={styles.btn} onClick={() => setAdding(false)}>{t.cancel}</button><button type="submit" className={styles.btnPrimary} disabled={busy}>{t.save}</button></div>
       </form>}
-      {state.fees.length ? <ul className={styles.list}>{state.fees.map(fee => <li key={fee.id} className={styles.item}>
-        <div><strong>{t.labels[fee.fee_type] || fee.fee_type}</strong><small>{t.payers[fee.payer]}{fee.note ? ` · ${fee.note}` : ''}{fee.status === 'paid' && fee.paid_on ? ` · ${t.paidOn} ${fee.paid_on}` : ''}</small></div>
+      {state.fees.length ? <ul className={styles.list}>{state.fees.map(fee => <li key={fee.id} className={`${styles.item}${fee.voided_at ? ` ${styles.itemVoid}` : ''}`}>
+        <div><strong>{t.labels[fee.fee_type] || fee.fee_type}</strong><small>{t.payers[fee.payer]}{fee.note ? ` · ${fee.note}` : ''}{fee.status === 'paid' && fee.paid_on ? ` · ${t.paidOn} ${fee.paid_on}` : ''}{fee.voided_at && fee.void_reason ? ` · ${t.reason}: ${fee.void_reason}` : ''}</small></div>
         <span className={styles.amount}>{formatPeso(fee.amount)}</span>
-        <span className={fee.status === 'paid' ? styles.paid : styles.unpaid}>{fee.status === 'paid' ? t.paid : t.unpaid}</span>
-        <div className={styles.rowActions}>
+        <span className={fee.voided_at ? styles.voided : fee.status === 'paid' ? styles.paid : styles.unpaid}>{fee.voided_at ? t.voided : fee.status === 'paid' ? t.paid : t.unpaid}</span>
+        {!fee.voided_at && <div className={styles.rowActions}>
           <button type="button" className={styles.link} disabled={busy} onClick={() => send('PATCH', { id: fee.id, status: fee.status === 'paid' ? 'unpaid' : 'paid' })}>{fee.status === 'paid' ? t.markUnpaid : t.markPaid}</button>
           <button type="button" className={styles.link} disabled={busy} onClick={() => editAmount(fee)}>{t.edit}</button>
-          <button type="button" className={styles.link} disabled={busy} onClick={() => removeFee(fee)}>{t.remove}</button>
-        </div></li>)}</ul> : <p className={styles.muted}>{t.none}</p>}
+          <button type="button" className={`${styles.link} ${styles.linkDanger}`} disabled={busy} onClick={() => voidFee(fee)}>{t.voidAction}</button>
+        </div>}</li>)}</ul> : <p className={styles.muted}>{t.none}</p>}
     </>}
   </section>;
 }

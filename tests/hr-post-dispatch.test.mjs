@@ -53,7 +53,7 @@ test('每種 POST type 只有指定角色的 handler 會接手，其餘角色不
   }
 });
 
-test('推薦人選與建立需求單只開放給各自角色，管理者不會落入這兩個 handler', async () => {
+test('指定人選與建立需求單只開放給各自角色，管理者不會落入這兩個 handler', async () => {
   const handlers = await loadHandlers();
   for (const name of ['recommendCandidate', 'createJobOrder']) {
     assert.equal(handlers.find(item => item.name === name).allow(roles.admin), false, name);

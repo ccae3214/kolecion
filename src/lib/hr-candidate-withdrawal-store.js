@@ -3,10 +3,10 @@ import { WITHDRAWAL_MARKER, isWithdrawnRecommendation, canWithdrawRecommendation
 // Only the route may construct this principal after the existing auth / Origin checks.
 export async function withdrawRecommendation(pool, principal, candidateId, now = () => new Date()) {
   if (principal?.role !== 'agency' || principal.agency_type !== 'philippines') {
-    return { status: 403, body: { error: '僅所屬菲律賓仲介可撤回推薦。' } };
+    return { status: 403, body: { error: '僅所屬菲律賓仲介可撤回指定。' } };
   }
   if (!/^\d+$/.test(String(candidateId ?? '')) || Number(candidateId) <= 0) {
-    return { status: 400, body: { error: '推薦紀錄編號不正確。' } };
+    return { status: 400, body: { error: '指定紀錄編號不正確。' } };
   }
   const client = await pool.connect();
   try {
@@ -23,7 +23,7 @@ export async function withdrawRecommendation(pool, principal, candidateId, now =
       FOR UPDATE OF c,o`, [candidateId, principal.agency_id]);
     if (!found.rowCount) {
       await client.query('ROLLBACK');
-      return { status: 404, body: { error: '找不到所屬機構的推薦紀錄。' } };
+      return { status: 404, body: { error: '找不到所屬機構的指定紀錄。' } };
     }
     const candidate = found.rows[0];
     if (isWithdrawnRecommendation(candidate)) {
@@ -32,7 +32,7 @@ export async function withdrawRecommendation(pool, principal, candidateId, now =
     }
     if (!canWithdrawRecommendation(candidate) || candidate.order_status !== 'open') {
       await client.query('ROLLBACK');
-      return { status: 409, body: { error: '只能撤回仲介推薦且尚未安排面試的人選；已安排面試、錄用或結束的需求不可撤回。' } };
+      return { status: 409, body: { error: '只能撤回仲介指定且尚未安排面試的人選；已安排面試、錄用或結束的需求不可撤回。' } };
     }
     const entry = WITHDRAWAL_MARKER + JSON.stringify({ at: now().toISOString(), memberId: principal.id });
     const updated = await client.query(`UPDATE hr_job_order_candidates

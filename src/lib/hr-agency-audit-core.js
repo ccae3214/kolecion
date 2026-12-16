@@ -30,7 +30,7 @@ export const AGENCY_AUDIT_ACTIONS = {
   disable: { zh: '停用', en: 'Disabled' },
   approve: { zh: '核准', en: 'Approved' },
   return: { zh: '退回', en: 'Returned' },
-  recommend: { zh: '推薦', en: 'Recommended' },
+  recommend: { zh: '指定', en: 'Designated' },
   withdraw: { zh: '撤回', en: 'Withdrawn' },
   upload: { zh: '上傳', en: 'Uploaded' },
   certify: { zh: '相互認證', en: 'Mutual certification' },
@@ -57,7 +57,7 @@ const POST_DESCRIBERS = {
     const createdName = label(created?.name, body.name);
     return createdName ? result('create', createdName, `新增了工作者${q(createdName)}`, `Added worker ${e(createdName)}`) : null;
   },
-  'job-order-candidate': named(n => result('recommend', n, `推薦了工作者${q(n)}給雇主的工作需求`, `Recommended worker ${e(n)} for an employer job order`)),
+  'job-order-candidate': named(n => result('recommend', n, `指定了工作者${q(n)}給雇主的工作需求`, `Designated worker ${e(n)} for an employer job order`)),
 };
 
 const DELETE_DESCRIBERS = {
@@ -89,7 +89,7 @@ const PATCH_DESCRIBERS = {
   'job-order-candidate-deposit': (n, body) => (body.paid === false
     ? result('update', n, '取消了雇主已付訂金的登記', 'Cancelled the recorded employer deposit')
     : result('update', n, '登記了雇主已付訂金', 'Recorded an employer deposit as paid')),
-  'job-order-candidate-withdraw': n => result('withdraw', n, '撤回了推薦的工作者', 'Withdrew a recommended worker'),
+  'job-order-candidate-withdraw': n => result('withdraw', n, '撤回了指定的工作者', 'Withdrew a designated worker'),
 };
 
 const DESCRIBERS_BY_METHOD = { POST: POST_DESCRIBERS, DELETE: DELETE_DESCRIBERS };

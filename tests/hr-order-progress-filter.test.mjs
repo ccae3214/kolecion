@@ -6,7 +6,7 @@ import { ORDER_FILTER_EN } from '../src/lib/hr-translations-order-filter.js';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
-// 一張需求單走完各進度：建立 → 挑選／推薦 → 面試 → 錄用（額滿）；另有已取消。
+// 一張需求單走完各進度：建立 → 挑選／指定 → 面試 → 錄用（額滿）；另有已取消。
 // 台灣仲介分派不再是獨立進度（單 2 有分派但仍停在「需求建立」）。
 const orders = [
   { id: 1, status: 'open', headcount: 1 },

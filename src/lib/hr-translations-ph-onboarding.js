@@ -13,10 +13,10 @@ export const PH_ONBOARDING_EN = {
   '前往機構資料': 'Go to agency profile',
   '項資料待補': 'items missing',
   '新增你負責的工作者': 'Add the workers you handle',
-  '先建立工作者與履歷，收到台灣仲介的需求時才能推薦人選。': 'Create your workers and their resumes first so you can recommend candidates when Taiwan agencies send job orders.',
+  '先建立工作者與履歷，收到台灣仲介的需求時才能指定人選。': 'Create your workers and their resumes first so you can designate candidates when Taiwan agencies send job orders.',
   '前往工作者資料': 'Go to worker records',
   '位工作者': 'workers',
-  '查看收到的需求、推薦合適的工作者，再處理文件審核與申辦進度。': 'Check the job orders you received, recommend suitable workers, then handle document review and application progress.',
+  '查看收到的需求、指定合適的工作者，再處理文件審核與申辦進度。': 'Check the job orders you received, designate suitable workers, then handle document review and application progress.',
   // 仲介「下一步」：依真正待辦排序（待審文件 → 已排面試 → 需求分工）
   '審核工作者送來的文件': 'Review documents sent by workers',
   '工作者已上傳文件，核准或退回並寫明原因，工作者才能接著準備。': 'Workers have uploaded documents. Approve them, or return them with a reason, so workers can keep preparing.',
@@ -29,7 +29,7 @@ export const PH_ONBOARDING_EN = {
   '指派負責業務': 'Assign a representative',
   '新的需求單還沒有負責業務，指派後雇主與菲律賓仲介才知道要聯絡誰。': 'New job orders have no representative yet. Assign one so the employer and the Philippine agency know whom to contact.',
   '張需求待指派': 'job orders to assign',
-  '推薦工作者給雇主': 'Recommend workers to the employer',
-  '收到的需求還沒有推薦人選，挑選符合工作類型的工作者推薦給雇主面試。': 'Job orders you received have no candidates yet. Pick workers who fit the job type and recommend them for an employer interview.',
-  '張需求待推薦': 'job orders awaiting recommendation',
+  '指定工作者給雇主': 'Designate workers to the employer',
+  '收到的需求還沒有指定人選，挑選符合工作類型的工作者指定給雇主面試。': 'Job orders you received have no candidates yet. Pick workers who fit the job type and designate them for an employer interview.',
+  '張需求待指定': 'job orders awaiting designation',
 };

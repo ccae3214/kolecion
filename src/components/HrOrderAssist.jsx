@@ -38,9 +38,22 @@ const COPY = {
   },
 };
 
-export default function HrOrderAssist({ order, assignments = [], routes = [], candidates = [], onChanged }) {
+// 系統管理者用自己的名義指定／撤回人選（不是「代雇主」）；雇主同意後的錄用、未錄用、取消需求單仍是代雇主操作。
+const ADMIN_COPY = {
+  zh: {
+    title: '指定人選與處理進度', pick: '指定工作者', add: '指定人選', picked: '已指定人選。',
+    withdrawAsk: name => `確定撤回 ${name}？撤回後不會再安排面試或錄用，工作者資料與紀錄都會保留，之後仍可重新指定。`, withdrawn: '已撤回人選，可重新指定。',
+  },
+  en: {
+    title: 'Designate candidates and manage progress', pick: 'Designate a worker', add: 'Designate candidate', picked: 'Candidate designated.',
+    withdrawAsk: name => `Withdraw ${name}? No interview or hire will be arranged. The worker’s profile and records are kept, and the worker can be designated again.`, withdrawn: 'Candidate withdrawn. The worker can be designated again.',
+  },
+};
+
+export default function HrOrderAssist({ order, assignments = [], routes = [], candidates = [], onChanged, asAdmin = false }) {
   const { lang } = useLanguage();
-  const copy = copyFor(COPY, lang);
+  const baseCopy = copyFor(COPY, lang);
+  const copy = asAdmin ? { ...baseCopy, ...copyFor(ADMIN_COPY, lang) } : baseCopy;
   const [workers, setWorkers] = useState(null);
   const [workerId, setWorkerId] = useState('');
   const [times, setTimes] = useState({});

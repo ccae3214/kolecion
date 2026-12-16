@@ -32,6 +32,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
+import { ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。

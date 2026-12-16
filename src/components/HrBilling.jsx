@@ -9,7 +9,7 @@ import styles from './HrBilling.module.css';
 // 案件費用（PHP）：只給系統管理員使用，只處理已錄用案件。
 const COPY = {
   zh: {
-    title: '案件費用（PHP）',
+    title: '案件費用',
     lead: '只有系統管理員看得到。只列已錄用案件；費用可作廢保留，但不會硬刪除。',
     loading: '讀取中…',
     hiredCase: '已錄用案件',
@@ -17,7 +17,7 @@ const COPY = {
     failRead: '無法讀取已錄用案件。',
   },
   en: {
-    title: 'Case fees (PHP)',
+    title: 'Case fees',
     lead: 'Visible to system admins only. Only hired cases are listed; fees can be voided but are never hard-deleted.',
     loading: 'Loading…',
     hiredCase: 'Hired case',

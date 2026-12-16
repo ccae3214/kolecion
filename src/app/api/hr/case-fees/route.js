@@ -5,7 +5,7 @@ import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatPeso, isAdminPrincipal } from '@/lib/hr-case-fees';
+import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatFeeAmount, isAdminPrincipal } from '@/lib/hr-case-fees';
 import { createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
@@ -66,7 +66,7 @@ export async function POST(request) {
     if (ctx.error) return ctx.error;
     const result = await createCaseFees(pool, ctx.principal, body, actorName(ctx.session, ctx.principal));
     if (result.status < 300) {
-      const phrase = body.plan === true ? `依職類建立 ${result.body.created} 筆案件費用` : `新增案件費用「${zhLabel(result.body.feeType)}」${formatPeso(result.body.amount)}`;
+      const phrase = body.plan === true ? `依職類建立 ${result.body.created} 筆案件費用` : `新增案件費用「${zhLabel(result.body.feeType)}」${formatFeeAmount(result.body.amount, result.body.feeType)}`;
       await audit(ctx, '新增', result, phrase).catch(() => console.error('hr_case_fees_audit_failed'));
     }
     return respond(result);

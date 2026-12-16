@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CASE_FEE_DEFAULT_AMOUNT, CASE_FEE_LABELS, CASE_FEE_PAYER, CASE_FEE_TYPES, defaultAmountFor, defaultFeePlan, normalizeFeeInput, normalizeFeeVoidInput, parseFeeAmount, summarizeFees,
+  CASE_FEE_DEFAULT_AMOUNT, CASE_FEE_LABELS, CASE_FEE_PAYER, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, defaultFeePlan, formatFeeAmount, normalizeFeeInput, normalizeFeeVoidInput, parseFeeAmount, summarizeFees,
 } from '../src/lib/hr-case-fees.js';
 import { createCaseFees, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '../src/lib/hr-case-fees-store.js';
 
@@ -14,16 +14,23 @@ test('金額預設值符合約定', () => {
   for (const type of ['chinese_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(CASE_FEE_PAYER[type], 'worker');
 });
 
-test('家庭類預設有認證費、沒有 Placement fee；工廠有 6 萬 Placement fee、沒有認證費', () => {
+test('家庭類(Q8訓練費29000, 無辦件費)；非家庭類(含工廠/其他)收6萬PHP辦件費+中文訓練費20000', () => {
   for (const job of ['家庭看護', '家庭幫傭']) {
-    const types = defaultFeePlan(job).map(row => row.feeType);
-    assert.deepEqual(types, ['certification_fee', 'chinese_training_fee', 'medical_first']);
+    const plan = defaultFeePlan(job);
+    assert.deepEqual(plan.map(row => row.feeType), ['certification_fee', 'chinese_training_fee', 'medical_first']);
+    assert.equal(plan.find(row => row.feeType === 'chinese_training_fee').amount, 29000);
+    assert.ok(!plan.some(row => row.feeType === 'placement_fee'));
     assert.equal(defaultAmountFor('placement_fee', job), null);
+    assert.equal(defaultAmountFor('chinese_training_fee', job), 29000);
   }
-  const factory = defaultFeePlan('工廠技術工');
-  assert.deepEqual(factory.map(row => row.feeType), ['chinese_training_fee', 'medical_first', 'placement_fee']);
-  assert.equal(factory.find(row => row.feeType === 'placement_fee').amount, 60000);
-  assert.equal(defaultAmountFor('placement_fee', '工廠技術工'), 60000);
+  for (const job of ['工廠技術工', '餐廳服務', '']) {
+    const plan = defaultFeePlan(job);
+    assert.deepEqual(plan.map(row => row.feeType), ['chinese_training_fee', 'medical_first', 'placement_fee']);
+    assert.equal(plan.find(row => row.feeType === 'placement_fee').amount, 60000);
+    assert.equal(plan.find(row => row.feeType === 'chinese_training_fee').amount, 20000);
+    assert.equal(defaultAmountFor('placement_fee', job), 60000);
+    assert.equal(defaultAmountFor('chinese_training_fee', job), 20000);
+  }
 });
 
 test('金額與輸入驗證', () => {
@@ -194,6 +201,13 @@ test('費用資料只出現在管理員專用檔案，不外洩到工人／雇�
   assert.equal((route.match(/requestIsSameOrigin/g) || []).length, 3);
 });
 
+
+test('認證費幣別為 TWD（雇主），其他案件費用為 PHP', () => {
+  assert.equal(currencyForFeeType('certification_fee'), 'TWD');
+  for (const type of ['chinese_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(currencyForFeeType(type), 'PHP');
+  assert.equal(formatFeeAmount(6000, 'certification_fee'), 'NT$6,000');
+  assert.equal(formatFeeAmount(20000, 'chinese_training_fee'), '₱20,000');
+});
 test('畫面文案中英文成對', () => {
   const text = readFileSync(join(SRC, 'components/HrCaseFees.jsx'), 'utf8');
   for (const key of ['title:', 'lead:', 'markPaid:', 'voidAction:', 'voidPrompt:', 'labels:']) assert.equal(text.split(key).length - 1, 2, key);

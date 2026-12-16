@@ -11,6 +11,14 @@ export const CASE_FEE_PAYER = {
   medical_recheck: 'worker',
   placement_fee: 'worker',
 };
+// Currency is derived by fee type (no DB column). Employer certification fee is TWD; others are PHP.
+export const CASE_FEE_CURRENCY = {
+  certification_fee: 'TWD',
+  chinese_training_fee: 'PHP',
+  medical_first: 'PHP',
+  medical_recheck: 'PHP',
+  placement_fee: 'PHP',
+};
 export const CASE_FEE_DEFAULT_AMOUNT = {
   certification_fee: 6000,
   chinese_training_fee: 20000,
@@ -24,26 +32,31 @@ export const CASE_FEE_LABELS = {
 };
 export const CASE_FEE_ERRORS = {
   forbidden: '只有系統管理員可以管理案件費用。', bad_body: '請求內容不正確。', bad_case: '找不到此案件。', bad_fee: '找不到此費用紀錄。',
-  bad_type: '請選擇費用項目。', bad_amount: '金額不正確，請輸入大於 0、最多 10,000,000 的數字（PHP）。', bad_date: '日期格式不正確。',
+  bad_type: '請選擇費用項目。', bad_amount: '金額不正確，請輸入大於 0、最多 10,000,000 的數字。', bad_date: '日期格式不正確。',
   note_long: '備註太長（最多 300 字）。', bad_action: '不支援的操作。', reason_required: '請填寫作廢原因。', reason_long: '作廢原因太長（最多 300 字）。', already_void: '已經作廢。', server: '伺服器發生錯誤，請稍後再試。',
 };
 
 export const isFamilyJobType = jobType => FAMILY_JOB_TYPES.includes(String(jobType || ''));
 
 // 這個職類預設要建立哪些費用。家庭類的 Placement fee 不一定，不預設；工廠才有 6 萬。
+// Default fee plan by job type.
+// 家庭看護/家庭幫傭: certification + Q8 Chinese training (29,000 PHP) + medical first. No placement fee.
+// 其他職類（含工廠/未分類）: Chinese training (20,000 PHP) + medical first + placement/handling fee (60,000 PHP).
 export function defaultFeePlan(jobType) {
   const type = String(jobType || '');
   const types = isFamilyJobType(type)
     ? ['certification_fee', 'chinese_training_fee', 'medical_first']
-    : FACTORY_JOB_TYPES.includes(type)
-      ? ['chinese_training_fee', 'medical_first', 'placement_fee']
-      : ['chinese_training_fee', 'medical_first'];
-  return types.map(feeType => ({ feeType, payer: CASE_FEE_PAYER[feeType], amount: CASE_FEE_DEFAULT_AMOUNT[feeType] }));
+    : ['chinese_training_fee', 'medical_first', 'placement_fee'];
+  return types.map(feeType => ({ feeType, payer: CASE_FEE_PAYER[feeType], amount: defaultAmountFor(feeType, type) }));
 }
 
-// 新增單筆時的預設金額：家庭類的 Placement fee 沒有預設，其餘依項目。
+// Default amount by fee type + job type.
+// 家庭看護/家庭幫傭中文訓練費 = Q8 29,000 PHP；其他職類中文訓練費 = 20,000 PHP。
+// placement fee（辦件費）: 非家庭類 60,000 PHP；家庭類不帶入。
 export function defaultAmountFor(feeType, jobType) {
-  if (feeType === 'placement_fee' && !FACTORY_JOB_TYPES.includes(String(jobType || ''))) return null;
+  const type = String(jobType || '');
+  if (feeType === 'placement_fee') return isFamilyJobType(type) ? null : (CASE_FEE_DEFAULT_AMOUNT.placement_fee ?? 60000);
+  if (feeType === 'chinese_training_fee') return isFamilyJobType(type) ? 29000 : (CASE_FEE_DEFAULT_AMOUNT.chinese_training_fee ?? 20000);
   return CASE_FEE_DEFAULT_AMOUNT[feeType] ?? null;
 }
 
@@ -99,18 +112,31 @@ export function normalizeFeeVoidInput(input) {
 }
 
 export function summarizeFees(rows) {
-  const out = { total: 0, paid: 0, outstanding: 0, byPayer: { employer: { total: 0, paid: 0, outstanding: 0 }, worker: { total: 0, paid: 0, outstanding: 0 } } };
+  const out = {
+    total: 0, paid: 0, outstanding: 0,
+    byPayer: { employer: { total: 0, paid: 0, outstanding: 0 }, worker: { total: 0, paid: 0, outstanding: 0 } },
+    byCurrency: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
+  };
   for (const row of rows || []) {
     if (row?.voided_at) continue;
     const amount = Number(row.amount) || 0;
     const paid = row.status === 'paid';
     const bucket = out.byPayer[row.payer];
+    const currency = currencyForFeeType(row.fee_type);
+    const cb = out.byCurrency[currency] || (out.byCurrency[currency] = { total: 0, paid: 0, outstanding: 0 });
     out.total += amount;
     if (paid) out.paid += amount; else out.outstanding += amount;
     if (bucket) { bucket.total += amount; if (paid) bucket.paid += amount; else bucket.outstanding += amount; }
+    cb.total += amount; if (paid) cb.paid += amount; else cb.outstanding += amount;
   }
   return out;
 }
 
-export const formatPeso = amount => `₱${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+export const currencyForFeeType = feeType => CASE_FEE_CURRENCY[feeType] || 'PHP';
+export const formatFeeAmount = (amount, feeType) => {
+  const currency = currencyForFeeType(feeType);
+  const symbol = currency === 'TWD' ? 'NT$' : '₱';
+  return `${symbol}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+};
+export const formatPeso = amount => formatFeeAmount(amount, 'chinese_training_fee');
 export const isAdminPrincipal = principal => principal?.role === 'admin';

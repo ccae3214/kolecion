@@ -3,27 +3,35 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, formatFeeAmount, summarizeFees } from '@/lib/hr-case-fees';
+import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, defaultFeePlan, formatFeeAmount, summarizeFees } from '@/lib/hr-case-fees';
 import styles from './HrCaseFees.module.css';
 
-// 案件費用（僅系統管理員，放在「費用與請款」，只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
+// 案件費用（僅系統管理員；只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
 const COPY = {
   zh: {
     title: '案件費用', lead: '只有系統管理員看得到，工人與雇主頁面不會顯示。費用不能刪除，填錯請使用「作廢」。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',
-    plan: '依職類建立預設費用', add: '新增費用', cancel: '取消', save: '新增', none: '尚未記錄任何費用。',
+    plan: '依職類建立預設費用', more: '更多操作', add: '新增費用', cancel: '取消', save: '新增', none: '尚未記錄任何費用。',
     summary: { total: '應收合計', paid: '已收', outstanding: '未收' }, employer: '雇主支付', worker: '工人支付',
     feeType: '費用項目', amount: '金額', note: '備註（選填）', paidOn: '收款日',
     paid: '已收', unpaid: '未收', markPaid: '標為已收', markUnpaid: '改回未收', edit: '改金額', voidAction: '作廢', voided: '已作廢', reason: '原因',
-    promptAmount: '請輸入新的金額：', voidPrompt: '請輸入作廢這筆費用的原因（紀錄仍會保留）：', planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
+    editTitle: '修改金額', voidTitle: '作廢原因（紀錄仍會保留）', saveEdit: '儲存',
+    planMismatch: types => `目前職類的預設費用缺：${types.join('、')}`, planFix: '補齊缺項',
+    batch: '批次收款', batchPaidAll: '全部標為已收', batchPaidOn: '套用收款日', batchDone: n => `已更新 ${n} 筆費用的收款狀態。`,
+    recheckDue: '此案件已排複檢，請收取複檢費 ₱2,000。', addRecheck: '新增複檢費', recheckAdded: '已新增複檢費 ₱2,000。',
+    planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
     labels: CASE_FEE_LABELS.zh, payers: { employer: '雇主', worker: '工人' },
   },
   en: {
     title: 'Case fees', lead: 'Visible to system admins only. Never shown on worker or employer pages. Fees cannot be deleted; use “Void” if something was entered by mistake.', loading: 'Loading…', failRead: 'Could not load case fees.', failSave: 'Save failed',
-    plan: 'Create default fees for this job type', add: 'Add fee', cancel: 'Cancel', save: 'Add', none: 'No fees recorded yet.',
+    plan: 'Create default fees for this job type', more: 'More actions', add: 'Add fee', cancel: 'Cancel', save: 'Add', none: 'No fees recorded yet.',
     summary: { total: 'Total due', paid: 'Received', outstanding: 'Outstanding' }, employer: 'Paid by employer', worker: 'Paid by worker',
     feeType: 'Fee type', amount: 'Amount', note: 'Note (optional)', paidOn: 'Paid on',
     paid: 'Paid', unpaid: 'Unpaid', markPaid: 'Mark paid', markUnpaid: 'Mark unpaid', edit: 'Edit amount', voidAction: 'Void', voided: 'Voided', reason: 'Reason',
-    promptAmount: 'Enter the new amount:', voidPrompt: 'Enter the reason for voiding this fee (the record is kept):', planDone: n => n ? `Created ${n} default fee(s).` : 'Default fees already exist.',
+    editTitle: 'Edit amount', voidTitle: 'Reason for voiding (the record is kept)', saveEdit: 'Save',
+    planMismatch: types => `Missing default fees for this job type: ${types.join(', ')}`, planFix: 'Add missing fees',
+    batch: 'Batch receipt', batchPaidAll: 'Mark all paid', batchPaidOn: 'Apply paid date', batchDone: n => `Updated payment status for ${n} fee(s).`,
+    recheckDue: 'A recheck was scheduled for this case. Collect the ₱2,000 recheck fee.', addRecheck: 'Add recheck fee', recheckAdded: 'Added the ₱2,000 recheck fee.',
+    planDone: n => n ? `Created ${n} default fee(s).` : 'Default fees already exist.',
     labels: CASE_FEE_LABELS.en, payers: { employer: 'Employer', worker: 'Worker' },
   },
 };
@@ -31,9 +39,11 @@ const COPY = {
 export default function HrCaseFees({ caseId }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
-  const [state, setState] = useState({ loading: true, fees: [], jobType: '' });
+  const [state, setState] = useState({ loading: true, fees: [], jobType: '', medicalStatus: '' });
   const [message, setMessage] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [editor, setEditor] = useState(null);
+  const [batchDate, setBatchDate] = useState('');
   const [form, setForm] = useState({ feeType: 'certification_fee', amount: '', note: '' });
   const [busy, setBusy] = useState(false);
 
@@ -42,11 +52,11 @@ export default function HrCaseFees({ caseId }) {
       const response = await fetch(`/api/hr/case-fees?caseId=${encodeURIComponent(caseId)}`, { cache: 'no-store' });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error('read');
-      setState({ loading: false, fees: body.fees || [], jobType: body.jobType || '' });
+      setState({ loading: false, fees: body.fees || [], jobType: body.jobType || '', medicalStatus: body.medicalStatus || '' });
     } catch { setState(prev => ({ ...prev, loading: false })); setMessage({ type: 'error', text: t.failRead }); }
   }, [caseId, t.failRead]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 掛載或案件變更時載入費用
-  useEffect(() => { setState({ loading: true, fees: [], jobType: '' }); load(); }, [load]);
+  useEffect(() => { setState({ loading: true, fees: [], jobType: '', medicalStatus: '' }); setEditor(null); load(); }, [load]);
 
   async function send(method, payload, url = '/api/hr/case-fees') {
     setBusy(true); setMessage(null);
@@ -61,20 +71,56 @@ export default function HrCaseFees({ caseId }) {
 
   const summary = summarizeFees(state.fees);
   const pickType = feeType => { const amount = defaultAmountFor(feeType, state.jobType); setForm(prev => ({ ...prev, feeType, amount: amount ? String(amount) : '' })); };
-  const openAdd = () => { const amount = defaultAmountFor('certification_fee', state.jobType); setForm({ feeType: 'certification_fee', amount: amount ? String(amount) : '', note: '' }); setAdding(true); };
+  const openAdd = () => {
+    const firstType = defaultFeePlan(state.jobType)[0]?.feeType || 'certification_fee';
+    const amount = defaultAmountFor(firstType, state.jobType);
+    setForm({ feeType: firstType, amount: amount ? String(amount) : '', note: '' });
+    setAdding(true);
+  };
   const submitAdd = async event => {
     event.preventDefault();
     if (await send('POST', { caseId, feeType: form.feeType, amount: form.amount, note: form.note })) setAdding(false);
   };
   const runPlan = async () => { const body = await send('POST', { caseId, plan: true }); if (body) setMessage({ type: 'success', text: t.planDone(body.created) }); };
-  const editAmount = fee => { const value = window.prompt(t.promptAmount, String(fee.amount)); if (value !== null && value.trim()) send('PATCH', { id: fee.id, amount: value }); };
-  const voidFee = fee => { const reason = window.prompt(t.voidPrompt, ''); if (reason && reason.trim()) send('PATCH', { type: 'void-fee', id: fee.id, reason }); };
+  const addRecheckFee = async () => {
+    const body = await send('POST', { caseId, feeType: 'medical_recheck', amount: defaultAmountFor('medical_recheck', state.jobType) });
+    if (body) setMessage({ type: 'success', text: t.recheckAdded });
+  };
+
+  const submitEditor = async event => {
+    event.preventDefault();
+    if (!editor || !editor.value.trim()) return;
+    const payload = editor.mode === 'amount' ? { id: editor.id, amount: editor.value } : { type: 'void-fee', id: editor.id, reason: editor.value };
+    if (await send('PATCH', payload)) setEditor(null);
+  };
+  const runBatch = async payload => {
+    const body = await send('PATCH', { type: 'batch', caseId, ...payload });
+    if (body) setMessage({ type: 'success', text: t.batchDone(body.updated) });
+  };
+
+  const activeFees = state.fees.filter(fee => !fee.voided_at);
+  const unpaidFees = activeFees.filter(fee => fee.status !== 'paid');
+  const missing = defaultFeePlan(state.jobType).filter(plan => !activeFees.some(fee => fee.fee_type === plan.feeType));
 
   return <section className={styles.wrap} aria-label={t.title}>
     <div className={styles.head}><div><h3>{t.title}</h3><p>{t.lead}</p></div>
-      <div className={styles.actions}><button type="button" className={styles.btn} disabled={busy} onClick={runPlan}>{t.plan}</button><button type="button" className={styles.btnPrimary} disabled={busy} onClick={openAdd}>{t.add}</button></div></div>
+      <div className={styles.actions}>
+        <details className={styles.more}>
+          <summary className={styles.btn}>{t.more}</summary>
+          <div className={styles.morePanel}><button type="button" className={styles.btn} disabled={busy} onClick={runPlan}>{t.plan}</button></div>
+        </details>
+        <button type="button" className={styles.btnPrimary} disabled={busy} onClick={openAdd}>{t.add}</button>
+      </div></div>
     {message && <p className={message.type === 'error' ? styles.error : styles.success} role="status">{message.text}</p>}
     {state.loading ? <p className={styles.muted}>{t.loading}</p> : <>
+      {missing.length > 0 && <div className={styles.notice}>
+        <span>{t.planMismatch(missing.map(plan => t.labels[plan.feeType] || plan.feeType))}</span>
+        <button type="button" className={styles.btn} disabled={busy} onClick={runPlan}>{t.planFix}</button>
+      </div>}
+      {state.medicalStatus === 'retest' && !activeFees.some(fee => fee.fee_type === 'medical_recheck') && <div className={styles.notice}>
+        <span>{t.recheckDue}</span>
+        <button type="button" className={styles.btn} disabled={busy} onClick={addRecheckFee}>{t.addRecheck}</button>
+      </div>}
       <div className={styles.stats}>
         {['TWD','PHP'].map(cur => {
           const b = summary.byCurrency?.[cur] || { total: 0, paid: 0, outstanding: 0 };
@@ -87,6 +133,12 @@ export default function HrCaseFees({ caseId }) {
           </div>;
         })}
       </div>
+      {activeFees.length > 0 && <div className={styles.batch}>
+        <strong>{t.batch}</strong>
+        <button type="button" className={styles.btn} disabled={busy || !unpaidFees.length} onClick={() => runBatch({ status: 'paid' })}>{t.batchPaidAll}</button>
+        <label>{t.paidOn}<input type="date" value={batchDate} onChange={event => setBatchDate(event.target.value)}/></label>
+        <button type="button" className={styles.btn} disabled={busy || !batchDate || !activeFees.length} onClick={() => runBatch({ status: 'paid', paidOn: batchDate, ids: activeFees.map(fee => fee.id) })}>{t.batchPaidOn}</button>
+      </div>}
       {adding && <form className={styles.form} onSubmit={submitAdd}>
         <label>{t.feeType}<select value={form.feeType} onChange={event => pickType(event.target.value)}>{CASE_FEE_TYPES.map(type => <option key={type} value={type}>{t.labels[type]}</option>)}</select></label>
         <label>{t.amount} ({currencyForFeeType(form.feeType)})<input inputMode="decimal" value={form.amount} onChange={event => setForm(prev => ({ ...prev, amount: event.target.value }))} required/></label>
@@ -99,9 +151,18 @@ export default function HrCaseFees({ caseId }) {
         <span className={fee.voided_at ? styles.voided : fee.status === 'paid' ? styles.paid : styles.unpaid}>{fee.voided_at ? t.voided : fee.status === 'paid' ? t.paid : t.unpaid}</span>
         {!fee.voided_at && <div className={styles.rowActions}>
           <button type="button" className={styles.link} disabled={busy} onClick={() => send('PATCH', { id: fee.id, status: fee.status === 'paid' ? 'unpaid' : 'paid' })}>{fee.status === 'paid' ? t.markUnpaid : t.markPaid}</button>
-          <button type="button" className={styles.link} disabled={busy} onClick={() => editAmount(fee)}>{t.edit}</button>
-          <button type="button" className={`${styles.link} ${styles.linkDanger}`} disabled={busy} onClick={() => voidFee(fee)}>{t.voidAction}</button>
-        </div>}</li>)}</ul> : <p className={styles.muted}>{t.none}</p>}
+          <button type="button" className={styles.link} disabled={busy} onClick={() => setEditor({ id: fee.id, mode: 'amount', value: String(fee.amount) })}>{t.edit}</button>
+          <button type="button" className={`${styles.link} ${styles.linkDanger}`} disabled={busy} onClick={() => setEditor({ id: fee.id, mode: 'void', value: '' })}>{t.voidAction}</button>
+        </div>}
+        {editor?.id === fee.id && <form className={styles.editor} onSubmit={submitEditor}>
+          <label>{editor.mode === 'amount' ? t.editTitle : t.voidTitle}
+            {editor.mode === 'amount'
+              ? <input inputMode="decimal" value={editor.value} onChange={event => setEditor(prev => ({ ...prev, value: event.target.value }))} required/>
+              : <textarea maxLength={300} rows={2} value={editor.value} onChange={event => setEditor(prev => ({ ...prev, value: event.target.value }))} required/>}
+          </label>
+          <div className={styles.actions}><button type="button" className={styles.btn} onClick={() => setEditor(null)}>{t.cancel}</button><button type="submit" className={styles.btnPrimary} disabled={busy}>{t.saveEdit}</button></div>
+        </form>}
+      </li>)}</ul> : <p className={styles.muted}>{t.none}</p>}
     </>}
   </section>;
 }

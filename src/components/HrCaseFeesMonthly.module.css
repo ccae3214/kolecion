@@ -24,12 +24,16 @@
 .paid{background:#dcf3e5;color:#14532d}
 .unpaid{background:#fff3cd;color:#7a5b00}
 .muted{margin:0;color:#72837a;font-size:13px}
+.export,.openCase{padding:8px 12px;border:1px solid #14532d;border-radius:10px;background:#14532d;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.export:disabled{opacity:.55;cursor:not-allowed}
+.openCase{background:#fff;color:#14532d}
 .error{margin:0;padding:8px 12px;border-radius:10px;background:#fdecea;color:#8a1c10;font-size:13px}
 .stack{display:block;white-space:nowrap}
 @media (max-width:860px){
   .toolbar{align-items:stretch}
   .picker{width:100%}
   .picker select{width:100%;min-width:0}
+  .export{width:100%}
 }
 @media (max-width:720px){
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}

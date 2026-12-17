@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { medicalRecheckNeeded, taipeiToday } from '@/lib/hr-expiry-reminders';
 
 // 「訓練與來台進度」：每位工作者一個小元件，點開後同時看到【訓練中心的訓練】與【仲介的進度】。
 // 一次只展開一位（點別人會收起原本的）。訓練中心的班別資料唯讀，訓練狀態與仲介的各項日期可直接在這裡編輯。
@@ -89,6 +90,12 @@ export default function HrWorkflowProgress({
           const done = progressCount(row, doneMap);
           const complete = done === WORKFLOW_PROGRESS_TOTAL;
           const arrived = Boolean(doneMap.actual_entry);
+          const recheckDue = medicalRecheckNeeded({
+            medicalOn: dateText(stepMap.medical?.completed_on),
+            medicalExpiryOn: dateText(stepMap.medical_expiry?.completed_on),
+            medicalStatus: row.medical_status,
+            arrived,
+          }, taipeiToday());
           const next = nextActionForStage(row.stage);
           return <Fragment key={row.id}>
             <button type="button" className={`doc-worker-tile${expanded ? ' is-open' : ''}${complete ? ' is-done' : ''}`}
@@ -157,6 +164,9 @@ export default function HrWorkflowProgress({
                     {medicalStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </div>
+                {recheckDue && <p className="wf-warn">體檢結果已滿三個月，請安排複檢；複檢費為 ₱2,000。</p>}
+                {recheckDue && row.medical_status !== 'retest' && <button type="button" className="wf-save" disabled={saving}
+                  onClick={() => update({ type: 'workflow', caseId: row.id, workflowType: 'medical', status: 'retest' })}>排複檢</button>}
               </section>
             </section>}
           </Fragment>;

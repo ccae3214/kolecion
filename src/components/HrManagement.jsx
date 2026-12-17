@@ -27,7 +27,7 @@ import { OrderJourney } from '@/components/HrJourney';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
-import HrBilling from '@/components/HrBilling';
+import HrCaseFeesAdmin from '@/components/HrCaseFeesAdmin';
 import { workerMissingFields } from '@/lib/hr-resume-completeness';
 import { HrStudentConsentViewer } from '@/components/HrStudentConsent';
 import { HIRE_REVERT_TEXT } from '@/lib/hr-hire-revert-text';
@@ -384,7 +384,7 @@ export default function HrManagement({ actor }) {
           </>}
           {active==='cases'&&<>
             <CaseViewTabs view={caseView} setView={setCaseView} caseCount={(data.cases||[]).length} orderCount={(data.jobOrders||[]).length}/>
-            {caseView==='caseFees'?<HrBilling admin={data.role==='admin'}/>:caseView==='postArrival'?<HrPostArrival/>:caseView==='orders'?<JobOrderList onChanged={load} orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
+            {caseView==='caseFees'?<HrCaseFeesAdmin admin={data.role==='admin'}/>:caseView==='postArrival'?<HrPostArrival/>:caseView==='orders'?<JobOrderList onChanged={load} orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
           </>}
           {active==='chat'&&<HrChat/>}
           {active==='documents'&&<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>}

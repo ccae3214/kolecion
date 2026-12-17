@@ -103,6 +103,27 @@ export function normalizeFeeInput(input, { partial = false } = {}) {
   return { value };
 }
 
+// 批次更新（同一案件）：全部或指定 id 標為已收／未收，可指定同一收款日。
+export function normalizeFeeBatchInput(input) {
+  const body = input && typeof input === 'object' ? input : {};
+  const caseId = Number(body.caseId);
+  if (!Number.isSafeInteger(caseId) || caseId <= 0) return { code: 'bad_case' };
+  const status = body.status;
+  if (!['unpaid', 'paid'].includes(status)) return { code: 'bad_action' };
+  let ids = null;
+  if (body.ids !== undefined && body.ids !== null) {
+    if (!Array.isArray(body.ids) || body.ids.length > 500) return { code: 'bad_body' };
+    ids = body.ids.map(id => Number(id));
+    if (ids.some(id => !Number.isSafeInteger(id) || id <= 0)) return { code: 'bad_body' };
+  }
+  let paidOn = null;
+  if (status === 'paid' && body.paidOn !== undefined && body.paidOn !== null && body.paidOn !== '') {
+    if (!validDate(String(body.paidOn))) return { code: 'bad_date' };
+    paidOn = String(body.paidOn);
+  }
+  return { value: { caseId, status, ids, paidOn } };
+}
+
 // 作廢原因：必填。回傳 { value } 或 { code }。
 export function normalizeFeeVoidInput(input) {
   const body = input && typeof input === 'object' ? input : {};
@@ -141,9 +162,30 @@ export const formatFeeAmount = (amount, feeType) => {
   const symbol = currency === 'TWD' ? 'NT$' : '₱';
   return `${symbol}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 };
-export const formatPeso = amount => formatFeeAmount(amount, 'chinese_training_fee');
 // 依幣別格式化（TWD → NT$、PHP → ₱），月報的合計用。
 export const formatMoney = (amount, currency) => `${currency === 'TWD' ? 'NT$' : '₱'}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+// 每月應收：只看仍有未收費用的案件。
+export const filterMonthlyRowsUnpaid = rows => (rows || []).filter(row => (row.fees || []).some(fee => fee.status !== 'paid'));
+
+// 每月應收 CSV：一筆費用一列，幣別分欄；加 BOM 讓 Excel 正確讀取中文。
+const csvCell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+export function buildMonthlyFeeCsv(report, labels = CASE_FEE_LABELS.en) {
+  const month = report?.month || '';
+  const header = ['month', 'hired_on', 'case_number', 'worker', 'employer', 'job_type', 'fee_type', 'fee_label', 'payer', 'currency', 'amount', 'status', 'paid_on', 'note'];
+  const lines = [header.map(csvCell).join(',')];
+  for (const row of report?.rows || []) {
+    const fees = row.fees?.length ? row.fees : [null];
+    for (const fee of fees) {
+      lines.push([
+        month, row.hiredOn, row.caseNumber, row.workerName, row.employerName, row.jobType,
+        fee?.feeType || '', fee ? (labels[fee.feeType] || fee.feeType) : '', fee?.payer || '', fee?.currency || '',
+        fee ? fee.amount : '', fee?.status || '', fee?.paidOn || '', fee?.note || '',
+      ].map(csvCell).join(','));
+    }
+  }
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
 export const isAdminPrincipal = principal => principal?.role === 'admin';
 
 // ---- 每月錄用與應收費用報表（僅系統管理員）----

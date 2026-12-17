@@ -5,9 +5,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import HrCaseFees from '@/components/HrCaseFees';
 import HrCaseFeesMonthly from '@/components/HrCaseFeesMonthly';
-import styles from './HrBilling.module.css';
+import styles from './HrCaseFeesAdmin.module.css';
 
-// 案件費用（PHP）：只給系統管理員使用，只處理已錄用案件。
+// 案件費用：只給系統管理員使用，只處理已錄用案件。
 const COPY = {
   zh: {
     title: '案件費用',
@@ -17,6 +17,7 @@ const COPY = {
     none: '目前沒有已錄用案件。',
     failRead: '無法讀取已錄用案件。',
     byCase: '依案件', monthly: '每月應收',
+    more: '更多操作',
   },
   en: {
     title: 'Case fees',
@@ -26,10 +27,11 @@ const COPY = {
     none: 'There are no hired cases yet.',
     failRead: 'Could not load hired cases.',
     byCase: 'By case', monthly: 'Monthly receivables',
+    more: 'More actions',
   },
 };
 
-export default function HrBilling({ admin = false }) {
+export default function HrCaseFeesAdmin({ admin = false }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [caseFees, setCaseFees] = useState({ loading: admin, cases: [], selectedId: '' });
@@ -59,13 +61,25 @@ export default function HrBilling({ admin = false }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch server data
   useEffect(() => { void loadCaseFees(); }, [loadCaseFees]);
 
+  const openCase = row => {
+    const id = String(row.caseId);
+    setCaseFees(prev => ({
+      ...prev,
+      selectedId: id,
+      cases: prev.cases.some(item => Number(item.id) === Number(id)) ? prev.cases
+        : [{ id, case_number: row.caseNumber, worker_name: row.workerName, employer_name: row.employerName }, ...prev.cases],
+    }));
+    setError(null);
+    setTab('case');
+  };
+
   if (!admin) return null;
 
   return <section className="hr-member-card" aria-label={t.title}>
     <div className="card-title"><h2>{t.title}</h2></div>
     <p className={styles.notice}>{t.lead}</p>
     <div className={styles.tabs} role="tablist" aria-label={t.title}>{[['case', t.byCase], ['monthly', t.monthly]].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? styles.tabActive : styles.tab} onClick={() => setTab(key)}>{label}</button>)}</div>
-    {tab === 'monthly' ? <HrCaseFeesMonthly/> : <>
+    {tab === 'monthly' ? <HrCaseFeesMonthly onOpenCase={openCase}/> : <>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {caseFees.loading ? <p>{t.loading}</p> : !caseFees.cases.length ? <p className={styles.muted}>{t.none}</p> : <>
       <label className={styles.caseFeesPicker}>{t.hiredCase}

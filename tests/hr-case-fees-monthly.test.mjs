@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { TL_DICTIONARY } from '../src/data/tl-dictionary.js';
-import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, formatMoney, normalizeFeeMonth, taipeiMonth } from '../src/lib/hr-case-fees.js';
+import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, buildMonthlyFeeCsv, filterMonthlyRowsUnpaid, formatMoney, normalizeFeeMonth, taipeiMonth } from '../src/lib/hr-case-fees.js';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const kase = (id, hiredOn, extra = {}) => ({ id, case_number: `C-${id}`, job_type: '工廠技術工', hired_on: hiredOn, worker_name: `W${id}`, employer_name: `E${id}`, ...extra });
@@ -85,13 +85,14 @@ test('API 與畫面：月報只給系統管理員；「案件費用」多一個�
   assert.match(store, /if \(!isAdminPrincipal\(principal\)\) return fail\(403, 'forbidden'\)/);
   assert.match(store, /AT TIME ZONE 'Asia\/Taipei'/);
   assert.match(store, /cand\.status='passed'/, '只列出已錄用的案件');
-  assert.match(store, /WHERE NOT EXISTS \(SELECT 1 FROM hr_case_fees x WHERE x\.case_id=v\.case_id AND x\.fee_type=v\.fee_type\)/, '補預設費用不重複建立');
+  const monthlyStore = store.slice(store.indexOf('export async function monthlyCaseFeeReport'));
+  assert.doesNotMatch(monthlyStore, /INSERT INTO hr_case_fees/, '月報讀取不補建費用');
 
-  const billing = await read('../src/components/HrBilling.jsx');
-  assert.match(billing, /import HrCaseFeesMonthly from '@\/components\/HrCaseFeesMonthly'/);
-  assert.match(billing, /byCase: '依案件', monthly: '每月應收'/);
-  assert.match(billing, /byCase: 'By case', monthly: 'Monthly receivables'/);
-  assert.match(billing, /tab === 'monthly' \? <HrCaseFeesMonthly\/>/);
+  const admin = await read('../src/components/HrCaseFeesAdmin.jsx');
+  assert.match(admin, /import HrCaseFeesMonthly from '@\/components\/HrCaseFeesMonthly'/);
+  assert.match(admin, /byCase: '依案件', monthly: '每月應收'/);
+  assert.match(admin, /byCase: 'By case', monthly: 'Monthly receivables'/);
+  assert.match(admin, /tab === 'monthly' \? <HrCaseFeesMonthly onOpenCase=\{openCase\}\/>/);
   for (const english of ['By case', 'Monthly receivables']) assert.ok(TL_DICTIONARY[english], `缺菲律賓語：${english}`);
 
   const monthly = await read('../src/components/HrCaseFeesMonthly.jsx');
@@ -101,4 +102,20 @@ test('API 與畫面：月報只給系統管理員；「案件費用」多一個�
   assert.match(monthly, /report=monthly/);
   assert.match(monthly, /formatFeeAmount\(fee\.amount, fee\.feeType\)/, '每項費用依費用類型顯示 NT$ 或 ₱');
   assert.doesNotMatch(monthly, /formatPeso/, '合計不可一律當披索');
+  assert.match(monthly, /buildMonthlyFeeCsv\(data, t\.labels\)/, '可匯出 CSV');
+  assert.match(monthly, /filterMonthlyRowsUnpaid\(data\?\.rows\)/, '可只看未收');
+  assert.match(monthly, /onOpenCase\?\.\(row\)/, '可按案件跳轉');
+});
+
+test('每月應收：未收篩選與 CSV 匯出', () => {
+  const cases = [kase(1, '2026-03-01'), kase(2, '2026-03-02')];
+  const fees = [fee(1, 1, 'certification_fee', 'employer', 6000), fee(2, 2, 'medical_first', 'worker', 4000, { status: 'paid', paid_on: '2026-03-05' })];
+  const report = assembleMonthlyFeeReport({ cases, fees, month: '2026-03' });
+  const unpaid = filterMonthlyRowsUnpaid(report.rows);
+  assert.deepEqual(unpaid.map(row => row.caseNumber), ['C-1']);
+  const csv = buildMonthlyFeeCsv(report);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.match(csv, /"month","hired_on","case_number"/);
+  assert.match(csv, /"2026-03","2026-03-01","C-1".*"certification_fee".*"TWD","6000","unpaid"/);
+  assert.match(csv, /"C-2".*"paid","2026-03-05"/);
 });

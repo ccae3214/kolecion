@@ -1,6 +1,6 @@
 // Case-fee DB operations (admin-only). Rules/pure helpers live in hr-case-fees.js.
 import { migrateOnce } from './migrate-once.js';
-import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, defaultFeePlan, isAdminPrincipal, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
+import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, defaultFeePlan, isAdminPrincipal, normalizeFeeBatchInput, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
 
 const fail = (status, code) => ({ status, body: { error: CASE_FEE_ERRORS[code] || code, code } });
 
@@ -67,7 +67,7 @@ const COLUMNS = `id,case_id,case_label,fee_type,payer,amount::float8 AS amount,s
 async function caseRow(db, caseId) {
   const id = Number(caseId);
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  return (await db.query('SELECT id,case_number,job_type FROM hr_cases WHERE id=$1', [id])).rows?.[0] || null;
+  return (await db.query('SELECT id,case_number,job_type,medical_status FROM hr_cases WHERE id=$1', [id])).rows?.[0] || null;
 }
 
 async function ensureDefaultCaseFees(db, found, actor) {
@@ -95,10 +95,9 @@ export async function listCaseFees(db, principal, caseId) {
   if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
   const found = await caseRow(db, caseId);
   if (!found) return fail(404, 'bad_case');
-  // Auto-create default fees by job type (idempotent; existing/voided types are not duplicated).
-  await ensureDefaultCaseFees(db, found, 'system:auto');
+  // 讀取不做任何寫入：舊案件由管理員用「依職類建立預設費用」補齊。
   const rows = (await db.query(`SELECT ${COLUMNS} FROM hr_case_fees WHERE case_id=$1 ORDER BY id`, [found.id])).rows || [];
-  return { status: 200, body: { fees: rows, jobType: found.job_type || '', caseNumber: found.case_number } };
+  return { status: 200, body: { fees: rows, jobType: found.job_type || '', caseNumber: found.case_number, medicalStatus: found.medical_status || '' } };
 }
 
 export async function listHiredCaseFeesCases(db, principal) {
@@ -154,6 +153,25 @@ export async function updateCaseFee(db, principal, body) {
   return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type } };
 }
 
+// 批次更新同一案件的費用（不改金額、不作廢；只動未作廢的列）。
+export async function batchUpdateCaseFees(db, principal, body) {
+  if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
+  const parsed = normalizeFeeBatchInput(body);
+  if (parsed.code) return fail(400, parsed.code);
+  const { caseId, status, ids, paidOn } = parsed.value;
+  const found = await caseRow(db, caseId);
+  if (!found) return fail(404, 'bad_case');
+  const params = [status];
+  let paidOnSet = 'paid_on=COALESCE(paid_on,CURRENT_DATE)';
+  if (status === 'unpaid') paidOnSet = 'paid_on=NULL';
+  else if (paidOn) { params.push(paidOn); paidOnSet = `paid_on=$${params.length}`; }
+  params.push(found.id);
+  let where = `case_id=$${params.length} AND voided_at IS NULL`;
+  if (ids) { params.push(ids); where += ` AND id=ANY($${params.length}::bigint[])`; }
+  const rows = (await db.query(`UPDATE hr_case_fees SET status=$1,${paidOnSet},updated_at=NOW() WHERE ${where} RETURNING id`, params)).rows || [];
+  return { status: 200, body: { ok: true, updated: rows.length, ids: rows.map(row => Number(row.id)), caseLabel: found.case_number || `#${found.id}` } };
+}
+
 // Void (not delete): preserves accounting/audit trail; no hard delete.
 export async function voidCaseFee(db, principal, body, actor) {
   if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
@@ -168,8 +186,7 @@ export async function voidCaseFee(db, principal, body, actor) {
 }
 
 // 每月錄用與應收費用：列出已錄用案件（依錄用日分月）與其費用。
-// 還沒有費用紀錄的案件（例如這個功能上線前錄用的）會先依職類補上預設費用（只補缺的、作廢過的項目不會復活），
-// 和 listCaseFees 的做法一致；一次批次寫入，不是一個案件一個案件查。
+// 讀取不補建費用；舊案件由管理員用「依職類建立預設費用」補齊。
 const HIRED_CASE_LIMIT = 20000;
 export async function monthlyCaseFeeReport(db, principal, monthInput) {
   if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
@@ -184,24 +201,7 @@ export async function monthlyCaseFeeReport(db, principal, monthInput) {
     WHERE EXISTS (SELECT 1 FROM hr_job_order_candidates cand WHERE cand.case_id=c.id AND cand.status='passed')
     ORDER BY c.created_at, c.id LIMIT ${HIRED_CASE_LIMIT}`)).rows || [];
   const ids = cases.map(item => Number(item.id));
-  let fees = ids.length ? (await db.query(`SELECT ${COLUMNS} FROM hr_case_fees WHERE case_id = ANY($1::bigint[]) ORDER BY id`, [ids])).rows || [] : [];
-  const existing = new Set(fees.map(fee => `${fee.case_id}:${fee.fee_type}`));
-  const missing = { caseIds: [], labels: [], types: [], payers: [], amounts: [] };
-  for (const item of cases) {
-    for (const plan of defaultFeePlan(item.job_type)) {
-      if (existing.has(`${item.id}:${plan.feeType}`)) continue;
-      missing.caseIds.push(Number(item.id)); missing.labels.push(item.case_number || `#${item.id}`);
-      missing.types.push(plan.feeType); missing.payers.push(plan.payer); missing.amounts.push(plan.amount);
-    }
-  }
-  if (missing.caseIds.length) {
-    const inserted = (await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,created_by)
-      SELECT v.case_id,v.label,v.fee_type,v.payer,v.amount,'system:auto'
-      FROM unnest($1::bigint[],$2::text[],$3::text[],$4::text[],$5::numeric[]) AS v(case_id,label,fee_type,payer,amount)
-      WHERE NOT EXISTS (SELECT 1 FROM hr_case_fees x WHERE x.case_id=v.case_id AND x.fee_type=v.fee_type)
-      RETURNING ${COLUMNS}`, [missing.caseIds, missing.labels, missing.types, missing.payers, missing.amounts])).rows || [];
-    fees = fees.concat(inserted);
-  }
+  const fees = ids.length ? (await db.query(`SELECT ${COLUMNS} FROM hr_case_fees WHERE case_id = ANY($1::bigint[]) ORDER BY id`, [ids])).rows || [] : [];
   return { status: 200, body: assembleMonthlyFeeReport({ cases, fees, month }) };
 }
 

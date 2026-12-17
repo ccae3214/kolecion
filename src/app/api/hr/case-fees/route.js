@@ -6,7 +6,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatFeeAmount, isAdminPrincipal } from '@/lib/hr-case-fees';
-import { createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
+import { batchUpdateCaseFees, createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,7 @@ export const dynamic = 'force-dynamic';
 //   GET    ?report=monthly[&month=YYYY-MM] → { month, months, rows, summary }（每月已錄用的工人與對應費用，依幣別分開）
 //   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note? } 新增單筆
 //   PATCH  { id, amount?, status?, paidOn?, note? }  更新
+//   PATCH  { type:'batch', caseId, status, paidOn?, ids? }  批次更新收款狀態／收款日
 //   PATCH  { type:'void-fee', id, reason }          作廢（保留紀錄，不硬刪除）
 
 const fail = (code, status) => NextResponse.json({ error: CASE_FEE_ERRORS[code] || code, code }, { status });
@@ -89,6 +90,11 @@ export async function PATCH(request) {
     if (body.type === 'void-fee') {
       const result = await voidCaseFee(pool, ctx.principal, body, actorName(ctx.session, ctx.principal));
       if (result.status < 300) await audit(ctx, '更新', result, `作廢案件費用「${zhLabel(result.body.feeType)}」`).catch(() => console.error('hr_case_fees_audit_failed'));
+      return respond(result);
+    }
+    if (body.type === 'batch') {
+      const result = await batchUpdateCaseFees(pool, ctx.principal, body);
+      if (result.status < 300) await audit(ctx, '更新', result, `批次更新 ${result.body.updated} 筆案件費用的收款狀態`).catch(() => console.error('hr_case_fees_audit_failed'));
       return respond(result);
     }
     const result = await updateCaseFee(pool, ctx.principal, body);

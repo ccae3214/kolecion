@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { CASE_FEE_LABELS, REPORT_CURRENCIES, formatFeeAmount, formatMoney } from '@/lib/hr-case-fees';
+import { CASE_FEE_LABELS, REPORT_CURRENCIES, buildMonthlyFeeCsv, filterMonthlyRowsUnpaid, formatFeeAmount, formatMoney } from '@/lib/hr-case-fees';
 import styles from './HrCaseFeesMonthly.module.css';
 
 // 每月錄用與應收費用（僅系統管理員）：依錄用日分月，列出當月已錄用的工人與對應的各項費用。
@@ -15,6 +15,7 @@ const COPY = {
     hired: '已錄用人數', totalDue: '應收', paidShort: '已收', outstandingShort: '未收', currencyName: { PHP: '菲律賓披索', TWD: '新台幣' },
     hiredOn: '錄用日', worker: '工人', employer: '雇主／職類', fees: '費用明細', subtotal: '小計', outstanding: '未收', paidLabel: '已收', unpaidLabel: '未收',
     monthTotal: '本月合計', noFees: '尚無費用', payers: { employer: '雇主', worker: '工人' }, labels: CASE_FEE_LABELS.zh,
+    filter: '篩選', allCases: '全部案件', unpaidOnly: '只看未收', exportCsv: '匯出 CSV', openCase: '查看案件', filtered: n => `符合 ${n} 筆`,
     errors: { forbidden: '只有系統管理員可以管理案件費用。', bad_month: '月份格式不正確，請用 YYYY-MM（例如 2026-03）。', server: '伺服器發生錯誤，請稍後再試。' },
   },
   en: {
@@ -23,6 +24,7 @@ const COPY = {
     hired: 'Workers hired', totalDue: 'Due', paidShort: 'Received', outstandingShort: 'Outstanding', currencyName: { PHP: 'Philippine pesos', TWD: 'New Taiwan dollars' },
     hiredOn: 'Hired on', worker: 'Worker', employer: 'Employer / job type', fees: 'Fees', subtotal: 'Subtotal', outstanding: 'Outstanding', paidLabel: 'Paid', unpaidLabel: 'Unpaid',
     monthTotal: 'Month total', noFees: 'No fees yet', payers: { employer: 'Employer', worker: 'Worker' }, labels: CASE_FEE_LABELS.en,
+    filter: 'Filter', allCases: 'All cases', unpaidOnly: 'Outstanding only', exportCsv: 'Export CSV', openCase: 'Open case', filtered: n => `${n} matching`,
     errors: { forbidden: 'Only system administrators can manage case fees.', bad_month: 'Invalid month. Use YYYY-MM (for example 2026-03).', server: 'Something went wrong on the server. Please try again later.' },
   },
   tl: {
@@ -31,6 +33,7 @@ const COPY = {
     hired: 'Mga manggagawang kinuha', totalDue: 'Dapat bayaran', paidShort: 'Natanggap na', outstandingShort: 'Hindi pa bayad', currencyName: { PHP: 'Piso ng Pilipinas', TWD: 'New Taiwan dollar' },
     hiredOn: 'Petsa ng pagkuha', worker: 'Manggagawa', employer: 'Employer / uri ng trabaho', fees: 'Mga bayarin', subtotal: 'Subtotal', outstanding: 'Hindi pa bayad', paidLabel: 'Bayad na', unpaidLabel: 'Hindi pa bayad',
     monthTotal: 'Kabuuan ng buwan', noFees: 'Wala pang bayarin', payers: { employer: 'Employer', worker: 'Manggagawa' }, labels: CASE_FEE_LABELS.en,
+    filter: 'Filter', allCases: 'Lahat ng kaso', unpaidOnly: 'Hindi pa bayad', exportCsv: 'I-export ang CSV', openCase: 'Buksan ang kaso', filtered: n => `${n} tugma`,
     errors: { forbidden: 'Mga system administrator lang ang maaaring mamahala ng mga bayarin sa kaso.', bad_month: 'Hindi tamang buwan. Gamitin ang YYYY-MM (halimbawa 2026-03).', server: 'May nangyaring error sa server. Subukan muli mamaya.' },
   },
 };
@@ -47,11 +50,12 @@ function Amounts({ byCurrency, field }) {
   return currencies.map(currency => <span key={currency} className={styles.stack}>{formatMoney(byCurrency[currency][field], currency)}</span>);
 }
 
-export default function HrCaseFeesMonthly() {
+export default function HrCaseFeesMonthly({ onOpenCase }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [state, setState] = useState({ loading: true, data: null, month: '' });
   const [error, setError] = useState(null);
+  const [unpaidOnly, setUnpaidOnly] = useState(false);
 
   const load = useCallback(async month => {
     try {
@@ -74,6 +78,15 @@ export default function HrCaseFeesMonthly() {
   const months = data?.months || [];
   const options = data && !months.some(item => item.month === data.month) ? [{ month: data.month, hired: 0 }, ...months] : months;
   const summary = data?.summary;
+  const visibleRows = unpaidOnly ? filterMonthlyRowsUnpaid(data?.rows) : (data?.rows || []);
+  const exportCsv = () => {
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([buildMonthlyFeeCsv(data, t.labels)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = `case-fees-${data.month}.csv`;
+    document.body.appendChild(link); link.click(); link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return <section className={styles.wrap} aria-label={t.monthTotal}>
     <p className={styles.lead}>{t.lead}</p>
@@ -85,7 +98,14 @@ export default function HrCaseFeesMonthly() {
             {options.map(item => <option key={item.month} value={item.month}>{item.month}（{t.people(item.hired)}）</option>)}
           </select>
         </label>
+        <label className={styles.picker}>{t.filter}
+          <select value={unpaidOnly ? 'unpaid' : 'all'} onChange={event => setUnpaidOnly(event.target.value === 'unpaid')}>
+            <option value="all">{t.allCases}</option><option value="unpaid">{t.unpaidOnly}</option>
+          </select>
+        </label>
+        <button type="button" className={styles.export} onClick={exportCsv} disabled={!data.rows.length}>{t.exportCsv}</button>
       </div>
+      {unpaidOnly && <p className={styles.muted}>{t.filtered(visibleRows.length)}</p>}
       <div className={styles.stats}>
         <div><span>{t.hired}</span><strong>{summary.hired}</strong></div>
         {activeCurrencies(summary.byCurrency).map(currency => {
@@ -93,10 +113,10 @@ export default function HrCaseFeesMonthly() {
           return <div key={currency}><span>{t.totalDue}（{currency} · {t.currencyName[currency]}）</span><strong>{formatMoney(bucket.total, currency)}</strong><small>{t.paidShort} {formatMoney(bucket.paid, currency)} · {t.outstandingShort} {formatMoney(bucket.outstanding, currency)}</small></div>;
         })}
       </div>
-      {data.rows.length ? <div className={styles.tableWrap}>
+      {visibleRows.length ? <div className={styles.tableWrap}>
         <table className={styles.table}>
-          <thead><tr><th>{t.hiredOn}</th><th>{t.worker}</th><th>{t.employer}</th><th>{t.fees}</th><th className={styles.num}>{t.subtotal}</th><th className={styles.num}>{t.outstanding}</th></tr></thead>
-          <tbody>{data.rows.map(row => <tr key={row.caseId} className={styles.row}>
+          <thead><tr><th>{t.hiredOn}</th><th>{t.worker}</th><th>{t.employer}</th><th>{t.fees}</th><th className={styles.num}>{t.subtotal}</th><th className={styles.num}>{t.outstanding}</th><th>{t.openCase}</th></tr></thead>
+          <tbody>{visibleRows.map(row => <tr key={row.caseId} className={styles.row}>
             <td data-label={t.hiredOn} className={styles.dateCell}>{row.hiredOn}</td>
             <td data-label={t.worker}>{row.workerName}<small className={styles.sub}>{row.caseNumber}</small></td>
             <td data-label={t.employer}>{row.employerName}<small className={styles.sub}>{row.jobType}</small></td>
@@ -107,8 +127,9 @@ export default function HrCaseFeesMonthly() {
             </li>)}</ul> : <span className={styles.muted}>{t.noFees}</span>}</td>
             <td data-label={t.subtotal} className={styles.num}><Amounts byCurrency={row.byCurrency} field="total"/></td>
             <td data-label={t.outstanding} className={styles.num}><Amounts byCurrency={row.byCurrency} field="outstanding"/></td>
+            <td data-label={t.openCase}><button type="button" className={styles.openCase} onClick={() => onOpenCase?.(row)}>{t.openCase}</button></td>
           </tr>)}</tbody>
-          <tfoot><tr className={styles.totalRow}><td colSpan={4} className={styles.totalLabel}>{t.monthTotal}（{t.people(summary.hired)}）</td><td data-label={t.subtotal} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="total"/></td><td data-label={t.outstanding} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="outstanding"/></td></tr></tfoot>
+          <tfoot><tr className={styles.totalRow}><td colSpan={4} className={styles.totalLabel}>{t.monthTotal}（{t.people(summary.hired)}）</td><td data-label={t.subtotal} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="total"/></td><td data-label={t.outstanding} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="outstanding"/></td><td/></tr></tfoot>
         </table>
       </div> : <p className={styles.muted}>{t.none}</p>}
     </>}

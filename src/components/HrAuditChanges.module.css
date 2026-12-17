@@ -7,6 +7,10 @@
 .scroll thead th{background:#f5f8f7;color:#5d6c71;font-weight:700}
 .scroll tbody th{color:#3d5158;font-weight:700;white-space:nowrap}
 .scroll tr:last-child th,.scroll tr:last-child td{border-bottom:none}
+.scroll table+table{margin-top:10px}
+.record{white-space:normal!important;min-width:150px}
 .before{color:#9a4a3c;background:#fdf4f2}
 .after{color:#22684f;background:#f1f9f5}
+.line+.line{margin-top:2px}
+.line{white-space:normal}
 .empty{color:#99a5a9;font-style:italic}

@@ -19,8 +19,8 @@ const FIELD_LABELS = {
 };
 
 const COPY = {
-  zh: { toggle: '查看變更內容', field: '欄位', before: '改之前', after: '改之後', empty: '（空白）' },
-  en: { toggle: 'Show changes', field: 'Field', before: 'Before', after: 'After', empty: '(empty)' },
+  zh: { toggle: '查看變更內容', field: '欄位', record: '紀錄', before: '改之前', after: '改之後', empty: '（空白）' },
+  en: { toggle: 'Show changes', field: 'Field', record: 'Record', before: 'Before', after: 'After', empty: '(empty)' },
 };
 
 function labelOf(field, lang) {
@@ -36,22 +36,37 @@ function show(value, t) {
   return String(value);
 }
 
-export default function HrAuditChanges({ before, after, lang = 'zh' }) {
-  if (!before && !after) return null;
+// 逐筆明細：一格列一筆被改到的紀錄，格內用「欄位：值」條列改前／改後。
+function fieldLines(fields, t) {
+  const entries = fields && typeof fields === 'object' && !Array.isArray(fields) ? Object.entries(fields) : [];
+  if (!entries.length) return <span className={styles.empty}>{t.empty}</span>;
+  return entries.map(([name, value]) => <div className={styles.line} key={name}><b>{name}</b>：{show(value, t)}</div>);
+}
+
+export default function HrAuditChanges({ before, after, details, lang = 'zh' }) {
   const rows = changeRows(before, after);
-  if (!rows.length) return null;
+  const list = Array.isArray(details) ? details.filter(item => item && typeof item === 'object') : [];
+  if (!rows.length && !list.length) return null;
   const t = COPY[lang === 'zh' ? 'zh' : 'en'];
   return <details className={styles.changes}>
-    <summary>{t.toggle}（{rows.length}）</summary>
+    <summary>{t.toggle}（{rows.length + list.length}）</summary>
     <div className={styles.scroll}>
-      <table>
+      {list.length > 0 && <table>
+        <thead><tr><th scope="col">{t.record}</th><th scope="col">{t.before}</th><th scope="col">{t.after}</th></tr></thead>
+        <tbody>{list.map((item, index) => <tr key={item.id ?? index}>
+          <th scope="row" className={styles.record}>{item.label || (item.id ? `#${item.id}` : `#${index + 1}`)}</th>
+          <td className={styles.before}>{fieldLines(item.before, t)}</td>
+          <td className={styles.after}>{fieldLines(item.after, t)}</td>
+        </tr>)}</tbody>
+      </table>}
+      {rows.length > 0 && <table>
         <thead><tr><th scope="col">{t.field}</th><th scope="col">{t.before}</th><th scope="col">{t.after}</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.field}>
           <th scope="row">{labelOf(row.field, lang)}</th>
           <td className={styles.before}>{show(row.before, t)}</td>
           <td className={styles.after}>{show(row.after, t)}</td>
         </tr>)}</tbody>
-      </table>
+      </table>}
     </div>
   </details>;
 }

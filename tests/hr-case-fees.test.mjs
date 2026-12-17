@@ -59,20 +59,39 @@ test('批次更新輸入驗證', () => {
   assert.equal(normalizeFeeBatchInput({ caseId: 1, status: 'paid', paidOn: '2026-02-30' }).code, 'bad_date');
 });
 
-test('批次更新只改未作廢的列，收款日可指定或沿用', async () => {
+const feeRow = (id, extra = {}) => ({ id, case_label: 'C-4', fee_type: 'medical_first', payer: 'worker', amount: 4000, status: 'unpaid', paid_on: null, note: '', ...extra });
+
+test('批次更新只改未作廢的列，收款日可指定或沿用，並逐筆留下明細', async () => {
   const calls = [];
   const db = { query: async (sql, params) => {
     if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 4, case_number: 'C-4' }] };
-    if (/UPDATE hr_case_fees/.test(sql)) { calls.push({ sql, params }); return { rows: [{ id: 1 }, { id: 2 }] }; }
+    if (/SELECT .* FROM hr_case_fees WHERE case_id=\$1/.test(sql)) {
+      calls.push({ kind: 'before', sql, params });
+      return { rows: [feeRow(1), feeRow(2, { fee_type: 'placement_fee', amount: 60000 })] };
+    }
+    if (/UPDATE hr_case_fees/.test(sql)) {
+      calls.push({ kind: 'update', sql, params });
+      return { rows: [feeRow(1, { status: 'paid', paid_on: '2026-12-17' }), feeRow(2, { fee_type: 'placement_fee', amount: 60000, status: 'paid', paid_on: '2026-12-17' })] };
+    }
     throw new Error(sql);
   } };
   const result = await batchUpdateCaseFees(db, { role: 'admin' }, { caseId: 4, status: 'paid', paidOn: '2026-12-17' });
+  const updates = calls.filter(call => call.kind === 'update');
   assert.equal(result.body.updated, 2);
-  assert.match(calls[0].sql, /voided_at IS NULL/);
-  assert.deepEqual(calls[0].params, ['paid', '2026-12-17', 4]);
+  assert.match(updates[0].sql, /voided_at IS NULL/);
+  assert.deepEqual(updates[0].params, ['paid', '2026-12-17', 4]);
+  // 摘要說 2 筆，明細要能查到是哪 2 筆、金額與改後的收款狀態／收款日。
+  assert.equal(result.body.auditDetails.length, 2);
+  assert.deepEqual(result.body.auditDetails.map(item => item.label), ['C-4 · 體檢費（第一次）', 'C-4 · Placement fee']);
+  assert.equal(result.body.auditDetails[0].before['收款狀態'], '未收');
+  assert.equal(result.body.auditDetails[0].after['收款狀態'], '已收');
+  assert.equal(result.body.auditDetails[0].after['收款日'], '2026-12-17');
+  assert.equal(result.body.auditDetails[0].before['金額'], '₱4,000');
+  assert.equal(result.body.auditDetails[1].before['金額'], '₱60,000');
   await batchUpdateCaseFees(db, { role: 'admin' }, { caseId: 4, status: 'unpaid', ids: [1] });
-  assert.match(calls[1].sql, /id=ANY\(\$3::bigint\[\]\)/);
-  assert.deepEqual(calls[1].params, ['unpaid', 4, [1]]);
+  const updates2 = calls.filter(call => call.kind === 'update');
+  assert.match(updates2[1].sql, /id=ANY\(\$3::bigint\[\]\)/);
+  assert.deepEqual(updates2[1].params, ['unpaid', 4, [1]]);
   assert.equal((await batchUpdateCaseFees(db, { role: 'worker' }, { caseId: 4, status: 'paid' })).status, 403);
 });
 
@@ -120,6 +139,7 @@ test('管理員依職類一鍵建立，已存在的項目不重複', async () =>
   const result = await createCaseFees(db, { role: 'admin' }, { caseId: 7, plan: true }, 'admin');
   assert.equal(result.body.created, 2);
   assert.deepEqual(inserts.map(p => [p[2], p[3], p[4]]), [['chinese_training_fee', 'worker', 20000], ['placement_fee', 'worker', 60000]]);
+  assert.equal(result.body.auditDetails.length, 2, '批次建立也要逐筆留下明細');
 });
 
 
@@ -209,6 +229,16 @@ test('費用資料只出現在管理員專用檔案，不外洩到工人／雇�
   assert.match(route, /type === 'void-fee'/);
   assert.doesNotMatch(route, /export async function DELETE/);
   assert.equal((route.match(/requestIsSameOrigin/g) || []).length, 3);
+});
+
+test('每種費用操作都把被改到的紀錄放進操作紀錄明細，而不是只有筆數', () => {
+  const store = readFileSync(join(SRC, 'lib/hr-case-fees-store.js'), 'utf8');
+  assert.match(store, /auditDetail\(row, null, paymentFields\(row\)\)/, '建立');
+  assert.match(store, /auditDetail\(after, diff\.before, diff\.after\)/, '單筆更新');
+  assert.match(store, /auditDetail\(row, paymentFields\(before\), paymentFields\(row\)\)/, '批次更新');
+  assert.match(store, /auditDetail\(after, voidFields\(current\), voidFields\(after\)\)/, '作廢');
+  const route = readFileSync(join(SRC, 'app/api/hr/case-fees/route.js'), 'utf8');
+  assert.match(route, /details: body\.auditDetails/, 'API 把明細寫進管理員操作紀錄');
 });
 
 

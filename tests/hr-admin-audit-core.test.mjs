@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  describeAdminOperation, targetIdOf, adminActionParams, lineAdminActionParams, adminAuditParams,
+  describeAdminOperation, targetIdOf, adminActionParams, lineAdminActionParams, adminAuditParams, ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL,
 } from '../src/lib/hr-admin-audit-core.js';
 
 const d = (method, type, body = {}, name = 'A', before = null, created = null) => describeAdminOperation(method, type, body, name, before, created);
@@ -61,6 +61,11 @@ test('網頁管理操作的紀錄：一律中文「{操作者}系統管理員{�
   assert.equal(adminActionParams({ session: { user: { name: 'Lee' } }, action: 'x', phrase: 'y' })[1], 'Lee');
   assert.equal(adminActionParams({ action: 'x', phrase: 'y' })[1], '系統管理員');
   assert.equal(adminAuditParams({ actorName: 'A', action: 'x', summary: 'S'.repeat(600) })[7].length, 500);
+});
+
+test('操作紀錄可另外存「被改到的每一筆」明細，不是只有摘要筆數', () => {
+  assert.match(ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, /summary,details_data\)/);
+  assert.match(ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, /\$9::jsonb\)/);
 });
 
 test('LINE 管理操作：有會員資料用會員名稱；.env 設定的管理者記「LINE 管理者」並附上 LINE ID', () => {

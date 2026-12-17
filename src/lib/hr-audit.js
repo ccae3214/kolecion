@@ -7,9 +7,9 @@ import { recordAgencyAction } from './hr-agency-audit.js';
 import { prepareWorkerLog, writeWorkerLog } from './hr-worker-log.js';
 import { prepareEmployerLog, writeEmployerLog } from './hr-employer-log.js';
 import {
-  ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, adminActionParams, adminActorName, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
+  ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, adminActionParams, adminActorName, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
 } from './hr-admin-audit-core.js';
-import { diffSnapshots, snapshotKindOf, takeSnapshot } from './hr-audit-snapshot.js';
+import { diffSnapshots, limitSize, snapshotKindOf, takeSnapshot } from './hr-audit-snapshot.js';
 
 // 系統管理員操作紀錄：記錄「哪一位系統管理員做了什麼操作」。
 // 紀錄失敗只會寫 log，不會影響原本的操作。
@@ -29,8 +29,8 @@ export function ensureAuditSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_admin_audit_log_created ON hr_admin_audit_log(created_at DESC, id DESC)');
-    // 改之前／改之後（只存變動的欄位，見 hr-audit-snapshot.js）。舊紀錄維持 NULL。
-    await pool.query('ALTER TABLE hr_admin_audit_log ADD COLUMN IF NOT EXISTS before_data JSONB, ADD COLUMN IF NOT EXISTS after_data JSONB');
+    // 改之前／改之後（只存變動的欄位，見 hr-audit-snapshot.js）、批次操作的逐筆明細。舊紀錄維持 NULL。
+    await pool.query('ALTER TABLE hr_admin_audit_log ADD COLUMN IF NOT EXISTS before_data JSONB, ADD COLUMN IF NOT EXISTS after_data JSONB, ADD COLUMN IF NOT EXISTS details_data JSONB');
   });
 }
 
@@ -119,10 +119,13 @@ async function write(ctx, response) {
 }
 
 // 給不走 withAdminAudit 的管理 API 直接寫入一筆操作紀錄（例如訓練中心工作區）；失敗只記 log。
+// input.details 是「被改到的每一筆紀錄」：摘要說 5 筆時，這裡要能查到是哪 5 筆。
 export async function recordAdminAction(input) {
   try {
     await ensureAuditSchema();
-    await pool.query(ADMIN_AUDIT_INSERT_SQL, adminActionParams(input));
+    const details = Array.isArray(input?.details) && input.details.length ? limitSize(input.details) : null;
+    if (details) await pool.query(ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, [...adminActionParams(input), JSON.stringify(details)]);
+    else await pool.query(ADMIN_AUDIT_INSERT_SQL, adminActionParams(input));
   } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
 }
 

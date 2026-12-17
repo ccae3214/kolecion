@@ -1,8 +1,33 @@
 // Case-fee DB operations (admin-only). Rules/pure helpers live in hr-case-fees.js.
 import { migrateOnce } from './migrate-once.js';
-import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, defaultFeePlan, isAdminPrincipal, normalizeFeeBatchInput, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
+import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, CASE_FEE_LABELS, defaultFeePlan, formatFeeAmount, isAdminPrincipal, normalizeFeeBatchInput, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
 
 const fail = (status, code) => ({ status, body: { error: CASE_FEE_ERRORS[code] || code, code } });
+
+// 操作紀錄的逐筆明細：摘要說「更新 5 筆」時，管理員要能展開看到是哪 5 筆、改了什麼。
+// 欄位名稱直接用中文，與本身也是中文的系統管理員操作紀錄一致。
+const AUDIT_FEE_COLUMNS = `id,case_label,fee_type,payer,amount,status,to_char(paid_on,'YYYY-MM-DD') AS paid_on,note,void_reason`;
+const feeName = type => CASE_FEE_LABELS.zh[type] || type || '費用';
+const auditLabel = row => `${row.case_label || ''} · ${feeName(row.fee_type)}`.trim();
+const paymentFields = row => ({
+  費目: feeName(row.fee_type),
+  付款人: row.payer === 'employer' ? '雇主' : '工作者',
+  金額: formatFeeAmount(row.amount, row.fee_type),
+  收款狀態: row.status === 'paid' ? '已收' : '未收',
+  收款日: row.paid_on || '—',
+  備註: row.note || '—',
+});
+const voidFields = row => ({ 狀態: row.voided_at ? '已作廢' : '有效', 作廢原因: row.void_reason || '—' });
+const auditDetail = (row, before, after) => ({ id: Number(row.id), label: auditLabel(row), before, after });
+const changedFields = (before, after) => {
+  const b = {}, a = {};
+  for (const key of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
+    if (String(before?.[key] ?? '') === String(after?.[key] ?? '')) continue;
+    b[key] = before?.[key] ?? '—';
+    a[key] = after?.[key] ?? '—';
+  }
+  return Object.keys(a).length ? { before: b, after: a } : { before: null, after: null };
+};
 
 export function ensureCaseFeeSchema(db) { return migrateOnce('case-fees', () => migrateCaseFeeSchema(db)); }
 
@@ -77,18 +102,19 @@ async function ensureDefaultCaseFees(db, found, actor) {
   const created = [];
   for (const item of defaultFeePlan(found.job_type)) {
     if (existing.has(item.feeType)) continue;
-    const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,
+    const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING ${AUDIT_FEE_COLUMNS}`,
       [found.id, label, item.feeType, item.payer, item.amount, String(actor || '')]);
-    created.push(inserted.rows[0].id);
+    created.push(inserted.rows[0]);
   }
-  return { created: created.length, label };
+  return { created: created.length, label, rows: created };
 }
 
 // Auto-create default fees when a case is hired (idempotent; does not duplicate existing/voided types).
 export async function ensureDefaultCaseFeesForCase(db, caseId, actor) {
   const found = await caseRow(db, caseId);
   if (!found) return { created: 0 };
-  return ensureDefaultCaseFees(db, found, actor);
+  const result = await ensureDefaultCaseFees(db, found, actor);
+  return { created: result.created, label: result.label };
 }
 
 export async function listCaseFees(db, principal, caseId) {
@@ -117,14 +143,16 @@ export async function createCaseFees(db, principal, body, actor) {
   const label = found.case_number || `#${found.id}`;
   if (body?.plan === true) {
     const result = await ensureDefaultCaseFees(db, found, actor);
-    return { status: 201, body: { ok: true, created: result.created, caseLabel: label } };
+    const auditDetails = result.rows.map(row => auditDetail(row, null, paymentFields(row)));
+    return { status: 201, body: { ok: true, created: result.created, caseLabel: label, auditDetails } };
   }
   const parsed = normalizeFeeInput(body);
   if (parsed.code) return fail(400, parsed.code);
   const v = parsed.value;
-  const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+  const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${AUDIT_FEE_COLUMNS}`,
     [found.id, label, v.feeType, v.payer, v.amount, v.note || '', actor]);
-  return { status: 201, body: { ok: true, id: inserted.rows[0].id, caseLabel: label, feeType: v.feeType, amount: v.amount } };
+  const row = inserted.rows[0];
+  return { status: 201, body: { ok: true, id: Number(row.id), caseLabel: label, feeType: v.feeType, amount: v.amount, auditDetails: [auditDetail(row, null, paymentFields(row))] } };
 }
 
 export async function updateCaseFee(db, principal, body) {
@@ -134,7 +162,7 @@ export async function updateCaseFee(db, principal, body) {
   const parsed = normalizeFeeInput(body, { partial: true });
   if (parsed.code) return fail(400, parsed.code);
   const v = parsed.value;
-  const current = (await db.query('SELECT id,case_label,fee_type,voided_at FROM hr_case_fees WHERE id=$1', [id])).rows?.[0];
+  const current = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS},voided_at FROM hr_case_fees WHERE id=$1`, [id])).rows?.[0];
   if (!current) return fail(404, 'bad_fee');
   if (current.voided_at) return fail(409, 'already_void');
   const sets = []; const params = [];
@@ -150,7 +178,10 @@ export async function updateCaseFee(db, principal, body) {
   if (!sets.length) return fail(400, 'bad_action');
   params.push(id);
   await db.query(`UPDATE hr_case_fees SET ${sets.join(',')},updated_at=NOW() WHERE id=$${params.length}`, params);
-  return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type } };
+  const after = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS},voided_at FROM hr_case_fees WHERE id=$1`, [id])).rows?.[0] || current;
+  const diff = changedFields(paymentFields(current), paymentFields(after));
+  const auditDetails = [auditDetail(after, diff.before, diff.after)];
+  return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type, auditDetails } };
 }
 
 // 批次更新同一案件的費用（不改金額、不作廢；只動未作廢的列）。
@@ -161,6 +192,11 @@ export async function batchUpdateCaseFees(db, principal, body) {
   const { caseId, status, ids, paidOn } = parsed.value;
   const found = await caseRow(db, caseId);
   if (!found) return fail(404, 'bad_case');
+  // 先記下即將被改的幾筆，更新後用同一批 id 對照，操作紀錄才看得到「是哪幾筆」。
+  const scopeParams = [found.id];
+  let scope = `case_id=$1 AND voided_at IS NULL`;
+  if (ids) { scopeParams.push(ids); scope += ` AND id=ANY($2::bigint[])`; }
+  const beforeRows = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS} FROM hr_case_fees WHERE ${scope} ORDER BY id`, scopeParams)).rows || [];
   const params = [status];
   let paidOnSet = 'paid_on=COALESCE(paid_on,CURRENT_DATE)';
   if (status === 'unpaid') paidOnSet = 'paid_on=NULL';
@@ -168,8 +204,13 @@ export async function batchUpdateCaseFees(db, principal, body) {
   params.push(found.id);
   let where = `case_id=$${params.length} AND voided_at IS NULL`;
   if (ids) { params.push(ids); where += ` AND id=ANY($${params.length}::bigint[])`; }
-  const rows = (await db.query(`UPDATE hr_case_fees SET status=$1,${paidOnSet},updated_at=NOW() WHERE ${where} RETURNING id`, params)).rows || [];
-  return { status: 200, body: { ok: true, updated: rows.length, ids: rows.map(row => Number(row.id)), caseLabel: found.case_number || `#${found.id}` } };
+  const rows = (await db.query(`UPDATE hr_case_fees SET status=$1,${paidOnSet},updated_at=NOW() WHERE ${where} RETURNING ${AUDIT_FEE_COLUMNS}`, params)).rows || [];
+  const beforeById = new Map(beforeRows.map(row => [Number(row.id), row]));
+  const auditDetails = rows.map(row => {
+    const before = beforeById.get(Number(row.id)) || row;
+    return auditDetail(row, paymentFields(before), paymentFields(row));
+  });
+  return { status: 200, body: { ok: true, updated: rows.length, ids: rows.map(row => Number(row.id)), caseLabel: found.case_number || `#${found.id}`, auditDetails } };
 }
 
 // Void (not delete): preserves accounting/audit trail; no hard delete.
@@ -178,11 +219,13 @@ export async function voidCaseFee(db, principal, body, actor) {
   const parsed = normalizeFeeVoidInput(body);
   if (parsed.code) return fail(parsed.code === 'bad_fee' ? 404 : 400, parsed.code);
   const { id, reason } = parsed.value;
-  const current = (await db.query('SELECT id,case_label,fee_type,voided_at FROM hr_case_fees WHERE id=$1', [id])).rows?.[0];
+  const current = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS},voided_at FROM hr_case_fees WHERE id=$1`, [id])).rows?.[0];
   if (!current) return fail(404, 'bad_fee');
   if (current.voided_at) return fail(409, 'already_void');
   await db.query("UPDATE hr_case_fees SET voided_at=NOW(),voided_by=$2,void_reason=$3,updated_at=NOW() WHERE id=$1", [id, String(actor || '').slice(0, 254), reason]);
-  return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type } };
+  const after = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS},voided_at FROM hr_case_fees WHERE id=$1`, [id])).rows?.[0] || { ...current, voided_at: new Date().toISOString(), void_reason: reason };
+  const auditDetails = [auditDetail(after, voidFields(current), voidFields(after))];
+  return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type, auditDetails } };
 }
 
 // 每月錄用與應收費用：列出已錄用案件（依錄用日分月）與其費用。

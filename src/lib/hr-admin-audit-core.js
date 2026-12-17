@@ -94,6 +94,11 @@ export const ADMIN_AUDIT_INSERT_SQL = `INSERT INTO hr_admin_audit_log(actor_memb
 export const ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL = `INSERT INTO hr_admin_audit_log(actor_member_id,actor_name,actor_email,action,target_type,target_id,target_name,summary,before_data,after_data)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb)`;
 
+// 直接呼叫 recordAdminAction 的 API（例如案件費用批次收款）可附上「異動明細」：
+// 一筆一筆列出被改到的紀錄，避免摘要只說「更新了 5 筆」卻查不到是哪 5 筆。
+export const ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL = `INSERT INTO hr_admin_audit_log(actor_member_id,actor_name,actor_email,action,target_type,target_id,target_name,summary,details_data)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`;
+
 export const adminActorName = (principal, session) => String(principal?.name || session?.user?.name || session?.user?.email || '系統管理員').slice(0, 160);
 
 // 依序對應 ADMIN_AUDIT_INSERT_SQL 的 $1～$8；所有文字欄位都截到資料表允許的長度。

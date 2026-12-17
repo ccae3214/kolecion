@@ -40,7 +40,7 @@ async function context() {
 
 async function audit(ctx, action, result, phrase) {
   const body = result.body;
-  await recordAdminAction({ principal: ctx.principal, session: ctx.session, action, type: 'billing', id: body.id || null, name: body.caseLabel || '', phrase });
+  await recordAdminAction({ principal: ctx.principal, session: ctx.session, action, type: 'billing', id: body.id || null, name: body.caseLabel || '', phrase, details: body.auditDetails });
 }
 const zhLabel = type => CASE_FEE_LABELS.zh[type] || type;
 

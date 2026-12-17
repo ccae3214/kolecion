@@ -32,7 +32,7 @@ async function fixture(browser, { width=390,height=844,lang='zh',ua,permission='
   const context = await browser.newContext({viewport:{width,height},userAgent:ua,hasTouch:width<1000,reducedMotion:'reduce'});
   try {
     const page = await context.newPage();
-    const errors = []; const requests = []; const chatWrites = []; const threadReads = []; let fail;
+    const errors = []; const requests = []; const chatWrites = []; const assistantCalls = []; const threadReads = []; let fail;
     let releaseRoom;
     const pendingRoom = new Promise(resolve=>{releaseRoom=resolve;});
     let seenSlowRoom = false, slowRoomSettled = false;
@@ -82,10 +82,11 @@ async function fixture(browser, { width=390,height=844,lang='zh',ua,permission='
         for(const [index,{roomId,message}] of chatWrites.entries())if(roomId===id&&message)thread.messages.push({id:100+index,sender_name:'Fixture Me',body:message,created_at:'2026-01-01T00:01:00.000Z'});
         return route.fulfill({json:thread});
       }
+      if(url.pathname==='/api/hr/assistant'){assistantCalls.push(req.postDataJSON());return route.fulfill({json:{reply:'Your case reply'}});}
       return route.fulfill({status:404,body:''});
     });
     await page.goto(base);
-    try { await run({page,requests,chatWrites,threadReads,setFail:value=>{fail=value;},releaseRoom,roomStarted:()=>seenSlowRoom,roomSettled:()=>slowRoomSettled}); }
+    try { await run({page,requests,assistantCalls,chatWrites,threadReads,setFail:value=>{fail=value;},releaseRoom,roomStarted:()=>seenSlowRoom,roomSettled:()=>slowRoomSettled}); }
     finally { releaseRoom(); }
     assert.deepEqual(errors,[],'No render error');
   } finally { await context.close(); }
@@ -98,61 +99,27 @@ async function check(name,settings,fn){
   catch(error){ fail++; console.error(`FAIL ${name}\n${error.stack}`); }
 }
 try {
-  for(const [width,height,lang,label] of [[320,740,'en','Alerts'],[375,812,'zh','通知'],[390,844,'tl','Abiso'],[844,390,'en','Alerts'],[1280,900,'zh','通知']]){
-    await check(`${width}x${height} ${lang}: visible compact toggle, one action on/off`,{width,height,lang},async ({page,requests})=>{
-      const toggle=page.getByRole('switch',{name:label,exact:true});
-      const heading=page.locator('#hr-chat-section header').first();
-      await expect(toggle).toBeEnabled(); await expect(toggle).toHaveAttribute('aria-checked','false');
-      await expect(toggle.locator('span')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-      const box=await toggle.boundingBox(), area=await heading.boundingBox();
-      assert.ok(box.width>=44&&box.height>=44&&box.x>=area.x&&box.x+box.width<=area.x+area.width);
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-      if(width<1000)await toggle.tap(); else await toggle.press('Space');
-      await expect(toggle).toHaveAttribute('aria-checked','true');
-      assert.deepEqual(requests.map(item=>item.type),['subscribe']);
-      assert.deepEqual(await page.evaluate(()=>window.pushTrace),['permission','browser-subscribe']);
-      await expect(toggle.locator('span')).toHaveCSS('background-color','rgb(23, 107, 84)');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+  for(const [width,height,lang,label,chip,heading] of [[320,740,'en','Assistant','Case progress','Your case reply'],[375,812,'zh','小幫手','案件進度','Your case reply'],[390,844,'tl','Assistant','Progreso ng kaso','Your case reply'],[844,390,'en','Assistant','Case progress','Your case reply'],[1280,900,'zh','小幫手','案件進度','Your case reply']]){
+    await check(`${width}x${height} ${lang}: no notification switch in the chat, assistant opens and answers`,{width,height,lang},async ({page,requests,assistantCalls})=>{
+      await expect(page.getByRole('switch')).toHaveCount(0);
+      const toggle=page.getByRole('button',{name:label,exact:true});
+      const header=page.locator('#hr-chat-section header').first();
       await expect(toggle).toBeEnabled();
-      await heading.screenshot({path:path.join(dir,`${width}-${lang}.png`)});
-      if(width<1000)await toggle.tap(); else await toggle.press('Enter');
-      await expect(toggle).toHaveAttribute('aria-checked','false');
-      assert.deepEqual(requests.map(item=>item.type),['subscribe','unsubscribe']);
-      assert.equal(requests[1].endpoint,'https://push.fixture.invalid/device');
+      await expect(toggle).toBeVisible(); await expect(header).toBeVisible();
+      const rect=element=>element.evaluate(node=>{const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};});
+      const box=await rect(toggle), area=await rect(header);
+      assert.ok(box.width>=40&&box.height>=40&&box.x>=area.x&&box.x+box.width<=area.x+area.width,'assistant button stays inside the heading');
+      if(width<1000)await toggle.tap(); else await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded','true');
+      const chipButton=page.getByRole('button',{name:chip,exact:true});
+      if(width<1000)await chipButton.tap(); else await chipButton.click();
+      await expect(page.getByText(heading)).toBeVisible();
+      assert.deepEqual(assistantCalls.map(item=>item.command),['cases']);
+      assert.equal(assistantCalls[0].lang,lang);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      assert.deepEqual(requests,[],'assistant never touches the push API');
     });
   }
-  await check('existing subscription sync, test notice, failed disable keeps lamp on and retry works',{permission:'granted',stored:true},async ({page,requests,setFail})=>{
-    const toggle=page.getByRole('switch',{name:'通知',exact:true});
-    await expect(toggle).toHaveAttribute('aria-checked','true');
-    await page.getByRole('button',{name:'傳送測試通知'}).tap();
-    await expect(page.getByText('已傳送測試通知，請看看是否收到。')).toBeVisible();
-    setFail('unsubscribe'); await toggle.tap();
-    await expect(page.getByText('無法關閉通知，請稍後再試。')).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-checked','true');
-    assert.deepEqual(await page.evaluate(()=>window.pushTrace),[]);
-    setFail(null); await toggle.tap();
-    await expect(toggle).toHaveAttribute('aria-checked','false');
-    await page.reload(); await expect(toggle).toBeEnabled(); await expect(toggle).toHaveAttribute('aria-checked','false');
-    assert.deepEqual(requests.map(item=>item.type),['subscribe','test','unsubscribe','unsubscribe']);
-  });
-  await check('failed subscribe does not light the lamp; retry after a failed config read',{configFailures:1},async ({page,requests,setFail})=>{
-    const toggle=page.getByRole('switch',{name:'通知',exact:true});
-    await expect(toggle).toBeEnabled(); setFail('subscribe'); await toggle.tap();
-    await expect(page.getByText('無法開啟通知，請稍後再試。')).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-checked','false');
-    setFail(null); await toggle.tap(); await expect(toggle).toHaveAttribute('aria-checked','true');
-    assert.deepEqual(requests.map(item=>item.type),['subscribe','subscribe']);
-  });
-  await check('iPhone browser shows Home Screen guidance without a fake toggle',{ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'},async ({page,requests})=>{
-    const help=page.getByRole('button',{name:'通知',exact:true});
-    await help.tap(); await expect(help).toHaveAttribute('aria-expanded','true');
-    await expect(page.getByText('iPhone 要先加到主畫面')).toBeVisible();
-    await help.tap(); await expect(help).toHaveAttribute('aria-expanded','false'); assert.deepEqual(requests,[]);
-  });
-  await check('denied permission displays browser guidance', {permission:'denied'}, async ({page,requests})=>{
-    await page.getByRole('button',{name:'通知',exact:true}).tap();
-    await expect(page.getByText('通知已被封鎖')).toBeVisible(); assert.deepEqual(requests,[]);
-  });
   await check('unconfigured push hides toggle but leaves refresh', {enabled:false},async ({page})=>{
     await expect(page.getByRole('button',{name:/Fixture Room 1/})).toBeVisible();
     await expect(page.getByRole('switch')).toHaveCount(0);
@@ -185,37 +152,6 @@ try {
     await expect(input).toHaveValue('');
     assert.deepEqual(chatWrites.filter(item=>item.message),[{roomId:2,message:'Fixture reply'}]);
     assert.equal(threadReads.at(-1),2);
-  });
-  await check('phone conversation header has its own notification switch; state stays in sync with the list header',{width:390,lang:'zh'},async ({page,requests})=>{
-    const toggle=page.getByRole('switch',{name:'通知',exact:true});
-    await page.getByRole('button',{name:/Fixture Room 2/}).tap();
-    await expect(page.getByText('Message for room 2')).toBeVisible();
-    // The page heading (with its switch) is collapsed while a conversation is open, so exactly one switch is left: the one in the conversation header.
-    await expect(toggle).toHaveCount(1);
-    await expect(page.locator('[class*="conversationHeader"]').getByRole('switch',{name:'通知',exact:true})).toBeVisible();
-    const box=await toggle.boundingBox();
-    assert.ok(box.width>=40&&box.height>=40&&box.x>=0&&box.x+box.width<=390,'switch stays inside the phone screen');
-    await expect(toggle).toHaveAttribute('aria-checked','false');
-    await toggle.tap();
-    await expect(toggle).toHaveAttribute('aria-checked','true');
-    assert.equal(requests[0].type,'subscribe');
-    assert.equal(requests.some(item=>item.type==='unsubscribe'),false);
-    await expect(page.locator('[class*="feedbackCompact"]')).toHaveCount(0); // nothing floats over the messages once it is on
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    await page.locator('[class*="backButton"]').tap();
-    await expect(toggle).toHaveCount(1);
-    await expect(toggle).toHaveAttribute('aria-checked','true'); // list header was told about the change
-    await toggle.tap();
-    await expect(toggle).toHaveAttribute('aria-checked','false');
-    await page.getByRole('button',{name:/Fixture Room 2/}).tap();
-    await expect(page.getByText('Message for room 2')).toBeVisible();
-    await expect(toggle).toHaveCount(1);
-    await expect(toggle).toHaveAttribute('aria-checked','false'); // and the other way around
-  });
-  await check('desktop keeps a single notification switch after opening a conversation',{width:1280,height:900,lang:'zh'},async ({page})=>{
-    await page.getByRole('button',{name:/Fixture Room 2/}).click();
-    await expect(page.getByText('Message for room 2')).toBeVisible();
-    await expect(page.getByRole('switch',{name:'通知',exact:true})).toHaveCount(1);
   });
 } finally { await browser.close(); }
 console.log(`${pass} passed, ${fail} failed; screenshots=${dir}`);

@@ -1,6 +1,6 @@
 // Case-fee DB operations (admin-only). Rules/pure helpers live in hr-case-fees.js.
 import { migrateOnce } from './migrate-once.js';
-import { CASE_FEE_ERRORS, defaultFeePlan, isAdminPrincipal, normalizeFeeInput, normalizeFeeVoidInput } from './hr-case-fees.js';
+import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, defaultFeePlan, isAdminPrincipal, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
 
 const fail = (status, code) => ({ status, body: { error: CASE_FEE_ERRORS[code] || code, code } });
 
@@ -135,3 +135,42 @@ export async function voidCaseFee(db, principal, body, actor) {
   await db.query("UPDATE hr_case_fees SET voided_at=NOW(),voided_by=$2,void_reason=$3,updated_at=NOW() WHERE id=$1", [id, String(actor || '').slice(0, 254), reason]);
   return { status: 200, body: { ok: true, id, caseLabel: current.case_label, feeType: current.fee_type } };
 }
+
+// 每月錄用與應收費用：列出已錄用案件（依錄用日分月）與其費用。
+// 還沒有費用紀錄的案件（例如這個功能上線前錄用的）會先依職類補上預設費用（只補缺的、作廢過的項目不會復活），
+// 和 listCaseFees 的做法一致；一次批次寫入，不是一個案件一個案件查。
+const HIRED_CASE_LIMIT = 20000;
+export async function monthlyCaseFeeReport(db, principal, monthInput) {
+  if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
+  let month = null;
+  if (monthInput !== undefined && monthInput !== null && String(monthInput).trim() !== '') {
+    month = normalizeFeeMonth(monthInput);
+    if (!month) return fail(400, 'bad_month');
+  }
+  const cases = (await db.query(`SELECT c.id,c.case_number,c.job_type,to_char(c.created_at AT TIME ZONE 'Asia/Taipei','YYYY-MM-DD') AS hired_on,
+      w.name AS worker_name,e.name AS employer_name
+    FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+    WHERE EXISTS (SELECT 1 FROM hr_job_order_candidates cand WHERE cand.case_id=c.id AND cand.status='passed')
+    ORDER BY c.created_at, c.id LIMIT ${HIRED_CASE_LIMIT}`)).rows || [];
+  const ids = cases.map(item => Number(item.id));
+  let fees = ids.length ? (await db.query(`SELECT ${COLUMNS} FROM hr_case_fees WHERE case_id = ANY($1::bigint[]) ORDER BY id`, [ids])).rows || [] : [];
+  const existing = new Set(fees.map(fee => `${fee.case_id}:${fee.fee_type}`));
+  const missing = { caseIds: [], labels: [], types: [], payers: [], amounts: [] };
+  for (const item of cases) {
+    for (const plan of defaultFeePlan(item.job_type)) {
+      if (existing.has(`${item.id}:${plan.feeType}`)) continue;
+      missing.caseIds.push(Number(item.id)); missing.labels.push(item.case_number || `#${item.id}`);
+      missing.types.push(plan.feeType); missing.payers.push(plan.payer); missing.amounts.push(plan.amount);
+    }
+  }
+  if (missing.caseIds.length) {
+    const inserted = (await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,created_by)
+      SELECT v.case_id,v.label,v.fee_type,v.payer,v.amount,'system:auto'
+      FROM unnest($1::bigint[],$2::text[],$3::text[],$4::text[],$5::numeric[]) AS v(case_id,label,fee_type,payer,amount)
+      WHERE NOT EXISTS (SELECT 1 FROM hr_case_fees x WHERE x.case_id=v.case_id AND x.fee_type=v.fee_type)
+      RETURNING ${COLUMNS}`, [missing.caseIds, missing.labels, missing.types, missing.payers, missing.amounts])).rows || [];
+    fees = fees.concat(inserted);
+  }
+  return { status: 200, body: assembleMonthlyFeeReport({ cases, fees, month }) };
+}
+

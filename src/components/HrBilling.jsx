@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import HrCaseFees from '@/components/HrCaseFees';
+import HrCaseFeesMonthly from '@/components/HrCaseFeesMonthly';
 import styles from './HrBilling.module.css';
 
 // 案件費用（PHP）：只給系統管理員使用，只處理已錄用案件。
@@ -15,6 +16,7 @@ const COPY = {
     hiredCase: '已錄用案件',
     none: '目前沒有已錄用案件。',
     failRead: '無法讀取已錄用案件。',
+    byCase: '依案件', monthly: '每月應收',
   },
   en: {
     title: 'Case fees',
@@ -23,6 +25,7 @@ const COPY = {
     hiredCase: 'Hired case',
     none: 'There are no hired cases yet.',
     failRead: 'Could not load hired cases.',
+    byCase: 'By case', monthly: 'Monthly receivables',
   },
 };
 
@@ -31,6 +34,7 @@ export default function HrBilling({ admin = false }) {
   const t = copyFor(COPY, lang);
   const [caseFees, setCaseFees] = useState({ loading: admin, cases: [], selectedId: '' });
   const [error, setError] = useState(null);
+  const [tab, setTab] = useState('case');
 
   const loadCaseFees = useCallback(async () => {
     if (!admin) return;
@@ -60,6 +64,8 @@ export default function HrBilling({ admin = false }) {
   return <section className="hr-member-card" aria-label={t.title}>
     <div className="card-title"><h2>{t.title}</h2></div>
     <p className={styles.notice}>{t.lead}</p>
+    <div className={styles.tabs} role="tablist" aria-label={t.title}>{[['case', t.byCase], ['monthly', t.monthly]].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? styles.tabActive : styles.tab} onClick={() => setTab(key)}>{label}</button>)}</div>
+    {tab === 'monthly' ? <HrCaseFeesMonthly/> : <>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {caseFees.loading ? <p>{t.loading}</p> : !caseFees.cases.length ? <p className={styles.muted}>{t.none}</p> : <>
       <label className={styles.caseFeesPicker}>{t.hiredCase}
@@ -68,6 +74,7 @@ export default function HrBilling({ admin = false }) {
         </select>
       </label>
       {caseFees.selectedId && <HrCaseFees caseId={caseFees.selectedId}/>}
+    </>}
     </>}
   </section>;
 }

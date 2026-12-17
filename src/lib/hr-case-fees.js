@@ -33,7 +33,7 @@ export const CASE_FEE_LABELS = {
 export const CASE_FEE_ERRORS = {
   forbidden: '只有系統管理員可以管理案件費用。', bad_body: '請求內容不正確。', bad_case: '找不到此案件。', bad_fee: '找不到此費用紀錄。',
   bad_type: '請選擇費用項目。', bad_amount: '金額不正確，請輸入大於 0、最多 10,000,000 的數字。', bad_date: '日期格式不正確。',
-  note_long: '備註太長（最多 300 字）。', bad_action: '不支援的操作。', reason_required: '請填寫作廢原因。', reason_long: '作廢原因太長（最多 300 字）。', already_void: '已經作廢。', server: '伺服器發生錯誤，請稍後再試。',
+  note_long: '備註太長（最多 300 字）。', bad_action: '不支援的操作。', bad_month: '月份格式不正確，請用 YYYY-MM（例如 2026-03）。', reason_required: '請填寫作廢原因。', reason_long: '作廢原因太長（最多 300 字）。', already_void: '已經作廢。', server: '伺服器發生錯誤，請稍後再試。',
 };
 
 export const isFamilyJobType = jobType => FAMILY_JOB_TYPES.includes(String(jobType || ''));
@@ -139,4 +139,70 @@ export const formatFeeAmount = (amount, feeType) => {
   return `${symbol}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 };
 export const formatPeso = amount => formatFeeAmount(amount, 'chinese_training_fee');
+// 依幣別格式化（TWD → NT$、PHP → ₱），月報的合計用。
+export const formatMoney = (amount, currency) => `${currency === 'TWD' ? 'NT$' : '₱'}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 export const isAdminPrincipal = principal => principal?.role === 'admin';
+
+// ---- 每月錄用與應收費用報表（僅系統管理員）----
+// 月份依「錄用日」＝案件建立日（錄用時才建立案件），以台灣時間（Asia/Taipei）計算。
+// 認證費是新台幣（TWD），其他費用是菲律賓披索（PHP）：合計一律分幣別，不把不同幣別加在一起。
+export const REPORT_CURRENCIES = ['PHP', 'TWD'];
+
+export function normalizeFeeMonth(value) {
+  const text = String(value ?? '').trim();
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(text) ? text : null;
+}
+
+export function taipeiMonth(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit' }).formatToParts(date);
+  return `${parts.find(part => part.type === 'year').value}-${parts.find(part => part.type === 'month').value}`;
+}
+
+const cents = value => Math.round((Number(value) || 0) * 100) / 100;
+function byCurrency(fees) {
+  const summary = summarizeFees(fees).byCurrency;
+  return Object.fromEntries(REPORT_CURRENCIES.map(currency => {
+    const bucket = summary[currency] || { total: 0, paid: 0, outstanding: 0 };
+    return [currency, { total: cents(bucket.total), paid: cents(bucket.paid), outstanding: cents(bucket.outstanding) }];
+  }));
+}
+
+// cases：已錄用案件（hired_on 為 YYYY-MM-DD）；fees：這些案件的費用紀錄（作廢的不計入、不列出）。
+// 回傳 { month, months, rows, summary }；沒指定月份時用最新有錄用的月份，都沒有就用本月。
+export function assembleMonthlyFeeReport({ cases = [], fees = [], month = null, now = new Date() } = {}) {
+  const feesByCase = new Map();
+  for (const fee of fees) {
+    if (fee?.voided_at) continue;
+    const key = Number(fee.case_id);
+    if (!feesByCase.has(key)) feesByCase.set(key, []);
+    feesByCase.get(key).push(fee);
+  }
+  const byMonth = new Map();
+  for (const item of cases) {
+    const key = String(item.hired_on || '').slice(0, 7);
+    if (!normalizeFeeMonth(key)) continue;
+    if (!byMonth.has(key)) byMonth.set(key, []);
+    byMonth.get(key).push(item);
+  }
+  const monthKeys = [...byMonth.keys()].sort().reverse();
+  const months = monthKeys.map(key => ({
+    month: key, hired: byMonth.get(key).length,
+    byCurrency: byCurrency(byMonth.get(key).flatMap(item => feesByCase.get(Number(item.id)) || [])),
+  }));
+  const selected = month || monthKeys[0] || taipeiMonth(now);
+  const rows = (byMonth.get(selected) || [])
+    .slice()
+    .sort((a, b) => String(a.hired_on).localeCompare(String(b.hired_on)) || Number(a.id) - Number(b.id))
+    .map(item => {
+      const list = (feesByCase.get(Number(item.id)) || []).slice().sort((a, b) => Number(a.id) - Number(b.id));
+      return {
+        caseId: Number(item.id), caseNumber: item.case_number || '', workerName: item.worker_name || '', employerName: item.employer_name || '',
+        jobType: item.job_type || '', hiredOn: item.hired_on,
+        fees: list.map(fee => ({ id: Number(fee.id), feeType: fee.fee_type, payer: fee.payer, currency: currencyForFeeType(fee.fee_type), amount: Number(fee.amount) || 0, status: fee.status, paidOn: fee.paid_on || null, note: fee.note || '' })),
+        byCurrency: byCurrency(list),
+      };
+    });
+  const monthFees = rows.flatMap(row => feesByCase.get(row.caseId) || []);
+  return { month: selected, months, rows, summary: { hired: rows.length, byCurrency: byCurrency(monthFees) } };
+}
+

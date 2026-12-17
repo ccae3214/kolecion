@@ -105,7 +105,9 @@ try {
       const toggle=page.getByRole('button',{name:label,exact:true});
       const header=page.locator('#hr-chat-section header').first();
       await expect(toggle).toBeEnabled();
-      const box=await toggle.boundingBox(), area=await header.boundingBox();
+      await expect(toggle).toBeVisible(); await expect(header).toBeVisible();
+      const rect=element=>element.evaluate(node=>{const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};});
+      const box=await rect(toggle), area=await rect(header);
       assert.ok(box.width>=40&&box.height>=40&&box.x>=area.x&&box.x+box.width<=area.x+area.width,'assistant button stays inside the heading');
       if(width<1000)await toggle.tap(); else await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded','true');

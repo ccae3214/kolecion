@@ -4,6 +4,8 @@
 .headingText>span{display:flex;align-items:center;gap:7px;color:#1f8366;font-size:12px;font-weight:800;letter-spacing:.12em}
 .heading h2{margin:7px 0 5px;font-size:21px;font-weight:800;color:#14231d}
 .heading p{margin:0;color:#6b7c73;font-size:13.5px;line-height:1.65}
+.assistantToggle{grid-column:2!important}
+.assistantToggleOn{background:#e8f5ee;border-color:#9fd3bb}
 .refresh{grid-column:3;grid-row:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid #e1e9e4;border-radius:12px;background:#fff;color:#176b54;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
 .refresh:hover{background:#f2f9f5;border-color:#cfe8dc;transform:rotate(30deg)}
 .layout{display:grid;grid-template-columns:minmax(210px,30%) 1fr;min-height:460px;border:1px solid #e1e9e4;border-radius:16px;overflow:hidden;background:#fff}
@@ -100,5 +102,3 @@
 @media(prefers-reduced-motion:reduce){.refresh,.composer button[type=submit]{transition:none}}
 
 /* 對話框標題列的通知開關：位置給說明視窗當定位基準；電腦版標題列已有開關，這個不顯示 */
-.notifyHost{display:none;position:relative;flex:none}
-@media(max-width:680px){.notifyHost{display:block}}

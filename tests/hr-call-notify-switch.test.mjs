@@ -41,14 +41,12 @@ test('Safari／Firefox：先要權限再讀設定、有逾時、錯誤會顯示�
   assert.equal((core.match(/config: '/g) || []).length, 3);
 });
 
-// 手機版進入對話後上方標題會收起（連同「通知」開關），所以對話框標題列要有自己的開關。
-test('對話框標題列有精簡版通知開關：只在手機版、進入對話後顯示，各處開關狀態同步', async () => {
+// 聊天室不再放通知開關（改由小鈴鐺面板與登入提示卡提供）；精簡版元件仍保留給其他地方使用。
+test('聊天室沒有通知開關，精簡版開關元件的行為不變，各處開關狀態同步', async () => {
   const chat = await read('../src/components/HrChat.jsx');
-  assert.ok(chat.includes('{narrow&&mobileChat&&<div className={styles.notifyHost}><HrCallNotify compact/></div>}'));
-  assert.ok(chat.indexOf('<HrCallNotify compact/>') > chat.indexOf('className={styles.conversationHeader}'), '開關在對話框標題列裡');
-  assert.ok(chat.includes("window.matchMedia?.('(max-width: 680px)')"), '只在手機版掛載，電腦版不會多一個同名開關');
+  assert.ok(!chat.includes('HrCallNotify'));
   const chatCss = await read('../src/components/HrChat.module.css');
-  assert.ok(chatCss.includes('.notifyHost{display:none;position:relative;flex:none}') && chatCss.includes('@media(max-width:680px){.notifyHost{display:block}}'));
+  assert.ok(!chatCss.includes('.notifyHost'));
   const source = await read('../src/components/HrCallNotify.jsx');
   assert.ok(source.includes("compact = false") && source.includes('styles.switchCompact') && source.includes('styles.feedbackCompact'));
   assert.ok(source.includes('{compact ? <><Bell size={16}') && source.includes(': t.button}<span className={styles.dot}'), '一般版的內容不變');

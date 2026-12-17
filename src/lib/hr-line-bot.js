@@ -1442,6 +1442,13 @@ export async function replyForHrLineEvent(event) {
     return memberMenuReply(principal, activeLanguage);
   }
   if (/^(說明|help)$/i.test(text)) return helpText(principal, activeLanguage);
+  return replyForMemberCommand(principal, text, activeLanguage);
+}
+
+// 會員的查詢指令（文件／待辦／體檢訓練／案件進度）。LINE 對話與網站聊天室的「小幫手」共用這一份，
+// 權限範圍也一樣：visibleCases／visibleRequirements／visibleTasks 都依登入者身分過濾。
+export async function replyForMemberCommand(principal, text, activeLanguage) {
+  const lower = String(text || '').trim().toLowerCase();
   if (!principal.role) return activeLanguage === 'en'
     ? 'Your member type request is awaiting administrator review. You can check case information after approval.'
     : activeLanguage === 'tl'
@@ -1536,4 +1543,27 @@ export async function notifyMemberApproved({ lineUserId, role, agencyType = null
   const language = (await refreshLanguageFromLineProfile(lineUserId))
     || (await getPreferredLanguage(lineUserId)) || (role === 'worker' ? 'en' : 'zh');
   await pushLineMessage(lineUserId, memberApprovedMessage(language, { role, agencyType, agencyName }));
+}
+// 網站聊天室「小幫手」：LINE bot 的查詢功能（案件進度、文件、待辦、體檢／訓練、我的身分）搬到網站內。
+// 查詢邏輯與權限範圍和 LINE 完全相同（replyForMemberCommand）；指令用按鈕或打字都可以。
+export const CHAT_ASSISTANT_COMMANDS = {
+  cases: { zh: '案件', en: 'cases', tl: 'kaso' },
+  documents: { zh: '文件', en: 'documents', tl: 'dokumento' },
+  tasks: { zh: '待辦', en: 'tasks', tl: 'gawain' },
+  training: { zh: '體檢', en: 'medical', tl: 'medical' },
+};
+const CHAT_ASSISTANT_HELP = {
+  zh: '我是 Kolecion 小幫手。點上方按鈕，或輸入「案件」、「文件」、「待辦」、「體檢」、「我的身分」，就能查詢你的帳號可以看到的進度。',
+  en: 'I’m the Kolecion assistant. Tap a button above, or type “cases”, “documents”, “tasks”, “medical” or “my identity” to check the progress your account can access.',
+  tl: 'Ako ang Kolecion assistant. Pindutin ang button sa itaas, o i-type ang “cases”, “documents”, “tasks”, “medical” o “my identity” para tingnan ang progreso na maa-access ng iyong account.',
+};
+export async function replyForChatAssistant(principal, input, language = 'zh') {
+  const lang = ['zh', 'en', 'tl'].includes(language) ? language : 'zh';
+  const text = String(input?.command ? (CHAT_ASSISTANT_COMMANDS[input.command]?.[lang] || '') : input?.text || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (!principal?.role) return lang === 'en' ? 'Your member type request is awaiting administrator review.' : lang === 'tl' ? 'Naghihintay pa ng pagsusuri ng administrator ang iyong kahilingan.' : '你的會員類型申請正在等待管理者審核。';
+  if (input?.command === 'identity' || /^(我的身分|我的身份|會員身分|會員身份|my identity|my membership|my member type|who am i|aking pagkakakilanlan|uri ng miyembro)$/i.test(text)) return identityReply(principal, lang);
+  if (!text || input?.command === 'help' || /^(說明|help)$/i.test(text)) return CHAT_ASSISTANT_HELP[lang];
+  const reply = await replyForMemberCommand(principal, text, lang);
+  // 不是查詢指令時，LINE 的 helpText 會提到圖文選單；聊天室改回聊天室專用的說明。
+  return reply === helpText(principal, lang) ? CHAT_ASSISTANT_HELP[lang] : reply;
 }

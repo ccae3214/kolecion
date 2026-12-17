@@ -229,8 +229,9 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
     if (loading || reminderCount === 0) return null;
   }
   const shownCount = loading ? 0 : reminderCount;
+  // 開啟手機推播的開關：鈴鐺裡永遠要找得到，所以放在「沒有提醒」的判斷之外（以前沒有任何提醒時整個開關跟著消失）。
+  const pushRow = <div className={styles.pushRow}><p>{inboxCopy.pushHint}</p><HrCallNotify /></div>;
   const body = <>
-    <div className={styles.pushRow}><p>{inboxCopy.pushHint}</p><HrCallNotify /></div>
     {inboxRows.length > 0 && <div className={styles.group}><h3>{inboxCopy.heading}</h3>{inboxRows.map(({ item, text }) => <button type="button" className={styles.item} key={`inbox-${item.id}`} onClick={() => { if (!item.read_at) void markInbox({ id: item.id }); }}><span className={item.read_at ? styles.dotRead : styles.dotChat}/><span className={styles.itemText}><strong>{text.title}</strong><small style={{ whiteSpace: 'pre-line', overflow: 'visible', textOverflow: 'clip' }}>{text.body}</small><small>{new Date(item.created_at).toLocaleString(lang === 'zh' ? 'zh-TW' : lang === 'tl' ? 'fil-PH' : 'en-US')}</small></span></button>)}{inbox.unread > 0 && <button type="button" className={styles.markAll} onClick={() => void markInbox({ all: true })}>{inboxCopy.markAll}</button>}</div>}
     {unreadRooms.length > 0 && <div className={styles.group}><h3>聊天室未讀</h3>{unreadRooms.map(room => <button type="button" className={styles.item} key={room.id} onClick={() => onOpenChat?.(Number(room.id))}><span className={styles.dotChat}/><span className={styles.itemText}><strong>{room.title}</strong><small>{translateChatSystemMessage(room.lastMessage, lang, text => translateHrText(text, 'en')) || '有新訊息'}</small></span><b>{room.unreadCount}</b></button>)}</div>}
     {expiryReminders.length > 0 && <div className={styles.group}><h3>到期提醒</h3>{expiryReminders.map(item => <button type="button" className={styles.item} key={`${item.kind}:${item.workerId}`} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.overdue ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{(REMINDER_LABELS[item.kind] || POST_ARRIVAL_LABELS[item.kind])[item.overdue ? 'overdue' : 'upcoming']}</strong><small>{item.workerName} · {item.dueOn} · {item.overdue ? `逾期 ${Math.abs(item.daysLeft)} 天` : item.daysLeft === 0 ? '今天' : `剩 ${item.daysLeft} 天`}</small></span></button>)}</div>}
@@ -240,6 +241,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   </>;
   if (!bell) return <section className={`${styles.panel} ${wide ? styles.panelWide : ''}`} aria-label="提醒">
     <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div><strong>{reminderCount}</strong></header>
+    {pushRow}
     {body}
   </section>;
   return <div className={styles.bellRoot} ref={rootRef}>
@@ -248,6 +250,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
     </button>
     {open && typeof document !== 'undefined' && createPortal(<section ref={popoverRef} className={styles.popover} style={{ position: 'fixed', top: popoverPosition.top, left: popoverPosition.left, right: popoverPosition.right, zIndex: 2147483000 }} role="dialog" aria-label="提醒">
       <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div>{shownCount > 0 && <strong>{shownCount}</strong>}</header>
+      {pushRow}
       {shownCount === 0 ? <p className={styles.empty}>{loading ? '正在讀取…' : '目前沒有提醒'}</p> : body}
     </section>, document.body)}
   </div>;

@@ -99,25 +99,34 @@ async function check(name,settings,fn){
   catch(error){ fail++; console.error(`FAIL ${name}\n${error.stack}`); }
 }
 try {
-  for(const [width,height,lang,label,chip,heading] of [[320,740,'en','Assistant','Case progress','Your case reply'],[375,812,'zh','小幫手','案件進度','Your case reply'],[390,844,'tl','Assistant','Progreso ng kaso','Your case reply'],[844,390,'en','Assistant','Case progress','Your case reply'],[1280,900,'zh','小幫手','案件進度','Your case reply']]){
-    await check(`${width}x${height} ${lang}: no notification switch in the chat, assistant opens and answers`,{width,height,lang},async ({page,requests,assistantCalls})=>{
+  for(const [width,height,lang,label,chip] of [[320,740,'en','Kolecion assistant','Case progress'],[375,812,'zh','Kolecion 小幫手','案件進度'],[390,844,'tl','Kolecion assistant','Progreso ng kaso'],[844,390,'en','Kolecion assistant','Case progress'],[1280,900,'zh','Kolecion 小幫手','案件進度']]){
+    await check(`${width}x${height} ${lang}: assistant is a chat in the room list, no notification switch, answers like a person`,{width,height,lang},async ({page,requests,assistantCalls})=>{
       await expect(page.getByRole('switch')).toHaveCount(0);
-      const toggle=page.getByRole('button',{name:label,exact:true});
-      const header=page.locator('#hr-chat-section header').first();
-      await expect(toggle).toBeEnabled();
-      await expect(toggle).toBeVisible(); await expect(header).toBeVisible();
-      const rect=element=>element.evaluate(node=>{const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};});
-      const box=await rect(toggle), area=await rect(header);
-      assert.ok(box.width>=40&&box.height>=40&&box.x>=area.x&&box.x+box.width<=area.x+area.width,'assistant button stays inside the heading');
-      if(width<1000)await toggle.tap(); else await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-expanded','true');
+      const entry=page.getByRole('button',{name:new RegExp(label)}).first();
+      await expect(entry).toBeVisible();
+      const tapOrClick=locator=>width<1000?locator.tap():locator.click();
+      await tapOrClick(entry);
+      await expect(page.locator('[class*="conversationHeader"]').getByText(label,{exact:true})).toBeVisible();
       const chipButton=page.getByRole('button',{name:chip,exact:true});
-      if(width<1000)await chipButton.tap(); else await chipButton.click();
-      await expect(page.getByText(heading)).toBeVisible();
+      await tapOrClick(chipButton);
+      await expect(page.locator('[class*="messageList"]').getByText('Your case reply').first()).toBeVisible();
       assert.deepEqual(assistantCalls.map(item=>item.command),['cases']);
       assert.equal(assistantCalls[0].lang,lang);
+      // typing works too (Enter sends)
+      const input=page.getByRole('textbox');
+      await input.fill('documents'); await input.press('Enter');
+      await expect.poll(()=>assistantCalls.length).toBe(2);
+      assert.equal(assistantCalls[1].text,'documents');
+      await expect(input).toHaveValue('');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       assert.deepEqual(requests,[],'assistant never touches the push API');
+      // switching to a normal room and back keeps the conversation
+      if(width<=700)await page.locator('[class*="backButton"]').tap();
+      await tapOrClick(page.getByRole('button',{name:/Fixture Room 2/}));
+      await expect(page.getByText('Message for room 2')).toBeVisible();
+      if(width<=700)await page.locator('[class*="backButton"]').tap();
+      await tapOrClick(entry);
+      await expect(page.locator('[class*="messageList"]').getByText('Your case reply').first()).toBeVisible();
     });
   }
   await check('unconfigured push hides toggle but leaves refresh', {enabled:false},async ({page})=>{

@@ -1,18 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, MessageCircle, Phone, RefreshCw, Search, Send, Users, Video, X } from 'lucide-react';
+import { ChevronLeft, MessageCircle, Phone, RefreshCw, Search, Send, Users, Video, X } from 'lucide-react';
 import styles from './HrChat.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
 import { readJson } from '@/lib/hr-read-json';
 import { localeFor, mapLeaves, tlText } from '@/lib/language';
-import HrChatAssistant from '@/components/HrChatAssistant';
+import HrChatAssistant, { AssistantRoomButton } from '@/components/HrChatAssistant';
 import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { chatRoomFromUrl, stripChatLinkParams } from '@/lib/hr-chat-link';
 
-const assistantText={zh:'小幫手',en:'Assistant',tl:'Assistant'};
 const EMPTY_THREAD={messages:[],members:[]};
 
 export default function HrChat() {
@@ -33,7 +32,12 @@ export default function HrChat() {
   // 手機版：先看聊天室清單，點進去才開啟對話（桌機版兩欄並排，不受影響）。
   const [mobileChat,setMobileChat]=useState(false);
   // 手機版進入對話後上方標題（含「通知」開關）會收起，所以對話框標題列要有自己的開關；電腦版標題一直看得到，不需要。
+  // 小幫手是聊天室清單最上面的一個「人」：選取它時右邊顯示小幫手對話（紀錄留在這裡，切換聊天室不會消失）。
   const [assistantOpen,setAssistantOpen]=useState(false);
+  const [assistantLog,setAssistantLog]=useState([]);
+  // 從網址／通知／私訊打開某個聊天室時，離開小幫手。
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與選取的聊天室同步
+  useEffect(()=>{setAssistantOpen(false);},[selectedRoomId]);
   const [draft,setDraft]=useState('');
   const [roomQuery,setRoomQuery]=useState('');
   const draftRef=useRef(null);
@@ -127,6 +131,7 @@ export default function HrChat() {
   function openDirectChat(memberId){return selectedRoomId?openDirect({roomId:selectedRoomId,targetMemberId:memberId}):undefined;}
   function openFriendChat(friend){return openDirect({type:'friend',targetKey:friend.key});}
 
+  const assistantActive=assistantOpen||rooms.length===0;
   const selectedRoom=rooms.find(room=>room.id===selectedRoomId);
   // 通話：只發出事件，由 HrCallProvider（整個 /hr 頁面一個）負責撥號與通話視窗。
   const callBase=lang!=='zh'?{voice:'Voice call',video:'Video call'}:{voice:'語音通話',video:'視訊通話'};
@@ -159,19 +164,19 @@ export default function HrChat() {
   return <section id="hr-chat-section" className={`${styles.chatCard} ${mobileChat?styles.chatOpen:''}`}>
     <header className={styles.heading}>
       <div className={styles.headingText}><span><MessageCircle size={17} aria-hidden="true"/> {text.label}</span><h2>{text.title}</h2><p>{text.description}</p></div>
-      <button type="button" className={`${styles.refresh} ${styles.assistantToggle} ${assistantOpen?styles.assistantToggleOn:''}`} onClick={()=>setAssistantOpen(value=>!value)} aria-expanded={assistantOpen} aria-label={assistantText[lang]||assistantText.zh} title={assistantText[lang]||assistantText.zh}><Bot size={17} aria-hidden="true"/></button>
       <button type="button" className={styles.refresh} onClick={()=>{setError('');loadRooms().then(()=>threadLoaderRef.current?.refresh()).catch(err=>setError(localizeError(err)));}} aria-label={text.refresh}><RefreshCw size={17} aria-hidden="true"/></button>
     </header>
-    {assistantOpen&&<HrChatAssistant onClose={()=>setAssistantOpen(false)}/>}
     {error&&<p className={styles.error} role="alert">{error}</p>}
-    {loading?<div className={styles.empty}>{text.loading}</div>:rooms.length===0?<div className={styles.empty}>{text.none}</div>:
+    {loading?<div className={styles.empty}>{text.loading}</div>:
       <div className={`${styles.layout} ${mobileChat?styles.showChat:styles.showList}`}>
-        <nav className={styles.roomList} aria-label={text.list}><div className={styles.searchBox} role="search"><Search size={15} aria-hidden="true"/><input type="search" value={roomQuery} onChange={event=>setRoomQuery(event.target.value)} placeholder={text.searchPlaceholder} aria-label={text.searchPlaceholder} maxLength={100}/>{roomQuery&&<button type="button" onClick={()=>setRoomQuery('')} aria-label={text.searchClear} title={text.searchClear}><X size={14} aria-hidden="true"/></button>}</div><div className={styles.friends}><button type="button" className={styles.friendsToggle} onClick={()=>setShowFriends(value=>!value)} aria-expanded={showFriends}><Users size={15}/><span>{text.friends} ({visibleFriends.length})</span></button>{(showFriends||(keyword&&visibleFriends.length>0))&&(visibleFriends.length?visibleFriends.map(friend=><div className={styles.friend} key={friend.key}><span><b>{friend.name}</b><small>{friendRole(friend)}{friend.detail?` · ${friend.detail}`:''}</small></span><button type="button" onClick={()=>void openFriendChat(friend)}>{text.privateChat}</button></div>):<p className={styles.friendsEmpty}>{canSearchMembers&&keyword?text.noMembers:text.noFriends}</p>)}</div>{keyword&&visibleRooms.length===0&&<p className={styles.friendsEmpty}>{text.noSearchResults}</p>}{visibleRooms.map(room=><button type="button" key={room.id} className={`${styles.room} ${selectedRoomId===room.id?styles.roomActive:''}`} onClick={()=>{setSelectedRoomId(room.id);setMobileChat(true);void markRoomRead(room.id);}}><strong>{room.roomType==='agency'?text.agency:room.roomType==='direct'?text.direct:room.roomType==='training_center'?text.trainingCenter:text.case}{room.unreadCount>0&&<i className={styles.unreadBadge}>{room.unreadCount>99?'99+':room.unreadCount}</i>}</strong><span>{displayRoomTitle(room)}</span><small>{localizeMessage(room.lastMessage)||(room.roomType==='agency'?text.agencySubtitle:room.roomType==='direct'?text.direct:room.roomType==='training_center'?text.trainingCenterSubtitle:text.caseSubtitle)}</small></button>)}</nav>
+        <nav className={styles.roomList} aria-label={text.list}><div className={styles.searchBox} role="search"><Search size={15} aria-hidden="true"/><input type="search" value={roomQuery} onChange={event=>setRoomQuery(event.target.value)} placeholder={text.searchPlaceholder} aria-label={text.searchPlaceholder} maxLength={100}/>{roomQuery&&<button type="button" onClick={()=>setRoomQuery('')} aria-label={text.searchClear} title={text.searchClear}><X size={14} aria-hidden="true"/></button>}</div><AssistantRoomButton active={assistantActive} preview={assistantLog.length?assistantLog[assistantLog.length-1].body.slice(0,40):''} onOpen={()=>{setShowMembers(false);setAssistantOpen(true);setMobileChat(true);}}/><div className={styles.friends}><button type="button" className={styles.friendsToggle} onClick={()=>setShowFriends(value=>!value)} aria-expanded={showFriends}><Users size={15}/><span>{text.friends} ({visibleFriends.length})</span></button>{(showFriends||(keyword&&visibleFriends.length>0))&&(visibleFriends.length?visibleFriends.map(friend=><div className={styles.friend} key={friend.key}><span><b>{friend.name}</b><small>{friendRole(friend)}{friend.detail?` · ${friend.detail}`:''}</small></span><button type="button" onClick={()=>void openFriendChat(friend)}>{text.privateChat}</button></div>):<p className={styles.friendsEmpty}>{canSearchMembers&&keyword?text.noMembers:text.noFriends}</p>)}</div>{keyword&&visibleRooms.length===0&&<p className={styles.friendsEmpty}>{text.noSearchResults}</p>}{visibleRooms.map(room=><button type="button" key={room.id} className={`${styles.room} ${!assistantActive&&selectedRoomId===room.id?styles.roomActive:''}`} onClick={()=>{setAssistantOpen(false);setSelectedRoomId(room.id);setMobileChat(true);void markRoomRead(room.id);}}><strong>{room.roomType==='agency'?text.agency:room.roomType==='direct'?text.direct:room.roomType==='training_center'?text.trainingCenter:text.case}{room.unreadCount>0&&<i className={styles.unreadBadge}>{room.unreadCount>99?'99+':room.unreadCount}</i>}</strong><span>{displayRoomTitle(room)}</span><small>{localizeMessage(room.lastMessage)||(room.roomType==='agency'?text.agencySubtitle:room.roomType==='direct'?text.direct:room.roomType==='training_center'?text.trainingCenterSubtitle:text.caseSubtitle)}</small></button>)}</nav>
         <div ref={conversationRef} className={styles.conversation}>
+          {assistantActive?<HrChatAssistant log={assistantLog} setLog={setAssistantLog} onBack={()=>setMobileChat(false)}/>:<>
           <div className={styles.conversationHeader}><button type="button" className={styles.backButton} onClick={()=>{setShowMembers(false);setMobileChat(false);}} aria-label={text.back}><ChevronLeft size={22}/></button><div className={styles.headerText}><strong>{selectedRoom&&displayRoomTitle(selectedRoom)}</strong><small>{selectedRoom&&(selectedRoom.roomType==='agency'?text.agencySubtitle:selectedRoom.roomType==='direct'?text.direct:selectedRoom.roomType==='training_center'?text.trainingCenterSubtitle:text.caseSubtitle)}<span className={styles.recentNote}> · {text.recent}</span></small></div>{selectedRoom&&<div className={`hr-call-actions ${styles.headerActions}`}><button type="button" className="hr-call-start" onClick={()=>startCall(false)} aria-label={callText.voice} title={callText.voice}><Phone size={16}/><span className={styles.actionLabel}>{callText.voice}</span></button><button type="button" className="hr-call-start" onClick={()=>startCall(true)} aria-label={callText.video} title={callText.video}><Video size={16}/><span className={styles.actionLabel}>{callText.video}</span></button>{selectedRoom.roomType!=='direct'&&<button type="button" className={styles.memberToggle} onClick={()=>setShowMembers(value=>!value)} aria-label={text.members} title={text.members}><Users size={16}/><span className={styles.actionLabel}>{text.members}</span> <span>({members.length})</span></button>}</div>}</div>
           {showMembers&&selectedRoom?.roomType!=='direct'&&<div className={styles.memberList}><strong>{text.members}</strong>{members.length?members.map(member=><div className={styles.member} key={member.id}><span><b>{member.name}</b><small>{member.role==='agency'?(member.agencyName||'仲介'):member.role==='worker'?'工作者':member.role==='employer'?'雇主':member.role==='training_center'?'訓練中心':member.role||''}</small></span><button type="button" onClick={()=>void openDirectChat(member.id)}>{text.privateChat}</button></div>):<p className={styles.empty}>—</p>}</div>}
           <div className={styles.messageList} aria-live="polite" ref={messageListRef} onScroll={event=>{const panel=event.currentTarget;followLatestRef.current=panel.scrollHeight-panel.scrollTop-panel.clientHeight<80;}}>{messages.length?messages.map(message=><article className={styles.message} key={message.id}><div className={styles.messageMeta}><strong>{message.sender_name}</strong><span>{new Date(message.created_at).toLocaleString(localeFor(lang),{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><p>{localizeMessage(message.body)}</p></article>):<div className={styles.empty}>{text.empty}</div>}</div>
           <form className={styles.composer} onSubmit={send}><HrEmojiPicker lang={lang} onPick={emoji=>pickInto(draftRef,draft,setDraft,emoji)} disabled={sending}/><textarea ref={draftRef} aria-label={text.placeholder} value={draft} onChange={event=>setDraft(event.target.value)} maxLength={3000} rows={2} placeholder={text.placeholder}/><button type="submit" disabled={sending||!draft.trim()} aria-label={text.send}><Send size={16}/><span className={styles.sendLabel}>{sending?text.sending:text.send}</span></button></form>
+          </>}
         </div>
       </div>}
   </section>;

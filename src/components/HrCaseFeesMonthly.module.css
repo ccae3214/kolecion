@@ -25,5 +25,37 @@
 .unpaid{background:#fff3cd;color:#7a5b00}
 .muted{margin:0;color:#72837a;font-size:13px}
 .error{margin:0;padding:8px 12px;border-radius:10px;background:#fdecea;color:#8a1c10;font-size:13px}
-@media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stack{display:block;white-space:nowrap}
+@media (max-width:860px){
+  .toolbar{align-items:stretch}
+  .picker{width:100%}
+  .picker select{width:100%;min-width:0}
+}
+@media (max-width:720px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tableWrap{overflow:visible;border:0}
+  .table{display:block;min-width:0}
+  .table thead{display:none}
+  .table tbody,.table tfoot,.table tr,.table td{display:block;width:100%}
+  .table tbody{display:grid;gap:12px}
+  .table tbody tr{border:1px solid #e5eef7;border-radius:14px;background:#fff;padding:10px 12px;box-shadow:0 4px 12px rgba(15,23,42,.04)}
+  .table tbody td{padding:8px 0;border-bottom:1px solid #edf2ee;text-align:left !important;white-space:normal}
+  .table tbody td:last-child{border-bottom:0;padding-bottom:0}
+  .table tbody td:first-child{padding-top:0}
+  .table tbody td::before{content:attr(data-label);display:block;margin-bottom:4px;color:#72837a;font-size:11px;font-weight:700;line-height:1.4}
+  .dateCell{font-weight:700;color:#334155}
+  .fees li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:6px 0;border-bottom:1px dashed #edf2ee}
+  .fees li:last-child{border-bottom:0;padding-bottom:0}
+  .feeName{min-width:0}
+  .amount{text-align:right}
+  .paid,.unpaid{justify-self:start}
+  .num{text-align:left !important;white-space:normal}
+  .table tfoot{display:block;margin-top:12px}
+  .table tfoot tr{border:1px solid #cfdad4;border-radius:14px;background:#f2f9f5;padding:10px 12px}
+  .table tfoot td{padding:6px 0;border:0 !important;background:transparent}
+  .totalLabel{font-size:14px}
+}
+@media (max-width:420px){
+  .stats{grid-template-columns:1fr}
+  .stats strong{font-size:15px}
+}

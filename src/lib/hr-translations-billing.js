@@ -2,6 +2,7 @@
 const CASE_FEE_TYPE_EN = {
   '認證費': 'Certification fee',
   '中文訓練費（Kolecion）': 'Chinese training fee (Kolecion)',
+  'CAV訓練費（Q8）': 'CAV training fee (Q8)',
   '體檢費（第一次）': 'Medical exam (first)',
   '體檢費（複檢）': 'Medical exam (recheck)',
   'Placement fee': 'Placement fee',

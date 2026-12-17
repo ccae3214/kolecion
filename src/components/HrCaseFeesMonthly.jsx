@@ -96,19 +96,19 @@ export default function HrCaseFeesMonthly() {
       {data.rows.length ? <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead><tr><th>{t.hiredOn}</th><th>{t.worker}</th><th>{t.employer}</th><th>{t.fees}</th><th className={styles.num}>{t.subtotal}</th><th className={styles.num}>{t.outstanding}</th></tr></thead>
-          <tbody>{data.rows.map(row => <tr key={row.caseId}>
-            <td>{row.hiredOn}</td>
-            <td>{row.workerName}<small className={styles.sub}>{row.caseNumber}</small></td>
-            <td>{row.employerName}<small className={styles.sub}>{row.jobType}</small></td>
-            <td>{row.fees.length ? <ul className={styles.fees}>{row.fees.map(fee => <li key={fee.id}>
+          <tbody>{data.rows.map(row => <tr key={row.caseId} className={styles.row}>
+            <td data-label={t.hiredOn} className={styles.dateCell}>{row.hiredOn}</td>
+            <td data-label={t.worker}>{row.workerName}<small className={styles.sub}>{row.caseNumber}</small></td>
+            <td data-label={t.employer}>{row.employerName}<small className={styles.sub}>{row.jobType}</small></td>
+            <td data-label={t.fees} className={styles.feesCell}>{row.fees.length ? <ul className={styles.fees}>{row.fees.map(fee => <li key={fee.id}>
               <span className={styles.feeName}>{t.labels[fee.feeType] || fee.feeType} <small className={styles.sub}>{t.payers[fee.payer]}</small></span>
               <span className={styles.amount}>{formatFeeAmount(fee.amount, fee.feeType)}</span>
               <span className={fee.status === 'paid' ? styles.paid : styles.unpaid}>{fee.status === 'paid' ? t.paidLabel : t.unpaidLabel}</span>
             </li>)}</ul> : <span className={styles.muted}>{t.noFees}</span>}</td>
-            <td className={styles.num}><Amounts byCurrency={row.byCurrency} field="total"/></td>
-            <td className={styles.num}><Amounts byCurrency={row.byCurrency} field="outstanding"/></td>
+            <td data-label={t.subtotal} className={styles.num}><Amounts byCurrency={row.byCurrency} field="total"/></td>
+            <td data-label={t.outstanding} className={styles.num}><Amounts byCurrency={row.byCurrency} field="outstanding"/></td>
           </tr>)}</tbody>
-          <tfoot><tr><td colSpan={4}>{t.monthTotal}（{t.people(summary.hired)}）</td><td className={styles.num}><Amounts byCurrency={summary.byCurrency} field="total"/></td><td className={styles.num}><Amounts byCurrency={summary.byCurrency} field="outstanding"/></td></tr></tfoot>
+          <tfoot><tr className={styles.totalRow}><td colSpan={4} className={styles.totalLabel}>{t.monthTotal}（{t.people(summary.hired)}）</td><td data-label={t.subtotal} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="total"/></td><td data-label={t.outstanding} className={styles.num}><Amounts byCurrency={summary.byCurrency} field="outstanding"/></td></tr></tfoot>
         </table>
       </div> : <p className={styles.muted}>{t.none}</p>}
     </>}

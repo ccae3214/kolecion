@@ -12,7 +12,7 @@ async function migrateCaseFeeSchema(db) {
     id BIGSERIAL PRIMARY KEY,
     case_id BIGINT REFERENCES hr_cases(id) ON DELETE SET NULL,
     case_label TEXT NOT NULL DEFAULT '',
-    fee_type TEXT NOT NULL CHECK(fee_type IN ('certification_fee','chinese_training_fee','medical_first','medical_recheck','placement_fee')),
+    fee_type TEXT NOT NULL CHECK(fee_type IN ('certification_fee','chinese_training_fee','cav_training_fee','medical_first','medical_recheck','placement_fee')),
     payer TEXT NOT NULL CHECK(payer IN ('employer','worker')),
     amount NUMERIC(12,2) NOT NULL CHECK(amount > 0),
     status TEXT NOT NULL DEFAULT 'unpaid' CHECK(status IN ('unpaid','paid')),
@@ -28,6 +28,37 @@ async function migrateCaseFeeSchema(db) {
   await db.query('ALTER TABLE hr_case_fees ADD COLUMN IF NOT EXISTS voided_at TIMESTAMPTZ');
   await db.query("ALTER TABLE hr_case_fees ADD COLUMN IF NOT EXISTS voided_by TEXT NOT NULL DEFAULT ''");
   await db.query("ALTER TABLE hr_case_fees ADD COLUMN IF NOT EXISTS void_reason TEXT NOT NULL DEFAULT ''");
+  await db.query(`DO $$
+  DECLARE cname text;
+  BEGIN
+    SELECT con.conname INTO cname
+    FROM pg_constraint con
+    JOIN pg_class rel ON rel.oid = con.conrelid
+    WHERE rel.relname = 'hr_case_fees' AND con.contype = 'c'
+      AND pg_get_constraintdef(con.oid) LIKE '%fee_type%'
+    LIMIT 1;
+    IF cname IS NOT NULL THEN
+      EXECUTE format('ALTER TABLE hr_case_fees DROP CONSTRAINT %I', cname);
+    END IF;
+    ALTER TABLE hr_case_fees ADD CONSTRAINT hr_case_fees_fee_type_check
+      CHECK (fee_type IN ('certification_fee','chinese_training_fee','cav_training_fee','medical_first','medical_recheck','placement_fee'));
+  EXCEPTION WHEN others THEN NULL;
+  END $$;`);
+  // One-time correction for the earlier mislabeling: domestic non-voided chinese_training_fee rows
+  // created at Q8 amount (29000) were meant to be CAV training fee. Do not touch real Kolecion
+  // Chinese training fee rows (20000) and do not create duplicates.
+  await db.query(`UPDATE hr_case_fees f
+    SET fee_type='cav_training_fee', updated_at=NOW()
+    FROM hr_cases c
+    WHERE f.case_id=c.id
+      AND c.job_type IN ('家庭看護','家庭幫傭')
+      AND f.fee_type='chinese_training_fee'
+      AND f.voided_at IS NULL
+      AND f.amount = 29000
+      AND NOT EXISTS (
+        SELECT 1 FROM hr_case_fees x
+        WHERE x.case_id=f.case_id AND x.fee_type='cav_training_fee' AND x.voided_at IS NULL
+      )`);
   await db.query('CREATE INDEX IF NOT EXISTS hr_case_fees_case ON hr_case_fees(case_id, id)');
 }
 

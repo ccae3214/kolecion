@@ -3,10 +3,11 @@
 export const FAMILY_JOB_TYPES = ['家庭看護', '家庭幫傭'];
 export const FACTORY_JOB_TYPES = ['工廠技術工'];
 
-export const CASE_FEE_TYPES = ['certification_fee', 'chinese_training_fee', 'medical_first', 'medical_recheck', 'placement_fee'];
+export const CASE_FEE_TYPES = ['certification_fee', 'chinese_training_fee', 'cav_training_fee', 'medical_first', 'medical_recheck', 'placement_fee'];
 export const CASE_FEE_PAYER = {
   certification_fee: 'employer',
   chinese_training_fee: 'worker',
+  cav_training_fee: 'worker',
   medical_first: 'worker',
   medical_recheck: 'worker',
   placement_fee: 'worker',
@@ -15,6 +16,7 @@ export const CASE_FEE_PAYER = {
 export const CASE_FEE_CURRENCY = {
   certification_fee: 'TWD',
   chinese_training_fee: 'PHP',
+  cav_training_fee: 'PHP',
   medical_first: 'PHP',
   medical_recheck: 'PHP',
   placement_fee: 'PHP',
@@ -22,13 +24,14 @@ export const CASE_FEE_CURRENCY = {
 export const CASE_FEE_DEFAULT_AMOUNT = {
   certification_fee: 6000,
   chinese_training_fee: 20000,
+  cav_training_fee: 29000,
   medical_first: 4000,
   medical_recheck: 2000,
   placement_fee: 60000,
 };
 export const CASE_FEE_LABELS = {
-  zh: { certification_fee: '認證費', chinese_training_fee: '中文訓練費（Kolecion）', medical_first: '體檢費（第一次）', medical_recheck: '體檢費（複檢）', placement_fee: 'Placement fee' },
-  en: { certification_fee: 'Certification fee', chinese_training_fee: 'Chinese training fee (Kolecion)', medical_first: 'Medical exam (first)', medical_recheck: 'Medical exam (recheck)', placement_fee: 'Placement fee' },
+  zh: { certification_fee: '認證費', chinese_training_fee: '中文訓練費（Kolecion）', cav_training_fee: 'CAV訓練費（Q8）', medical_first: '體檢費（第一次）', medical_recheck: '體檢費（複檢）', placement_fee: 'Placement fee' },
+  en: { certification_fee: 'Certification fee', chinese_training_fee: 'Chinese training fee (Kolecion)', cav_training_fee: 'CAV training fee (Q8)', medical_first: 'Medical exam (first)', medical_recheck: 'Medical exam (recheck)', placement_fee: 'Placement fee' },
 };
 export const CASE_FEE_ERRORS = {
   forbidden: '只有系統管理員可以管理案件費用。', bad_body: '請求內容不正確。', bad_case: '找不到此案件。', bad_fee: '找不到此費用紀錄。',
@@ -40,23 +43,23 @@ export const isFamilyJobType = jobType => FAMILY_JOB_TYPES.includes(String(jobTy
 
 // 這個職類預設要建立哪些費用。家庭類的 Placement fee 不一定，不預設；工廠才有 6 萬。
 // Default fee plan by job type.
-// 家庭看護/家庭幫傭: certification + Q8 Chinese training (29,000 PHP) + medical first. No placement fee.
+// 家庭看護/家庭幫傭: certification + CAV training fee (Q8, 29,000 PHP) + Kolecion Chinese training (20,000 PHP) + medical first. No placement fee.
 // 其他職類（含工廠/未分類）: Chinese training (20,000 PHP) + medical first + placement/handling fee (60,000 PHP).
 export function defaultFeePlan(jobType) {
   const type = String(jobType || '');
   const types = isFamilyJobType(type)
-    ? ['certification_fee', 'chinese_training_fee', 'medical_first']
+    ? ['certification_fee', 'cav_training_fee', 'chinese_training_fee', 'medical_first']
     : ['chinese_training_fee', 'medical_first', 'placement_fee'];
   return types.map(feeType => ({ feeType, payer: CASE_FEE_PAYER[feeType], amount: defaultAmountFor(feeType, type) }));
 }
 
 // Default amount by fee type + job type.
-// 家庭看護/家庭幫傭中文訓練費 = Q8 29,000 PHP；其他職類中文訓練費 = 20,000 PHP。
+// 家庭看護/家庭幫傭: CAV訓練費(Q8) 29,000 PHP + Kolecion中文訓練費 20,000 PHP。
+// 其他職類: 中文訓練費 20,000 PHP。
 // placement fee（辦件費）: 非家庭類 60,000 PHP；家庭類不帶入。
 export function defaultAmountFor(feeType, jobType) {
   const type = String(jobType || '');
   if (feeType === 'placement_fee') return isFamilyJobType(type) ? null : (CASE_FEE_DEFAULT_AMOUNT.placement_fee ?? 60000);
-  if (feeType === 'chinese_training_fee') return isFamilyJobType(type) ? 29000 : (CASE_FEE_DEFAULT_AMOUNT.chinese_training_fee ?? 20000);
   return CASE_FEE_DEFAULT_AMOUNT[feeType] ?? null;
 }
 

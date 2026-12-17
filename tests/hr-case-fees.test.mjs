@@ -9,19 +9,21 @@ import {
 import { createCaseFees, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '../src/lib/hr-case-fees-store.js';
 
 test('金額預設值符合約定', () => {
-  assert.deepEqual(CASE_FEE_DEFAULT_AMOUNT, { certification_fee: 6000, chinese_training_fee: 20000, medical_first: 4000, medical_recheck: 2000, placement_fee: 60000 });
+  assert.deepEqual(CASE_FEE_DEFAULT_AMOUNT, { certification_fee: 6000, chinese_training_fee: 20000, cav_training_fee: 29000, medical_first: 4000, medical_recheck: 2000, placement_fee: 60000 });
   assert.equal(CASE_FEE_PAYER.certification_fee, 'employer');
-  for (const type of ['chinese_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(CASE_FEE_PAYER[type], 'worker');
+  for (const type of ['chinese_training_fee', 'cav_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(CASE_FEE_PAYER[type], 'worker');
 });
 
-test('家庭類(Q8訓練費29000, 無辦件費)；非家庭類(含工廠/其他)收6萬PHP辦件費+中文訓練費20000', () => {
+test('家庭類收 CAV(Q8) 29000 + Kolecion中文訓練費20000，無辦件費；非家庭類收6萬PHP辦件費+中文訓練費20000', () => {
   for (const job of ['家庭看護', '家庭幫傭']) {
     const plan = defaultFeePlan(job);
-    assert.deepEqual(plan.map(row => row.feeType), ['certification_fee', 'chinese_training_fee', 'medical_first']);
-    assert.equal(plan.find(row => row.feeType === 'chinese_training_fee').amount, 29000);
+    assert.deepEqual(plan.map(row => row.feeType), ['certification_fee', 'cav_training_fee', 'chinese_training_fee', 'medical_first']);
+    assert.equal(plan.find(row => row.feeType === 'cav_training_fee').amount, 29000);
+    assert.equal(plan.find(row => row.feeType === 'chinese_training_fee').amount, 20000);
     assert.ok(!plan.some(row => row.feeType === 'placement_fee'));
     assert.equal(defaultAmountFor('placement_fee', job), null);
-    assert.equal(defaultAmountFor('chinese_training_fee', job), 29000);
+    assert.equal(defaultAmountFor('cav_training_fee', job), 29000);
+    assert.equal(defaultAmountFor('chinese_training_fee', job), 20000);
   }
   for (const job of ['工廠技術工', '餐廳服務', '']) {
     const plan = defaultFeePlan(job);
@@ -107,7 +109,7 @@ test('listCaseFees auto-creates default fees by job type (idempotent)', async ()
   } };
   const result = await listCaseFees(db, { role: 'admin' }, 7);
   assert.equal(result.status, 200);
-  assert.deepEqual(inserts.map(p => p[2]), ['certification_fee', 'chinese_training_fee', 'medical_first']);
+  assert.deepEqual(inserts.map(p => p[2]), ['certification_fee', 'cav_training_fee', 'chinese_training_fee', 'medical_first']);
   inserts.length = 0;
   const result2 = await listCaseFees(db, { role: 'admin' }, 7);
   assert.equal(result2.status, 200);
@@ -118,8 +120,8 @@ test('voided fee type is not auto-recreated', async () => {
   const inserts = [];
   const db = { query: async (sql, params) => {
     if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 8, case_number: 'C-8', job_type: '家庭看護' }] };
-    // medical_first was voided but still exists -> must NOT be recreated
-    if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [{ fee_type: 'certification_fee' }, { fee_type: 'chinese_training_fee' }, { fee_type: 'medical_first' }] };
+    // cav_training_fee was voided but still exists -> must NOT be recreated
+    if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [{ fee_type: 'certification_fee' }, { fee_type: 'cav_training_fee' }, { fee_type: 'chinese_training_fee' }, { fee_type: 'medical_first' }] };
     if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); return { rows: [{ id: 99 }] }; }
     if (/FROM hr_case_fees WHERE case_id=\$1 ORDER BY id/.test(sql)) return { rows: [] };
     throw new Error(sql);
@@ -204,9 +206,10 @@ test('費用資料只出現在管理員專用檔案，不外洩到工人／雇�
 
 test('認證費幣別為 TWD（雇主），其他案件費用為 PHP', () => {
   assert.equal(currencyForFeeType('certification_fee'), 'TWD');
-  for (const type of ['chinese_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(currencyForFeeType(type), 'PHP');
+  for (const type of ['chinese_training_fee', 'cav_training_fee', 'medical_first', 'medical_recheck', 'placement_fee']) assert.equal(currencyForFeeType(type), 'PHP');
   assert.equal(formatFeeAmount(6000, 'certification_fee'), 'NT$6,000');
   assert.equal(formatFeeAmount(20000, 'chinese_training_fee'), '₱20,000');
+  assert.equal(formatFeeAmount(29000, 'cav_training_fee'), '₱29,000');
 });
 test('畫面文案中英文成對', () => {
   const text = readFileSync(join(SRC, 'components/HrCaseFees.jsx'), 'utf8');

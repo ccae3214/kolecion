@@ -40,3 +40,24 @@ test('Safari／Firefox：先要權限再讀設定、有逾時、錯誤會顯示�
   assert.equal((core.match(/permissionTimeout:/g) || []).length, 3);
   assert.equal((core.match(/config: '/g) || []).length, 3);
 });
+
+// 手機版進入對話後上方標題會收起（連同「通知」開關），所以對話框標題列要有自己的開關。
+test('對話框標題列有精簡版通知開關：只在手機版、進入對話後顯示，各處開關狀態同步', async () => {
+  const chat = await read('../src/components/HrChat.jsx');
+  assert.ok(chat.includes('{narrow&&mobileChat&&<div className={styles.notifyHost}><HrCallNotify compact/></div>}'));
+  assert.ok(chat.indexOf('<HrCallNotify compact/>') > chat.indexOf('className={styles.conversationHeader}'), '開關在對話框標題列裡');
+  assert.ok(chat.includes("window.matchMedia?.('(max-width: 680px)')"), '只在手機版掛載，電腦版不會多一個同名開關');
+  const chatCss = await read('../src/components/HrChat.module.css');
+  assert.ok(chatCss.includes('.notifyHost{display:none;position:relative;flex:none}') && chatCss.includes('@media(max-width:680px){.notifyHost{display:block}}'));
+  const source = await read('../src/components/HrCallNotify.jsx');
+  assert.ok(source.includes("compact = false") && source.includes('styles.switchCompact') && source.includes('styles.feedbackCompact'));
+  assert.ok(source.includes('{compact ? <><Bell size={16}') && source.includes(': t.button}<span className={styles.dot}'), '一般版的內容不變');
+  assert.ok(source.includes('aria-label={compact ? t.button : undefined}'), '文字在手機版會隱藏，開關要有固定的名稱');
+  assert.ok(source.includes('{!compact && subscribed && <details') && source.includes('{!compact && subscribed && <button type="button" className={styles.test}'), '測試通知與保持收到通知的說明只放在完整版，精簡版不常駐浮動視窗');
+  assert.ok(source.includes('if (!compact || !message) return undefined;'), '精簡版的訊息幾秒後自動收起');
+  assert.ok(source.includes("const CHANGED_EVENT = 'hr-push-changed'"));
+  assert.ok(source.includes("kind === 'enable' || kind === 'disable'") && source.includes('detail: { source: self.current }'), '開啟或關閉後通知其他開關');
+  assert.ok(source.includes('event.detail?.source !== self.current') && source.includes('setSubscriptionState(null)'), '自己發出的事件不處理，其他開關重新確認');
+  const css = await read('../src/components/HrCallNotify.module.css');
+  for (const rule of ['.switchCompact{', '.feedbackCompact{position:absolute', '@media(max-width:680px){.compactLabel{display:none}}']) assert.ok(css.includes(rule), rule);
+});

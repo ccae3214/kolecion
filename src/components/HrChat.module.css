@@ -98,3 +98,7 @@
 .sendLabel{display:none}
 }
 @media(prefers-reduced-motion:reduce){.refresh,.composer button[type=submit]{transition:none}}
+
+/* 對話框標題列的通知開關：位置給說明視窗當定位基準；電腦版標題列已有開關，這個不顯示 */
+.notifyHost{display:none;position:relative;flex:none}
+@media(max-width:680px){.notifyHost{display:block}}

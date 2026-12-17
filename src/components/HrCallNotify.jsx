@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { NOTIFY_COPY, detectNotifyEnvironment, normalizeVapidPublicKey, urlBase64ToUint8Array } from '@/lib/hr-call-notify-client-core';
 import { copyFor, isSupportedLanguage } from '@/lib/language';
@@ -58,6 +59,8 @@ const sameKey = (buffer, bytes) => {
 
 // 記住「這台裝置的使用者開過通知」：瀏覽器自己丟掉訂閱（過期、清資料後權限還在）時，頁面會自動補訂閱，不用再手動重開。
 // 使用者自己按關閉就會清掉；沒有權限時不會自動跳權限詢問（只有權限已允許才會補）。
+// 同一頁可能同時有好幾個「通知」開關（聊天室標題、對話框、鈴鐺、提示卡）：其中一個開啟／關閉後，其他的要重新確認，不然會顯示舊狀態。
+const CHANGED_EVENT = 'hr-push-changed';
 const WANT_KEY = 'hr-push-wanted';
 const RESYNC_MS = 6 * 60 * 60 * 1000; // 網頁一直開著（尤其是已安裝的 App）時，每 6 小時回到前景就再確認一次訂閱
 const wantsPush = () => { try { return window.localStorage.getItem(WANT_KEY) === '1'; } catch { return false; } };
@@ -86,7 +89,7 @@ async function syncSubscription(config, language) {
   return true;
 }
 
-export default function HrCallNotify({ children, onStatus }) {
+export default function HrCallNotify({ children, onStatus, compact = false }) {
   const { lang } = useLanguage();
   const language = isSupportedLanguage(lang) ? lang : 'zh';
   const t = copyFor(NOTIFY_COPY, language);
@@ -98,6 +101,7 @@ export default function HrCallNotify({ children, onStatus }) {
   const [busy, setBusy] = useState(null);
   const action = useRef(false);
   const lastSync = useRef(0);
+  const self = useRef({});
   const [message, setMessage] = useState(null);
 
   const detect = useCallback(() => {
@@ -165,6 +169,20 @@ export default function HrCallNotify({ children, onStatus }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [config, language, canCheck, confirmed, subscribed]);
 
+  // 別的開關改了這台裝置的通知：清掉目前的確認結果，下面的檢查會重新讀取實際狀態。自己發出的事件不用處理。
+  useEffect(() => {
+    const onChanged = event => { if (event.detail?.source !== self.current) setSubscriptionState(null); };
+    window.addEventListener(CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(CHANGED_EVENT, onChanged);
+  }, []);
+
+  // 精簡版的訊息浮在對話上方，幾秒後自動收起，不要一直蓋住聊天內容。
+  useEffect(() => {
+    if (!compact || !message) return undefined;
+    const timer = setTimeout(() => setMessage(null), 8000);
+    return () => clearTimeout(timer);
+  }, [compact, message]);
+
   const visible = environment && (!config || config.enabled);
 
   // 錯誤訊息後面附上瀏覽器的錯誤代碼（例如 NotAllowedError），回報問題時比較好查。
@@ -230,7 +248,10 @@ export default function HrCallNotify({ children, onStatus }) {
     setBusy(kind);
     setMessage(null);
     try { await handler(); }
-    finally { action.current = false; setBusy(null); }
+    finally {
+      action.current = false; setBusy(null);
+      if (kind === 'enable' || kind === 'disable') window.dispatchEvent(new CustomEvent(CHANGED_EVENT, { detail: { source: self.current } }));
+    }
   };
 
   const guide = environment === 'ios-install' ? t.iosInstall : environment === 'denied' ? t.denied : null;
@@ -247,15 +268,15 @@ export default function HrCallNotify({ children, onStatus }) {
   };
 
   return <>
-    {visible && <button type="button" className={styles.switch} role={available ? 'switch' : undefined}
-      aria-checked={available ? subscribed : undefined} aria-expanded={!available ? showHelp : undefined}
+    {visible && <button type="button" className={`${styles.switch}${compact ? ` ${styles.switchCompact}` : ''}`} role={available ? 'switch' : undefined}
+      aria-label={compact ? t.button : undefined} aria-checked={available ? subscribed : undefined} aria-expanded={!available ? showHelp : undefined}
       aria-controls={!available && showHelp ? 'hr-call-notify-help' : undefined} aria-busy={checking || !!busy}
       disabled={checking || !!busy} onClick={touchToggle}
       title={`${t.button}：${checking || busy ? t.working : subscribed ? t.stateOn : t.stateOff}`}>
-      {t.button}<span className={styles.dot} aria-hidden="true" />
+      {compact ? <><Bell size={16} aria-hidden="true" /><span className={styles.compactLabel}>{t.button}</span></> : t.button}<span className={styles.dot} aria-hidden="true" />
     </button>}
     {children}
-    {visible && (subscribed || message || busy === 'enable' || (!available && showHelp)) && <div className={styles.feedback}>
+    {visible && ((!compact && subscribed) || message || busy === 'enable' || (!available && showHelp)) && <div className={`${styles.feedback}${compact ? ` ${styles.feedbackCompact}` : ''}`}>
       {busy === 'enable' && <p role="status">{t.working} {t.permissionHint}</p>}
       {message && <p className={`${styles.message} ${message.error ? styles.isError : ''}`} role="status">{message.text}</p>}
       {!available && showHelp && <div id="hr-call-notify-help">
@@ -263,11 +284,11 @@ export default function HrCallNotify({ children, onStatus }) {
         {plain && <p>{plain}</p>}
         <p>{t.lineNote}</p>
       </div>}
-      {subscribed && <details className={styles.keep}>
+      {!compact && subscribed && <details className={styles.keep}>
         <summary>{t.keep.title}</summary>
         <ul className={styles.steps}>{t.keep.steps.map(step => <li key={step}>{step}</li>)}</ul>
       </details>}
-      {subscribed && <button type="button" className={styles.test} disabled={!!busy} onClick={() => void run('test', sendTest)}>{busy === 'test' ? t.working : t.test}</button>}
+      {!compact && subscribed && <button type="button" className={styles.test} disabled={!!busy} onClick={() => void run('test', sendTest)}>{busy === 'test' ? t.working : t.test}</button>}
     </div>}
   </>;
 }

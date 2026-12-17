@@ -6,7 +6,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatFeeAmount, isAdminPrincipal } from '@/lib/hr-case-fees';
-import { createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
+import { createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
 // 案件費用（僅系統管理員；工人、雇主、仲介一律 403）。
 //   GET    不帶參數  → { cases }（只列已錄用案件，供「費用與請款」選擇）
 //   GET    ?caseId=  → { fees, jobType }
+//   GET    ?report=monthly[&month=YYYY-MM] → { month, months, rows, summary }（每月已錄用的工人與對應費用，依幣別分開）
 //   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note? } 新增單筆
 //   PATCH  { id, amount?, status?, paidOn?, note? }  更新
 //   PATCH  { type:'void-fee', id, reason }          作廢（保留紀錄，不硬刪除）
@@ -49,7 +50,9 @@ export async function GET(request) {
   try {
     const ctx = await context();
     if (ctx.error) return ctx.error;
-    const caseId = new URL(request.url).searchParams.get('caseId');
+    const params = new URL(request.url).searchParams;
+    if (params.get('report') === 'monthly') return respond(await monthlyCaseFeeReport(pool, ctx.principal, params.get('month')));
+    const caseId = params.get('caseId');
     return respond(caseId ? await listCaseFees(pool, ctx.principal, caseId) : await listHiredCaseFeesCases(pool, ctx.principal));
   } catch (error) {
     console.error('hr_case_fees_read_failed', error?.code || error?.name || 'Error');

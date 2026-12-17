@@ -168,7 +168,7 @@ test('費用資料只出現在管理員專用檔案，不外洩到工人／雇�
     return ['.js', '.jsx', '.mjs', '.css'].includes(path.slice(path.lastIndexOf('.'))) ? [path] : [];
   });
   const needle = /case-fee|case_fees|hr_case_fees|HrCaseFees/i;
-  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrBilling.jsx', 'components/HrBilling.module.css', 'lib/hr-migrations.js', 'app/api/hr/route.js']);
+  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrBilling.jsx', 'components/HrBilling.module.css', 'components/HrCaseFeesMonthly.jsx', 'lib/hr-migrations.js', 'app/api/hr/route.js']);
   const files = src(SRC).filter(path => needle.test(readFileSync(path, 'utf8'))).map(path => path.slice(SRC.length).replace(/\\/g, '/'));
   for (const f of files) assert.ok(allowed.has(f), 'unexpected file references case fees: ' + f);
   for (const required of ['lib/hr-case-fees-store.js','app/api/hr/case-fees/route.js','components/HrCaseFees.jsx','components/HrBilling.jsx']) assert.ok(files.includes(required), 'missing: '+required);

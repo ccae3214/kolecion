@@ -15,3 +15,9 @@
 .keep summary{display:flex;align-items:center;min-height:44px;color:#176b54;font-weight:700;cursor:pointer;touch-action:manipulation}
 .keep summary:focus-visible{outline:2px solid #176b54;outline-offset:2px}
 .keep .steps{list-style:disc}
+
+/* 對話框標題列裡的精簡版：鈴鐺圖示＋指示燈，說明與錯誤訊息從按鈕下方展開 */
+.switchCompact{grid-column:auto;grid-row:auto;min-width:40px;min-height:40px;padding:0 10px}
+.compactLabel{display:inline}
+.feedbackCompact{position:absolute;top:calc(100% + 6px);right:0;z-index:30;box-sizing:border-box;width:min(320px,calc(100vw - 24px));padding:10px 12px;border:1px solid #d3dfd8;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(20,35,29,.16)}
+@media(max-width:680px){.compactLabel{display:none}}

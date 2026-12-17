@@ -186,6 +186,37 @@ try {
     assert.deepEqual(chatWrites.filter(item=>item.message),[{roomId:2,message:'Fixture reply'}]);
     assert.equal(threadReads.at(-1),2);
   });
+  await check('phone conversation header has its own notification switch; state stays in sync with the list header',{width:390,lang:'zh'},async ({page,requests})=>{
+    const toggle=page.getByRole('switch',{name:'通知',exact:true});
+    await page.getByRole('button',{name:/Fixture Room 2/}).tap();
+    await expect(page.getByText('Message for room 2')).toBeVisible();
+    // The page heading (with its switch) is collapsed while a conversation is open, so exactly one switch is left: the one in the conversation header.
+    await expect(toggle).toHaveCount(1);
+    await expect(page.locator('[class*="conversationHeader"]').getByRole('switch',{name:'通知',exact:true})).toBeVisible();
+    const box=await toggle.boundingBox();
+    assert.ok(box.width>=40&&box.height>=40&&box.x>=0&&box.x+box.width<=390,'switch stays inside the phone screen');
+    await expect(toggle).toHaveAttribute('aria-checked','false');
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-checked','true');
+    assert.equal(requests[0].type,'subscribe');
+    assert.equal(requests.some(item=>item.type==='unsubscribe'),false);
+    await expect(page.locator('[class*="feedbackCompact"]')).toHaveCount(0); // nothing floats over the messages once it is on
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.locator('[class*="backButton"]').tap();
+    await expect(toggle).toHaveCount(1);
+    await expect(toggle).toHaveAttribute('aria-checked','true'); // list header was told about the change
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-checked','false');
+    await page.getByRole('button',{name:/Fixture Room 2/}).tap();
+    await expect(page.getByText('Message for room 2')).toBeVisible();
+    await expect(toggle).toHaveCount(1);
+    await expect(toggle).toHaveAttribute('aria-checked','false'); // and the other way around
+  });
+  await check('desktop keeps a single notification switch after opening a conversation',{width:1280,height:900,lang:'zh'},async ({page})=>{
+    await page.getByRole('button',{name:/Fixture Room 2/}).click();
+    await expect(page.getByText('Message for room 2')).toBeVisible();
+    await expect(page.getByRole('switch',{name:'通知',exact:true})).toHaveCount(1);
+  });
 } finally { await browser.close(); }
 console.log(`${pass} passed, ${fail} failed; screenshots=${dir}`);
 process.exitCode=fail?1:0;

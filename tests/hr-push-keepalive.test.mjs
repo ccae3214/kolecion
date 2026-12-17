@@ -73,7 +73,7 @@ test('通知開啟後顯示「怎麼保持收得到通知」，中文、英文�
   const core = await read('../src/lib/hr-call-notify-client-core.js');
   assert.equal((core.match(/keep: \{ title:/g) || []).length, 3);
   const component = await read('../src/components/HrCallNotify.jsx');
-  assert.ok(component.includes('{subscribed && <details className={styles.keep}>') && component.includes('t.keep.steps.map'));
+  assert.ok(component.includes('{!compact && subscribed && <details className={styles.keep}>') && component.includes('t.keep.steps.map'));
   const { NOTIFY_COPY } = await import('../src/lib/hr-call-notify-client-core.js');
   for (const lang of ['zh', 'en', 'tl']) assert.equal(NOTIFY_COPY[lang].keep.steps.length, 5, lang);
   assert.notEqual(NOTIFY_COPY.tl.keep.title, NOTIFY_COPY.en.keep.title);

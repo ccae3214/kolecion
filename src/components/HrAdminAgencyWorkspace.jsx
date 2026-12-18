@@ -52,38 +52,40 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   }, [data?.employers, data?.jobOrders, data?.cases, data?.workers, agencyId]);
   const members = useMemo(() => (data?.members || []).filter(item => Number(item.agency_id) === Number(agencyId)), [data?.members, agencyId]);
 
-  return <section className={styles.workspace} aria-label={isTaiwan ? t.taiwan : t.philippines}>
-    <div className={styles.picker}>
-      <label>{t.pick}
-        <select value={agencyId} onChange={event => setAgencyId(event.target.value)}>
-          <option value="">{isTaiwan ? t.taiwan : t.philippines}</option>
-          {agencies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>
-      <p>{t.pickHint}</p>
-    </div>
-    {!agencies.length && <p className={styles.empty}>{t.none}</p>}
-    {agency && <>
-      <p className={styles.banner} role="status">{t.banner(agency.name)}</p>
-      <div className={styles.overview}>
-        <h2>{t.overview(agency.name)}</h2>
-        <div className={styles.stats}>
-          <span>{t.employers(own.employers.length)}</span>
-          <span>{t.workers(own.workers.length)}</span>
-          <span>{t.cases(own.cases.length)}</span>
-          <span>{t.members(members.length)}</span>
-        </div>
+  return <div className="hr-member-shell hr-embedded">
+    <section className="hr-member-card" aria-label={isTaiwan ? t.taiwan : t.philippines}>
+      <div className={styles.picker}>
+        <label>{t.pick}
+          <select value={agencyId} onChange={event => setAgencyId(event.target.value)}>
+            <option value="">{isTaiwan ? t.taiwan : t.philippines}</option>
+            {agencies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+        <p>{t.pickHint}</p>
       </div>
-      <HrAgencyProfile key={`profile-${agency.id}`} agencyId={agency.id} />
-      {isTaiwan ? <>
-        <HrAgencyRecords key={`records-${agency.id}`} agencyId={agency.id} employers={own.employers} jobOrders={own.jobOrders} cases={own.cases} />
-        <HrEmployerDocuments key={`employer-docs-${agency.id}`} agencyId={agency.id} employers={own.employers} />
-        <HrPostArrival key={`post-arrival-${agency.id}`} agencyId={agency.id} />
-      </> : <>
-        <HrAgencyWorkerRequests key={`worker-requests-${agency.id}`} agencyId={agency.id} />
-        <HrWelfareFollowups key={`followups-${agency.id}`} agencyId={agency.id} />
-      </>}
-      <HrAgencyAuditLog key={`audit-${agency.id}`} agencyId={agency.id} />
-    </>}
-  </section>;
+      {!agencies.length && <p className={styles.empty}>{t.none}</p>}
+      {agency && <div className={styles.content}>
+        <p className={styles.banner} role="status">{t.banner(agency.name)}</p>
+        <div className={styles.overview}>
+          <h2>{t.overview(agency.name)}</h2>
+          <div className={styles.stats}>
+            <span>{t.employers(own.employers.length)}</span>
+            <span>{t.workers(own.workers.length)}</span>
+            <span>{t.cases(own.cases.length)}</span>
+            <span>{t.members(members.length)}</span>
+          </div>
+        </div>
+        <HrAgencyProfile key={`profile-${agency.id}`} agencyId={agency.id} />
+        {isTaiwan ? <>
+          <HrAgencyRecords key={`records-${agency.id}`} agencyId={agency.id} employers={own.employers} jobOrders={own.jobOrders} cases={own.cases} />
+          <HrEmployerDocuments key={`employer-docs-${agency.id}`} agencyId={agency.id} employers={own.employers} />
+          <HrPostArrival key={`post-arrival-${agency.id}`} agencyId={agency.id} />
+        </> : <>
+          <HrAgencyWorkerRequests key={`worker-requests-${agency.id}`} agencyId={agency.id} />
+          <HrWelfareFollowups key={`followups-${agency.id}`} agencyId={agency.id} />
+        </>}
+        <HrAgencyAuditLog key={`audit-${agency.id}`} agencyId={agency.id} />
+      </div>}
+    </section>
+  </div>;
 }

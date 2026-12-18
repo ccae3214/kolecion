@@ -27,6 +27,16 @@ test('手機版聊天室：樣式只在手機寬度生效，桌機的返回鈕�
   assert.ok(mobile.includes('.showChat .roomList{display:none}') && mobile.includes('.showList .conversation{display:none}'));
 });
 
+test('對話氣泡依發言者區分：自己的靠右貼齊，其他人的靠左', async () => {
+  const chat = await read('../src/components/HrChat.jsx');
+  const css = await read('../src/components/HrChat.module.css');
+  assert.match(chat, /message\.isMine\?styles\.messageMine:''/);
+  const route = await read('../src/app/api/hr/chat/route.js');
+  assert.match(route, /Number\(message\.member_id\)===Number\(principal\.id\)/);
+  assert.match(css, /\.messageList\{[^}]*flex-direction:column;[^}]*align-items:flex-start/);
+  assert.match(css, /\.messageMine\{[^}]*align-self:flex-end;[^}]*margin-left:auto/);
+});
+
 test('通話與送出按鈕在手機只顯示圖示，仍保留無障礙名稱（中英文）', async () => {
   const chat = await read('../src/components/HrChat.jsx');
   for (const label of ['callText.voice', 'callText.video', 'text.members', 'text.send']) assert.ok(chat.includes(`aria-label={${label}}`), `${label} 缺 aria-label`);

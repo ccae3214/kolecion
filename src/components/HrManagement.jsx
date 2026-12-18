@@ -68,7 +68,7 @@ const NAV = [
   { id: 'taiwanAgencyWorkspace', label: '台灣仲介工作區', icon: Building2, adminOnly: true },
   { id: 'philippinesAgencyWorkspace', label: '菲律賓仲介工作區', icon: UsersRound, adminOnly: true },
   { id: 'members', label: '會員帳號', icon: UsersRound },
-  { id: 'training', label: '訓練中心', icon: GraduationCap },
+  { id: 'training', label: '訓練中心工作區', icon: GraduationCap },
   { id: 'activity', label: '操作紀錄', icon: History },
 ];
 const STAGES = CASE_STAGES;

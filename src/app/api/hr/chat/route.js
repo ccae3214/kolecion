@@ -101,7 +101,8 @@ export async function GET(request) {
         ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND (m.worker_id=c.worker_id OR m.employer_id=c.employer_id OR m.agency_id=e.agency_id OR m.agency_id=w.agency_id) ORDER BY m.display_name`,[room.case_id])
         : await query(`SELECT id,display_name,role,NULL::text AS agency_name FROM hr_members WHERE id IN (SELECT member_id FROM hr_chat_participants WHERE room_id=$1 AND member_id IS NOT NULL) ORDER BY display_name`,[room.id]);
       const peer=room.room_type==='direct'?(await query(`SELECT display_name FROM hr_chat_participants WHERE room_id=$1 AND participant_key<>$2 LIMIT 1`,[room.id,getReaderKey(principal,session)]))[0]?.display_name:null;
-      return NextResponse.json({room:presentRoom({...room,peer_name:peer},messages[messages.length-1]),messages,members:members.map(member=>({id:Number(member.id),name:member.display_name,role:member.role,agencyName:member.agency_name||''}))});
+      const messagesWithMine=messages.map(message=>({...message,isMine:message.member_id!=null&&principal.id!=null?Number(message.member_id)===Number(principal.id):false}));
+      return NextResponse.json({room:presentRoom({...room,peer_name:peer},messages[messages.length-1]),messages:messagesWithMine,members:members.map(member=>({id:Number(member.id),name:member.display_name,role:member.role,agencyName:member.agency_name||''}))});
     }
     const readerKey=getReaderKey(principal,session);
     const rooms=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,a.name agency_name,c.case_number,w.name worker_name,e.name employer_name,cm.display_name center_name,

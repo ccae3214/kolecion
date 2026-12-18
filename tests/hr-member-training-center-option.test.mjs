@@ -6,6 +6,14 @@ import { TC_MEMBER_EN } from '../src/lib/hr-translations-training-center-member.
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
+test('管理者導覽與訓練中心工作區標題統一為「訓練中心工作區」', async () => {
+  const management = await read('../src/components/HrManagement.jsx');
+  assert.match(management, /label: '訓練中心工作區'/);
+
+  const workspace = await read('../src/components/HrTrainingCenterWorkspace.jsx');
+  assert.match(workspace, /訓練中心工作區/);
+});
+
 test('訓練中心成員用所屬中心，中心本人用自己的編號，其他角色沒有', () => {
   assert.equal(trainingCenterIdOf({ role: 'training_center', id: 7, training_center_id: 3 }), 3);
   assert.equal(trainingCenterIdOf({ role: 'training_center', id: 7, training_center_id: null }), 7);

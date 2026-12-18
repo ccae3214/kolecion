@@ -53,6 +53,7 @@ test('環境變數管理員（沒有會員編號）也能發；失敗的收件�
   const rooms = await postInterviewChatNotices(run, { sender: envAdmin, payload, members: [{ id: 7, role: 'worker' }] });
   assert.deepEqual([...rooms], [[7, 41]]);
   assert.equal(calls.find(c => /INSERT INTO hr_chat_messages/.test(c.sql)).params[1], null);
+  assert.equal(calls.find(c => /INSERT INTO hr_chat_messages/.test(c.sql)).params[5], 'admin:boss@example.com', '要存 sender_key，管理員自己的氣泡才靠得了右');
   assert.equal(calls.find(c => /INSERT INTO hr_chat_participants/.test(c.sql)).params[2], null);
 
   let first = true;

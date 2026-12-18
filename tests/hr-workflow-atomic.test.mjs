@@ -64,6 +64,8 @@ function fixture(fault = '', flags = {}) {
     canManageStep: () => true, OWNER_LABELS: {}, STEP_OWNERS: {},
     // route 直接用到的純函式，用真正的實作（不碰資料庫）。
     entryGateClosedSql, cleanStepDetail, caseTaiwanAgencySql,
+    // 辦簽證前的 TDOS 檢查（另有專屬測試）；這裡視為已放行，專注測交易回滾。
+    visaStepBlockedByTdos: async () => null,
   };
   const run = branch => new AsyncFunction('env', `const {${Object.keys(env).join(',')}} = env; ${branch}`)(env);
   return { run, env, events, state: () => state };

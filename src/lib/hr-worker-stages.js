@@ -2,6 +2,8 @@
 // 依「菲律賓移工來台工作：五方實務指南」指南一（工人）的 A–G 階段，把系統既有的文件與申辦步驟歸組；
 // 不新增文件項目。費用與時間多為估計值，tag: 'estimate'＝估計、'verified'＝官方公告或新聞可查證。
 
+import { TDOS_NAME } from './hr-requirements.js';
+
 export const WORKER_STAGES = [
   {
     key: 'A', title: '簽約前', duration: '約 1–2 週',
@@ -31,7 +33,7 @@ export const WORKER_STAGES = [
   {
     key: 'C', title: '契約與簽證', duration: '約 2–4 週（多由仲介辦理，你要審閱並簽名）',
     summary: '勞動契約與工資切結書要經 MECO 認證、DMW 審核；簽證由雇主或仲介申請。',
-    documents: ['合約 Contract（掃描檔）', '簽證 Visa'],
+    documents: [TDOS_NAME, '合約 Contract（掃描檔）', '簽證 Visa'],
     steps: ['employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'visa'],
     acks: [
       { key: 'contract_reviewed', text: '我已審閱勞動契約與工資切結書，兩份文件的薪資與費用數字一致，並在簽名前自己對照過一次。' },
@@ -200,7 +202,7 @@ export const WORKER_STAGE_EN = {
   '子女PSA出生證明（附收據）': 'PSA birth certificates of children (with receipts)', 'PSA CENOMAR': 'PSA CENOMAR',
   'CAV／NC2 TESDA': 'CAV / NC II TESDA', 'NBI（確認有效期限）': 'NBI clearance (check validity)', '照片（2x2 16張及護照尺寸2張）': 'Photos (16 pcs 2x2 and 2 passport-size)',
   'Voter ID／Voter Certificate': 'Voter ID / Voter Certificate', '體檢 Medical': 'Medical exam', 'LCR Form 1-A': 'LCR Form 1-A', 'DMW Info Sheet': 'DMW Info Sheet',
-  'Health Card': 'Health Card', 'BOI旅行紀錄（單身及已婚）': 'BOI travel record (single and married)', 'TIN ID': 'TIN ID',
+  'Health Card': 'Health Card', 'BOI旅行紀錄（單身及已婚）': 'BOI travel record (single and married)', 'TIN ID': 'TIN ID', [TDOS_NAME]: TDOS_NAME,
   '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）': 'Late registration proof for births over 10 years ago (baptismal certificate; school records if not baptized)',
   'E-registration（建立線上資料）': 'E-registration (create online profile)', 'PEOS': 'PEOS', 'SSS contribution': 'SSS contribution',
   '曾在台灣工作者': 'For those who have worked in Taiwan', '已婚者': 'For married workers', '有子女者': 'For workers with children', '未婚者': 'For unmarried workers',

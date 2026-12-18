@@ -5,7 +5,7 @@
 //
 // 整個流程包在一個 transaction 裡，可重複執行（每次啟動都會跑，已遷移過就什麼都不做）。
 import {
-  ENTRY_GATE_DOCUMENTS, RETIRED_DOCUMENT_NAMES, WORKER_DOCUMENTS, WORKER_DOCUMENT_NAMES, backfillWorkerDocuments, backfillCaseCertifications, syncWorkerDocuments,
+  ENTRY_GATE_DOCUMENTS, RETIRED_DOCUMENT_NAMES, TDOS_NAME, WORKER_DOCUMENTS, WORKER_DOCUMENT_NAMES, backfillWorkerDocuments, backfillCaseCertifications, syncWorkerDocuments,
 } from './hr-requirements.js';
 
 const STATUS_RANK = { approved: 3, submitted: 2, returned: 1, missing: 0 };
@@ -139,6 +139,19 @@ export async function migrateWorkerDocuments(pool) {
       for (const row of workers.rows) {
         if (await syncWorkerDocuments(client, row.id, { includeManual: true })) affected.add(Number(row.id));
       }
+    }
+
+    // TDOS 是新增的必要文件：已經開始或完成簽證步驟的工人當初沒有這項要求，標示為不適用（不讓他們的案件退回文件階段）；
+    // 還沒辦簽證的工人維持必要，要先收齊 TDOS 才能辦簽證。只做一次，管理者之後可以自行改回適用。
+    const tdosFirst = await client.query("INSERT INTO hr_data_fixes(key) VALUES('tdos-required-2026-12') ON CONFLICT DO NOTHING RETURNING key");
+    // （全新資料庫的進度表還沒建立，也就不會有人辦過簽證。）
+    const hasProgress = (await client.query("SELECT to_regclass('hr_worker_progress_steps') AS name")).rows[0].name !== null;
+    if (tdosFirst.rows.length && hasProgress) {
+      const waived = await client.query(`UPDATE hr_worker_documents d SET applicable=FALSE,applicability_source='manual',updated_at=NOW()
+        WHERE d.name=$1 AND d.status='missing' AND d.applicable AND EXISTS (
+          SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=d.worker_id AND s.step_key='visa' AND (s.started_on IS NOT NULL OR s.completed_on IS NOT NULL))
+        RETURNING d.worker_id`, [TDOS_NAME]);
+      waived.rows.forEach(row => affected.add(Number(row.worker_id)));
     }
 
     await backfillCaseCertifications(client);

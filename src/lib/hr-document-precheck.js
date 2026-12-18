@@ -344,6 +344,10 @@ ${ocr.mrzText || ''}`;
     }
   }
 
+  // PSA 出生證明上註記「Late Registration／Delayed Registration」→ 這位工人還要補收「出生逾10年補登證明」。
+  // 只記在 extracted，由 hr-document-precheck-store 套用到文件適用性（不新增提示，避免干擾審核）。
+  if (typeKey === 'psa_birth' && readable && /(?:LATE|DELAYED)\s*REGISTRATION|LATE\s*REGISTERED/i.test(text)) extracted.lateRegistration = true;
+
   // 國民身分證正反面
   if (typeKey === 'national_id' && readable) {
     const front = /APELYIDO|LAST\s+NAME|MGA\s+PANGALAN|GIVEN\s+NAMES?|GITNANG/i.test(text);

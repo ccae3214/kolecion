@@ -5,7 +5,7 @@
 //
 // 整個流程包在一個 transaction 裡，可重複執行（每次啟動都會跑，已遷移過就什麼都不做）。
 import {
-  ENTRY_GATE_DOCUMENTS, WORKER_DOCUMENTS, WORKER_DOCUMENT_NAMES, backfillWorkerDocuments, backfillCaseCertifications, syncWorkerDocuments,
+  ENTRY_GATE_DOCUMENTS, RETIRED_DOCUMENT_NAMES, TDOS_NAME, WORKER_DOCUMENTS, WORKER_DOCUMENT_NAMES, backfillWorkerDocuments, backfillCaseCertifications, syncWorkerDocuments,
 } from './hr-requirements.js';
 
 const STATUS_RANK = { approved: 3, submitted: 2, returned: 1, missing: 0 };
@@ -120,6 +120,39 @@ export async function migrateWorkerDocuments(pool) {
       WHERE name=ANY($2::text[]) AND entry_gate IS DISTINCT FROM (required AND applicable AND name=ANY($1::text[])) RETURNING worker_id`,
     [ENTRY_GATE_DOCUMENTS, WORKER_DOCUMENT_NAMES]);
     fixed.rows.forEach(row => affected.add(Number(row.worker_id)));
+
+    // 舊護照不用收了：沒有任何上傳紀錄的列直接刪除；已經有上傳紀錄的列保留檔案，但不再列入必要文件。
+    // （全新資料庫的上傳紀錄表還沒建立，這時也不會有任何上傳紀錄，整列刪除即可。）
+    const hasSubmissions = (await client.query("SELECT to_regclass('hr_document_submissions') AS name")).rows[0].name !== null;
+    await client.query(`DELETE FROM hr_worker_documents d WHERE d.name=ANY($1::text[])${hasSubmissions
+      ? ' AND NOT EXISTS (SELECT 1 FROM hr_document_submissions s WHERE s.requirement_id=d.id)' : ''}`, [RETIRED_DOCUMENT_NAMES]);
+    const retired = await client.query(`UPDATE hr_worker_documents SET required=FALSE,entry_gate=FALSE,updated_at=NOW()
+      WHERE name=ANY($1::text[]) AND (required OR entry_gate) RETURNING worker_id`, [RETIRED_DOCUMENT_NAMES]);
+    retired.rows.forEach(row => affected.add(Number(row.worker_id)));
+
+    // 一次性校正：ARC（曾在台灣）、DMW Info Sheet（曾出國）、結婚／子女 PSA 依履歷判斷。
+    // 舊版建立的列預設為「手動、適用」，永遠不會被重新判斷，所以讓每一位工人尚未收件的這幾項重新依履歷判斷一次。
+    await client.query('CREATE TABLE IF NOT EXISTS hr_data_fixes (key TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
+    const firstRun = await client.query("INSERT INTO hr_data_fixes(key) VALUES('document-applicability-2026-12') ON CONFLICT DO NOTHING RETURNING key");
+    if (firstRun.rows.length) {
+      const workers = await client.query('SELECT id FROM hr_workers');
+      for (const row of workers.rows) {
+        if (await syncWorkerDocuments(client, row.id, { includeManual: true })) affected.add(Number(row.id));
+      }
+    }
+
+    // TDOS 是新增的必要文件：已經開始或完成簽證步驟的工人當初沒有這項要求，標示為不適用（不讓他們的案件退回文件階段）；
+    // 還沒辦簽證的工人維持必要，要先收齊 TDOS 才能辦簽證。只做一次，管理者之後可以自行改回適用。
+    const tdosFirst = await client.query("INSERT INTO hr_data_fixes(key) VALUES('tdos-required-2026-12') ON CONFLICT DO NOTHING RETURNING key");
+    // （全新資料庫的進度表還沒建立，也就不會有人辦過簽證。）
+    const hasProgress = (await client.query("SELECT to_regclass('hr_worker_progress_steps') AS name")).rows[0].name !== null;
+    if (tdosFirst.rows.length && hasProgress) {
+      const waived = await client.query(`UPDATE hr_worker_documents d SET applicable=FALSE,applicability_source='manual',updated_at=NOW()
+        WHERE d.name=$1 AND d.status='missing' AND d.applicable AND EXISTS (
+          SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=d.worker_id AND s.step_key='visa' AND (s.started_on IS NOT NULL OR s.completed_on IS NOT NULL))
+        RETURNING d.worker_id`, [TDOS_NAME]);
+      waived.rows.forEach(row => affected.add(Number(row.worker_id)));
+    }
 
     await backfillCaseCertifications(client);
     await client.query('COMMIT');

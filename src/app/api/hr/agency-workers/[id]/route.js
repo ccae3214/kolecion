@@ -9,7 +9,7 @@ import {
   OWNER_LABELS, STEP_OWNERS, WORKFLOW_DENIED_MESSAGES, canManageStep, canTransition, canUpdateWorkflow, workflowBlockReason,
 } from '@/lib/hr-case-flow';
 import { refreshWorkerCases, workerHasArrived } from '@/lib/hr-case-stage';
-import { entryGateClosedSql } from '@/lib/hr-requirements';
+import { entryGateClosedSql, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { applyAutoStep, deriveAutoSteps } from '@/lib/hr-worker-progress-auto';
 import { requestIsSameOrigin } from '@/lib/request-origin';
@@ -191,6 +191,9 @@ export async function PATCH(request, { params }) {
       // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
       if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({ error: `「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]] || '指定單位'}辦理。` }, { status: 403 });
       if (startedOn && completedOn && completedOn < startedOn) return NextResponse.json({ error: '完成日不能早於開始日。' }, { status: 400 });
+      // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
+      const tdosMessage = await visaStepBlockedByTdos(pool, workerId, stepKey, startedOn, completedOn);
+      if (tdosMessage) return NextResponse.json({ error: tdosMessage, code: 'tdos_required' }, { status: 409 });
       const note = clean(body.note, 1000);
       // 簽證類型、OWWA 雇主、機票資訊：只有這幾個項目有額外欄位，其他項目一律存空字串。
       const detail = cleanStepDetail(stepKey, body.detail);

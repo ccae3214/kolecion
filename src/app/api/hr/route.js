@@ -4,7 +4,7 @@ import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { auth } from '@/auth';
 import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
-import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments } from '@/lib/hr-requirements';
+import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
 import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
@@ -761,6 +761,10 @@ async function handlePatch(request) {
       if (!validId(caseId)||!step||!validDate(body.startedOn)||!validDate(body.completedOn)) return NextResponse.json({error:'申請程序日期或項目不正確。'},{status:400});
       // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
       if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({error:`「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]]||'指定單位'}辦理。`},{status:403});
+      // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
+      const visaWorker=stepKey==='visa'?(await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]))[0]?.worker_id:null;
+      const tdosMessage=visaWorker?await visaStepBlockedByTdos(pool,visaWorker,stepKey,body.startedOn,body.completedOn):null;
+      if (tdosMessage) return NextResponse.json({error:tdosMessage,code:'tdos_required'},{status:409});
       // detail（簽證類型、OWWA 雇主、機票資訊）沒傳就保留原值；有傳才依該項目的規則檢查後儲存。
       const hasDetail=body.detail!==undefined, detail=cleanStepDetail(stepKey,body.detail);
       if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});

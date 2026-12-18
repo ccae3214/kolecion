@@ -1,7 +1,7 @@
 // 執行：node --test scripts/test-hr-requirements.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveApplicability, buildRequirementRows, ENTRY_GATE_DOCUMENTS, WORKER_DOCUMENTS, certificationNamesForJobType, CERTIFICATION_STATUSES } from '../src/lib/hr-requirements.js';
+import { deriveApplicability, buildRequirementRows, ENTRY_GATE_DOCUMENTS, WORKER_DOCUMENTS, certificationNamesForJobType, CERTIFICATION_STATUSES, WORKER_DOCUMENT_NAMES, LATE_BIRTH_NAME, markLateBirthRegistration } from '../src/lib/hr-requirements.js';
 
 const rowsByName = profile => Object.fromEntries(buildRequirementRows(profile).map(row => [row.name, row]));
 
@@ -18,7 +18,7 @@ test('空履歷：條件式文件維持不適用（CAV 在工作意向未填時�
   assert.equal(rows.length, WORKER_DOCUMENTS.length);
   // CAV／NC2 TESDA：工作意向未填時維持適用，避免漏收文件。
   assert.deepEqual(rows.filter(row => row.applicability && row.applicable).map(row => row.name), ['CAV／NC2 TESDA']);
-  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 14);
+  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 13);
   // 合約掃描檔、簽證、OEC 是選填：可上傳存檔，但不列入必要文件進度。
   const optional = rows.filter(row => !row.required);
   assert.equal(optional.length, 3);
@@ -107,11 +107,50 @@ test('syncWorkerDocuments：找不到工作者回傳 false；只更新自動判�
   const unchanged = runner([{ resume_profile: {}, job_preference: '' }]);
   assert.equal(await syncWorkerDocuments(unchanged, 5), false);
   const updates = unchanged.calls.filter(call => /UPDATE hr_worker_documents/.test(call.sql));
-  assert.equal(updates.length, conditional.length);
+  assert.equal(updates.length, conditional.length - 1, '補登證明由 PSA 預檢決定，不跟履歷同步');
   for (const call of updates) {
-    assert.match(call.sql, /applicability_source='auto' AND status='missing'/);
+    assert.match(call.sql, /\(applicability_source='auto' OR \$4::boolean\) AND status='missing'/);
+    assert.equal(call.params[3], false);
+    assert.notEqual(call.params[1], LATE_BIRTH_NAME);
     assert.equal(call.params[0], 5);
     assert.equal(typeof call.params[2], 'boolean');
   }
   assert.equal(await syncWorkerDocuments(runner([{ resume_profile: {}, job_preference: '' }], [conditional[0][0]]), 5), true);
+});
+
+test('舊護照不再是必要文件；ARC／DMW／結婚／子女／補登證明各有各的適用條件', () => {
+  assert.ok(!WORKER_DOCUMENT_NAMES.includes('舊護照'));
+  assert.ok(!buildRequirementRows({}).some(row => row.name === '舊護照'));
+  const applicable = (profile, name, job = '') => buildRequirementRows(profile, job).find(row => row.name === name).applicable;
+  // ARC：只有在台灣工作過
+  assert.equal(applicable({}, 'ARC'), false);
+  assert.equal(applicable({ workedAbroad: '是' }, 'ARC'), false);
+  assert.equal(applicable({ overseasExperiences: [{ workplace: 'Dubai', period: '2019-2021' }] }, 'ARC'), false);
+  assert.equal(applicable({ overseasExperiences: [{ workplace: 'Taichung, Taiwan', period: '2019-2021' }] }, 'ARC'), true);
+  // DMW Info Sheet：有出國工作過（含台灣）
+  assert.equal(applicable({}, 'DMW Info Sheet'), false);
+  assert.equal(applicable({ workedAbroad: '是' }, 'DMW Info Sheet'), true);
+  assert.equal(applicable({ overseasExperiences: [{ workplace: 'Dubai' }] }, 'DMW Info Sheet'), true);
+  assert.equal(applicable({ overseasExperiences: [{ workplace: 'Taipei' }] }, 'DMW Info Sheet'), true);
+  // 結婚 PSA：已結婚；單身、有伴侶都不需要
+  assert.equal(applicable({ maritalStatus: '已結婚' }, 'PSA結婚證明（附收據）'), true);
+  assert.equal(applicable({ maritalStatus: '單身' }, 'PSA結婚證明（附收據）'), false);
+  assert.equal(applicable({ maritalStatus: '有伴侶' }, 'PSA結婚證明（附收據）'), false);
+  assert.equal(applicable({}, 'PSA結婚證明（附收據）'), false);
+  // 子女 PSA：有子女
+  assert.equal(applicable({ numberOfChildren: '2' }, '子女PSA出生證明（附收據）'), true);
+  assert.equal(applicable({ numberOfChildren: '0' }, '子女PSA出生證明（附收據）'), false);
+  assert.equal(applicable({}, '子女PSA出生證明（附收據）'), false);
+  // 補登證明：履歷看不出來，預設不適用，等 PSA 預檢讀到 Late Registration
+  assert.equal(applicable({}, LATE_BIRTH_NAME), false);
+  assert.equal(applicable({ maritalStatus: '已結婚', numberOfChildren: '3', workedAbroad: '是' }, LATE_BIRTH_NAME), false);
+});
+
+test('markLateBirthRegistration：只把自動判斷、尚未收件、目前不適用的補登證明改為適用', async () => {
+  const calls = [];
+  const runner = rows => ({ query: async (sql, params) => { calls.push({ sql, params }); return { rows }; } });
+  assert.equal(await markLateBirthRegistration(runner([{ id: 9 }]), 7), true);
+  assert.equal(await markLateBirthRegistration(runner([]), 7), false);
+  assert.match(calls[0].sql, /applicability_source='auto' AND status='missing' AND applicable=FALSE/);
+  assert.deepEqual(calls[0].params, [7, LATE_BIRTH_NAME]);
 });

@@ -201,3 +201,15 @@ test('D｜OEC：有 VALID UNTIL 用它；只有簽發日推估 60 天；OFW Pass
   assert.ok(codes(precheckDocument({ typeKey: 'oec', ocr: oec('DATE ISSUED: August 1, 2026'), today: TODAY })).includes('oec_expired'));
   assert.ok(codes(precheckDocument({ typeKey: 'oec', ocr: ok(`${filler}\nOFW PASS\nDATE ISSUED: August 1, 2026`), today: TODAY })).includes('oec_date_not_found'));
 });
+
+test('PSA 出生證明：註記 Late Registration（逾期補登）才標記需要補登證明；一般出生證明與其他文件不標記', () => {
+  const normal = ok(`${filler}\nPHILIPPINE STATISTICS AUTHORITY\nCERTIFICATE OF LIVE BIRTH`);
+  const late = ok(`${filler}\nPHILIPPINE STATISTICS AUTHORITY\nCERTIFICATE OF LIVE BIRTH\nREMARKS: LATE REGISTRATION`);
+  const delayed = ok(`${filler}\nPHILIPPINE STATISTICS AUTHORITY\nCERTIFICATE OF LIVE BIRTH\nDelayed Registration of Birth`);
+  assert.equal(precheckDocument({ typeKey: 'psa_birth', ocr: normal, today: TODAY }).extracted.lateRegistration, undefined);
+  assert.equal(precheckDocument({ typeKey: 'psa_birth', ocr: late, today: TODAY }).extracted.lateRegistration, true);
+  assert.equal(precheckDocument({ typeKey: 'psa_birth', ocr: delayed, today: TODAY }).extracted.lateRegistration, true);
+  // 子女的出生證明、LCR 1A 有同樣字樣也不能影響工人本人的補登判斷
+  assert.equal(precheckDocument({ typeKey: 'psa_child_birth', ocr: late, today: TODAY }).extracted.lateRegistration, undefined);
+  assert.equal(precheckDocument({ typeKey: 'lcr_form_1a', ocr: late, today: TODAY }).extracted.lateRegistration, undefined);
+});

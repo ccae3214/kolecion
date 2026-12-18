@@ -8,6 +8,7 @@ import { createDecipheriv } from 'node:crypto';
 import pool from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import { taipeiToday } from './hr-expiry-reminders.js';
+import { markLateBirthRegistration } from './hr-requirements.js';
 import { precheckDocument, precheckForAudience, precheckLevel, PRECHECK_VERSION } from './hr-document-precheck.js';
 
 const MAX_ATTEMPTS = 3;
@@ -178,6 +179,13 @@ export async function runDocumentCheck(db, { submissionId, attempts }, { ocr, to
   if (autofill?.result === 'filled') check.findings.push({ code: 'passport_expiry_filled', level: 'info', data: { date: autofill.date } });
   try { if (result.ok) check.findings.push(...await crossCheckDocument(db, { typeKey: row.type_key, workerId: row.worker_id, extracted: check.extracted })); }
   catch (error) { console.error('hr_document_check_cross_failed', error?.code || error?.name || 'Error'); }
+  // PSA 出生證明有 Late Registration → 補登證明改為適用，並重算該工人的案件階段
+  try {
+    if (result.ok && check.extracted.lateRegistration && await markLateBirthRegistration(db, row.worker_id)) {
+      const { refreshWorkerCases } = await import('./hr-case-stage.js');
+      await refreshWorkerCases(async (sql, params) => (await db.query(sql, params)).rows, row.worker_id);
+    }
+  } catch (error) { console.error('hr_document_check_late_birth_failed', error?.code || error?.name || 'Error'); }
   await db.query(`UPDATE hr_document_checks SET status=$2, level=$3, findings=$4::jsonb, extracted=$5::jsonb, autofill=$6::jsonb,
       version=$7, ocr_ms=$8, updated_at=NOW() WHERE submission_id=$1`,
   [submissionId, result.ok ? 'done' : 'failed', precheckLevel(check.findings), JSON.stringify(check.findings), JSON.stringify(check.extracted),

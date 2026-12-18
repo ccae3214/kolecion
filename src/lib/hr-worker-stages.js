@@ -18,7 +18,7 @@ export const WORKER_STAGES = [
     key: 'B', title: '備齊個人文件', duration: '約 2–6 週（主要看預約等候）',
     summary: '護照、PSA、NBI、體檢等個人文件，未列在其他階段的文件也放在這裡。',
     documents: [
-      '新護照', '舊護照', 'ARC', '國民身分證（EgovPH下載）', 'PSA出生證明（附收據）', 'PSA結婚證明（附收據）',
+      '新護照', 'ARC', '國民身分證（EgovPH下載）', 'PSA出生證明（附收據）', 'PSA結婚證明（附收據）',
       '子女PSA出生證明（附收據）', 'PSA CENOMAR', 'CAV／NC2 TESDA', 'NBI（確認有效期限）', '照片（2x2 16張及護照尺寸2張）',
       'Voter ID／Voter Certificate', '體檢 Medical', 'LCR Form 1-A', 'Health Card', 'BOI旅行紀錄（單身及已婚）',
       '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', 'TIN ID',

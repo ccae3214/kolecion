@@ -5,10 +5,16 @@
 export const CARE_JOB_TYPES = ['家庭看護', '機構看護工', '家庭幫傭'];
 const CAV_APPLICABILITY = '看護相關職業（家庭看護、機構看護工、家庭幫傭）';
 
+// 出生逾10年補登證明：履歷看不出來，要看 PSA 出生證明上有沒有「Late Registration」（OCR 預檢讀到就自動改為適用）。
+export const LATE_BIRTH_NAME = '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）';
+const LATE_BIRTH_APPLICABILITY = '出生登記逾10年補登者'; // 沿用原本的文字（資料庫與英文翻譯都已有）
+// 舊護照不用收（只收新護照）。
+export const RETIRED_DOCUMENT_NAMES = ['舊護照'];
+
 // [文件名稱, 適用條件說明（空字串 = 一律適用）, 選項]
 // 選項 { required: false } = 選填文件：簽證、OEC、合約掃描檔由仲介上傳存檔，不列入「必要文件」進度。
 export const WORKER_DOCUMENTS = [
-  ['新護照', ''], ['舊護照', ''], ['ARC', '曾在台灣工作者'],
+  ['新護照', ''], ['ARC', '曾在台灣工作者'],
   ['國民身分證（EgovPH下載）', ''], ['PSA出生證明（附收據）', ''],
   ['PSA結婚證明（附收據）', '已婚者'], ['子女PSA出生證明（附收據）', '有子女者'],
   ['PSA CENOMAR', '未婚者'], ['CAV／NC2 TESDA', CAV_APPLICABILITY], ['NBI（確認有效期限）', ''],
@@ -16,7 +22,7 @@ export const WORKER_DOCUMENTS = [
   ['Voter ID／Voter Certificate', ''], ['SSS contribution', ''], ['體檢 Medical', ''],
   ['LCR Form 1-A', ''], ['DMW Info Sheet', '曾在海外工作者'],
   ['Health Card', '曾在台灣工作者'], ['BOI旅行紀錄（單身及已婚）', ''],
-  ['出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', '出生登記逾10年補登者'], ['TIN ID', ''],
+  ['出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', LATE_BIRTH_APPLICABILITY], ['TIN ID', ''],
   ['合約 Contract（掃描檔）', '', { required: false }], ['簽證 Visa', '', { required: false }], ['OEC 出國認證', '', { required: false }],
 ];
 const OPTIONAL_DOCUMENTS = new Set(WORKER_DOCUMENTS.filter(([, , options]) => options?.required === false).map(([name]) => name));
@@ -26,7 +32,7 @@ export const WORKER_DOCUMENT_NAMES = WORKER_DOCUMENTS.map(([name]) => name);
 // 每種文件的固定代碼（存在 hr_document_types.key 與 hr_worker_documents.type_key）。
 // 顯示名稱以後可以改字，代碼不變，資料就不會因為改名而對不上。代碼一旦上線就不要再改。
 export const WORKER_DOCUMENT_KEYS = {
-  '新護照': 'passport_new', '舊護照': 'passport_old', 'ARC': 'arc',
+  '新護照': 'passport_new', 'ARC': 'arc',
   '國民身分證（EgovPH下載）': 'national_id', 'PSA出生證明（附收據）': 'psa_birth',
   'PSA結婚證明（附收據）': 'psa_marriage', '子女PSA出生證明（附收據）': 'psa_child_birth',
   'PSA CENOMAR': 'psa_cenomar', 'CAV／NC2 TESDA': 'tesda_nc2', 'NBI（確認有效期限）': 'nbi_clearance',
@@ -73,7 +79,7 @@ function overseasRows(profile) {
 
 // 依履歷（與工作意向）判斷 7 項可推導的條件式文件是否適用。
 // 資料不足（欄位空白、選了「有伴侶」）時一律回傳 false，維持原本「預設不適用，由仲介覆核」的行為。
-// 「出生逾10年補登證明」無法從履歷推導，永遠由仲介手動確認。
+// 「出生逾10年補登證明」無法從履歷推導：預設不適用，PSA 出生證明預檢讀到 Late Registration 時才改為適用（markLateBirthRegistration）。
 // jobPreference 是工人的工作意向（hr_workers.job_preference）；還沒填的時候 CAV 維持「適用」，避免漏收文件。
 export function deriveApplicability(resumeProfile, jobPreference = '') {
   const profile = resumeProfile && typeof resumeProfile === 'object' && !Array.isArray(resumeProfile) ? resumeProfile : {};
@@ -150,19 +156,28 @@ export async function backfillWorkerDocuments(runner) {
 // 履歷更新後，重新套用「仍是自動判斷、且尚未收件」的文件適用性。
 // 仲介手動調整過（applicability_source='manual'）或已經有人上傳／審核的文件不會被動到。
 // 回傳是否有任何文件變動，呼叫端再重算該工人所有案件的階段。
-export async function syncWorkerDocuments(runner, workerId) {
+export async function syncWorkerDocuments(runner, workerId, { includeManual = false } = {}) {
   const worker = await runner.query('SELECT resume_profile,job_preference FROM hr_workers WHERE id=$1', [workerId]);
   if (!worker.rows.length) return false;
   const derived = deriveApplicability(worker.rows[0].resume_profile, worker.rows[0].job_preference);
   let changed = false;
   for (const [name, applicability] of WORKER_DOCUMENTS) {
-    if (!applicability) continue;
-    const result = await runner.query(`UPDATE hr_worker_documents SET applicable=$3,updated_at=NOW()
-      WHERE worker_id=$1 AND name=$2 AND applicability_source='auto' AND status='missing'
-        AND applicable IS DISTINCT FROM $3::boolean RETURNING id`, [workerId, name, derived[name] === true]);
+    // 補登證明由 PSA 預檢決定，不跟履歷走，這裡不能把它改回不適用。
+    if (!applicability || name === LATE_BIRTH_NAME) continue;
+    const result = await runner.query(`UPDATE hr_worker_documents SET applicable=$3,applicability_source='auto',updated_at=NOW()
+      WHERE worker_id=$1 AND name=$2 AND (applicability_source='auto' OR $4::boolean) AND status='missing'
+        AND applicable IS DISTINCT FROM $3::boolean RETURNING id`, [workerId, name, derived[name] === true, includeManual]);
     if (result.rows.length) changed = true;
   }
   return changed;
+}
+
+// PSA 出生證明上有 Late Registration → 這位工人需要補登證明。
+// 仲介手動標示過（applicability_source='manual'）或已經收件的不動。回傳是否有變動，呼叫端再重算案件階段。
+export async function markLateBirthRegistration(runner, workerId) {
+  const result = await runner.query(`UPDATE hr_worker_documents SET applicable=TRUE,applicability_source='auto',updated_at=NOW()
+    WHERE worker_id=$1 AND name=$2 AND applicability_source='auto' AND status='missing' AND applicable=FALSE RETURNING id`, [workerId, LATE_BIRTH_NAME]);
+  return result.rows.length > 0;
 }
 
 // 建案時依職類建立必備證照列。

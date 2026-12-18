@@ -65,9 +65,14 @@ test('聊天室有語音與視訊通話按鈕（中英文），/hr 頁面所有�
   assert.ok(chat.includes("{voice:'Voice call',video:'Video call'}"));
   assert.ok(chat.includes("{voice:'語音通話',video:'視訊通話'}"));
   assert.ok(chat.includes("new CustomEvent('hr:start-call'"));
-  const page = await read('../src/app/hr/page.jsx');
-  assert.equal(page.split('<HrCallProvider />').length - 1, 2, '管理者與會員兩個分支都要有');
-  assert.ok(page.includes("import '@/components/hr-call.css';"));
+  // 通話元件掛在 /hr 共用版面：站內切換分頁／頁面不會卸載，通話不會中斷；未登入不掛。
+  const layout = await read('../src/app/hr/layout.jsx');
+  assert.equal(layout.split('<HrCallProvider />').length - 1, 1, '共用版面掛一個通話元件');
+  assert.ok(layout.includes("import '@/components/hr-call.css';"));
+  assert.ok(layout.includes('session?.user'), '未登入（登入頁）不掛通話元件');
+  for (const pagePath of ['../src/app/hr/page.jsx', '../src/app/hr/[tab]/page.jsx', '../src/app/hr/matching/[[...view]]/page.jsx']) {
+    assert.ok(!(await read(pagePath)).includes('<HrCallProvider />'), `${pagePath} 不再各自掛，避免換頁卸載通話`);
+  }
   const provider = await read('../src/components/HrCallProvider.jsx');
   assert.ok(provider.includes("addEventListener('hr:start-call'"));
 });
@@ -158,4 +163,12 @@ test('來電通知掛鉤在資料庫遷移之前登記（遷移失敗也不會�
   const source = await read('../src/instrumentation-node.js');
   assert.ok(source.indexOf('registerCallNotifyHook();') > 0);
   assert.ok(source.indexOf('registerCallNotifyHook();') < source.indexOf('await runStartupMigrations()'));
+});
+
+test('切換視窗回來：影像恢復播放、音效與防鎖屏重新啟用', async () => {
+  const provider = await read('../src/components/HrCallProvider.jsx');
+  assert.ok(provider.includes("document.addEventListener('visibilitychange', resume)"), '回到前景恢復影像播放');
+  assert.ok(provider.includes('ref.current?.play?.()'));
+  assert.ok(provider.includes("document.addEventListener('visibilitychange', resumeAudio)"), '回到前景恢復 AudioContext');
+  assert.ok(provider.includes("document.addEventListener('visibilitychange', onVisible)"), '回到前景重新申請 wake lock');
 });

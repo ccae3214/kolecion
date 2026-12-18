@@ -6,8 +6,9 @@
 // 畫面在 components/HrCallProvider.jsx；這個檔案也是為了能單獨用瀏覽器測試而不 import 任何東西。
 
 const JOIN_TIMEOUT_MS = 12000;
-const RECONNECT_GIVE_UP_MS = 30000;
+const RECONNECT_GIVE_UP_MS = 120000; // 切換視窗／App 後連線可能被凍結：給兩分鐘切回來重新連上，不要太快放棄
 const ALONE_HANGUP_MS = 8000;
+const ALONE_DROPPED_MS = 120000; // 對方只是斷線（切換視窗）時等他回來的時間，與伺服器的斷線寬限一致
 const READY_WAIT_MS = 6000;
 const PEER_CONNECT_TIMEOUT_MS = 20000; // 接聽後超過這麼久，影像聲音還沒連上對方，就提示使用者（以前會一直停在「連線中…」）
 const SFU_LOW_QUALITY_FROM = 7; // 同時收到超過 6 個人的影像時，改收較低畫質，手機才撐得住
@@ -153,7 +154,20 @@ export class CallClient {
   // 網路恢復、手機切回這個分頁時，立刻重連，不用等到下一次重試的間隔（最長 60 秒）。
   listenForWake() {
     if (this.wake) return;
-    const wake = () => { if (!this.stopped && !this.ws) this.connectNow(); };
+    const wake = () => {
+      if (this.stopped) return;
+      // 回到前景：重新給足重連寬限（在背景被凍結的時間不算），並立刻重連，不要等退避間隔。
+      if (this.call?.phase === 'reconnecting') this.armGiveUp();
+      if (!this.ws) { this.connectNow(); return; }
+      // 連線卡在連接中／關閉中（切換視窗時常見）：主動關掉換一條新的，通話會走原本的重新加入流程。
+      if (this.call && this.ws.readyState !== undefined && this.ws.readyState !== 1) {
+        const stale = this.ws;
+        this.ws = null; this.wsReady = false;
+        try { stale.onclose = null; stale.close(); } catch { /* 已經關閉 */ }
+        if (this.call.phase === 'active') { this.call.phase = 'reconnecting'; this.dropPeers(); this.armGiveUp(); this.emit(); }
+        this.connectNow();
+      }
+    };
     const visible = () => { if (this.env.document?.visibilityState !== 'hidden') wake(); };
     this.wake = { wake, visible };
     this.env.addEventListener?.('online', wake);
@@ -213,8 +227,7 @@ export class CallClient {
         if (this.call) {
           this.call.phase = 'reconnecting';
           this.dropPeers();
-          clearTimeout(this.timers.giveUp);
-          this.timers.giveUp = setTimeout(() => { if (this.call?.phase === 'reconnecting') { this.cleanup(); this.setNotice({ type: 'connection-lost' }); } }, RECONNECT_GIVE_UP_MS);
+          this.armGiveUp();
         }
         this.emit();
         this.scheduleReconnect();
@@ -223,6 +236,12 @@ export class CallClient {
       this.lastFailure = classifyConnectFailure(error);
       this.scheduleReconnect();
     } finally { this.connecting = false; }
+  }
+
+  // 斷線後等重新連上的寬限；回到前景時會重新起算（見 listenForWake）。
+  armGiveUp() {
+    clearTimeout(this.timers.giveUp);
+    this.timers.giveUp = setTimeout(() => { if (this.call?.phase === 'reconnecting') { this.cleanup(); this.setNotice({ type: 'connection-lost' }); } }, RECONNECT_GIVE_UP_MS); this.timers.giveUp?.unref?.();
   }
 
   scheduleReconnect() {
@@ -445,7 +464,7 @@ export class CallClient {
   onPeerLeft(message) {
     const known = this.peers.has(message.id);
     const oneToOne = (this.call?.maxPeers || 0) <= 1;
-    this.removePeer(message.id);
+    this.removePeer(message.id, message.reason);
     if (!known) return;
     this.sound('leave');
     if (message.reason === 'left' && oneToOne && this.call?.phase === 'active' && !this.peers.size) {
@@ -498,9 +517,12 @@ export class CallClient {
     room.on(events.ParticipantConnected, participant => { this.lkPresent.add(participant.identity); this.refreshSfuPeers(); });
     room.on(events.ParticipantDisconnected, participant => { this.lkPresent.delete(participant.identity); this.lkStreams.delete(participant.identity); this.refreshSfuPeers(); });
     room.on(events.Disconnected, () => {
-      if (this.sfuRoom !== room || !this.call) return;
-      this.leave({ silent: true });
-      this.setNotice({ type: 'connection-lost' });
+      if (this.sfuRoom !== room || !this.call || this.call.phase !== 'active') return;
+      // 切換視窗／App 讓影像連線斷掉時不要直接掛斷：關掉信令連線，走原本的斷線重連，
+      // 重新加入同一通電話並取得新的影像憑證；真的連不回來才由重連寬限結束通話。
+      const ws = this.ws;
+      if (ws?.close) { try { ws.close(); } catch { /* 已經關閉 */ } }
+      else { this.leave({ silent: true }); this.setNotice({ type: 'connection-lost' }); }
     });
   }
 
@@ -648,7 +670,7 @@ export class CallClient {
     } catch { /* 單一訊息失敗不中斷通話 */ }
   }
 
-  removePeer(id) {
+  removePeer(id, reason) {
     const peer = this.peers.get(id);
     if (!peer) return;
     clearTimeout(peer.connectTimer);
@@ -658,7 +680,7 @@ export class CallClient {
     // 大家都走了就自動掛斷（一對一通話對方掛掉時，自己這邊也結束）
     if (!this.peers.size && this.call?.everHadPeer && this.call.phase === 'active') {
       clearTimeout(this.timers.alone);
-      this.timers.alone = setTimeout(() => { if (this.call && !this.peers.size) { this.leave({ silent: true }); this.setNotice({ type: 'everyone-left' }); } }, ALONE_HANGUP_MS);
+      this.timers.alone = setTimeout(() => { if (this.call && !this.peers.size) { this.leave({ silent: true }); this.setNotice({ type: 'everyone-left' }); } }, reason === 'dropped' ? ALONE_DROPPED_MS : ALONE_HANGUP_MS); this.timers.alone?.unref?.();
     }
     this.emit();
   }

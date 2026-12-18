@@ -229,7 +229,8 @@ test('CallHub：沒人了通話就結束，同一聊天室再撥是新的通話'
   hub.handle(a, { t: 'start', ticket: room('member:1', 5) });
   assert.notEqual(a.sent.filter(m => m.t === 'joined')[1].callId, first);
   hub.removeConnection(a);
-  assert.equal(hub.calls.size, 0); assert.equal(hub.connectionCount, 0);
+  // 斷線（切換視窗）先保留通話等重新加入，不立刻結束；連線本身已移除
+  assert.equal(hub.calls.size, 1); assert.equal(hub.connectionCount, 0);
 });
 
 test('群組通話有人接聽後，沒加入的人的來電提示在響鈴時間結束時收掉；通話繼續', async () => {
@@ -311,4 +312,46 @@ test('CallHub：帶 callId 的接聽／重連，那通電話已經結束就不�
   hub.handle(computerA, { t: 'start', ticket: room('member:1', 9, ['member:2', 'member:3']) });
   assert.equal(hub.calls.size, 1);
   assert.ok(computerA.sent.some(m => m.t === 'joined'));
+});
+
+// 切換視窗／App 時連線被中斷：最後一個人斷線先保留通話，等他切回來重新加入，不要立刻結束。
+test('CallHub：全員斷線（dropped）保留通話兩分鐘，切回來可用原本 callId 重新加入；寬限過了才結束', () => {
+  const timers = [];
+  const hub = new CallHub({ secret: SECRET, setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimer: () => {} });
+  const make = (key, name) => { const conn = { id: `${key}-${Math.random()}`, key, name, sent: [], send(message) { this.sent.push(message); } }; assert.ok(hub.addConnection(conn)); return conn; };
+  const a = make('member:1', 'A'); const b = make('member:2', 'B');
+  hub.handle(a, { t: 'start', ticket: room('member:1', 50, ['member:2']), video: true });
+  const callId = a.sent.find(m => m.t === 'joined').callId;
+  hub.handle(b, { t: 'join', ticket: room('member:2', 50), callId });
+  assert.ok(b.sent.some(m => m.t === 'joined'));
+
+  // 兩個人都切換視窗造成斷線：通話先保留，不結束
+  hub.removeConnection(a); hub.removeConnection(b);
+  assert.equal(hub.calls.size, 1, '斷線寬限內通話還在');
+  const grace = timers.find(t => t.ms === 120000);
+  assert.ok(grace, '有排定兩分鐘的斷線寬限');
+
+  // A 切回來：用原本的 callId 重新加入同一通電話，不會變成新來電
+  const a2 = make('member:1', 'A');
+  hub.handle(a2, { t: 'start', ticket: room('member:1', 50, ['member:2']), video: true, callId });
+  assert.equal(a2.sent.find(m => m.t === 'joined')?.callId, callId, '回到同一通電話');
+  const b2 = make('member:2', 'B');
+  hub.handle(b2, { t: 'start', ticket: room('member:2', 50), callId });
+  assert.ok(b2.sent.some(m => m.t === 'joined'), 'B 也切回來了');
+  assert.ok(a2.sent.some(m => m.t === 'peer-joined'), 'A 看到 B 回來');
+
+  // 再次全員斷線且寬限到期：通話結束，之後不能再用舊 callId 加入
+  hub.removeConnection(a2); hub.removeConnection(b2);
+  assert.equal(hub.calls.size, 1);
+  timers.filter(t => t.ms === 120000).at(-1).fn();
+  assert.equal(hub.calls.size, 0, '寬限過了通話結束');
+});
+
+test('CallHub：按掛斷離開（left）仍立刻結束，不保留寬限', () => {
+  const hub = new CallHub({ secret: SECRET, setTimer: () => 1, clearTimer: () => {} });
+  const conn = { id: 'solo', key: 'member:1', name: 'A', sent: [], send(message) { this.sent.push(message); } };
+  assert.ok(hub.addConnection(conn));
+  hub.handle(conn, { t: 'start', ticket: room('member:1', 51, ['member:2']) });
+  hub.handle(conn, { t: 'leave' });
+  assert.equal(hub.calls.size, 0, '自己掛斷立刻結束');
 });

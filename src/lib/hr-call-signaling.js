@@ -10,6 +10,7 @@ export const SFU_MAX_PARTICIPANTS = 20; // 有設定自架 SFU（LiveKit）時�
 export const maxParticipantsFor = call => (call.sfu ? SFU_MAX_PARTICIPANTS : MAX_PARTICIPANTS);
 export const RING_MS = 45000;
 export const NUDGE_MS = 10000; // 響鈴這麼久還沒人接，連著網頁卻沒反應的人（例如手機切到背景）也補發一次通知
+export const DROP_GRACE_MS = 120000; // 切換視窗／App 時連線可能被瀏覽器凍結或中斷：最後一個人斷線後先保留通話這麼久，等他切回來重新加入
 const MAX_CONNECTIONS_PER_KEY = 6;
 const MAX_CONNECTIONS = 500;
 const MAX_MESSAGE_BYTES = 64 * 1024;
@@ -30,10 +31,11 @@ export function cleanMedia(value, video = false) {
 // ---------------------------------------------------------------- 通話邏輯（與連線方式無關，可單獨測試）
 export class CallHub {
   // onNotify(call)：有人撥號時通知「不在線上」的被叫者（網頁推播／LINE），見 hr-call-notify-store.js。通知失敗不影響通話。
-  constructor({ secret, ringMs = RING_MS, nudgeMs = NUDGE_MS, onNotify = null, setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() } = {}) {
+  constructor({ secret, ringMs = RING_MS, nudgeMs = NUDGE_MS, dropGraceMs = DROP_GRACE_MS, onNotify = null, setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() } = {}) {
     this.secret = secret;
     this.ringMs = ringMs;
     this.nudgeMs = nudgeMs;
+    this.dropGraceMs = dropGraceMs;
     this.onNotify = onNotify;
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
@@ -113,12 +115,12 @@ export class CallHub {
     const call = {
       id: crypto.randomUUID(), roomId, title: String(ticket.ct || ticket.title || '').slice(0, 200), video: !!message.video,
       startedBy: conn.key, startedByName: conn.name, invitees: new Set(invitees),
-      participants: new Map(), declined: new Set(), ringing: true, timer: null,
+      participants: new Map(), declined: new Set(), dropped: new Set(), ringing: true, timer: null, emptyTimer: null,
       sfu: ticket.sfu === true, // 這通電話的影像聲音走 SFU 還是彼此直連，由第一個開始通話的人的票證決定
     };
     this.calls.set(roomId, call);
-    call.timer = this.setTimer(() => this.ringTimeout(call), this.ringMs);
-    call.nudgeTimer = this.nudgeMs > 0 ? this.setTimer(() => this.nudge(call), this.nudgeMs) : null;
+    call.timer = this.setTimer(() => this.ringTimeout(call), this.ringMs); call.timer?.unref?.();
+    call.nudgeTimer = this.nudgeMs > 0 ? this.setTimer(() => this.nudge(call), this.nudgeMs) : null; call.nudgeTimer?.unref?.();
     for (const key of call.invitees) for (const other of this.byKey.get(key) || []) other.send(this.incomingMessage(call));
     this.notify(call, [...call.invitees].filter(key => !this.isOnline(key)), 'offline');
     return call;
@@ -155,6 +157,8 @@ export class CallHub {
 
   joinCall(conn, call, peers) {
     const { roomId } = call;
+    if (call.emptyTimer) { this.clearTimer(call.emptyTimer); call.emptyTimer = null; }
+    call.dropped.delete(conn.key);
     call.participants.set(conn.id, conn);
     conn.roomId = roomId;
     conn.send({ t: 'joined', callId: call.id, roomId, id: conn.id, video: call.video, title: call.title, peers, ...(call.sfu ? { sfu: true } : {}) });
@@ -194,14 +198,23 @@ export class CallHub {
     conn.roomId = null;
     if (!call || !call.participants.delete(conn.id)) return;
     for (const other of call.participants.values()) other.send({ t: 'peer-left', id: conn.id, reason });
-    if (!call.participants.size) this.endCall(call, 'ended');
+    if (reason === 'dropped') call.dropped.add(conn.key); else call.dropped.delete(conn.key);
+    if (!call.participants.size) {
+      // 切換視窗／App 造成斷線（不是按掛斷）：先保留這通電話，等使用者切回來用原本的 callId 重新加入；
+      // 寬限過了還沒人回來才真正結束。按掛斷離開則立刻結束（原本行為）。
+      if (reason === 'dropped' && this.dropGraceMs > 0) {
+        if (call.emptyTimer) this.clearTimer(call.emptyTimer);
+        call.emptyTimer = this.setTimer(() => { call.emptyTimer = null; if (!call.participants.size) this.endCall(call, 'ended'); }, this.dropGraceMs); call.emptyTimer?.unref?.();
+      } else this.endCall(call, 'ended');
+    }
   }
 
   ringTimeout(call) {
     call.timer = null;
     if (this.calls.get(call.roomId) !== call || !call.ringing) return;
     call.ringing = false;
-    if (call.participants.size <= 1) this.endCall(call, 'no-answer');
+    // 有人斷線待重連（切換視窗）時不要用響鈴逾時把通話結束掉：改由斷線寬限或還在線的人的等待計時收尾。
+    if (call.participants.size <= 1 && !call.dropped.size) this.endCall(call, 'no-answer');
     else for (const key of call.invitees) for (const other of this.byKey.get(key) || []) if (other.roomId == null) other.send({ t: 'ring-stop', roomId: call.roomId });
   }
 
@@ -210,6 +223,7 @@ export class CallHub {
     this.calls.delete(call.roomId);
     if (call.timer) { this.clearTimer(call.timer); call.timer = null; }
     if (call.nudgeTimer) { this.clearTimer(call.nudgeTimer); call.nudgeTimer = null; }
+    if (call.emptyTimer) { this.clearTimer(call.emptyTimer); call.emptyTimer = null; }
     const notice = { t: 'ended', roomId: call.roomId, callId: call.id, reason };
     for (const participant of call.participants.values()) { participant.roomId = null; participant.send(notice); }
     call.participants.clear();

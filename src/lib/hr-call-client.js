@@ -292,8 +292,10 @@ export class CallClient {
       this.sfuInfo = info.sfu || null;
       this.localStream = stream;
       this.call = { roomId: info.roomId, title: info.title || title, roomType: info.roomType, video, callId: null, myId: null, phase: 'starting', everHadPeer: false };
+      // 接聽（房間裡有人響鈴中）要指定那通電話：它已經結束就不能變成撥一通新的。自己撥號沒有 callId。
+      const answeringCallId = this.incoming.get(info.roomId)?.callId;
       this.incoming.delete(info.roomId);
-      if (!this.send({ t: 'start', ticket: info.ticket, video, media: this.localMedia(stream) })) throw new Error('offline');
+      if (!this.send({ t: 'start', ticket: info.ticket, video, media: this.localMedia(stream), ...(answeringCallId ? { callId: answeringCallId } : {}) })) throw new Error('offline');
       this.timers.join = setTimeout(() => { if (this.call?.phase === 'starting') { this.cleanup(); this.setNotice({ type: 'timeout' }); } }, JOIN_TIMEOUT_MS);
       this.emit();
       return true;
@@ -313,7 +315,8 @@ export class CallClient {
       this.iceServers = info.iceServers || this.iceServers;
       this.sfuInfo = info.sfu || null;
       call.phase = 'starting';
-      if (!this.send({ t: 'start', ticket: info.ticket, video: call.video, media: this.localMedia() })) throw new Error('offline');
+      // 重連要回到「原本那通」：它在斷線期間已經結束的話，不能重新開一通新的（會對其他人響鈴）。
+      if (!this.send({ t: 'start', ticket: info.ticket, video: call.video, media: this.localMedia(), ...(call.callId ? { callId: call.callId } : {}) })) throw new Error('offline');
       clearTimeout(this.timers.join);
       this.timers.join = setTimeout(() => { if (this.call?.phase === 'starting') { this.cleanup(); this.setNotice({ type: 'timeout' }); } }, JOIN_TIMEOUT_MS);
       this.emit();

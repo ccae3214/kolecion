@@ -357,3 +357,32 @@ test('重新加入：沒有通話不做事；取票失敗或送不出去都結�
   assert.equal(second.iceServers, before, '沒有提供新的 ICE 伺服器就沿用原本的');
   assert.deepEqual(second.notice, { type: 'connection-lost' });
 });
+
+test('接聽來電帶上那通電話的編號；自己撥號與沒有響鈴時不帶（避免已結束的電話被當成新通話）', async () => {
+  const answering = makeConnClient(okApi);
+  answering.incoming.set(7, { roomId: 7, callId: 'call-from-c', title: 'T', video: false, from: 'C' });
+  assert.equal(await answering.enter({ roomId: 7, video: false }), true);
+  assert.deepEqual(FakeSocket.last.sent[0], { t: 'start', ticket: 'room-ticket', video: false, media: { mic: 'on', cam: 'none', speaker: 'on' }, callId: 'call-from-c' });
+  assert.equal(answering.incoming.has(7), false);
+  answering.stop();
+
+  const dialing = makeConnClient(okApi);
+  assert.equal(await dialing.enter({ roomId: 7, video: false }), true);
+  assert.equal('callId' in FakeSocket.last.sent[0], false);
+  dialing.stop();
+});
+
+test('斷線重連帶上原本那通電話的編號；還沒加入成功（沒有編號）時照舊', async () => {
+  const { client } = makeClient({ mic: true });
+  const sent = [];
+  client.send = message => { sent.push(message); return true; };
+  client.localMedia = () => ({ mic: 'on' });
+  client.api = async () => ({ ticket: 'tk' });
+  client.call = { roomId: 7, video: false, phase: 'reconnecting', callId: 'active-call' };
+  await client.rejoin();
+  assert.equal(sent[0].callId, 'active-call');
+  client.call = { roomId: 7, video: false, phase: 'reconnecting', callId: null };
+  await client.rejoin();
+  assert.equal('callId' in sent[1], false);
+  client.stop?.();
+});

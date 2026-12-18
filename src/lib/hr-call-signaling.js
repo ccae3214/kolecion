@@ -140,6 +140,10 @@ export class CallHub {
     if (conn.roomId != null) return conn.send({ t: 'error', code: 'already-in-call' });
     const { ticket, roomId } = entry;
     const existing = this.calls.get(roomId);
+    // 接聽來電、斷線重連時，客戶端會帶上「要加入的那通電話」的編號。那通電話已經結束（或已經換成另一通）就不能當成「開始新通話」，
+    // 否則剛結束的通話會在對方按接聽、或手機重連的瞬間變成一通新的來電，對房間裡的其他人（包含自己的另一個帳號）響鈴。
+    const wanted = typeof message.callId === 'string' ? message.callId.slice(0, 64) : '';
+    if (wanted && (!existing || existing.id !== wanted)) return conn.send({ t: 'ended', roomId, callId: wanted, reason: 'everyone-left' });
     if (existing && existing.participants.size >= maxParticipantsFor(existing)) return conn.send({ t: 'error', code: 'full' });
     const call = existing || this.startCall(conn, message, ticket, roomId);
     const peers = [...call.participants.values()].map(item => this.peerInfo(item, call));

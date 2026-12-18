@@ -267,3 +267,48 @@ test('通話中的麥克風／鏡頭／喇叭狀態：加入時帶入、改變�
   hub.handle(outsider, { t: 'media', media: { mic: 'off', cam: 'off', speaker: 'off' } });
   assert.equal(a.sent.filter(m => m.t === 'peer-media').length, 1, '沒有在通話中的人送狀態會被忽略');
 });
+
+// 回歸：通話結束後，對方按接聽、或手機斷線重連，曾經會「開一通新的電話」，對房間裡其他人（包含自己的另一個帳號）響鈴。
+test('CallHub：帶 callId 的接聽／重連，那通電話已經結束就不開新通話、不響鈴、不發推播', () => {
+  const notified = [];
+  const hub = new CallHub({ secret: SECRET, setTimer: () => 1, clearTimer: () => {}, onNotify: call => notified.push(call) });
+  const make = (key, name) => { const conn = { id: `${key}-${Math.random()}`, key, name, sent: [], send(message) { this.sent.push(message); } }; assert.ok(hub.addConnection(conn)); return conn; };
+  const caller = make('member:3', 'C');          // C 撥給 B，同一個群組裡還有 A（B 的另一個帳號，這時在別的裝置上線）
+  const phoneB = make('member:2', 'B');
+  const computerA = make('member:1', 'A');
+  hub.handle(caller, { t: 'start', ticket: room('member:3', 9, ['member:1', 'member:2']) });
+  const callId = caller.sent.find(m => m.t === 'joined').callId;
+  hub.handle(phoneB, { t: 'join', ticket: room('member:2', 9, ['member:1', 'member:3']), callId });
+  assert.equal(phoneB.sent.find(m => m.t === 'joined').callId, callId, '電話還在時，帶正確 callId 可以加入');
+
+  // B 的手機斷線，C 掛斷，通話結束
+  hub.removeConnection(phoneB);
+  hub.handle(caller, { t: 'leave' });
+  assert.equal(hub.calls.size, 0);
+  computerA.sent.length = 0; notified.length = 0;
+
+  // B 的手機重連，用原本的 callId 重新加入：不能變成 B 開的新電話
+  const phoneB2 = make('member:2', 'B');
+  phoneB2.sent.length = 0;
+  hub.handle(phoneB2, { t: 'start', ticket: room('member:2', 9, ['member:1', 'member:3']), video: false, callId });
+  assert.equal(hub.calls.size, 0, '沒有開新通話');
+  assert.deepEqual(phoneB2.sent, [{ t: 'ended', roomId: 9, callId, reason: 'everyone-left' }]);
+  assert.deepEqual(computerA.sent, [], '房間裡的其他人（A）沒有收到來電');
+  assert.deepEqual(notified, [], '也沒有發出推播或 LINE 通知');
+  assert.equal(phoneB2.roomId, null);
+
+  // 已經換成另一通新電話時，舊的 callId 也不能加入（不會跑進別人的新通話）
+  hub.handle(caller, { t: 'start', ticket: room('member:3', 9, ['member:1', 'member:2']) });
+  const newId = caller.sent.filter(m => m.t === 'joined')[1].callId;
+  assert.notEqual(newId, callId);
+  phoneB2.sent.length = 0;
+  hub.handle(phoneB2, { t: 'start', ticket: room('member:2', 9), callId });
+  assert.deepEqual(phoneB2.sent, [{ t: 'ended', roomId: 9, callId, reason: 'everyone-left' }]);
+
+  // 自己撥號（沒有 callId）維持原本行為：房間裡沒有通話就開一通新的
+  hub.handle(caller, { t: 'leave' });
+  assert.equal(hub.calls.size, 0);
+  hub.handle(computerA, { t: 'start', ticket: room('member:1', 9, ['member:2', 'member:3']) });
+  assert.equal(hub.calls.size, 1);
+  assert.ok(computerA.sent.some(m => m.t === 'joined'));
+});

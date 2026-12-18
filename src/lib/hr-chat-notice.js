@@ -49,8 +49,8 @@ export async function postInterviewChatNotices(run, { sender, members, payload }
       const peerName = (await run('SELECT display_name FROM hr_members WHERE id=$1', [memberId]))[0]?.display_name || '';
       await run(`INSERT INTO hr_chat_participants(room_id,participant_key,member_id,display_name) VALUES($1,$2,$3,$4),($1,$5,$6,$7)
         ON CONFLICT(room_id,participant_key) DO NOTHING`, [room.id, sender.key, sender.memberId || null, sender.name, peerKey, memberId, peerName]);
-      const message = (await run(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
-        VALUES($1,$2,$3,$4,$5) RETURNING id`, [room.id, sender.memberId || null, sender.name, sender.role, body]))[0];
+      const message = (await run(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body,sender_key)
+        VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, [room.id, sender.memberId || null, sender.name, sender.role, body, sender.key]))[0];
       await run(`INSERT INTO hr_chat_reads(reader_key,room_id,last_read_message_id) VALUES($1,$2,$3)
         ON CONFLICT(reader_key,room_id) DO UPDATE SET last_read_message_id=GREATEST(hr_chat_reads.last_read_message_id,EXCLUDED.last_read_message_id),updated_at=NOW()`, [sender.key, room.id, message.id]);
       rooms.set(memberId, Number(room.id));

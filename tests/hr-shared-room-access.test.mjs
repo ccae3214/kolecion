@@ -1,12 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getReaderKey, accessibleRoom } from '../src/lib/hr-chat-room-access.js';
+import { getReaderKey, isOwnChatMessage, accessibleRoom } from '../src/lib/hr-chat-room-access.js';
 
 test('shared chat identity keeps existing member, admin email and LINE identifiers', () => {
   const session = { user: { email: ' Owner@Example.test ', lineUserId: 'Ufixture' } };
   assert.equal(getReaderKey({ id: 33 }, session), 'member:33');
   assert.equal(getReaderKey({}, session), 'admin:owner@example.test');
   assert.equal(getReaderKey({}, { user: { lineUserId: 'Ufixture' } }), 'admin:Ufixture');
+});
+
+test('自己的訊息判斷：環境變數管理員沒有會員編號，也要認得出自己發的（氣泡靠右）', () => {
+  const adminSession = { user: { email: 'Boss@Example.test', name: 'Boss' } };
+  const envAdmin = { role: 'admin', name: 'Boss' };
+  // 新訊息有 sender_key：同一個管理員是自己的，別的管理員不是
+  assert.equal(isOwnChatMessage({ member_id: null, sender_key: 'admin:boss@example.test', sender_name: 'Boss', sender_role: 'admin' }, envAdmin, adminSession), true);
+  assert.equal(isOwnChatMessage({ member_id: null, sender_key: 'admin:other@example.test', sender_name: 'Boss', sender_role: 'admin' }, envAdmin, adminSession), false);
+  // 舊訊息沒有 sender_key：管理員同名推定為本人，異名不是
+  assert.equal(isOwnChatMessage({ member_id: null, sender_key: null, sender_name: 'Boss', sender_role: 'admin' }, envAdmin, adminSession), true);
+  assert.equal(isOwnChatMessage({ member_id: null, sender_key: null, sender_name: 'Other', sender_role: 'admin' }, envAdmin, adminSession), false);
+  // 會員訊息維持用編號判斷（字串／數字都要比得到）
+  const member = { role: 'worker', id: 7, name: 'Worker' };
+  assert.equal(isOwnChatMessage({ member_id: '7', sender_key: null, sender_name: 'Worker', sender_role: 'worker' }, member, { user: {} }), true);
+  assert.equal(isOwnChatMessage({ member_id: 8, sender_key: 'member:8', sender_name: 'Other', sender_role: 'worker' }, member, { user: {} }), false);
+  // 管理員看會員的訊息不是自己的
+  assert.equal(isOwnChatMessage({ member_id: 7, sender_key: 'member:7', sender_name: 'Worker', sender_role: 'worker' }, envAdmin, adminSession), false);
 });
 
 test('room query supplies the worker, employer, agency, delegated broker and center scopes', async () => {

@@ -32,7 +32,11 @@ test('對話氣泡依發言者區分：自己的靠右貼齊，其他人的靠�
   const css = await read('../src/components/HrChat.module.css');
   assert.match(chat, /message\.isMine\?styles\.messageMine:''/);
   const route = await read('../src/app/api/hr/chat/route.js');
-  assert.match(route, /Number\(message\.member_id\)===Number\(principal\.id\)/);
+  // isMine 用 sender_key 判斷（環境變數管理員沒有 member_id，只比編號永遠靠不了右）
+  assert.match(route, /isMine:isOwnChatMessage\(message,principal,session\)/);
+  assert.match(route, /INSERT INTO hr_chat_messages\(room_id,member_id,sender_key,/);
+  const schema = await read('../src/lib/hr-schema.js');
+  assert.match(schema, /ALTER TABLE hr_chat_messages ADD COLUMN IF NOT EXISTS sender_key TEXT/);
   assert.match(css, /\.messageList\{[^}]*flex-direction:column;[^}]*align-items:flex-start/);
   assert.match(css, /\.messageMine\{[^}]*align-self:flex-end;[^}]*margin-left:auto/);
 });

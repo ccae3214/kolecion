@@ -6,6 +6,21 @@ export function getReaderKey(principal,session) {
   return `admin:${session.user.email?.trim().toLowerCase()||session.user.lineUserId||'unknown'}`;
 }
 
+// 判斷訊息是不是目前登入者發的（自己的氣泡靠右）。
+// 用環境變數登記的管理員沒有會員編號，member_id 一律是 NULL，只比 member_id 永遠比不到，
+// 所以新訊息另外存 sender_key（與 getReaderKey 相同的識別碼）來比對。
+// 舊訊息沒有 sender_key：會員訊息用 member_id 比；環境變數管理員的舊訊息只能用
+// 「管理員角色＋同名」推定是本人發的（舊資料沒有留下 email／LINE ID 可比）。
+export function isOwnChatMessage(message,principal,session) {
+  if(message.sender_key)return message.sender_key===getReaderKey(principal,session);
+  if(message.member_id!=null&&principal.id!=null)return Number(message.member_id)===Number(principal.id);
+  if(principal.role==='admin'&&!principal.id&&message.member_id==null&&message.sender_role==='admin'){
+    const currentName=String(principal.name||session?.user?.name||'管理者').trim();
+    return String(message.sender_name||'').trim()===currentName;
+  }
+  return false;
+}
+
 export async function accessibleRoom(query, roomId, principal, session) {
   const readerKey=getReaderKey(principal,session);
   const result=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,

@@ -94,6 +94,7 @@ export function ensureSchema() {
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_chat_messages (
       id BIGSERIAL PRIMARY KEY, room_id BIGINT NOT NULL REFERENCES hr_chat_rooms(id) ON DELETE CASCADE,
       member_id BIGINT REFERENCES hr_members(id) ON DELETE SET NULL,
+      sender_key TEXT,
       sender_name TEXT NOT NULL, sender_role TEXT NOT NULL, body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 3000),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
@@ -184,6 +185,10 @@ export function ensureChatSchema() {
     await query("ALTER TABLE hr_chat_rooms ADD COLUMN IF NOT EXISTS center_id BIGINT REFERENCES hr_members(id) ON DELETE CASCADE");
     await query(`DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='hr_chat_rooms_type_check' AND pg_get_constraintdef(oid) LIKE '%training_center%') THEN ALTER TABLE hr_chat_rooms DROP CONSTRAINT IF EXISTS hr_chat_rooms_type_check; ALTER TABLE hr_chat_rooms ADD CONSTRAINT hr_chat_rooms_type_check CHECK((room_type='agency' AND agency_id IS NOT NULL AND case_id IS NULL AND center_id IS NULL) OR (room_type='case' AND case_id IS NOT NULL AND agency_id IS NULL AND center_id IS NULL) OR (room_type='direct' AND agency_id IS NULL AND case_id IS NULL AND center_id IS NULL AND direct_key IS NOT NULL) OR (room_type='training_center' AND center_id IS NOT NULL AND agency_id IS NULL AND case_id IS NULL)); END IF; END $$`);
     await query("CREATE UNIQUE INDEX IF NOT EXISTS hr_chat_rooms_center_unique ON hr_chat_rooms(center_id) WHERE room_type='training_center'");
+    // 發言者識別碼（member:<編號> 或 admin:<email／LINE ID>）：用環境變數登記的管理員沒有會員編號，
+    // 只靠 member_id 無法判斷「這是我發的」，自己的氣泡就靠不了右。舊會員訊息直接補上。
+    await query("ALTER TABLE hr_chat_messages ADD COLUMN IF NOT EXISTS sender_key TEXT");
+    await query("UPDATE hr_chat_messages SET sender_key='member:'||member_id WHERE sender_key IS NULL AND member_id IS NOT NULL");
     await query(`CREATE TABLE IF NOT EXISTS hr_chat_participants (room_id BIGINT NOT NULL REFERENCES hr_chat_rooms(id) ON DELETE CASCADE, participant_key TEXT NOT NULL, member_id BIGINT REFERENCES hr_members(id) ON DELETE CASCADE, display_name TEXT NOT NULL, PRIMARY KEY(room_id,participant_key))`);
     // 系統管理員名錄：用環境變數登記的管理員沒有 hr_members 資料列，登入聊天室時記下名字，其他管理員才找得到他（好友列表）。
     await query(`CREATE TABLE IF NOT EXISTS hr_chat_directory (participant_key TEXT PRIMARY KEY, display_name TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);

@@ -11,7 +11,7 @@ import { canDragCallWindow, clampCallPosition, keyboardOffset } from '@/lib/hr-c
 import { copyStylesTo, pickPipVideo, pictureInPictureMode, pipWindowSize } from '@/lib/hr-call-pip';
 import { copyFor } from '@/lib/language';
 
-// 通話功能的畫面：來電提示、通話視窗。整個 /hr 頁面掛一個（見 app/hr/page.jsx），
+// 通話功能的畫面：來電提示、通話視窗。整個 /hr 區掛一個（見 app/hr/layout.jsx），站內切換頁面不會卸載、通話不會中斷。
 // 聊天室的「語音／視訊通話」按鈕只要發出 hr:start-call 事件，就會在這裡撥號。
 // 這個元件在 HrManagement／HrMemberPortal 的翻譯範圍之外，所以中英文文字自己處理（COPY）。
 
@@ -108,6 +108,12 @@ export function MediaStatus({ media, copy }) {
 function Tile({ stream, name, local = false, state, speakerOff = false, media, copy, focused = false, onSelect = null, screen = false }) {
   const ref = useRef(null);
   useEffect(() => { if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream || null; }, [stream]);
+  // 切換視窗回來後，瀏覽器可能把影像暫停：回到前景時主動恢復播放，聲音與畫面才會繼續。
+  useEffect(() => {
+    const resume = () => { if (document.visibilityState !== 'hidden') void ref.current?.play?.().catch(() => {}); };
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, []);
   // 對方沒開鏡頭也沒分享螢幕時，保留的影像通道是空的，顯示頭像
   const idle = !local && media?.cam === 'none' && media?.screen !== 'on';
   const hasVideo = !idle && !!stream?.getVideoTracks().some(track => track.readyState === 'live' && (local ? track.enabled : true));
@@ -367,6 +373,9 @@ export default function HrCallProvider() {
     const client = new CallClient({ api: callApi, wsUrl, onChange: setState, onSound: playCallTone, loadSfu: () => import('livekit-client') });
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
+    // 切換視窗回來時 AudioContext 可能被系統暫停：回到前景就恢復，鈴聲與提示音才出得來。
+    const resumeAudio = () => { if (document.visibilityState !== 'hidden') unlockAudio(); };
+    document.addEventListener('visibilitychange', resumeAudio);
     clientRef.current = client;
     client.start();
     const onStart = event => {
@@ -375,7 +384,7 @@ export default function HrCallProvider() {
       if (Number.isSafeInteger(roomId) && roomId > 0) void client.enter({ roomId, video: !!detail.video, title: String(detail.title || '') });
     };
     window.addEventListener('hr:start-call', onStart);
-    return () => { window.removeEventListener('hr:start-call', onStart); window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); client.stop(); clientRef.current = null; };
+    return () => { window.removeEventListener('hr:start-call', onStart); window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); document.removeEventListener('visibilitychange', resumeAudio); client.stop(); clientRef.current = null; };
   }, []);
 
   const ringing = !!state && !state.call && state.incoming.length > 0;
@@ -399,8 +408,12 @@ export default function HrCallProvider() {
   useEffect(() => {
     if (!inCall || !navigator.wakeLock) return undefined; // 通話中讓手機不要自動鎖屏
     let lock = null; let cancelled = false;
-    navigator.wakeLock.request('screen').then(result => { if (cancelled) void result.release(); else lock = result; }).catch(() => {});
-    return () => { cancelled = true; void lock?.release?.(); };
+    const request = () => { navigator.wakeLock.request('screen').then(result => { if (cancelled) void result.release(); else lock = result; }).catch(() => {}); };
+    request();
+    // 切換視窗時系統會自動釋放 wake lock；切回來要重新申請，手機才不會在通話中自動鎖屏。
+    const onVisible = () => { if (document.visibilityState !== 'hidden') request(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisible); void lock?.release?.(); };
   }, [inCall]);
 
   const notice = state?.notice;

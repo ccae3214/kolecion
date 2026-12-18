@@ -4,11 +4,9 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { WORKSPACE_TAB_SLUGS } from '@/lib/hr-workspace-routes';
 import HrMemberPortal from '@/components/HrMemberPortal';
 import HrMemberNavScroll from '@/components/HrMemberNavScroll';
-import HrCallProvider from '@/components/HrCallProvider';
 import '@/components/hr-member-mobile-nav.css';
 import '@/components/hr-member-side-nav.css';
 import '@/components/hr-member-admin-theme.css';
-import '@/components/hr-call.css';
 import '@/components/hr-scrollbars.css';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +33,5 @@ export default async function HrWorkspaceTabPage({ params }) {
       <HrMemberPortal actor={{ name: session.user.name || email, email, hasLine: Boolean(session.user.lineUserId) }} />
     </div>
     <HrMemberNavScroll />
-    <HrCallProvider />
   </>;
 }

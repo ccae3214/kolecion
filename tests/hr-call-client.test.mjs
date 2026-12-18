@@ -386,3 +386,40 @@ test('斷線重連帶上原本那通電話的編號；還沒加入成功（沒�
   assert.equal('callId' in sent[1], false);
   client.stop?.();
 });
+
+test('對方切換視窗斷線（dropped）：等兩分鐘才自動掛斷，不會 8 秒就結束', async t => {
+  const { client } = await activeCall();
+  client.onMessage({ t: 'peer-joined', peer: { id: 'a', name: 'A' } });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  client.onMessage({ t: 'peer-left', id: 'a', reason: 'dropped' });
+  t.mock.timers.tick(8000);
+  assert.ok(client.call, '8 秒後還在等對方切回來');
+  t.mock.timers.tick(112000);
+  assert.equal(client.call, null, '兩分鐘都沒回來才結束');
+  assert.deepEqual(client.notice, { type: 'everyone-left' });
+});
+
+test('切回前景時連線卡住（closing）：主動換新連線並走重新加入，不要等退避', async () => {
+  const listeners = {};
+  const media = { async getUserMedia() { return new FakeStream(); } };
+  const env = {
+    WebSocket: FakeSocket, RTCPeerConnection: class {}, MediaStream: FakeStream, navigator: { mediaDevices: media },
+    addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; },
+    document: { visibilityState: 'visible', addEventListener: (name, fn) => { listeners[name] = fn; }, removeEventListener: name => { delete listeners[name]; } },
+  };
+  FakeSocket.mode = 'open';
+  const client = new CallClient({ api: okApi, wsUrl: () => '', onChange: () => {}, env });
+  client.start();
+  await new Promise(done => setTimeout(done, 60));
+  client.call = { roomId: 7, video: true, phase: 'active', callId: 'c', everHadPeer: true };
+  let closed = 0;
+  client.ws = { readyState: 2, send() {}, close() { closed++; } }; // 卡在關閉中
+  client.wsReady = false;
+  listeners.visibilitychange();
+  await new Promise(done => setTimeout(done, 60));
+  assert.equal(closed, 1, '卡住的舊連線被關掉');
+  assert.ok(['reconnecting', 'starting'].includes(client.call.phase), '通話保留、已重新加入同一通電話');
+  assert.ok(FakeSocket.last.sent.some(m => m.t === 'start' && m.callId === 'c'), '重新加入帶原本的 callId');
+  assert.equal(client.wsReady, true, '新連線已建立');
+  client.stop();
+});

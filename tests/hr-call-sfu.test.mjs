@@ -190,3 +190,15 @@ test('簽章票證會帶 sfu 與 lk 欄位，信令伺服器讀得到', () => {
   assert.equal(payload.sfu, true);
   assert.equal(payload.lk, lk(1));
 });
+
+test('SFU 影像連線因切換視窗斷掉：不直接掛斷，改走信令重連重新加入同一通電話', async () => {
+  const { client, rooms } = makeSfuClient();
+  let wsClosed = 0;
+  client.ws = { send() {}, close() { wsClosed++; } };
+  client.onMessage({ t: 'joined', callId: 'c', id: 'me', video: true, peers: [], sfu: true });
+  await tick(); await tick();
+  rooms[0].emit('dc'); // LiveKit Disconnected
+  assert.equal(wsClosed, 1, '關掉信令連線觸發原本的斷線重連');
+  assert.ok(client.call, '通話還在，沒有被掛斷');
+  assert.equal(client.notice, null);
+});

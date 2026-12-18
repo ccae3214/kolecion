@@ -7,7 +7,7 @@
 # 撥號後也會確認 GitHub Actions self-hosted runner（C:\actions-runner\run.cmd）有在跑，沒跑就在背景啟動，
 # 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
 #
-# 由排程工作「Kolecion PPPoE DDNS」在登入時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
+# 由排程工作「Kolecion PPPoE DDNS」在開機時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
 # 帳號密碼不放在這裡：請先用「寬頻連線」手動連一次並勾選「儲存這個使用者名稱及密碼」，腳本會沿用。
 # 注意：rasdial.exe 只給連線名稱時不會讀已存帳密（會送出空帳號、ISP 回 691），所以這裡直接呼叫 RasDial API，
 # 由 RasGetEntryDialParams 取得已存帳密（密碼只是 Windows 給的代號，看不到明文）再交給 RasDial。
@@ -15,7 +15,7 @@
 # 用法：
 #   pppoe-ddns.ps1                 # 檢查／撥號／啟動 runner／更新
 #   pppoe-ddns.ps1 -RunnerDir ''   # 不管 runner
-#   pppoe-ddns.ps1 -Install        # 建立排程工作（登入時 + 每 5 分鐘）
+#   pppoe-ddns.ps1 -Install        # 建立排程工作（開機時 + 每 5 分鐘；需輸入 Windows 密碼）
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
@@ -50,15 +50,19 @@ if ($Install) {
     $conhost = Join-Path $env:WINDIR 'System32\conhost.exe'
     $psArgs = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     $action = New-ScheduledTaskAction -Execute $conhost -Argument $psArgs -WorkingDirectory $RepoDir
-    $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
-    $logon.Delay = 'PT20S'
+    $startup = New-ScheduledTaskTrigger -AtStartup
+    $startup.Delay = 'PT1M'
     $repeat = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 5)
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable `
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
-    $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($logon, $repeat) -Settings $settings `
-        -Principal $principal -Description '登入後自動撥 PPPoE 固定 IP、啟動 GitHub Actions runner，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
-    Write-Output "已建立排程工作「$TaskName」。紀錄檔：$LogFile"
+    $taskUser = "$env:USERDOMAIN\$env:USERNAME"
+    $credential = Get-Credential -UserName $taskUser -Message '輸入此 Windows 帳號密碼，供排程在未登入時於開機執行'
+    if (-not $credential) { throw '未提供 Windows 帳號認證，沒有建立排程。' }
+    $principal = New-ScheduledTaskPrincipal -UserId $credential.UserName -LogonType Password -RunLevel Limited
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($startup, $repeat) -Settings $settings `
+        -Principal $principal -User $credential.UserName -Password $credential.GetNetworkCredential().Password `
+        -Description '開機時自動撥 PPPoE 固定 IP、啟動 GitHub Actions runner，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
+    Write-Output "已建立開機排程工作「$TaskName」。紀錄檔：$LogFile"
     return
 }
 

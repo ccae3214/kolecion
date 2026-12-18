@@ -4,6 +4,7 @@ import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
+import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import {
   EMPLOYER_DOCUMENT_LIMIT_PER_EMPLOYER, EMPLOYER_DOCUMENT_MAX_SIZE, EMPLOYER_DOCUMENT_TYPES, canManageEmployerDocuments,
   detectContentType, documentKey, ensureEmployerDocumentsSchema,
@@ -19,6 +20,16 @@ export const dynamic = 'force-dynamic';
 
 const clean = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const fail = (message, status = 400, code) => NextResponse.json(code ? { error: message, code } : { error: message }, { status });
+const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0;
+
+// 系統管理者指定代辦時，agencyId 必須等於這位雇主所屬的台灣仲介，不能拿來跨機構操作。
+async function delegatedAgency(principal, requestedAgencyId, employerAgencyId) {
+  if (principal?.role !== 'admin' || !validId(requestedAgencyId)) return null;
+  if (Number(requestedAgencyId) !== Number(employerAgencyId)) return null;
+  const row = (await query('SELECT id,name,agency_type FROM hr_agencies WHERE id=$1 AND agency_type=$2', [Number(requestedAgencyId), 'taiwan']))[0];
+  const context = adminAgencyContext(row, 'taiwan');
+  return context?.type === 'taiwan' ? context : null;
+}
 
 async function context() {
   const session = await auth();
@@ -36,10 +47,17 @@ export async function GET(request) {
   if (ctx.error) return ctx.error;
   try {
     const { principal } = ctx;
-    const employerId = new URL(request.url).searchParams.get('employerId');
+    const url = new URL(request.url);
+    const employerId = url.searchParams.get('employerId');
+    const agencyId = url.searchParams.get('agencyId');
     const where = [], params = [];
     if (principal.role === 'employer') { params.push(principal.employer_id); where.push(`d.employer_id=$${params.length}`); }
     else if (principal.role === 'agency') { params.push(principal.agency_id); where.push(`e.agency_id=$${params.length}`); }
+    else if (principal.role === 'admin' && agencyId) {
+      if (!validId(agencyId)) return fail('雇主所屬仲介編號不正確。', 400);
+      if (!(await delegatedAgency(principal, agencyId, agencyId))) return fail('只能查看台灣仲介所屬雇主的文件。', 403);
+      params.push(Number(agencyId)); where.push(`e.agency_id=$${params.length}`);
+    }
     if (employerId) {
       if (!/^\d+$/.test(employerId)) return fail('雇主編號不正確。');
       params.push(employerId); where.push(`d.employer_id=$${params.length}`);
@@ -65,6 +83,7 @@ export async function POST(request) {
   let form;
   try { form = await request.formData(); } catch { return fail('上傳資料格式不正確。'); }
   const employerId = Number(form.get('employerId'));
+  const agencyId = form.get('agencyId');
   const docType = clean(form.get('docType'), 40) || 'approval_letter';
   const file = form.get('file');
   const note = clean(form.get('note'));
@@ -83,6 +102,8 @@ export async function POST(request) {
     const employer = rows[0];
     if (!employer) return fail('找不到這位雇主。', 404);
     if (!canManageEmployerDocuments(principal, employer)) return fail('此帳號無權為這位雇主上傳文件。', 403);
+    const agency = await delegatedAgency(principal, agencyId, employer.agency_id);
+    if (agencyId && !agency) return fail('此雇主不屬於指定的台灣仲介。', 403);
     const count = Number((await query('SELECT count(*)::int AS n FROM hr_employer_documents WHERE employer_id=$1', [employerId]))[0]?.n || 0);
     if (count >= EMPLOYER_DOCUMENT_LIMIT_PER_EMPLOYER) return fail(`每位雇主最多保存 ${EMPLOYER_DOCUMENT_LIMIT_PER_EMPLOYER} 份文件，請先刪除不需要的舊文件。`, 409);
     const iv = randomBytes(12);
@@ -96,7 +117,8 @@ export async function POST(request) {
       [employerId, docType, filename, contentType, plain.length, sha256, iv, authTag, encrypted, note, actor, principal.role === 'agency' ? 'taiwan_agency' : principal.role, approval.date, approval.number]);
     if (principal.role === 'admin') {
       await recordAdminAction({ principal, session, action: '新增', type: 'employer-document', id: inserted.rows[0].id, name: employer.name,
-        phrase: `為${employer.name}雇主上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）` });
+        phrase: `為雇主「${employer.name}」上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）`,
+        agency: agency ? { ...agency, action: 'upload', zh: `為雇主「${employer.name}」上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）`, en: `Uploaded ${EMPLOYER_DOCUMENT_TYPES[docType].en} for employer "${employer.name}"` } : null });
     } else {
       await recordAgencyAction({ principal, session, action: 'upload', type: 'employer-document', id: inserted.rows[0].id, name: employer.name,
         zh: `為雇主「${employer.name}」上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）`, en: `Uploaded ${EMPLOYER_DOCUMENT_TYPES[docType].en} for employer "${employer.name}" (No. ${approval.number})` });
@@ -115,7 +137,9 @@ export async function DELETE(request) {
   const ctx = await context();
   if (ctx.error) return ctx.error;
   const { session, principal } = ctx;
-  const id = new URL(request.url).searchParams.get('id');
+  const url = new URL(request.url);
+  const id = url.searchParams.get('id');
+  const agencyId = url.searchParams.get('agencyId');
   if (!/^\d+$/.test(id || '')) return fail('文件編號不正確。');
   try {
     const rows = await query(`SELECT d.id, d.doc_type, d.original_filename, d.employer_id, e.name AS employer_name, e.agency_id
@@ -123,13 +147,17 @@ export async function DELETE(request) {
     const doc = rows[0];
     if (!doc) return fail('找不到這份文件。', 404);
     if (!canManageEmployerDocuments(principal, { id: doc.employer_id, agency_id: doc.agency_id })) return fail('此帳號無權刪除這份文件。', 403);
+    const agency = await delegatedAgency(principal, agencyId, doc.agency_id);
+    if (agencyId && !agency) return fail('此文件不屬於指定的台灣仲介。', 403);
     await pool.query('DELETE FROM hr_employer_documents WHERE id=$1', [id]);
     const deletedType = EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter;
     await recordEmployerLog({ employerId: doc.employer_id, employerName: doc.employer_name, principal, session, targetType: 'employer-document', targetName: deletedType.zh,
       entry: describeEmployerDocument({ deleted: true, name: deletedType.zh, nameEn: deletedType.en, filename: doc.original_filename }) });
     if (principal.role === 'admin') {
+      const docType = EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter;
       await recordAdminAction({ principal, session, action: '刪除', type: 'employer-document', id: doc.id, name: doc.employer_name,
-        phrase: `刪除了${doc.employer_name}雇主的${(EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter).zh}（${doc.original_filename}）` });
+        phrase: `刪除了雇主「${doc.employer_name}」的${docType.zh}（${doc.original_filename}）`,
+        agency: agency ? { ...agency, action: 'delete', zh: `刪除了雇主「${doc.employer_name}」的${docType.zh}（${doc.original_filename}）`, en: `Deleted ${docType.en} of employer "${doc.employer_name}" (${doc.original_filename})` } : null });
     } else {
       const docType = EMPLOYER_DOCUMENT_TYPES[doc.doc_type] || EMPLOYER_DOCUMENT_TYPES.approval_letter;
       await recordAgencyAction({ principal, session, action: 'delete', type: 'employer-document', id: doc.id, name: doc.employer_name,

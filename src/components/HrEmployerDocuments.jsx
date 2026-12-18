@@ -30,7 +30,8 @@ const COPY = {
 
 const sizeText = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-export default function HrEmployerDocuments({ employers = [], embedded = false }) {
+// agencyId：系統管理者在管理後台代特定台灣仲介查看／上傳雇主文件時指定；一般會員不要傳。
+export default function HrEmployerDocuments({ employers = [], embedded = false, agencyId = null }) {
   const { lang } = useLanguage();
   const langKey = ((lang === 'zh' ? 'zh' : 'en'));
   const t = copyFor(COPY, lang);
@@ -39,15 +40,16 @@ export default function HrEmployerDocuments({ employers = [], embedded = false }
   const [busyId, setBusyId] = useState(null);
   const [drafts, setDrafts] = useState({});
   const ids = employers.map(item => item.id).join(',');
+  const agencyQuery = agencyId ? `agencyId=${encodeURIComponent(agencyId)}` : '';
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/hr/employer-documents', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/employer-documents${agencyQuery ? `?${agencyQuery}` : ''}`, { cache: 'no-store' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(json.error || t.failRead);
       setRows(json.rows || []);
     } catch (error) { setRows([]); setMessage({ type: 'error', text: error.message }); }
-  }, [t.failRead]);
+  }, [t.failRead, agencyQuery]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { void load(); }, [load, ids]);
 
@@ -64,6 +66,7 @@ export default function HrEmployerDocuments({ employers = [], embedded = false }
       const form = new FormData();
       form.set('employerId', String(employer.id)); form.set('docType', 'approval_letter'); form.set('note', draft.note); form.set('file', draft.file);
       form.set('approvalDate', approval.date); form.set('approvalNumber', approval.number);
+      if (agencyId) form.set('agencyId', String(agencyId));
       const response = await fetch('/api/hr/employer-documents', { method: 'POST', body: form });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(APPROVAL_MESSAGES[json.code]?.[langKey] || json.error || t.failUpload);
@@ -78,7 +81,7 @@ export default function HrEmployerDocuments({ employers = [], embedded = false }
     if (!(await hrConfirm(t.confirm(doc.original_filename), { lang }))) return;
     setBusyId(`d${doc.id}`); setMessage(null);
     try {
-      const response = await fetch(`/api/hr/employer-documents?id=${encodeURIComponent(doc.id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/hr/employer-documents?id=${encodeURIComponent(doc.id)}${agencyQuery ? `&${agencyQuery}` : ''}`, { method: 'DELETE' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(json.error || t.failDelete);
       await load();

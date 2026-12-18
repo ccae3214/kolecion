@@ -107,9 +107,11 @@ export function adminAuditParams({ memberId, actorName, email, action, type, id,
 }
 
 // 網頁上的管理操作：摘要是「{操作者}系統管理員{做了什麼}」。
-export function adminActionParams({ principal, session, action, type, id, name, phrase }) {
+// agency 存在時（系統管理者代台灣／菲律賓仲介操作）補上「代某某仲介「名稱」」，讓責任歸屬一眼可見。
+export function adminActionParams({ principal, session, action, type, id, name, phrase, agency = null }) {
   const actorName = adminActorName(principal, session);
-  return adminAuditParams({ memberId: principal?.id, actorName, email: session?.user?.email, action, type, id, name, summary: `${actorName}系統管理員${phrase}` });
+  const prefix = agency?.name ? `代${agency.type === 'philippines' ? '菲律賓仲介' : '台灣仲介'}「${agency.name}」` : '';
+  return adminAuditParams({ memberId: principal?.id, actorName, email: session?.user?.email, action, type, id, name, summary: `${actorName}系統管理員${prefix}${phrase}` });
 }
 
 // LINE 機器人上的管理操作。以 LINE 身分操作的管理者不一定有會員資料列（例如 .env 設定的管理者），

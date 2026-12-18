@@ -38,8 +38,8 @@ const ARRIVED_SQL = `(EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.wo
 // 名單：已入境的案件（或已有在台紀錄的案件）。已結案的案件只有在它是該工作者最新一筆案件、或已有在台紀錄時才列入，
 // 這樣換雇主前的舊案件不會重複出現，案件結案後仍在台灣的工作者也不會消失。台灣仲介只看自己機構負責的案件；管理者看全部。
 // 進度日期取「工作者層級與案件層級誰較新就用誰」，與到期提醒、工作者進度頁一致。
-export async function listPlacements(db, principal, today) {
-  const actor = placementActor(principal);
+export async function listPlacements(db, principal, today, requestedAgencyId = null) {
+  const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
   const result = await db.query(`WITH mine AS (
       SELECT * FROM (
@@ -103,8 +103,8 @@ const who = actorName => String(actorName).slice(0, 254);
 const base = (locked, extra) => ({ ok: true, case_id: Number(locked.caseRow.id), case_label: locked.label, agency_id: Number(locked.caseRow.agency_id), ...extra });
 
 // 設定聘僱許可到期日與續聘進度（在職者才能改）。
-export async function savePermit(pool, principal, body, actorName = '') {
-  const actor = placementActor(principal);
+export async function savePermit(pool, principal, body, actorName = '', requestedAgencyId = null) {
+  const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
   const parsed = normalizePermitInput(body);
   if (parsed.error) return fail(400, parsed.error);
@@ -122,8 +122,8 @@ export async function savePermit(pool, principal, body, actorName = '') {
 }
 
 // 登記在台聘僱結束（轉換雇主、終止聘僱、失聯、期滿返國）。已結束的要先改回在職才能重新登記。
-export async function endPlacement(pool, principal, body, actorName = '') {
-  const actor = placementActor(principal);
+export async function endPlacement(pool, principal, body, actorName = '', requestedAgencyId = null) {
+  const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
   const parsed = normalizeEndInput(body);
   if (parsed.error) return fail(400, parsed.error);
@@ -141,8 +141,8 @@ export async function endPlacement(pool, principal, body, actorName = '') {
 }
 
 // 登記「已書面通報」：只有需要通報的結束原因才能登記；通報日不能早於結束日。
-export async function recordNotice(pool, principal, body, actorName = '') {
-  const actor = placementActor(principal);
+export async function recordNotice(pool, principal, body, actorName = '', requestedAgencyId = null) {
+  const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
   const parsed = normalizeNoticeInput(body);
   if (parsed.error) return fail(400, parsed.error);
@@ -160,8 +160,8 @@ export async function recordNotice(pool, principal, body, actorName = '') {
 }
 
 // 改回在職（登記錯誤時用）：清除結束日與通報日；原因由呼叫端寫進操作紀錄。
-export async function reopenPlacement(pool, principal, body, actorName = '') {
-  const actor = placementActor(principal);
+export async function reopenPlacement(pool, principal, body, actorName = '', requestedAgencyId = null) {
+  const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
   const parsed = normalizeReopenInput(body);
   if (parsed.error) return fail(400, parsed.error);

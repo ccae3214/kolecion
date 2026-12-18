@@ -64,9 +64,10 @@ export const PLACEMENT_ERRORS = {
 const text = value => String(value ?? '').trim();
 const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0 && Number(value) <= Number.MAX_SAFE_INTEGER;
 
-// 管理者與台灣仲介可以管理；回傳 { agencyId }（管理者為 null＝不限機構），沒有權限回傳 null。
-export function placementActor(principal) {
-  if (principal?.role === 'admin') return { agencyId: null };
+// 管理者與台灣仲介可以管理；回傳 { agencyId }（管理者沒指定時為 null＝不限機構），沒有權限回傳 null。
+// 管理者在代特定台灣仲介操作時可以傳 requestedAgencyId，寫入與列表都會限制在該機構。
+export function placementActor(principal, requestedAgencyId = null) {
+  if (principal?.role === 'admin') return { agencyId: validId(requestedAgencyId) ? Number(requestedAgencyId) : null };
   if (principal?.role === 'agency' && principal.agency_type === 'taiwan' && validId(principal.agency_id)) return { agencyId: Number(principal.agency_id) };
   return null;
 }

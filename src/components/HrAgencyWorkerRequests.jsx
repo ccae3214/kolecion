@@ -9,23 +9,25 @@ import { translateHrText } from '@/lib/hr-translations';
 const dateText = value => (value ? new Date(value).toLocaleDateString('zh-TW') : '—');
 
 // 菲律賓仲介審核「選了自己仲介」的新進工作者。核准後該帳號成為工作者，退回則刪除申請並通知對方。
-export default function HrAgencyWorkerRequests({ onChanged }) {
+// agencyId：系統管理者在管理後台代特定菲律賓仲介審核時指定；一般會員不用給。
+export default function HrAgencyWorkerRequests({ onChanged, agencyId = null }) {
   const { lang } = useLanguage();
   const t = text => translateHrText(text, lang);
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const agencyQuery = agencyId ? `agencyId=${encodeURIComponent(agencyId)}` : '';
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/hr/agency-worker-requests', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/agency-worker-requests${agencyQuery ? `?${agencyQuery}` : ''}`, { cache: 'no-store' });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || '無法讀取新進工作者申請。');
       setRows(body.rows || []);
       setError('');
     } catch (err) { setError(err.message); setRows(current => current || []); }
-  }, []);
+  }, [agencyQuery]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（掛載時載入）
   useEffect(() => { void load(); }, [load]);
 
@@ -38,7 +40,7 @@ export default function HrAgencyWorkerRequests({ onChanged }) {
     if (!confirmed) return;
     setBusyId(row.id); setError(''); setMessage('');
     try {
-      const response = await fetch('/api/hr/agency-worker-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id, action }) });
+      const response = await fetch('/api/hr/agency-worker-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(agencyId ? { id: row.id, action, agencyId } : { id: row.id, action }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || '操作失敗。');
       setMessage(action === 'approve' ? '已核准，這位工作者已加入你的工作者名單。' : '已退回申請。');

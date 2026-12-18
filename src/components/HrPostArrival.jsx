@@ -102,7 +102,8 @@ const blankPermit = row => ({ permitEndOn: row.permitEndOn || '', renewalStatus:
 const blankEnd = () => ({ status: 'transferred', endedOn: taipeiToday(), note: '' });
 const blankNotice = () => ({ noticeSentOn: taipeiToday() });
 
-export default function HrPostArrival() {
+// agencyId：系統管理者在管理後台代特定台灣仲介查看／管理在台工作者時指定；仲介登入時不用給。
+export default function HrPostArrival({ agencyId = null }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [data, setData] = useState(null);
@@ -113,16 +114,17 @@ export default function HrPostArrival() {
   const [form, setForm] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const errorOf = json => t.errors[json?.code] || json?.error;
+  const agencyQuery = agencyId ? `agencyId=${encodeURIComponent(agencyId)}` : '';
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/hr/post-arrival', { cache: 'no-store' });
+      const response = await fetch(`/api/hr/post-arrival${agencyQuery ? `?${agencyQuery}` : ''}`, { cache: 'no-store' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorOf(json) || t.failRead);
       setData(json);
     } catch (error) { setMessage({ type: 'error', text: error.message }); setData({ placements: [] }); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, agencyQuery]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與伺服器資料同步（掛載時載入）
   useEffect(() => { void load(); }, [load]);
 
@@ -144,7 +146,7 @@ export default function HrPostArrival() {
 
   async function send(method, body, okText, failText) {
     setMessage(null);
-    const response = await fetch('/api/hr/post-arrival', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await fetch('/api/hr/post-arrival', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(agencyId ? { ...body, agencyId } : body) });
     const json = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(errorOf(json) || failText);
     await load();

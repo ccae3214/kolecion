@@ -41,6 +41,22 @@ test('管理端工作者列表：只有系統管理員看得到「活動紀錄�
   assert.match(admin, /event\.key==='Escape'\)close\(\)/, '活動紀錄視窗可用 Esc 關閉');
 });
 
+test('系統管理員兩個仲介工作區獨立且代辦紀錄可選指定機構', async () => {
+  const workspace = await read('../src/components/HrAdminAgencyWorkspace.jsx');
+  assert.match(workspace, /type = 'taiwan'/);
+  assert.match(workspace, /type = 'taiwan'/);
+  assert.match(workspace, /系統管理員代辦中/);
+  assert.match(workspace, /<HrAgencyAuditLog key=\{`audit-\$\{agency\.id\}`\} agencyId=\{agency\.id\} \/>/);
+
+  const management = await read('../src/components/HrManagement.jsx');
+  assert.match(management, /<HrAdminAgencyWorkspace data=\{data\} type="taiwan"\/>/);
+  assert.match(management, /<HrAdminAgencyWorkspace data=\{data\} type="philippines"\/>/);
+
+  const audit = await read('../src/components/HrAgencyAuditLog.jsx');
+  assert.match(audit, /row\.actor_is_system_admin/);
+  assert.match(audit, /系統管理員代辦/);
+});
+
 test('新增的畫面文字都有英文與菲律賓語', async () => {
   const dictionary = await read('../src/lib/hr-translations.jsx');
   assert.ok(dictionary.includes('"機構資料與證照": "Agency profile and certificates"'));

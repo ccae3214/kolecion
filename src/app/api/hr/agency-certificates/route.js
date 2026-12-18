@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
+import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { detectContentType, documentKey } from '@/lib/hr-employer-documents';
 import {
   AGENCY_CERTIFICATE_LIMIT, AGENCY_CERTIFICATE_MAX_SIZE, AGENCY_CERTIFICATE_TYPES, canManageAgencyProfile, ensureAgencyProfileSchema,
@@ -60,7 +61,7 @@ export async function POST(request) {
     const plain = Buffer.from(await file.arrayBuffer());
     const contentType = detectContentType(plain);
     if (!contentType) return fail('目前只接受 PDF、JPG 與 PNG 文件。', 415, 'bad_format');
-    const agency = (await pool.query('SELECT id,name FROM hr_agencies WHERE id=$1', [agencyId])).rows?.[0];
+    const agency = (await pool.query('SELECT id,name,agency_type FROM hr_agencies WHERE id=$1', [agencyId])).rows?.[0];
     if (!agency) return fail('找不到仲介機構。', 404, 'not_found');
     const count = Number((await pool.query('SELECT count(*)::int AS n FROM hr_agency_certificates WHERE agency_id=$1', [agencyId])).rows?.[0]?.n || 0);
     if (count >= AGENCY_CERTIFICATE_LIMIT) return fail(`每個仲介機構最多保存 ${AGENCY_CERTIFICATE_LIMIT} 份證書，請先刪除不需要的舊文件。`, 409, 'limit');
@@ -73,7 +74,10 @@ export async function POST(request) {
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::date,$11,$12) RETURNING id`,
     [agencyId, certType, filename, contentType, plain.length, createHash('sha256').update(plain).digest('hex'), iv, cipher.getAuthTag(), encrypted, expiresOn, clean(form.get('note')), actor]);
     if (principal.role === 'admin') {
-      await recordAdminAction({ principal, session, action: '新增', type: 'agency', id: agencyId, name: agency.name, phrase: `為仲介機構「${agency.name}」上傳了${AGENCY_CERTIFICATE_TYPES[certType].zh}` });
+      const context = adminAgencyContext(agency);
+      await recordAdminAction({ principal, session, action: '新增', type: 'agency', id: agencyId, name: agency.name,
+        phrase: `上傳了${AGENCY_CERTIFICATE_TYPES[certType].zh}`,
+        agency: context ? { ...context, action: 'upload', zh: `上傳了機構證書「${AGENCY_CERTIFICATE_TYPES[certType].zh}」`, en: `Uploaded agency certificate "${AGENCY_CERTIFICATE_TYPES[certType].en}"` } : null });
     } else {
       await recordAgencyAction({ principal, session, action: 'upload', type: 'agency-certificate', id: inserted.rows[0].id, name: AGENCY_CERTIFICATE_TYPES[certType].zh,
         zh: `上傳了機構證書「${AGENCY_CERTIFICATE_TYPES[certType].zh}」（${filename}）`, en: `Uploaded agency certificate "${AGENCY_CERTIFICATE_TYPES[certType].en}" (${filename})` });
@@ -93,14 +97,17 @@ export async function DELETE(request) {
     const { session, principal } = ctx;
     const id = new URL(request.url).searchParams.get('id');
     if (!/^\d+$/.test(id || '')) return fail('文件編號不正確。', 400, 'bad_id');
-    const doc = (await pool.query(`SELECT c.id,c.cert_type,c.original_filename,c.agency_id,a.name AS agency_name
+    const doc = (await pool.query(`SELECT c.id,c.cert_type,c.original_filename,c.agency_id,a.name AS agency_name,a.agency_type
       FROM hr_agency_certificates c JOIN hr_agencies a ON a.id=c.agency_id WHERE c.id=$1`, [id])).rows?.[0];
     if (!doc) return fail('找不到這份文件。', 404, 'not_found');
     if (!canManageAgencyProfile(principal, doc.agency_id)) return fail('只有仲介管理者可以編輯機構資料與證書。', 403, 'forbidden');
     await pool.query('DELETE FROM hr_agency_certificates WHERE id=$1', [id]);
     if (principal.role === 'admin') {
+      const certType = AGENCY_CERTIFICATE_TYPES[doc.cert_type] || AGENCY_CERTIFICATE_TYPES.other;
+      const context = adminAgencyContext({ id: doc.agency_id, name: doc.agency_name, agency_type: doc.agency_type });
       await recordAdminAction({ principal, session, action: '刪除', type: 'agency', id: doc.agency_id, name: doc.agency_name,
-        phrase: `刪除了仲介機構「${doc.agency_name}」的${(AGENCY_CERTIFICATE_TYPES[doc.cert_type] || AGENCY_CERTIFICATE_TYPES.other).zh}（${doc.original_filename}）` });
+        phrase: `刪除了${certType.zh}（${doc.original_filename}）`,
+        agency: context ? { ...context, action: 'delete', zh: `刪除了機構證書「${certType.zh}」（${doc.original_filename}）`, en: `Deleted agency certificate "${certType.en}" (${doc.original_filename})` } : null });
     } else {
       const certType = AGENCY_CERTIFICATE_TYPES[doc.cert_type] || AGENCY_CERTIFICATE_TYPES.other;
       await recordAgencyAction({ principal, session, action: 'delete', type: 'agency-certificate', id: doc.id, name: certType.zh,

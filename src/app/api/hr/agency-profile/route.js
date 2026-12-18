@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
+import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import {
@@ -72,7 +73,9 @@ export async function PUT(request) {
     const saved = await saveAgencyProfile(pool, agencyId, parsed.value, actor);
     if (saved.error) return fail(saved.error, saved.error === 'name_taken' ? 409 : 404);
     if (principal.role === 'admin') {
-      await recordAdminAction({ principal, session, action: '編輯', type: 'agency', id: agencyId, name: parsed.value.name, phrase: `編輯了仲介機構「${parsed.value.name}」的基本資料` });
+      const agency = adminAgencyContext(current.agency || { id: agencyId, name: parsed.value.name, agency_type: current.agency?.agency_type });
+      await recordAdminAction({ principal, session, action: '編輯', type: 'agency', id: agencyId, name: parsed.value.name,
+        phrase: '編輯了基本資料', agency: agency ? { ...agency, action: 'edit', zh: '編輯了機構基本資料', en: `Edited the agency profile (${parsed.value.name})` } : null });
     } else {
       await recordAgencyAction({ principal, session, action: 'edit', type: 'agency', id: agencyId, name: parsed.value.name,
         zh: `編輯了機構基本資料「${parsed.value.name}」`, en: `Edited agency profile "${parsed.value.name}"` });

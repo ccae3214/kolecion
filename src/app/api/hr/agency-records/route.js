@@ -6,6 +6,7 @@ import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
+import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { detectContentType, documentKey } from '@/lib/hr-employer-documents';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import {
@@ -40,9 +41,12 @@ async function context() {
   return { session, principal };
 }
 
-async function audit({ principal, session, action, row, zh, en }) {
+async function audit({ principal, session, action, row, zh, en, agencyId }) {
   if (principal.role === 'admin') {
-    await recordAdminAction({ principal, session, action: action === 'delete' ? '刪除' : action === 'update' ? '更新' : '新增', type: 'agency-record', id: row.id, name: row.subject_label || '', phrase: zh });
+    const agencyRow = (await pool.query('SELECT id,name,agency_type FROM hr_agencies WHERE id=$1', [agencyId || row.agency_id])).rows?.[0];
+    const context = adminAgencyContext(agencyRow, 'taiwan');
+    await recordAdminAction({ principal, session, action: action === 'delete' ? '刪除' : action === 'update' ? '更新' : '新增', type: 'agency-record', id: row.id, name: row.subject_label || '', phrase: zh,
+      agency: context?.type === 'taiwan' ? { ...context, action, zh, en } : null });
   } else {
     await recordAgencyAction({ principal, session, action, type: 'agency-record', id: row.id, name: row.subject_label || '', zh, en });
   }
@@ -111,7 +115,7 @@ export async function POST(request) {
       file.filename, file.contentType, file.size, file.sha256, file.iv, file.authTag, file.encrypted, retainUntil(value.recordDate), actorName(session, principal)]);
     const row = { id: inserted.rows[0].id, subject_label: subjects.label };
     const kindLabel = RECORD_KINDS[value.kind];
-    await audit({ principal, session, action: 'create', row, zh: `新增了${kindLabel.zh}紀錄「${subjects.label}」`, en: `Added ${kindLabel.en} record "${subjects.label}"` });
+    await audit({ principal, session, action: 'create', agencyId, row, zh: `新增了${kindLabel.zh}紀錄「${subjects.label}」`, en: `Added ${kindLabel.en} record "${subjects.label}"` });
     return NextResponse.json({ ok: true, id: row.id }, { status: 201 });
   } catch (error) {
     console.error('hr_agency_record_create_failed', error?.code || error?.name || 'Error');
@@ -143,7 +147,7 @@ export async function PATCH(request) {
     const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 300) : '';
     if (!reason) return fail('reason_required', 400);
     await pool.query('UPDATE hr_agency_records SET voided_at=NOW(), voided_by=$2, void_reason=$3 WHERE id=$1', [row.id, actorName(session, principal), reason]);
-    await audit({ principal, session, action: 'update', row, zh: `作廢了${RECORD_KINDS[row.kind].zh}紀錄「${row.subject_label}」（${reason}）`, en: `Voided ${RECORD_KINDS[row.kind].en} record "${row.subject_label}" (${reason})` });
+    await audit({ principal, session, action: 'update', agencyId: row.agency_id, row, zh: `作廢了${RECORD_KINDS[row.kind].zh}紀錄「${row.subject_label}」（${reason}）`, en: `Voided ${RECORD_KINDS[row.kind].en} record "${row.subject_label}" (${reason})` });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('hr_agency_record_void_failed', error?.code || error?.name || 'Error');
@@ -165,7 +169,7 @@ export async function DELETE(request) {
     if (!canManageAgencyRecords(principal, row.agency_id)) return fail('forbidden', 403);
     if (!canDeleteRecord(row)) return fail('retention', 409);
     await pool.query('DELETE FROM hr_agency_records WHERE id=$1', [row.id]);
-    await audit({ principal, session, action: 'delete', row, zh: `刪除了已屆保存期限的${RECORD_KINDS[row.kind].zh}紀錄「${row.subject_label}」`, en: `Deleted ${RECORD_KINDS[row.kind].en} record "${row.subject_label}" after its retention period` });
+    await audit({ principal, session, action: 'delete', agencyId: row.agency_id, row, zh: `刪除了已屆保存期限的${RECORD_KINDS[row.kind].zh}紀錄「${row.subject_label}」`, en: `Deleted ${RECORD_KINDS[row.kind].en} record "${row.subject_label}" after its retention period` });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('hr_agency_record_delete_failed', error?.code || error?.name || 'Error');

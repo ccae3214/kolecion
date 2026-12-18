@@ -14,9 +14,14 @@ export const WORKER_REQUEST_ERRORS = {
   agency_inactive: '你的仲介機構已停用，無法核准新進工作者。',
 };
 
-// 只有「啟用中、屬於菲律賓仲介」的仲介員工；系統管理者走會員管理，不從這裡處理。
+// 只有「啟用中、屬於菲律賓仲介」的仲介員工；系統管理者走會員管理或管理後台的菲律賓仲介工作區。
 export function canReviewWorkerRequests(principal) {
   return !!principal && principal.role === 'agency' && principal.agency_type === 'philippines' && Number.isInteger(Number(principal.agency_id)) && Number(principal.agency_id) > 0;
+}
+
+// 系統管理者在管理後台代菲律賓仲介審核時，必須明確帶 agencyId；機構是否存在、是否啟用由伺服器查資料庫驗證。
+export function canAdminReviewWorkerRequests(principal, requestedAgencyId) {
+  return principal?.role === 'admin' && /^\d+$/.test(String(requestedAgencyId ?? '')) && Number(requestedAgencyId) > 0;
 }
 
 // 回傳 { error: 代碼 } 或 { id, action }。

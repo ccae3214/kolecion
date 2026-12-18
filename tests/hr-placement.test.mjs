@@ -346,7 +346,9 @@ test('資料表：案件刪除時一併刪除、結束狀態與結束日必須�
 
 test('路由、頁面都接上了：權限、同源檢查、操作紀錄、台灣仲介工作區與管理者案件管理', async () => {
   const route = await read('../src/app/api/hr/post-arrival/route.js');
-  assert.ok(route.includes("if (!placementActor(principal)) return { error: fail('forbidden', 403) };"));
+  assert.ok(route.includes("if (!placementActor(principal, requestedAgencyId)) return { error: fail('forbidden', 403) };"));
+  assert.ok(route.includes("resolveDelegatedAgency(pool, principal, requestedAgencyId, 'taiwan')"), '管理者代辦要驗證台灣仲介');
+  assert.ok(route.includes('agency: agency ? { ...agency, action, zh, en } : null'), '代辦要寫入機構操作紀錄');
   assert.equal((route.match(/requestIsSameOrigin\(request\)/g) || []).length, 2, 'POST 與 PATCH 都要檢查同源');
   assert.ok(!/export async function DELETE/.test(route), '在台紀錄不提供刪除');
   for (const type of ["'permit'", "'end'", "'notice'", "'reopen'"]) assert.ok(route.includes(`body.type === ${type}`), type);

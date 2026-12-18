@@ -162,7 +162,7 @@ export default function HrAgencyProfile({ onSaved, agencyId = null }) {
     if (!(await hrConfirm(t.confirm(cert.original_filename), { lang }))) return;
     setBusyId(`d${cert.id}`); setMessage(null);
     try {
-      const response = await fetch(`/api/hr/agency-certificates?id=${encodeURIComponent(cert.id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/hr/agency-certificates?id=${encodeURIComponent(cert.id)}${agencyId ? `&agencyId=${encodeURIComponent(agencyId)}` : ''}`, { method: 'DELETE' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorOf(json) || t.failDelete);
       await load(false);

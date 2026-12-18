@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { ensureSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
+import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { canAdminFollowups, canUseFollowups, ensureFollowupSchema, listDeployedWorkers, listFollowups, normalizeFollowup, quarterRange, quarterlyCsv, requestedAgencyId } from '@/lib/hr-welfare-followups';
@@ -28,9 +29,9 @@ async function context(agencyParam) {
   if (!canAdminFollowups(principal)) return { error: fail('forbidden', 403) };
   const agencyId = requestedAgencyId(agencyParam);
   if (!agencyId) return { error: fail('agency_required', 400) };
-  const agency = (await pool.query("SELECT id, name FROM hr_agencies WHERE id=$1 AND agency_type='philippines'", [agencyId])).rows?.[0];
+  const agency = (await pool.query("SELECT id, name, agency_type FROM hr_agencies WHERE id=$1 AND agency_type='philippines'", [agencyId])).rows?.[0];
   if (!agency) return { error: fail('agency_not_found', 404) };
-  return { session, principal, agencyId: Number(agency.id), agencyName: agency.name, asAdmin: true };
+  return { session, principal, agencyId: Number(agency.id), agencyName: agency.name, agency: adminAgencyContext(agency, 'philippines'), asAdmin: true };
 }
 
 export async function GET(request) {
@@ -68,7 +69,9 @@ export async function POST(request) {
     const row = inserted.rows?.[0];
     if (!row) return fail('forbidden', 403);
     if (ctx.asAdmin) {
-      await recordAdminAction({ principal, session, action: '新增', type: 'welfare-followup', id: row.id, name: row.worker_name, phrase: `為菲律賓仲介「${ctx.agencyName}」新增了工作者「${row.worker_name}」的追蹤紀錄` });
+      await recordAdminAction({ principal, session, action: '新增', type: 'welfare-followup', id: row.id, name: row.worker_name,
+        phrase: `新增了工作者「${row.worker_name}」的追蹤紀錄`,
+        agency: ctx.agency ? { ...ctx.agency, action: 'create', zh: `新增了工作者「${row.worker_name}」的追蹤紀錄`, en: `Added a follow-up record for worker "${row.worker_name}"` } : null });
     } else {
       await recordAgencyAction({ principal, session, action: 'create', type: 'welfare-followup', id: row.id, name: row.worker_name,
         zh: `新增了工作者「${row.worker_name}」的追蹤紀錄`, en: `Added a follow-up record for worker "${row.worker_name}"` });

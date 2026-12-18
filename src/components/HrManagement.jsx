@@ -20,6 +20,7 @@ import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
 import HrMemberRequestNotifications from '@/components/HrMemberRequestNotifications';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
+import HrAdminAgencyWorkspace from '@/components/HrAdminAgencyWorkspace';
 import HrEmployerRequestReview from '@/components/HrEmployerRequestReview';
 import HrOrderAssist from '@/components/HrOrderAssist';
 import HrAdminJobOrderModal from '@/components/HrAdminJobOrderModal';
@@ -64,6 +65,8 @@ const NAV = [
   { id: 'employers', label: '雇主／客戶', icon: Building2 },
   { id: 'workers', label: '工作者', icon: UserRound },
   { id: 'agencies', label: '仲介機構', icon: Building2 },
+  { id: 'taiwanAgencyWorkspace', label: '台灣仲介工作區', icon: Building2, adminOnly: true },
+  { id: 'philippinesAgencyWorkspace', label: '菲律賓仲介工作區', icon: UsersRound, adminOnly: true },
   { id: 'members', label: '會員帳號', icon: UsersRound },
   { id: 'training', label: '訓練中心', icon: GraduationCap },
   { id: 'activity', label: '操作紀錄', icon: History },
@@ -365,7 +368,7 @@ export default function HrManagement({ actor }) {
     <aside className={`${styles.sidebar} ${mobileNav ? styles.sidebarOpen : ''}`}>
       <div className={styles.brand}><span className={styles.brandMark}>K</span><span>克雷迅<strong>人力管理</strong></span><HrLanguageTools inline /></div>
       <div className={styles.workspaceLabel}>工作區</div>
-      <nav className={styles.nav}>{NAV.filter(item=>!(data?.role==='agency'&&data.isAgencyAdmin&&['agencies','activity'].includes(item.id))&&!(item.id==='training'&&data?.role!=='admin')).map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}</nav>
+      <nav className={styles.nav}>{NAV.filter(item=>!(data?.role==='agency'&&data.isAgencyAdmin&&['agencies','activity'].includes(item.id))&&!(item.id==='training'&&data?.role!=='admin')&&!(item.adminOnly&&data?.role!=='admin')).map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}</nav>
       <div className={styles.sidebarBottom}><div className={styles.signedIn}><span className={styles.avatar}>{(actor.name||'管').slice(0,1)}</span><span><strong>{actor.name}</strong><small>{actor.email}</small></span></div><button className={styles.signout} onClick={()=>signOut({callbackUrl:'/'})}><LogOut size={17}/>登出</button></div>
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
@@ -393,6 +396,8 @@ export default function HrManagement({ actor }) {
           {active==='employers'&&<ContactList kind="雇主／客戶" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
           {active==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} download={data.role==='admin'?downloadResume:undefined} downloadingId={resumeDownloadingId} showLog={data.role==='admin'?setLogWorker:undefined} consent={data.role==='admin'?setConsentWorker:undefined} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
+          {active==='taiwanAgencyWorkspace'&&data.role==='admin'&&<HrAdminAgencyWorkspace data={data} type="taiwan"/>}
+          {active==='philippinesAgencyWorkspace'&&data.role==='admin'&&<HrAdminAgencyWorkspace data={data} type="philippines"/>}
           {active==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
           {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}

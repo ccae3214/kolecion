@@ -14,9 +14,22 @@ export function canViewAgencyAudit(principal) {
   return principal?.role === 'agency' && !!principal.is_agency_admin && validId(principal.agency_id);
 }
 
-// 會被寫入操作紀錄：任何有所屬機構的仲介成員。
+// 系統管理者可在管理後台查看指定機構的操作紀錄，用來查核「代為操作」的紀錄；
+// 這個函式只判斷身分，實際 agencyId 仍由 API 明確要求並驗證，不能混用下面的一般會員檢視規則。
+export function canAdminViewAgencyAudit(principal) {
+  return principal?.role === 'admin';
+}
+
+// 會被寫入操作紀錄：任何有所屬機構的仲介成員。系統管理者的代為操作由 hr-agency-audit.js 的專用函式寫入。
 export function shouldRecordAgencyAudit(principal) {
   return principal?.role === 'agency' && validId(principal.agency_id);
+}
+
+// 決定這筆讀取要看哪一間機構：仲介管理者只能看自己；系統管理者必須明確指定 agencyId。
+export function agencyAuditScope(principal, requestedAgencyId) {
+  if (canViewAgencyAudit(principal)) return Number(principal.agency_id);
+  if (canAdminViewAgencyAudit(principal) && validId(requestedAgencyId)) return Number(requestedAgencyId);
+  return null;
 }
 
 // action 存代碼，畫面再依語言顯示。

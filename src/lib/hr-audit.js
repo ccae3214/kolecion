@@ -3,11 +3,12 @@ import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { migrateOnce } from './migrate-once.js';
 import { describeAgencyOperation, shouldRecordAgencyAudit } from './hr-agency-audit-core.js';
-import { recordAgencyAction } from './hr-agency-audit.js';
+import { recordAgencyAction, recordSystemAdminAgencyAction } from './hr-agency-audit.js';
+import { adminAgencyActionCode, adminAgencyContext } from './hr-admin-agency-delegation.js';
 import { prepareWorkerLog, writeWorkerLog } from './hr-worker-log.js';
 import { prepareEmployerLog, writeEmployerLog } from './hr-employer-log.js';
 import {
-  ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, adminActionParams, adminActorName, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
+  ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, adminActionParams, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
 } from './hr-admin-audit-core.js';
 import { diffSnapshots, limitSize, snapshotKindOf, takeSnapshot } from './hr-audit-snapshot.js';
 
@@ -77,11 +78,17 @@ async function prepare(request, method) {
     type = typeof body.type === 'string' ? body.type : '';
     id = method === 'POST' ? null : targetIdOf(type, body);
   }
+  // 系統管理者在請求裡明確指定 agencyId 時，這是「代仲介操作」；用資料庫查到的類型與名稱寫進紀錄。
+  let agency = null;
+  if (principal?.role === 'admin') {
+    const requestedAgencyId = idOf(body.agencyId);
+    if (requestedAgencyId) agency = adminAgencyContext(await one('SELECT id,name,agency_type FROM hr_agencies WHERE id=$1', [requestedAgencyId]));
+  }
   // 指定工作者：操作對象是工作者（編號在 workerId），先查名字才記得到。
   const before = await lookupTarget(type === 'job-order-candidate' ? 'worker' : type, type === 'job-order-candidate' ? idOf(body.workerId) : id);
   // 操作前的完整快照（只有人與機構這類資料才有，其餘為 null）。
   const snapshot = method === 'POST' ? null : await takeSnapshot(runQuery, type, id);
-  return { principal, session, method, type, body, id, before, snapshot, kind };
+  return { principal, session, method, type, body, id, before, snapshot, kind, agency };
 }
 
 // 操作成功後再拍一次，算出變動的欄位。
@@ -107,15 +114,17 @@ async function write(ctx, response) {
   }
   const entry = describeAdminOperation(ctx.method, ctx.type, ctx.body, targetName || (ctx.id ? `#${ctx.id}` : ''), ctx.before, created);
   if (!entry) return;
-  const actorName = adminActorName(ctx.principal, ctx.session);
   await ensureAuditSchema();
   await pool.query(ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, [
     ...adminAuditParams({
-      memberId: ctx.principal.id, actorName, email: ctx.session.user.email, action: entry.action, type: ctx.type,
-      id: ctx.id || idOf(created?.id), name: entry.name, summary: `${actorName}系統管理員${entry.phrase}`,
+      principal: ctx.principal, session: ctx.session, action: entry.action, type: ctx.type,
+      id: ctx.id || idOf(created?.id), name: entry.name, phrase: entry.phrase, agency: ctx.agency,
     }),
     jsonOrNull(changes.before), jsonOrNull(changes.after),
   ]);
+  if (ctx.agency) await recordSystemAdminAgencyAction({ principal: ctx.principal, session: ctx.session, agency: ctx.agency,
+    action: adminAgencyActionCode(entry.action), type: ctx.type, id: ctx.id || idOf(created?.id), name: entry.name,
+    zh: entry.phrase, before: changes.before, after: changes.after });
 }
 
 // 給不走 withAdminAudit 的管理 API 直接寫入一筆操作紀錄（例如訓練中心工作區）；失敗只記 log。
@@ -126,6 +135,14 @@ export async function recordAdminAction(input) {
     const details = Array.isArray(input?.details) && input.details.length ? limitSize(input.details) : null;
     if (details) await pool.query(ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, [...adminActionParams(input), JSON.stringify(details)]);
     else await pool.query(ADMIN_AUDIT_INSERT_SQL, adminActionParams(input));
+    // 代仲介操作時，機構管理者也要在自己的操作紀錄看到「系統管理員代為處理」。
+    if (input?.agency) await recordSystemAdminAgencyAction({
+      principal: input.principal, session: input.session, agency: input.agency,
+      action: input.agency.action || adminAgencyActionCode(input.action),
+      type: input.type, id: input.id, name: input.name,
+      zh: input.agency.zh || input.phrase, en: input.agency.en || '',
+      before: input.before, after: input.after,
+    });
   } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
 }
 

@@ -25,7 +25,7 @@ export const WORKER_STAGES = [
       'Voter ID／Voter Certificate', '體檢 Medical', 'LCR Form 1-A', 'Health Card', 'BOI旅行紀錄（單身及已婚）',
       '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', 'TIN ID',
     ],
-    steps: ['passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'training', 'umid', 'passport_expiry'],
+    steps: ['passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'training', 'national_id', 'passport_expiry'],
     acks: [{ key: 'passport_valid', text: '我已確認護照效期涵蓋合約期，且至少還有 6 個月以上。' }],
     tips: [{ text: '體檢報告在簽證申請時需為 3 個月內。', tag: 'verified' }],
     fallback: true, // 清單以外（例如管理者自訂）的文件預設歸到這個階段

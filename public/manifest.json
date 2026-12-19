@@ -4,7 +4,7 @@
   "short_name": "克雷迅 Kolecion",
   "description": "克雷迅人力仲介管理系統 / Kolecion HR management",
   "lang": "zh-TW",
-  "start_url": "/",
+  "start_url": "/hr",
   "scope": "/",
   "display": "standalone",
   "launch_handler": { "client_mode": ["focus-existing", "auto"] },

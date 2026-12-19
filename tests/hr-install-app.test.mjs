@@ -46,7 +46,7 @@ test('中英文說明文字完整且結構一致', () => {
 
 test('manifest 與圖示符合安裝條件', () => {
   const manifest = JSON.parse(read('public/manifest.json'));
-  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.start_url, '/hr');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.name && manifest.short_name);
   const sizes = manifest.icons.map(icon => icon.sizes);

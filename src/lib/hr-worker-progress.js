@@ -9,7 +9,7 @@ export const WORKER_PROGRESS_STEPS = [
   ['personal_documents', '個人文件和證件 P/D'], ['pdos', 'PDOS 台灣文化講習（1 日）'], ['medical', '體檢 MED'], ['medical_expiry', '體檢過期日'],
   ['accr_in', 'ACCR 引進權入件'], ['accr_out', 'ACCR 引進權出件'],
   ['contract_arrival', '合約到達菲律賓'], ['contract_issue', '核准函（合約）發函日'], ['wage_attestation', '來華工資切結書認證'],
-  ['umid', 'UMID'], ['training', '訓練（60 日；中文 A1 共 240 小時）'],
+  ['national_id', 'National ID'], ['training', '訓練（60 日；中文 A1 共 240 小時）'],
   ['owwa', 'OWWA（7 日）'], ['visa', 'VISA（7 日）'], ['oec', 'OEC（當日可領）'], ['ticket', '機票／出境'],
   ['expected_entry', '預定入境'], ['actual_entry', '實際入境'],
   ['entry_notification', '入國通報（3 日內）'], ['insurance', '勞健保加保（3 日內）'], ['arc', '居留證 ARC'],
@@ -21,7 +21,7 @@ export const WORKER_PROGRESS_STEPS = [
 // 兩條路線可以同時進行；沒有列在任何路線的項目（例如管理者自訂）歸到 fallback 的前置作業。
 export const PROCESS_ROUTES = [
   { key: 'prep', badge: '前置', title: '前置作業', summary: '配工、雇主核准函（送件、收到、寄送菲律賓）、護照與個人文件、體檢；簽證與 OEC 兩條路線都會用到。', fallback: true,
-    steps: ['match_date', 'employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'umid', 'passport_expiry'] },
+    steps: ['match_date', 'employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'passport', 'document_arrival', 'personal_documents', 'medical', 'medical_expiry', 'national_id', 'passport_expiry'] },
   { key: 'visa', badge: 'VISA', title: 'VISA 路線（簽證）', summary: 'ACCR 引進權、核准函與合約、工資切結書認證，以及簽證。',
     steps: ['accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'visa'] },
   { key: 'oec', badge: 'OEC', title: 'OEC 路線（出境許可）', summary: 'OEC 路線的項目：訓練、PDOS、OWWA、OEC，以及機票與出境。',
@@ -36,7 +36,7 @@ export const routeOfStep = stepKey => ROUTE_OF_STEP.get(stepKey) || PROCESS_ROUT
 export const SINGLE_DATE_STEPS = new Set([
   'match_date', 'employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph',
   'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'medical_expiry',
-  'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'umid', 'ticket', 'expected_entry', 'actual_entry',
+  'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'national_id', 'ticket', 'expected_entry', 'actual_entry',
   'entry_notification', 'insurance', 'arc',
   'permit_apply', 'work_start', 'health_6', 'health_18', 'health_30', 'arc_expiry', 'passport_expiry',
 ]);

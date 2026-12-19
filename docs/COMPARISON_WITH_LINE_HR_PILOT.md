@@ -41,7 +41,7 @@
 | 配工媒合 | 沒有新 repo 這套完整派單模型 | 雇主 job order → 台灣機構／業務 → 菲律賓機構 → 推薦人選 → 面試 → 錄用建立案件 |
 | 文件 | LIFF 只送 `DEMO-` 虛構檔名與版本，不收真實檔案 | PDF／JPG／PNG 真實 bytes；10 MB；AES-256-GCM 加密存 PostgreSQL、版本、下載稽核 |
 | 文件清單 | 護照＋PSA 前置門檻、版本／補件 | 擴為新舊護照、ARC、PSA、NBI、TESDA、PEOS、SSS、LCR、TIN 等；具 applicability／applicable |
-| 辦件程序 | 文件、體檢、訓練與總狀態 | 另有 PDOS、ACCR、UMID、OWWA、VISA、OEC、預定／實際入境日期 |
+| 辦件程序 | 文件、體檢、訓練與總狀態 | 另有 PDOS、ACCR、National ID、OWWA、VISA、OEC、預定／實際入境日期 |
 | 三語 | 繁中／English／Filipino，母語校對仍未完成 | HR 翻譯器只做 zh／en；LINE 依輸入中英判斷，未見對等的 Filipino 支援 |
 | LINE | 角色 Quick Reply、LIFF 表單、一次性管理登入、三語訊息 | LINE Login＋Messaging 查詢、Flex 註冊／網站入口、事件去重；不是既有 LIFF 與 Quick Reply 的原樣延續 |
 | 通知 | outbox、租約、重試／退避、固定安全 Push 範本、批次端點 | HR 提醒 UI／聊天室未讀、LINE 即時 Reply；未找到對等的持久化 Push outbox 工作佇列 |

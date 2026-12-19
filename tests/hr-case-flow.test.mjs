@@ -50,7 +50,7 @@ test('OEC／簽證只有菲律賓仲介與管理者能編輯；在台文件只�
 });
 
 test('未指定負責單位的程序，兩種仲介都維持可編輯（不改變既有行為）', () => {
-  for (const key of ['match_date', 'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'accr_in', 'accr_out', 'umid', 'training', 'owwa', 'expected_entry']) {
+  for (const key of ['match_date', 'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'accr_in', 'accr_out', 'national_id', 'training', 'owwa', 'expected_entry']) {
     assert.equal(canManageStep('agency', 'philippines', key), true, key);
     assert.equal(canManageStep('agency', 'taiwan', key), true, key);
   }

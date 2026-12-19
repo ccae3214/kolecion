@@ -152,6 +152,28 @@ export function ensureSchema() {
     // 簽證類型、OWWA 雇主、機票資訊等「日期以外的欄位」。
     await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
+    // UMID 已改名 National ID；舊資料改到新 step_key，保留已填日期／備註，讓舊案件與舊工作者不會消失。
+    await pool.query(`UPDATE hr_application_steps AS n
+      SET started_on=COALESCE(n.started_on,u.started_on), completed_on=COALESCE(n.completed_on,u.completed_on),
+        note=CASE WHEN n.note='' THEN u.note ELSE n.note END,
+        detail=CASE WHEN n.detail='' THEN u.detail ELSE n.detail END,
+        updated_by=CASE WHEN n.updated_by='' THEN u.updated_by ELSE n.updated_by END,
+        updated_at=GREATEST(n.updated_at,u.updated_at)
+      FROM hr_application_steps AS u
+      WHERE n.case_id=u.case_id AND n.step_key='national_id' AND u.step_key='umid'`);
+    await pool.query("UPDATE hr_application_steps SET step_key='national_id', label='National ID' WHERE step_key='umid' AND NOT EXISTS (SELECT 1 FROM hr_application_steps AS n WHERE n.case_id=hr_application_steps.case_id AND n.step_key='national_id')");
+    await pool.query("UPDATE hr_application_steps SET label='National ID' WHERE step_key='national_id'");
+    await pool.query("DELETE FROM hr_application_steps WHERE step_key='umid'");
+    await pool.query(`UPDATE hr_worker_progress_steps AS n
+      SET started_on=COALESCE(n.started_on,u.started_on), completed_on=COALESCE(n.completed_on,u.completed_on),
+        note=CASE WHEN n.note='' THEN u.note ELSE n.note END,
+        detail=CASE WHEN n.detail='' THEN u.detail ELSE n.detail END,
+        updated_by=CASE WHEN n.updated_by='' THEN u.updated_by ELSE n.updated_by END,
+        updated_at=GREATEST(n.updated_at,u.updated_at)
+      FROM hr_worker_progress_steps AS u
+      WHERE n.worker_id=u.worker_id AND n.step_key='national_id' AND u.step_key='umid'`);
+    await pool.query("UPDATE hr_worker_progress_steps SET step_key='national_id' WHERE step_key='umid' AND NOT EXISTS (SELECT 1 FROM hr_worker_progress_steps AS n WHERE n.worker_id=hr_worker_progress_steps.worker_id AND n.step_key='national_id')");
+    await pool.query("DELETE FROM hr_worker_progress_steps WHERE step_key='umid'");
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_worker_health_training (
       worker_id BIGINT PRIMARY KEY REFERENCES hr_workers(id) ON DELETE CASCADE,
       medical_status TEXT NOT NULL DEFAULT 'not_scheduled',

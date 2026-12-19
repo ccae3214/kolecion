@@ -315,6 +315,7 @@ export const TL_DICTIONARY = {
   "Member type": "Uri ng miyembro",
   "New passport": "Bagong pasaporte",
   "Old passport": "Lumang pasaporte",
+  "National ID": "National ID",
   "National ID (download from EgovPH)": "National ID (i-download mula sa EgovPH)",
   "PSA birth certificate with receipt": "PSA birth certificate na may resibo",
   "PSA marriage certificate with receipt": "PSA marriage certificate na may resibo",

@@ -129,6 +129,9 @@
 .status::before{content:'';width:6px;height:6px;margin-right:6px;border-radius:50%;background:currentColor}
 .statusOpen{background:#e4f3ec;color:#176b54}
 .statusWarn{background:#fff4dc;color:#a8690a}
+.statusDanger{background:#fdecea;color:#c0392b}
+.drawerTaskApproved{background:#eef7f1;border:1px solid #bfe3cf;border-radius:10px;padding-left:12px;padding-right:12px;margin-top:8px}
+.drawerTaskReturned{background:#fdf1f0;border:1px solid #f3c6c0;border-radius:10px;padding-left:12px;padding-right:12px;margin-top:8px}
 .statusNeutral{background:#eceff0;color:#586a70}
 .attentionItem{border-bottom:1px solid #edf2ee}
 .alertDot,.warnDot{width:9px;height:9px}

@@ -150,9 +150,9 @@ export async function migrateWorkerDocuments(pool) {
         WHERE name=$1 AND status='approved' AND worker_id IS NOT NULL
         ON CONFLICT(worker_id,step_key) DO NOTHING`, [TDOS_NAME]);
     }
-    const retired = await client.query(`UPDATE hr_worker_documents SET required=FALSE,applicable=FALSE,updated_at=NOW()
+    const tdosRetired = await client.query(`UPDATE hr_worker_documents SET required=FALSE,applicable=FALSE,updated_at=NOW()
       WHERE name=$1 AND (required OR applicable) RETURNING worker_id`, [TDOS_NAME]);
-    retired.rows.forEach(row => affected.add(Number(row.worker_id)));
+    tdosRetired.rows.forEach(row => affected.add(Number(row.worker_id)));
 
     await backfillCaseCertifications(client);
     await client.query('COMMIT');

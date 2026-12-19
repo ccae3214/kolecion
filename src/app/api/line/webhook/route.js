@@ -5,6 +5,7 @@ import { loginCodeReplyForEvent } from '@/lib/hr-line-handoff-chat';
 import { ensureLineSchema } from '@/lib/hr-schema';
 import { lineMemberPrincipalLoader, syncLineLanguageOnce } from '@/lib/hr-line-language-sync';
 import { ownLineIdReply } from '@/lib/hr-line-own-id';
+import { ANNOUNCEMENT_MESSAGES } from '@/lib/hr-line-announcement';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,8 +86,9 @@ export async function POST(request) {
         if (text === null) text = await loginCodeReplyForEvent(event);
         // LINE Bot 查詢與推播已移除（通知改走 Kolecion APP 推播＋站內收件匣）；這裡只保留登入碼流程。
         // 一般文字訊息回一則引導到 APP 的說明；貼圖、照片等非文字訊息不自動回覆。
-        if (text === null && event.type === 'message' && event.message?.type === 'text') {
-          text = '克雷迅 Kolecion 通知已改到 APP：請開啟 Kolecion APP 查看通知與查詢進度（kolecion.cc）。\nKolecion notifications have moved to the app: please open the Kolecion app (kolecion.cc) to see notifications and check your progress.';
+        // 推播額度已滿，改用 Reply（不計額度）：會員傳訊息或加入好友時，回覆三語公告。
+        if (text === null && ((event.type === 'message' && event.message?.type === 'text') || event.type === 'follow')) {
+          text = ANNOUNCEMENT_MESSAGES;
         } else if (text === null && event.type !== 'message') {
           text = '克雷迅 Kolecion：請開啟 Kolecion APP（kolecion.cc）查看通知與進度。';
         }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { LayoutDashboard, Building2, UsersRound, FileText, Route, MessagesSquare, History, UserRound, ChevronDown, Check, X, GraduationCap } from 'lucide-react';
@@ -49,7 +49,11 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [agencyId, setAgencyId] = useState('');
-  const [activeTab, setActiveTab] = useState('start');
+  const [activeTab, setActiveTabState] = useState('start');
+  // 記住工作區分頁與選的仲介：去工作者進度頁再返回時回到剛剛的工作者資料，不要跳回工作起點。
+  const tabStorageKey = `hr-agency-workspace-tab-${type}`;
+  const setActiveTab = value => { setActiveTabState(value); try { sessionStorage.setItem(tabStorageKey, value); } catch {} };
+  useEffect(() => { try { const saved = sessionStorage.getItem(tabStorageKey); if (saved) setActiveTabState(saved); const savedAgency = sessionStorage.getItem(`hr-agency-workspace-agency-${type}`); if (savedAgency) setAgencyId(savedAgency); } catch {} }, [tabStorageKey, type]);
   const [editingEmployer, setEditingEmployer] = useState(null);
   const [employerForm, setEmployerForm] = useState({ name: '', employerType: 'home_care', contactName: '', phone: '', email: '', address: '', notes: '', employerProfile: {} });
   const [workerEditorOpen, setWorkerEditorOpen] = useState(false);
@@ -197,7 +201,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       <div className="hr-member-header-actions">
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontSize: 13, fontWeight: 700 }}>
           {t.pick}
-          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); setActiveTab('start'); }} style={{ minWidth: 200, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.9)', color: '#14231d', fontWeight: 600 }}>
+          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); try { sessionStorage.setItem(`hr-agency-workspace-agency-${type}`, event.target.value); } catch {} setActiveTab('start'); }} style={{ minWidth: 200, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.9)', color: '#14231d', fontWeight: 600 }}>
             <option value="">{isTaiwan ? t.taiwan : t.philippines}</option>
             {agencies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>

@@ -124,7 +124,10 @@ const memberUnitLabel = row => {
 export default function HrManagement({ actor }) {
   const { lang } = useLanguage();
   const [data, setData] = useState(null);
-  const [active, setActive] = useState('overview');
+  const [active, setActiveState] = useState('overview');
+  // 記住目前分頁：去工作者進度頁再返回時，回到剛剛的工作區（例如菲律賓仲介工作區），不要跳回總覽。
+  const setActive = value => { setActiveState(value); try { sessionStorage.setItem('hr-admin-active', value); } catch {} };
+  useEffect(() => { try { const saved = sessionStorage.getItem('hr-admin-active'); if (saved) setActiveState(saved); } catch {} }, []);
   const [search, setSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState('');
   const [modal, setModal] = useState('');

@@ -159,15 +159,6 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     <section className="hr-member-card" aria-label={isTaiwan ? t.taiwan : t.philippines}>
       {!agencies.length && <p className={styles.empty}>{t.none}</p>}
       {agency && <div className={styles.content}>
-        <div className={styles.overview}>
-          <h2>{t.overview(agency.name)}</h2>
-          <div className={styles.stats}>
-            <span>{t.employers(own.employers.length)}</span>
-            <span>{t.workers(own.workers.length)}</span>
-            <span>{t.cases(own.cases.length)}</span>
-            <span>{t.members(own.members.length)}</span>
-          </div>
-        </div>
 
         {activeTab === 'start' && <div style={{ marginTop: 20 }}>
           <WorkspaceStart data={{ role: 'agency', agencyType: type, agencyId: agency.id, ...own }} onNavigate={setActiveTab}/>

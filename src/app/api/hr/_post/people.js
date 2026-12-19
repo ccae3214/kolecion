@@ -5,7 +5,6 @@ import { NextResponse } from 'next/server';
 import { getAdminEmails, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
 import { insertWorkerDocuments } from '@/lib/hr-requirements';
-import { syncLineRichMenu } from '@/lib/hr-line-bot';
 import { normalizeRecordEmail } from '@/lib/hr-linked-record-store';
 import { normalizePersonName } from '@/lib/person-name';
 import { EMPLOYER_TYPES, clean, WORKER_JOB_PREFERENCES, cleanWorkerResumeProfile, persistWorkerPhoto, workerGenderCode, workerProfileWithReference, validId, employerProfileFromBody } from '../_shared';
@@ -102,10 +101,6 @@ export const createMember = {
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,email,display_name,role,worker_id,employer_id,agency_id,admin_scope,active,created_at`,
       [email,lineUserId,name,await hashPassword(password),role,workerId,employerId,memberAgencyId,role === 'system_admin' ? 'system' : 'none']);
       await client.query('COMMIT');
-      if (role === 'system_admin' && lineUserId) {
-        syncLineRichMenu(lineUserId, { role: 'admin' })
-          .catch(error => console.error('hr_member_rich_menu_sync_failed', String(error?.message || error).slice(0, 120)));
-      }
       return NextResponse.json(createdMember.rows[0], { status: 201 });
     } catch (error) {
       await client.query('ROLLBACK');

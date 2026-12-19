@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { migrateOnce } from './migrate-once.js';
 import { emailChannelFor, mailConfigured, renderEmail, sendMail } from './hr-mail.js';
+import { buildNoticePayload, splitNoticeText } from './hr-inbox.js';
+import { normalizeVapidPrivateKey, normalizeVapidPublicKey } from './vapid-key.js';
 
 // No provider calls inside business transactions. Only this new table is added.
 export function ensureNotificationSchema(pool) { return migrateOnce('notifications', () => initializeNotificationSchema(pool)); }
@@ -31,11 +33,16 @@ async function initializeNotificationSchema(pool) {
   )`);
   await db.query(`CREATE INDEX IF NOT EXISTS hr_notification_outbox_due ON hr_notification_outbox(next_attempt_at)
     WHERE status IN ('pending','retry','processing')`);
-  // Email 通道（沒綁 LINE 的管理員，例如用 Google 登入的）：channel='email'，收件信箱放 recipient_email；
-  // recipient_line_id 仍然必填且與 event_key 一起唯一，email 列存成「email:<信箱>」當作去重的 key。
-  await db.query(`ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'line'
-    CHECK (channel IN ('line','email'))`);
+  // 通道：web（收件匣＋網頁推播，recipient_line_id 存去重 key「web:<會員id>」或「admin:<LINE id>」）、
+  // email（收件信箱放 recipient_email，key 存「email:<信箱>」）。舊的 line 列不再送出，直接取消。
+  await db.query(`ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'web'`);
+  await db.query(`DO $$ BEGIN
+    ALTER TABLE hr_notification_outbox DROP CONSTRAINT IF EXISTS hr_notification_outbox_channel_check;
+    ALTER TABLE hr_notification_outbox ADD CONSTRAINT hr_notification_outbox_channel_check CHECK (channel IN ('web','email','line'));
+  EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
   await db.query('ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS recipient_email TEXT');
+  await db.query(`UPDATE hr_notification_outbox SET status='cancelled',last_error_code='channel_removed',updated_at=NOW()
+    WHERE channel='line' AND status IN ('pending','retry','processing')`);
   await db.query('COMMIT');
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
   finally { db.release(); }
@@ -54,48 +61,28 @@ export function isNotificationAdmin(member, authority) {
 
 export async function enqueueMemberRequest(client, memberId, authority, options = {}) {
   const rows = await client.query(`SELECT id,email,line_user_id,active,admin_scope FROM hr_members
-    WHERE line_user_id IS NOT NULL AND line_user_id<>''
-      AND ((active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]) OR line_user_id=ANY($2::text[]))`,
+    WHERE (active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]) OR line_user_id=ANY($2::text[])`,
   [authority.adminEmails, authority.rootLineIds]);
-  const recipients = new Map(authority.rootLineIds.map(line => [line, { kind: 'environment', id: null }]));
-  for (const member of rows.rows) {
-    if (isNotificationAdmin(member, authority) && !recipients.has(member.line_user_id)) {
-      recipients.set(member.line_user_id, { kind: 'member', id: member.id });
-    }
-  }
+  const admins = rows.rows.filter(member => isNotificationAdmin(member, authority));
   const ids = [];
-  for (const [line, recipient] of recipients) {
-    const saved = await client.query(`INSERT INTO hr_notification_outbox(event_key,subject_member_id,recipient_member_id,recipient_kind,recipient_line_id,delivery_key)
-      VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_key,recipient_line_id) DO NOTHING RETURNING id`,
-    [`member-request:${memberId}`, memberId, recipient.id, recipient.kind, line, randomUUID()]);
-    ids.push(...saved.rows.map(row => row.id));
-  }
-  if (options.email ?? mailConfigured()) ids.push(...await enqueueEmailRecipients(client, memberId, authority, rows.rows));
-  return ids;
-}
-
-// 沒綁 LINE 的管理員改寄 email：資料庫裡的系統管理員，以及 ADMIN_EMAILS／HR_ADMIN_EMAILS 設定的信箱
-// （同一個信箱的會員已綁 LINE 時，上面已經用 LINE 通知，就不再寄信）。寄信服務沒設定時不排入。
-async function enqueueEmailRecipients(client, memberId, authority, lineAdmins) {
-  const covered = new Set(lineAdmins.filter(member => isNotificationAdmin(member, authority))
-    .map(member => String(member.email || '').trim().toLowerCase()).filter(Boolean));
-  const rows = await client.query(`SELECT id,email,line_user_id,active,admin_scope FROM hr_members
-    WHERE COALESCE(line_user_id,'')='' AND COALESCE(email,'')<>''
-      AND ((active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]))`, [authority.adminEmails]);
-  const recipients = new Map();
-  for (const member of rows.rows) {
-    const email = emailChannelFor(member);
-    if (email && !covered.has(email) && isNotificationAdmin(member, authority)) recipients.set(email, { kind: 'member', id: member.id });
-  }
-  for (const email of authority.adminEmails) {
-    if (!covered.has(email) && !recipients.has(email) && emailChannelFor({ email })) recipients.set(email, { kind: 'environment', id: null });
-  }
-  const ids = [];
-  for (const [email, recipient] of recipients) {
+  const insert = async (recipientId, kind, key, channel, email = null) => {
     const saved = await client.query(`INSERT INTO hr_notification_outbox(event_key,subject_member_id,recipient_member_id,recipient_kind,recipient_line_id,delivery_key,channel,recipient_email)
-      VALUES($1,$2,$3,$4,$5,$6,'email',$7) ON CONFLICT(event_key,recipient_line_id) DO NOTHING RETURNING id`,
-    [`member-request:${memberId}`, memberId, recipient.id, recipient.kind, `email:${email}`, randomUUID(), email]);
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(event_key,recipient_line_id) DO NOTHING RETURNING id`,
+    [`member-request:${memberId}`, memberId, recipientId, kind, key, randomUUID(), channel, email]);
     ids.push(...saved.rows.map(row => row.id));
+  };
+  // 資料庫裡的管理員：收件匣＋網頁推播（沒收到推播時 dispatch 會改寄 email）。
+  for (const member of admins) await insert(member.id, 'member', `web:${member.id}`, 'web');
+  const coveredLineIds = new Set(admins.map(member => member.line_user_id).filter(Boolean));
+  const coveredEmails = new Set(admins.map(member => String(member.email || '').trim().toLowerCase()).filter(Boolean));
+  // 環境設定的最高管理員不在會員表：LINE 帳號用 admin:<id> 的推播訂閱 key；email 直接寄信。
+  for (const lineId of authority.rootLineIds) {
+    if (!coveredLineIds.has(lineId)) await insert(null, 'environment', `admin:${lineId}`, 'web');
+  }
+  if (options.email ?? mailConfigured()) {
+    for (const email of authority.adminEmails) {
+      if (!coveredEmails.has(email) && emailChannelFor({ email })) await insert(null, 'environment', `email:${email}`, 'email', email);
+    }
   }
   return ids;
 }
@@ -153,10 +140,10 @@ export function renderRequestNotification(baseUrl, memberId, language = 'zh') {
     en: 'A new membership request needs review. Sign in to the administration site.',
     tl: 'May bagong aplikasyon sa membership na kailangang suriin. Mag-sign in sa administration site.',
   };
-  return [{ type: 'text', text: `${labels[language] || labels.zh}\n${url.href}` }];
+  return `${labels[language] || labels.zh}\n${url.href}`;
 }
 
-// 給沒綁 LINE 的管理員的通知信（只放審核頁連結，不放申請人資料）。
+// 給管理員的通知信（只放審核頁連結，不放申請人資料）。
 export function renderRequestEmail(baseUrl, memberId, language = 'zh') {
   const url = new URL('/hr', baseUrl);
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('notification_configuration');
@@ -170,29 +157,47 @@ export function renderRequestEmail(baseUrl, memberId, language = 'zh') {
   return renderEmail({ lang, subject: copy.subject, body: copy.body, actionUrl: url.href, actionLabel: copy.action });
 }
 
-export function lineOutcome(status, acceptedRequestId = null) {
-  if ((status >= 200 && status < 300) || (status === 409 && acceptedRequestId)) return { status: 'sent', code: null };
-  if (status === 429 || status >= 500) return { status: 'retry', code: `line_http_${status}` };
-  return { status: 'failed', code: `line_http_${status}` };
+function requestTexts(baseUrl, memberId) {
+  return { zh: renderRequestNotification(baseUrl, memberId, 'zh'), en: renderRequestNotification(baseUrl, memberId, 'en'), tl: renderRequestNotification(baseUrl, memberId, 'tl') };
 }
 
-export async function pushNotification(row, messages, { token, fetchImpl = fetch }) {
-  const response = await fetchImpl('https://api.line.me/v2/bot/message/push', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Line-Retry-Key': row.delivery_key },
-    body: JSON.stringify({ to: row.recipient_line_id, messages }),
-    signal: AbortSignal.timeout(8000),
-  });
-  return lineOutcome(response.status, response.headers.get('x-line-accepted-request-id'));
+let webPushLib = null;
+async function sendPushToSubscriptions(pool, key, texts, url) {
+  const env = process.env;
+  if (!env.HR_PUSH_VAPID_PUBLIC_KEY || !env.HR_PUSH_VAPID_PRIVATE_KEY) return 0;
+  const subs = (await pool.query('SELECT endpoint,p256dh,auth,lang FROM hr_push_subscriptions WHERE member_key=$1', [key])).rows || [];
+  if (!subs.length) return 0;
+  if (!webPushLib) { const mod = await import('web-push'); webPushLib = mod.default || mod; }
+  let delivered = 0;
+  for (const sub of subs) {
+    const language = ['zh', 'en', 'tl'].includes(sub.lang) ? sub.lang : 'zh';
+    const { title, body } = splitNoticeText(texts[language]);
+    const notice = { kind: 'notice', title, body, tag: 'hr-member-request', url, roomId: 0, callId: '', ts: Date.now() };
+    try {
+      await webPushLib.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify(notice),
+        { TTL: 86400, timeout: 8000, vapidDetails: { subject: env.HR_PUSH_SUBJECT || 'https://kolecion.cc', publicKey: normalizeVapidPublicKey(env.HR_PUSH_VAPID_PUBLIC_KEY) || env.HR_PUSH_VAPID_PUBLIC_KEY, privateKey: normalizeVapidPrivateKey(env.HR_PUSH_VAPID_PRIVATE_KEY) || env.HR_PUSH_VAPID_PRIVATE_KEY } },
+      );
+      delivered += 1;
+    } catch (error) {
+      if (error?.statusCode === 404 || error?.statusCode === 410) {
+        await pool.query('DELETE FROM hr_push_subscriptions WHERE endpoint=$1', [sub.endpoint]).catch(() => {});
+      }
+    }
+  }
+  return delivered;
 }
 
 async function validateDelivery(db, row, authority) {
   const subject = await db.query('SELECT role,active,requested_role FROM hr_members WHERE id=$1', [row.subject_member_id]);
   if (!subject.rows[0]?.active || subject.rows[0].role || !subject.rows[0].requested_role) return false;
   if (row.channel === 'email') return validateEmailRecipient(db, row, authority);
-  if (row.recipient_kind === 'environment') return authority.rootLineIds.includes(row.recipient_line_id);
+  if (row.channel !== 'web') return false;
+  if (row.recipient_kind === 'environment') return row.recipient_line_id.startsWith('admin:')
+    && authority.rootLineIds.includes(row.recipient_line_id.slice('admin:'.length));
   const target = await db.query('SELECT email,line_user_id,active,admin_scope FROM hr_members WHERE id=$1', [row.recipient_member_id]);
-  return target.rows[0]?.line_user_id === row.recipient_line_id && isNotificationAdmin(target.rows[0], authority);
+  return row.recipient_line_id === `web:${row.recipient_member_id}` && isNotificationAdmin(target.rows[0], authority);
 }
 
 async function validateEmailRecipient(db, row, authority) {
@@ -203,20 +208,12 @@ async function validateEmailRecipient(db, row, authority) {
   return String(target.rows[0]?.email || '').trim().toLowerCase() === email && isNotificationAdmin(target.rows[0], authority);
 }
 
-async function recipientLanguage(db, line) {
-  const present = await db.query("SELECT to_regclass('public.hr_line_member_settings') AS name");
-  if (!present.rows[0]?.name) return 'zh';
-  const result = await db.query('SELECT preferred_language FROM hr_line_member_settings WHERE line_user_id=$1', [line]);
-  return result.rows[0]?.preferred_language || 'zh';
-}
-
 // 預設值只在沒有提供（undefined）時套用，與原本的參數預設值行為一致。
 function dispatchOptions(options = {}) {
   const or = (value, fallback) => (value === undefined ? fallback() : value);
   return {
     authority: or(options.authority, () => notificationAuthority()),
     baseUrl: or(options.baseUrl, () => process.env.APP_ORIGIN || process.env.NEXTAUTH_URL),
-    token: or(options.token, () => process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN),
     send: or(options.send, () => null),
     sendEmail: or(options.sendEmail, () => null),
     mailEnabled: or(options.mailEnabled, () => mailConfigured()),
@@ -225,9 +222,9 @@ function dispatchOptions(options = {}) {
   };
 }
 
-// 這次可以送的通道：LINE（有 token 或測試用 send）、email（寄信服務有設定或測試用 sendEmail）。
-function availableChannels({ token, send, sendEmail, mailEnabled }) {
-  return [...((token || send) ? ['line'] : []), ...((sendEmail || mailEnabled) ? ['email'] : [])];
+// 這次可以送的通道：web（收件匣＋網頁推播，一律可送）、email（寄信服務有設定或測試用 sendEmail）。
+function availableChannels({ sendEmail, mailEnabled }) {
+  return ['web', ...((sendEmail || mailEnabled) ? ['email'] : [])];
 }
 
 // Validate configuration before claiming: do not burn retries while the environment is unconfigured.
@@ -259,7 +256,7 @@ async function claimDueNotifications(pool, ids, batchLimit, lease, channels) {
 const TRANSPORT_STATUSES = ['sent', 'retry', 'failed'];
 
 // 送出一筆通知，回傳 { status, code }；送出前再確認申請與收件人仍然有效。
-async function deliverNotification(pool, row, { authority, baseUrl, token, send, sendEmail }) {
+async function deliverNotification(pool, row, { authority, baseUrl, send, sendEmail }) {
   try {
     if (!(await validateDelivery(pool, row, authority))) return { status: 'cancelled', code: 'recipient_or_request_changed' };
     if (row.channel === 'email') {
@@ -267,14 +264,36 @@ async function deliverNotification(pool, row, { authority, baseUrl, token, send,
       const outcome = sendEmail ? await sendEmail(row, mail) : await sendMail({ to: row.recipient_email, ...mail, idempotencyKey: row.delivery_key });
       return TRANSPORT_STATUSES.includes(outcome?.status) ? outcome : { status: 'failed', code: 'invalid_transport_result' };
     }
-    const messages = renderRequestNotification(baseUrl, row.subject_member_id, await recipientLanguage(pool, row.recipient_line_id));
-    const outcome = send ? await send(row, messages) : await pushNotification(row, messages, { token });
-    return TRANSPORT_STATUSES.includes(outcome?.status) ? outcome : { status: 'failed', code: 'invalid_transport_result' };
+    const texts = requestTexts(baseUrl, row.subject_member_id);
+    const url = `/hr?memberRequest=${row.subject_member_id}`;
+    if (send) {
+      const outcome = await send(row, texts);
+      return TRANSPORT_STATUSES.includes(outcome?.status) ? outcome : { status: 'failed', code: 'invalid_transport_result' };
+    }
+    let delivered = 0;
+    if (row.recipient_member_id) {
+      // 收件匣一定寫入；寫入失敗視為暫時錯誤重試（推播可能已送，重試會再推一次，可接受）。
+      const { ensureInboxSchema, createInboxNotice } = await import('./hr-inbox-store.js');
+      await ensureInboxSchema(pool);
+      await createInboxNotice(pool, row.recipient_member_id, 'notice', buildNoticePayload(texts, { url, tag: 'hr-member-request' }));
+      delivered = await sendPushToSubscriptions(pool, `member:${row.recipient_member_id}`, texts, url);
+      if (!delivered) {
+        const target = await pool.query('SELECT email FROM hr_members WHERE id=$1', [row.recipient_member_id]);
+        const email = emailChannelFor(target.rows[0] || {});
+        if (email && mailConfigured()) {
+          const mail = renderRequestEmail(baseUrl, row.subject_member_id, 'zh');
+          await sendMail({ to: email, ...mail, idempotencyKey: row.delivery_key }).catch(() => {});
+        }
+      }
+    } else {
+      delivered = await sendPushToSubscriptions(pool, row.recipient_line_id, texts, url);
+    }
+    return { status: 'sent', code: null };
   } catch { return { status: 'retry', code: 'transport_or_store_error' }; }
 }
 
 // Only fixed safe codes are persisted; never serialize provider exceptions or message payloads.
-const SAFE_CODE = /^(line_http_\d{3}|email_http_\d{3}|smtp_\d{3}|smtp_auth_failed|email_transport_error|email_not_configured|email_invalid_recipient|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
+const SAFE_CODE = /^(channel_removed|email_http_\d{3}|smtp_\d{3}|smtp_auth_failed|email_transport_error|email_not_configured|email_invalid_recipient|recipient_or_request_changed|transport_or_store_error|attempts_exhausted|invalid_transport_result)$/;
 
 async function saveNotificationOutcome(pool, row, lease, outcome) {
   const safeCode = SAFE_CODE.test(outcome.code || '') ? outcome.code : null;

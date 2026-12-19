@@ -44,7 +44,7 @@ export async function POST(request) {
     const displayName = String(session.user.name || email?.split('@')[0] || 'LINE 會員').trim().slice(0, 160);
     const { member, notificationIds } = await submitMemberRequest(pool,
       { email, lineUserId, displayName, requestedRole, requestedAgencyId, requestedInfo }, notificationAuthority());
-    if (notificationIds.length && process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN) {
+    if (notificationIds.length) {
       after(async () => {
         try { await dispatchNotifications(pool, { ids: notificationIds }); }
         catch { console.error('hr_notification_dispatch_deferred'); }

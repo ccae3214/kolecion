@@ -6,8 +6,7 @@ import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSessi
 import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
-import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
-import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApprovedByEmail, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
+import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
 import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
@@ -387,12 +386,7 @@ async function handlePatch(request) {
       const result = await reviewEmployerRequest(pool, { memberId: Number(body.id), agencyId: Number(principal.agency_id), decision: clean(body.decision, 10) });
       if (result.approved) {
         const { approved, agency } = result;
-        if (approved.line_user_id) {
-          syncLineRichMenu(approved.line_user_id, { role: 'employer', agency_type: 'taiwan' }).catch(error => console.error('hr_member_rich_menu_sync_failed', String(error?.message || error).slice(0, 120)));
-          notifyMemberApproved({ lineUserId: approved.line_user_id, role: 'employer', agencyType: 'taiwan', agencyName: agency?.name || '' }).catch(error => console.error('hr_member_approved_push_failed', String(error?.message || error).slice(0, 120)));
-        } else if (approved.email) {
-          notifyMemberApprovedByEmail({ email: approved.email, role: 'employer', agencyType: 'taiwan', agencyName: agency?.name || '' }).catch(error => console.error('hr_member_approved_email_failed', String(error?.message || error).slice(0, 120)));
-        }
+        notifyMemberApproved({ memberId: approved.id, lineUserId: approved.line_user_id, email: approved.email, role: 'employer', agencyType: 'taiwan', agencyName: agency?.name || '' }).catch(error => console.error('hr_member_approved_notice_failed', String(error?.message || error).slice(0, 120)));
       }
       if (result.rejected) {
         notifyApplicationRejected({ lineUserId: result.rejected.line_user_id, email: result.rejected.email, requestedRole: 'employer' }).catch(error => console.error('hr_application_rejected_notice_failed', String(error?.message || error).slice(0, 120)));
@@ -1017,21 +1011,11 @@ async function handlePatch(request) {
               await saveAgencyProfile(pool, agencyId, { name: approvedAgency.name, country: wanted?.newAgency?.agencyType === 'philippines' ? '菲律賓' : '台灣', contact_person: clean(current.display_name,80), phone: wanted?.phone || '', email: '', address: '', license_number: wanted?.newAgency?.licenseNo || '', business_id: wanted?.newAgency?.businessId || '' }, 'approval');
             } catch (error) { console.error('hr_new_agency_profile_failed', String(error?.message || error).slice(0, 120)); }
           }
-          if (current.line_user_id) {
-            syncLineRichMenu(current.line_user_id, { role: role === 'system_admin' ? 'admin' : role, agency_type: approvedAgency?.agency_type || null })
-              .catch(error => console.error('hr_member_rich_menu_sync_failed', String(error?.message || error).slice(0, 120)));
-          }
-          if (!current.role && current.line_user_id) {
+          if (!current.role) {
             notifyMemberApproved({
-              lineUserId: current.line_user_id, role,
+              memberId: current.id, lineUserId: current.line_user_id, email: current.email, role,
               agencyType: approvedAgency?.agency_type || null, agencyName: approvedAgency?.name || '',
-            }).catch(error => console.error('hr_member_approved_push_failed', String(error?.message || error).slice(0, 120)));
-          } else if (!current.role && current.email) {
-            // 沒綁 LINE 的會員（例如 Google 登入）改寄 email；寄信服務沒設定時略過。
-            notifyMemberApprovedByEmail({
-              email: current.email, role,
-              agencyType: approvedAgency?.agency_type || null, agencyName: approvedAgency?.name || '',
-            }).catch(error => console.error('hr_member_approved_email_failed', String(error?.message || error).slice(0, 120)));
+            }).catch(error => console.error('hr_member_approved_notice_failed', String(error?.message || error).slice(0, 120)));
           }
           return NextResponse.json(assigned.rows[0]);
         } catch (error) {

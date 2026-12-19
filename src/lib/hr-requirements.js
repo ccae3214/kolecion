@@ -8,7 +8,7 @@ const CAV_APPLICABILITY = '看護相關職業（家庭看護、機構看護工�
 // 出生逾10年補登證明：履歷看不出來，要看 PSA 出生證明上有沒有「Late Registration」（OCR 預檢讀到就自動改為適用）。
 export const LATE_BIRTH_NAME = '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）';
 const LATE_BIRTH_APPLICABILITY = '出生登記逾10年補登者'; // 沿用原本的文字（資料庫與英文翻譯都已有）
-// TDOS（Post-Arrival Orientation Seminar — In Taiwan）：辦簽證之前要先有這份文件（核准後才能開始辦簽證）。
+// TDOS（Post-Arrival Orientation Seminar — In Taiwan）是進度項目（tdos 步驟），不是必要文件；辦簽證之前要先完成。
 export const TDOS_NAME = 'TDOS（Post-Arrival Orientation Seminar — In Taiwan）';
 // 舊護照不用收（只收新護照）。
 export const RETIRED_DOCUMENT_NAMES = ['舊護照'];
@@ -24,7 +24,7 @@ export const WORKER_DOCUMENTS = [
   ['Voter ID／Voter Certificate', ''], ['SSS contribution', ''], ['體檢 Medical', ''],
   ['LCR Form 1-A', ''], ['DMW Info Sheet', '曾在海外工作者'],
   ['Health Card', '曾在台灣工作者'], ['BOI旅行紀錄（單身及已婚）', ''],
-  ['出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', LATE_BIRTH_APPLICABILITY], ['TIN ID', ''], [TDOS_NAME, ''],
+  ['出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', LATE_BIRTH_APPLICABILITY], ['TIN ID', ''],
   ['合約 Contract（掃描檔）', '', { required: false }], ['簽證 Visa', '', { required: false }], ['OEC 出國認證', '', { required: false }],
 ];
 const OPTIONAL_DOCUMENTS = new Set(WORKER_DOCUMENTS.filter(([, , options]) => options?.required === false).map(([name]) => name));
@@ -42,7 +42,7 @@ export const WORKER_DOCUMENT_KEYS = {
   'Voter ID／Voter Certificate': 'voter_id', 'SSS contribution': 'sss_contribution', '體檢 Medical': 'medical',
   'LCR Form 1-A': 'lcr_form_1a', 'DMW Info Sheet': 'dmw_info_sheet',
   'Health Card': 'health_card', 'BOI旅行紀錄（單身及已婚）': 'boi_travel_record',
-  '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）': 'late_birth_registration', 'TIN ID': 'tin_id', [TDOS_NAME]: 'tdos',
+  '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）': 'late_birth_registration', 'TIN ID': 'tin_id',
   '合約 Contract（掃描檔）': 'contract', '簽證 Visa': 'visa', 'OEC 出國認證': 'oec',
 };
 
@@ -195,16 +195,16 @@ export async function backfillCaseCertifications(runner) {
   for (const row of cases.rows) await insertCaseCertifications(runner, row.id, row.job_type);
 }
 
-// 辦簽證之前要先有 TDOS：簽證步驟要填開始日或完成日（新設定或改日期）時，TDOS 必須已核准。
-// 只改備註、或日期原本就存在（舊資料）不受影響；這位工人的 TDOS 標示為不適用（管理者確認不需要）時也放行。
+// 辦簽證之前要先完成 TDOS 進度：簽證步驟要填開始日或完成日（新設定或改日期）時，TDOS 步驟必須有完成日期。
+// 只改備註、或日期原本就存在（舊資料）不受影響。
 // runner 只要有 .query。回傳錯誤訊息，可以辦就回傳 null。
-export const TDOS_REQUIRED_MESSAGE = '辦簽證之前要先有 TDOS 文件：請先收齊並核准「TDOS」，再填寫簽證日期。';
+export const TDOS_REQUIRED_MESSAGE = '辦簽證之前要先完成 TDOS：請先在進度安排填寫「TDOS」完成日期，再填寫簽證日期。';
 export async function visaStepBlockedByTdos(runner, workerId, stepKey, startedOn, completedOn) {
   if (stepKey !== 'visa' || (!startedOn && !completedOn)) return null;
   const current = (await runner.query("SELECT started_on,completed_on FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key='visa'", [workerId])).rows[0];
   const same = value => String(value || '').slice(0, 10);
   const changed = (startedOn && same(startedOn) !== same(current?.started_on)) || (completedOn && same(completedOn) !== same(current?.completed_on));
   if (!changed) return null;
-  const open = await runner.query("SELECT 1 FROM hr_worker_documents WHERE worker_id=$1 AND name=$2 AND required AND applicable AND status<>'approved'", [workerId, TDOS_NAME]);
-  return open.rows.length ? TDOS_REQUIRED_MESSAGE : null;
+  const done = await runner.query("SELECT 1 FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key='tdos' AND completed_on IS NOT NULL", [workerId]);
+  return done.rows.length ? null : TDOS_REQUIRED_MESSAGE;
 }

@@ -18,7 +18,7 @@ test('空履歷：條件式文件維持不適用（CAV 在工作意向未填時�
   assert.equal(rows.length, WORKER_DOCUMENTS.length);
   // CAV／NC2 TESDA：工作意向未填時維持適用，避免漏收文件。
   assert.deepEqual(rows.filter(row => row.applicability && row.applicable).map(row => row.name), ['CAV／NC2 TESDA']);
-  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 14);
+  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 13);
   // 合約掃描檔、簽證、OEC 是選填：可上傳存檔，但不列入必要文件進度。
   const optional = rows.filter(row => !row.required);
   assert.equal(optional.length, 3);
@@ -155,17 +155,14 @@ test('markLateBirthRegistration：只把自動判斷、尚未收件、目前不�
   assert.deepEqual(calls[0].params, [7, LATE_BIRTH_NAME]);
 });
 
-test('TDOS：必要文件、辦簽證之前要核准；只改備註或日期沒變不擋；管理者標示不適用放行', async () => {
+test('TDOS：進度項目不是必要文件；辦簽證之前要完成 TDOS 進度', async () => {
   const { TDOS_NAME, TDOS_REQUIRED_MESSAGE, visaStepBlockedByTdos } = await import('../src/lib/hr-requirements.js');
-  const tdos = buildRequirementRows({}).find(row => row.name === TDOS_NAME);
-  assert.ok(tdos && tdos.required && tdos.applicable && !tdos.entryGate && !tdos.applicability, 'TDOS 一律必要');
-  // runner：current = 目前簽證步驟的日期；open = 有未核准且適用的 TDOS
-  const runner = ({ current = null, open = true } = {}) => ({ query: async sql => (/FROM hr_worker_progress_steps/.test(sql) ? { rows: current ? [current] : [] } : { rows: open ? [{ '?column?': 1 }] : [] }) });
+  assert.equal(buildRequirementRows({}).find(row => row.name === TDOS_NAME), undefined, 'TDOS 不是必要文件');
+  // runner：visa 目前日期；tdosDone = TDOS 進度已有完成日期
+  const runner = ({ current = null, tdosDone = false } = {}) => ({ query: async sql => (/step_key='tdos'/.test(sql) ? { rows: tdosDone ? [{ '?column?': 1 }] : [] } : { rows: current ? [current] : [] }) });
   assert.equal(await visaStepBlockedByTdos(runner(), 1, 'visa', '2026-12-20', ''), TDOS_REQUIRED_MESSAGE);
-  assert.equal(await visaStepBlockedByTdos(runner(), 1, 'visa', '', '2026-12-25'), TDOS_REQUIRED_MESSAGE);
   assert.equal(await visaStepBlockedByTdos(runner(), 1, 'oec', '2026-12-20', ''), null, '只擋簽證');
   assert.equal(await visaStepBlockedByTdos(runner(), 1, 'visa', '', ''), null, '只改備註不擋');
   assert.equal(await visaStepBlockedByTdos(runner({ current: { started_on: '2026-12-01', completed_on: null } }), 1, 'visa', '2026-12-01', ''), null, '日期沒變（舊資料）不擋');
-  assert.equal(await visaStepBlockedByTdos(runner({ current: { started_on: '2026-12-01', completed_on: null } }), 1, 'visa', '2026-12-01', '2026-12-09'), TDOS_REQUIRED_MESSAGE, '新增完成日要擋');
-  assert.equal(await visaStepBlockedByTdos(runner({ open: false }), 1, 'visa', '2026-12-20', ''), null, 'TDOS 已核准或標示不適用');
+  assert.equal(await visaStepBlockedByTdos(runner({ tdosDone: true }), 1, 'visa', '2026-12-20', ''), null, 'TDOS 進度已完成');
 });

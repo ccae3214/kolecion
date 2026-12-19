@@ -141,18 +141,18 @@ export async function migrateWorkerDocuments(pool) {
       }
     }
 
-    // TDOS 是新增的必要文件：已經開始或完成簽證步驟的工人當初沒有這項要求，標示為不適用（不讓他們的案件退回文件階段）；
-    // 還沒辦簽證的工人維持必要，要先收齊 TDOS 才能辦簽證。只做一次，管理者之後可以自行改回適用。
-    const tdosFirst = await client.query("INSERT INTO hr_data_fixes(key) VALUES('tdos-required-2026-12') ON CONFLICT DO NOTHING RETURNING key");
-    // （全新資料庫的進度表還沒建立，也就不會有人辦過簽證。）
+    // TDOS 改為進度項目，不再是必要文件：已核准的舊 TDOS 文件轉成 tdos 進度完成日期，
+    // 舊文件列改為非必要／不適用（檔案保留，不列入必要文件進度）。可重複執行。
     const hasProgress = (await client.query("SELECT to_regclass('hr_worker_progress_steps') AS name")).rows[0].name !== null;
-    if (tdosFirst.rows.length && hasProgress) {
-      const waived = await client.query(`UPDATE hr_worker_documents d SET applicable=FALSE,applicability_source='manual',updated_at=NOW()
-        WHERE d.name=$1 AND d.status='missing' AND d.applicable AND EXISTS (
-          SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=d.worker_id AND s.step_key='visa' AND (s.started_on IS NOT NULL OR s.completed_on IS NOT NULL))
-        RETURNING d.worker_id`, [TDOS_NAME]);
-      waived.rows.forEach(row => affected.add(Number(row.worker_id)));
+    if (hasProgress) {
+      await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by)
+        SELECT worker_id,'tdos',updated_at::date,'由已核准的 TDOS 文件轉入','system' FROM hr_worker_documents
+        WHERE name=$1 AND status='approved' AND worker_id IS NOT NULL
+        ON CONFLICT(worker_id,step_key) DO NOTHING`, [TDOS_NAME]);
     }
+    const retired = await client.query(`UPDATE hr_worker_documents SET required=FALSE,applicable=FALSE,updated_at=NOW()
+      WHERE name=$1 AND (required OR applicable) RETURNING worker_id`, [TDOS_NAME]);
+    retired.rows.forEach(row => affected.add(Number(row.worker_id)));
 
     await backfillCaseCertifications(client);
     await client.query('COMMIT');

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, Mic, MicOff, MonitorOff, MonitorUp, Phone, PictureInPicture2, PhoneOff, Video, VideoOff, Volume2, VolumeX } from 'lucide-react';
-import { useSession } from 'next-auth/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { CallClient } from '@/lib/hr-call-client';
@@ -367,14 +366,13 @@ export function playCallTone(kind) {
 
 export default function HrCallProvider() {
   const { lang } = useLanguage();
-  // 共用版面一律掛載這個元件（layout 站內導航不重渲染，登入後才掛會掛不上）；
-  // 未登入（登入頁）不啟動通話連線，登入狀態一變成 authenticated 就啟動。
-  const { status } = useSession();
+  // 共用版面一律掛載並啟動這個元件（layout 站內導航不重渲染，登入後才掛會掛不上）。
+  // 不要用 useSession 擋啟動：前端 session 狀態若一直不是 authenticated，通話按鈕會完全沒反應。
+  // 未登入時 presence 票證會回 401，連線自動退避重試；登入後按通話會立刻重連。
   const [state, setState] = useState(null);
   const clientRef = useRef(null);
 
   useEffect(() => {
-    if (status !== 'authenticated') return undefined;
     const client = new CallClient({ api: callApi, wsUrl, onChange: setState, onSound: playCallTone, loadSfu: () => import('livekit-client') });
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
@@ -390,7 +388,7 @@ export default function HrCallProvider() {
     };
     window.addEventListener('hr:start-call', onStart);
     return () => { window.removeEventListener('hr:start-call', onStart); window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); document.removeEventListener('visibilitychange', resumeAudio); client.stop(); clientRef.current = null; };
-  }, [status]);
+  }, []);
 
   const ringing = !!state && !state.call && state.incoming.length > 0;
   useEffect(() => {

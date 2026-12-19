@@ -71,7 +71,7 @@ test('聊天室有語音與視訊通話按鈕（中英文），/hr 頁面所有�
   assert.ok(layout.includes("import '@/components/hr-call.css';"));
   assert.ok(!layout.includes('session?.user'), 'layout 不能用伺服器 session 決定掛不掛：站內導航不重渲染，登入後通話元件會掛不上');
   const provider = await read('../src/components/HrCallProvider.jsx');
-  assert.ok(provider.includes("status !== 'authenticated'"), '未登入時由通話元件自己不啟動連線');
+  assert.ok(!provider.includes("from 'next-auth/react'"), '通話元件不能用前端 session 狀態擋啟動，否則按鈕會完全沒反應');
   for (const pagePath of ['../src/app/hr/page.jsx', '../src/app/hr/[tab]/page.jsx', '../src/app/hr/matching/[[...view]]/page.jsx']) {
     assert.ok(!(await read(pagePath)).includes('<HrCallProvider />'), `${pagePath} 不再各自掛，避免換頁卸載通話`);
   }

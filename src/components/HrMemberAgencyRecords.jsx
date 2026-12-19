@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from 'react';
+
 import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
 import HrWorkerProgressLink from '@/components/HrWorkerProgressLink';
@@ -40,6 +42,9 @@ export function HrAgencyCaseRecords({ data, onStatus, onProgress }) {
 
 export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onProgress, onResume, resumeLoading, onEdit, onToggle, onDelete }) {
   const { lang } = useLanguage();
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const workers = q ? data.workers.filter(item => [item.name, item.nationality, item.job_preference, item.email, item.phone].some(value => String(value || '').toLowerCase().includes(q))) : data.workers;
   const caseCount = item => data.cases.filter(row => Number(row.worker_id) === Number(item.id)).length;
   const actions = item => {
     const count = caseCount(item);
@@ -55,7 +60,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
       </>}
     </>;
   };
-  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button style={{ minHeight: '36px', padding: '0 14px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => onAdd()}>新增工作者</button>}</div>{data.workers.length ? <HrRecordTable wrapClassName={wrap} rows={data.workers} columns={[
+  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button style={{ minHeight: '36px', padding: '0 14px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => onAdd()}>新增工作者</button>}</div><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋工作者姓名、國籍、工作意向、電話或 Email…" aria-label="搜尋工作者" style={{ width: '100%', minHeight: '40px', padding: '8px 12px', marginBottom: '12px', borderRadius: '10px', border: '1px solid var(--line,#dce6df)', background: '#fff', font: 'inherit', fontSize: '13.5px', boxSizing: 'border-box' }} />{workers.length ? <HrRecordTable wrapClassName={wrap} rows={workers} columns={[
     { label: '姓名', as: 'title', cell: item => <button className="worker-link" onClick={() => onProfile(item)}>{item.name}</button>, cardCell: item => item.name },
     { label: '國籍', cell: item => item.nationality || '—' },
     { label: '工作意向', cell: item => item.job_preference || '—' },
@@ -63,7 +68,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
     statusColumn,
   ]} actions={actions}
   // 表格點姓名可看資料；卡片的姓名不是按鈕，有案件的工作者另補「查看資料」。
-  cardActions={item => <>{caseCount(item) > 0 && <button className="table-action" onClick={() => onProfile(item)}>查看資料</button>}{actions(item)}</>} /> : <p>目前沒有相關工作者。</p>}</section>;
+  cardActions={item => <>{caseCount(item) > 0 && <button className="table-action" onClick={() => onProfile(item)}>查看資料</button>}{actions(item)}</>} /> : <p>{q ? '沒有符合搜尋的工作者。' : '目前沒有相關工作者。'}</p>}</section>;
 }
 
 export function HrWorkerEmployerRecords({ data }) {

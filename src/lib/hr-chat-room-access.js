@@ -8,13 +8,13 @@ export function getReaderKey(principal,session) {
 
 export async function accessibleRoom(query, roomId, principal, session) {
   const readerKey=getReaderKey(principal,session);
-  const result=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,
+  const result=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,r.direct_key,
       a.name AS agency_name,c.case_number,w.name AS worker_name,e.name AS employer_name,cm.display_name AS center_name
     FROM hr_chat_rooms r LEFT JOIN hr_agencies a ON a.id=r.agency_id
     LEFT JOIN hr_cases c ON c.id=r.case_id LEFT JOIN hr_workers w ON w.id=c.worker_id
     LEFT JOIN hr_employers e ON e.id=c.employer_id LEFT JOIN hr_members cm ON cm.id=r.center_id
     WHERE r.id=$1 AND (
-      $2::text='admin'
+      ($2::text='admin' AND NOT (r.room_type='direct' AND r.direct_key LIKE 'notice:%')) -- 系統通知聊天室是個人的，管理員也只看得到自己的
       OR ($2::text='agency' AND r.room_type='agency' AND r.agency_id=$3)
       OR ($2::text='worker' AND r.room_type='case' AND c.worker_id=$4)
       OR ($2::text='employer' AND r.room_type='case' AND c.employer_id=$5)

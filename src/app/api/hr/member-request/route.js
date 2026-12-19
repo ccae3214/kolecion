@@ -3,7 +3,7 @@ import { auth } from '@/auth';
 import { getHrPrincipal, HR_ROLES } from '@/lib/hr-access';
 import pool, { query } from '@/lib/db';
 import { ensureSchema } from '@/lib/hr-schema';
-import { ensureNotificationSchema, submitMemberRequest, MemberRequestConflict, notificationAuthority, dispatchNotifications } from '@/lib/hr-notifications';
+import { ensureNotificationSchema, submitMemberRequest, MemberRequestConflict, notificationAuthority, dispatchNotifications, notifyAdminsOfMemberRequestInChat } from '@/lib/hr-notifications';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { normalizeRequestInfo, REQUEST_INFO_ERRORS } from '@/lib/hr-member-request-info';
 
@@ -44,6 +44,8 @@ export async function POST(request) {
     const displayName = String(session.user.name || email?.split('@')[0] || 'LINE 會員').trim().slice(0, 160);
     const { member, notificationIds } = await submitMemberRequest(pool,
       { email, lineUserId, displayName, requestedRole, requestedAgencyId, requestedInfo }, notificationAuthority());
+    // 新申請也寫進管理員的系統通知聊天室（和 LINE／email 同時發出）
+    after(async () => { await notifyAdminsOfMemberRequestInChat(pool, member.id, notificationAuthority()); });
     if (notificationIds.length && process.env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN) {
       after(async () => {
         try { await dispatchNotifications(pool, { ids: notificationIds }); }

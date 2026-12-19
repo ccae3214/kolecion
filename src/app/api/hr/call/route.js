@@ -1,3 +1,4 @@
+import { isNoticeRoom } from '@/lib/hr-chat-notices';
 import { getReaderKey, accessibleRoom, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
@@ -50,6 +51,7 @@ export async function POST(request) {
     if(body.type!=='room'||!Number.isSafeInteger(roomId)||roomId<1)return NextResponse.json({error:'聊天室編號不正確。',en:'Invalid chat room.'},{status:400});
     const room=await accessibleRoom(query, roomId,principal,session);
     if(!room)return NextResponse.json({error:'你沒有權限在此聊天室通話。',en:'You do not have access to call in this chat.'},{status:404});
+    if(isNoticeRoom(room))return NextResponse.json({error:'系統通知聊天室不能通話。',en:'You cannot call in the system notices chat.'},{status:403});
     const invitees=(await inviteeKeys(room)).filter(item=>item!==key);
     const groupTitle=room.room_type==='agency'?`${room.agency_name} · 機構群組`:room.room_type==='training_center'?`${room.center_name} · 訓練中心群組`:`${room.case_number} · ${room.worker_name}／${room.employer_name}`;
     let title=groupTitle,callTitle=groupTitle;

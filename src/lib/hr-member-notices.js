@@ -136,27 +136,59 @@ async function mailDefault(to, text, language) {
   return sendTextMail(to, text, { lang: language });
 }
 
+// 聊天室通道：把同一則通知寫進會員的「系統通知」聊天室（見 hr-chat-notices.js）。
+// 測試傳入 deps.run 但沒傳 deps.chat 時不寫聊天室（避免測試的假資料庫被聊天室 SQL 干擾）；
+// deps.chat = null 可明確關閉。
+async function chatDefault(memberId, text) {
+  const { postNotice } = await import('@/lib/hr-chat-notices-db');
+  return postNotice(memberId, text);
+}
+const chatChannel = deps => (deps.chat !== undefined ? deps.chat : (deps.run ? null : chatDefault));
+
+// 找出收件人的會員編號（收件人資料沒帶 id 時，用 LINE 帳號或 email 查）。
+async function memberIdOf(run, r) {
+  if (Number.isInteger(Number(r?.id)) && Number(r.id) > 0) return Number(r.id);
+  const line = lineIdOk(r?.line_user_id) ? r.line_user_id : '';
+  const mail = String(r?.email || '').trim().toLowerCase();
+  if (!line && !mail) return null;
+  const rows = await run(`SELECT id FROM hr_members WHERE active=TRUE AND (($1<>'' AND line_user_id=$1) OR ($2<>'' AND lower(email)=$2)) ORDER BY id LIMIT 1`, [line, mail]);
+  return rows?.[0]?.id ? Number(rows[0].id) : null;
+}
+
 // 對每位收件人（依各自語言）發送一則文字訊息；單一收件人失敗不影響其他人，也不丟出錯誤。
-// 有綁 LINE → LINE；沒綁 LINE、有 email → email（寄信服務沒設定時略過）。
-// seen 讓同一次通知裡，同一個 LINE 帳號／信箱最多只收到一則（先送出的優先）。
+// 有綁 LINE → LINE；沒綁 LINE、有 email → email（寄信服務沒設定時略過）；另外一律寫進他的系統通知聊天室。
+// seen 讓同一次通知裡，同一個 LINE 帳號／信箱／聊天室最多只收到一則（先送出的優先）。
 async function sendEach(recipients, build, deps, seen = new Set()) {
   const run = deps.run || query;
   const push = deps.push || pushDefault;
   const mail = deps.mail || (mailConfigured() ? mailDefault : null);
+  const chat = chatChannel(deps);
   let sent = 0;
   for (const r of recipients) {
     const lineId = lineIdOk(r?.line_user_id) ? r.line_user_id : null;
     const email = lineId ? null : emailChannelFor(r);
     const target = lineId || (email && mail ? `email:${email}` : null);
-    if (!target || seen.has(target)) continue;
-    seen.add(target);
+    const external = !!target && !seen.has(target);
+    if (external) seen.add(target);
+    let chatMemberId = null;
+    if (chat) {
+      try { chatMemberId = await memberIdOf(run, r); } catch (error) { console.error('hr_member_notice_chat_failed', error?.message || 'Error'); }
+      if (chatMemberId && seen.has(`chat:${chatMemberId}`)) chatMemberId = null;
+      if (chatMemberId) seen.add(`chat:${chatMemberId}`);
+    }
+    if (!external && !chatMemberId) continue;
     try {
       const language = lineId ? await languageOf(run, lineId, r.role) : defaultLanguageForRole(r.role);
       const text = build(language, r);
       if (!text) continue;
-      if (lineId) await push(lineId, [{ type: 'text', text: String(text).slice(0, 4900) }]);
-      else await mail(email, String(text).slice(0, 4900), language);
-      sent += 1;
+      if (chatMemberId) {
+        try { await chat(chatMemberId, String(text).slice(0, 2900)); } catch (error) { console.error('hr_member_notice_chat_failed', error?.message || 'Error'); }
+      }
+      if (external) {
+        if (lineId) await push(lineId, [{ type: 'text', text: String(text).slice(0, 4900) }]);
+        else await mail(email, String(text).slice(0, 4900), language);
+        sent += 1;
+      }
     } catch (error) {
       console.error(lineId ? 'hr_member_notice_push_failed' : 'hr_member_notice_email_failed', error?.message || 'Error');
     }
@@ -277,10 +309,25 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
   const members = (await run('SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND active=TRUE', [workerId])) || [];
   const store = deps.inbox || (await defaultInbox());
   const web = deps.webPush || (await defaultWebPush());
+  const chat = chatChannel(deps);
+  const build = language => {
+    const lines = [COPY.interviewHeader[language], COPY.interviewIntro[language], `${COPY.interviewTime[language]}：${when}（${COPY.interviewTz[language]}）`];
+    lines.push(`${COPY.interviewMethod[language]}：${(method === 'chat' ? COPY.interviewMethodChat : COPY.interviewMethodLine)[language]}`);
+    if (String(location || '').trim()) lines.push(`${COPY.interviewPlace[language]}：${short(location, 200)}`);
+    if (String(note || '').trim()) lines.push(`${COPY.interviewNote[language]}：${short(note, 500)}`);
+    lines.push('', COPY.interviewFooter[language]);
+    return lines.join('\n');
+  };
   let stored = 0;
   const fallback = [];
   for (const member of members) {
     try { await store.create(member.id, 'interview', payload); stored += 1; } catch (error) { console.error('hr_inbox_write_failed', error?.message || 'Error'); continue; }
+    if (chat) {
+      try {
+        const language = lineIdOk(member.line_user_id) ? await languageOf(run, member.line_user_id, 'worker') : defaultLanguageForRole('worker');
+        await chat(member.id, build(language));
+      } catch (error) { console.error('hr_member_notice_chat_failed', error?.message || 'Error'); }
+    }
     let delivered = 0;
     try {
       const subs = (await web.subscriptionsFor([`member:${member.id}`])).get(`member:${member.id}`) || [];
@@ -295,15 +342,8 @@ export async function notifyWorkerInterview({ workerId, interviewAt, method = 'l
     } catch (error) { console.error('hr_member_notice_webpush_failed', error?.message || 'Error'); }
     if (!delivered) fallback.push({ ...member, role: 'worker' });
   }
-  const build = language => {
-    const lines = [COPY.interviewHeader[language], COPY.interviewIntro[language], `${COPY.interviewTime[language]}：${when}（${COPY.interviewTz[language]}）`];
-    lines.push(`${COPY.interviewMethod[language]}：${(method === 'chat' ? COPY.interviewMethodChat : COPY.interviewMethodLine)[language]}`);
-    if (String(location || '').trim()) lines.push(`${COPY.interviewPlace[language]}：${short(location, 200)}`);
-    if (String(note || '').trim()) lines.push(`${COPY.interviewNote[language]}：${short(note, 500)}`);
-    lines.push('', COPY.interviewFooter[language]);
-    return lines.join('\n');
-  };
-  if (fallback.length) await sendEach(fallback.filter(m => lineIdOk(m.line_user_id) || emailChannelFor(m)), build, deps);
+  // 聊天室已在上面逐位寫入，補寄 LINE／email 時不要再寫一次
+  if (fallback.length) await sendEach(fallback.filter(m => lineIdOk(m.line_user_id) || emailChannelFor(m)), build, { ...deps, chat: null });
   return stored;
 }
 

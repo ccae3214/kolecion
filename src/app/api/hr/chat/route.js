@@ -1,3 +1,4 @@
+import { isNoticeRoom } from '@/lib/hr-chat-notices';
 import { getReaderKey, accessibleRoom, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
@@ -55,6 +56,7 @@ function notifyNewMessage(room,principal,session,message) {
 }
 
 function presentRoom(room,lastMessage) {
+  if(isNoticeRoom(room))return {id:Number(room.id),roomType:'notice',title:'系統通知',subtitle:'系統與流程通知（唯讀）',lastMessage:lastMessage?.body||'',lastMessageAt:lastMessage?.created_at||null,unreadCount:Number(room.unread_count||0)};
   if(room.room_type==='direct')return {id:Number(room.id),roomType:'direct',title:room.peer_name||'私訊',subtitle:'會員私訊',lastMessage:lastMessage?.body||'',lastMessageAt:lastMessage?.created_at||null,unreadCount:Number(room.unread_count||0)};
   if(room.room_type==='training_center')return {id:Number(room.id),roomType:'training_center',title:`${room.center_name||''} · 訓練中心群組`,centerName:room.center_name||'',subtitle:'訓練中心聊天室',lastMessage:lastMessage?.body||'',lastMessageAt:lastMessage?.created_at||null,unreadCount:Number(room.unread_count||0)};
   return {
@@ -104,7 +106,7 @@ export async function GET(request) {
       return NextResponse.json({room:presentRoom({...room,peer_name:peer},messages[messages.length-1]),messages,members:members.map(member=>({id:Number(member.id),name:member.display_name,role:member.role,agencyName:member.agency_name||''}))});
     }
     const readerKey=getReaderKey(principal,session);
-    const rooms=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,a.name agency_name,c.case_number,w.name worker_name,e.name employer_name,cm.display_name center_name,
+    const rooms=await query(`SELECT r.id,r.room_type,r.direct_key,r.agency_id,r.case_id,r.center_id,a.name agency_name,c.case_number,w.name worker_name,e.name employer_name,cm.display_name center_name,
       (SELECT p.display_name FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key<>$7 LIMIT 1) peer_name,
       (SELECT json_build_object('body',m.body,'created_at',m.created_at) FROM hr_chat_messages m WHERE m.room_id=r.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
       ,(SELECT COUNT(*)::int FROM hr_chat_messages unread
@@ -114,7 +116,7 @@ export async function GET(request) {
       FROM hr_chat_rooms r LEFT JOIN hr_agencies a ON a.id=r.agency_id LEFT JOIN hr_cases c ON c.id=r.case_id
       LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id LEFT JOIN hr_members cm ON cm.id=r.center_id
       WHERE (r.room_type='direct' AND EXISTS(SELECT 1 FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key=$7))
-        OR $1::text='admin'
+        OR ($1::text='admin' AND NOT (r.room_type='direct' AND r.direct_key LIKE 'notice:%'))
         OR ($1::text='agency' AND r.room_type='agency' AND r.agency_id=$2)
         OR ($1::text='worker' AND r.room_type='case' AND c.worker_id=$3)
         OR ($1::text='employer' AND r.room_type='case' AND c.employer_id=$4)
@@ -194,6 +196,7 @@ export async function POST(request) {
     if(!Number.isSafeInteger(roomId)||roomId<1||!message||message.length>3000)return NextResponse.json({error:'訊息不可空白，且最多 3000 字。'},{status:400});
     const room=await accessibleRoom(query, roomId,principal,session);
     if(!room)return NextResponse.json({error:'你沒有權限在此聊天室發言。'},{status:404});
+    if(isNoticeRoom(room))return NextResponse.json({error:'系統通知聊天室只能閱讀，不能發言。'},{status:403});
     const inserted=await query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
       VALUES($1,$2,$3,$4,$5) RETURNING id,room_id,member_id,sender_name,sender_role,body,created_at`,
     [roomId,principal.id||null,principal.name||session.user.name||'管理者',principal.role,message]);

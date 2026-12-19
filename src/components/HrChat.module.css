@@ -98,3 +98,7 @@
 .sendLabel{display:none}
 }
 @media(prefers-reduced-motion:reduce){.refresh,.composer button[type=submit]{transition:none}}
+
+/* 系統通知聊天室：系統訊息用淡綠底與左邊線，和一般對話區分 */
+.systemMessage{border-left:4px solid #1f7a4d;background:#f1faf5;border-radius:4px 16px 16px 4px}
+.systemMessage .messageMeta strong{color:#14633b}

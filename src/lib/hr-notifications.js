@@ -74,6 +74,28 @@ export async function enqueueMemberRequest(client, memberId, authority, options 
   return ids;
 }
 
+const REQUESTED_ROLE_LABEL = { worker: '工作者', employer: '雇主', agency: '仲介', training_center: '訓練中心' };
+
+// 新的會員申請：也寫進每位系統管理員（有會員帳號的）的「系統通知」聊天室，和 LINE／email 同時發出。
+// 盡力而為：失敗只回傳 0，不影響申請本身。post(memberId, text) 預設寫入真實聊天室。
+export async function notifyAdminsOfMemberRequestInChat(db, memberId, authority, post) {
+  try {
+    const poster = post || (await import('@/lib/hr-chat-notices-db')).postNotice;
+    const subject = (await db.query('SELECT display_name,requested_role FROM hr_members WHERE id=$1', [memberId])).rows[0];
+    if (!subject) return 0;
+    const admins = (await db.query(`SELECT id,email,line_user_id,active,admin_scope FROM hr_members
+      WHERE (active=TRUE AND admin_scope='system') OR lower(email)=ANY($1::text[]) OR line_user_id=ANY($2::text[])`,
+    [authority.adminEmails, authority.rootLineIds])).rows.filter(member => isNotificationAdmin(member, authority));
+    const role = REQUESTED_ROLE_LABEL[subject.requested_role] || subject.requested_role || '會員';
+    const text = `有新的會員申請：${subject.display_name || '（未提供名稱）'}（申請身分：${role}）。請到「會員帳號」審核。`;
+    let posted = 0;
+    for (const admin of admins) {
+      try { await poster(admin.id, text); posted += 1; } catch { console.error('hr_member_request_chat_failed'); }
+    }
+    return posted;
+  } catch { console.error('hr_member_request_chat_failed'); return 0; }
+}
+
 // 沒綁 LINE 的管理員改寄 email：資料庫裡的系統管理員，以及 ADMIN_EMAILS／HR_ADMIN_EMAILS 設定的信箱
 // （同一個信箱的會員已綁 LINE 時，上面已經用 LINE 通知，就不再寄信）。寄信服務沒設定時不排入。
 async function enqueueEmailRecipients(client, memberId, authority, lineAdmins) {

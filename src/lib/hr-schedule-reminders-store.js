@@ -42,22 +42,26 @@ async function migrateLogTable() {
 }
 
 // 收件人：工作者本人的會員帳號。email 模式只寄給沒綁 LINE、有 email 的人；all 模式有綁 LINE 的也用 LINE。
-async function scheduleRecipients(run, workerId, mode) {
-  const rows = await run(`SELECT line_user_id, email, role FROM hr_members
+// 另外：有聊天室通道時，每位會員都會收到一則（memberId），沒有 LINE／email 可用的只收聊天室。
+async function scheduleRecipients(run, workerId, mode, withChat = false) {
+  const rows = await run(`SELECT id, line_user_id, email, role FROM hr_members
     WHERE active=TRUE AND role='worker' AND worker_id=$1`, [workerId]);
   const recipients = [];
   for (const row of rows) {
+    const memberId = withChat && row.id ? Number(row.id) : null;
     if (row.line_user_id) {
-      if (mode !== 'all') continue;
       let language = defaultLanguageForRole(row.role);
-      try {
-        const settings = await run('SELECT preferred_language FROM hr_line_member_settings WHERE line_user_id=$1', [row.line_user_id]);
-        language = settings?.[0]?.preferred_language || language;
-      } catch { /* 還沒有語言設定表就用預設語言 */ }
-      recipients.push({ lineUserId: row.line_user_id, language });
+      if (mode === 'all' || memberId) {
+        try {
+          const settings = await run('SELECT preferred_language FROM hr_line_member_settings WHERE line_user_id=$1', [row.line_user_id]);
+          language = settings?.[0]?.preferred_language || language;
+        } catch { /* 還沒有語言設定表就用預設語言 */ }
+      }
+      if (mode === 'all') recipients.push({ memberId, lineUserId: row.line_user_id, language });
+      else if (memberId) recipients.push({ memberId, language });
     } else {
       const email = emailChannelFor(row);
-      if (email) recipients.push({ email, language: defaultLanguageForRole(row.role) });
+      if (email || memberId) recipients.push({ memberId, ...(email ? { email } : {}), language: defaultLanguageForRole(row.role) });
     }
   }
   return recipients;
@@ -76,7 +80,9 @@ export async function sendTodayScheduleReminders(deps = {}) {
   if (!deps.ignoreWindow && !inReminderWindow(now)) return { skipped: 'outside_window', sent: 0 };
   const mail = deps.mail || (mailConfigured(env) ? (to, text, lang) => sendTextMail(to, text, { lang, env }) : null);
   const push = deps.push || (mode === 'all' && env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN ? (await import('@/lib/hr-line-bot')).pushLineMessage : null);
-  if (!mail && !push) return { skipped: 'no_channel', sent: 0 };
+  // 聊天室通道：測試傳入 deps.run 但沒傳 deps.chat 時關閉；deps.chat = null 可明確關閉
+  const chat = deps.chat !== undefined ? deps.chat : (deps.run ? null : (await import('@/lib/hr-chat-notices-db')).postNotice);
+  if (!mail && !push && !chat) return { skipped: 'no_channel', sent: 0 };
   if (!deps.run) await ensureScheduleLogTable();
   const today = taipeiToday(now);
   let sent = 0;
@@ -85,16 +91,19 @@ export async function sendTodayScheduleReminders(deps = {}) {
       ON CONFLICT DO NOTHING RETURNING worker_id`, [item.workerId, item.kind, item.ref, today]);
     if (!claimed?.length) continue;
     let delivered = 0;
-    for (const recipient of await scheduleRecipients(run, item.workerId, mode)) {
+    for (const recipient of await scheduleRecipients(run, item.workerId, mode, !!chat)) {
       const text = scheduleMessage(recipient.language, item);
+      let ok = false;
+      if (chat && recipient.memberId) {
+        try { await chat(recipient.memberId, String(text)); ok = true; } catch (error) { console.error('hr_schedule_reminder_chat_failed', error?.message || 'error'); }
+      }
       try {
-        if (recipient.lineUserId && push) await push(recipient.lineUserId, text);
-        else if (recipient.email && mail) await mail(recipient.email, text, recipient.language);
-        else continue;
-        delivered += 1;
+        if (recipient.lineUserId && push) { await push(recipient.lineUserId, text); ok = true; }
+        else if (recipient.email && mail) { await mail(recipient.email, text, recipient.language); ok = true; }
       } catch (error) {
         console.error(recipient.lineUserId ? 'hr_schedule_reminder_push_failed' : 'hr_schedule_reminder_email_failed', error?.message || 'error');
       }
+      if (ok) delivered += 1;
     }
     if (!delivered) await run('DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind=$2 AND ref=$3 AND on_date=$4::date', [item.workerId, item.kind, item.ref, today]);
     sent += delivered;

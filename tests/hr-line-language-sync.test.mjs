@@ -29,11 +29,12 @@ test('同步只做一次：用「尚未同步」條件原子寫入，且已同�
   assert.match(source, /if \(!botLanguage\) return \{ applied: false \};\s*\/\/ 只有第一個/);
 });
 
-test('webhook 在產生回覆之前先同步語言', async () => {
+test('webhook 在登入碼回覆之前先同步語言，且不再有 Bot 查詢', async () => {
   const source = await read('../src/app/api/line/webhook/route.js');
   const sync = source.indexOf('await syncLanguageForEvent(event);');
-  const reply = source.indexOf('await replyForHrLineEvent(');
+  const reply = source.indexOf('await loginCodeReplyForEvent(');
   assert.ok(sync > 0 && reply > sync);
+  assert.ok(!source.includes('replyForHrLineEvent'));
 });
 
 test('網站 API 需同源與登入，前端經事件切換語言並同步菲律賓仲介偏好', async () => {

@@ -1,7 +1,7 @@
 import { query } from '@/lib/db';
-import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
+import { notifyMembersWeb } from '@/lib/hr-web-notify';
 
-// 會員「審核通過後第一次登入」時，用 LINE 發一則歡迎訊息（每位會員只發一次）；沒綁 LINE、有 email 的會員改寄 email。
+// 會員「審核通過後第一次登入」時，發一則歡迎通知（收件匣＋網頁推播，沒收到推播時 email 備援；每位會員只發一次）。
 // 以 hr_members.welcomed_at 記錄是否已發送；失敗不影響登入。
 
 const ROLE_NAMES = {
@@ -14,15 +14,15 @@ const ROLE_NAMES = {
 const MENU_COMMAND = '我的身分';
 const COPY = {
   zh: (type) => ({
-    text: `🎉 歡迎使用！你已成功登入系統。\n\n會員類型：${type}\n之後與你有關的重要提醒，會透過這個 LINE 官方帳號通知你。\n\n若沒有看到會員選單，請輸入「${MENU_COMMAND}」。`,
+    text: `🎉 歡迎使用！你已成功登入系統。\n\n會員類型：${type}\n之後與你有關的重要提醒，會透過 Kolecion APP 推播與站內通知提醒你。記得在 APP 裡開啟通知開關。`,
     label: '我的身分',
   }),
   en: (type) => ({
-    text: `🎉 Welcome! You have signed in successfully.\n\nMember type: ${type}\nImportant reminders about your account will be sent through this LINE official account.\n\nIf you do not see the member menu, tap the button below.`,
+    text: `🎉 Welcome! You have signed in successfully.\n\nMember type: ${type}\nImportant reminders about your account will be sent through the Kolecion app and its in-app inbox. Remember to turn on notifications in the app.`,
     label: 'Member menu',
   }),
   tl: (type) => ({
-    text: `🎉 Maligayang pagdating! Matagumpay kang nakapag-sign in.\n\nUri ng miyembro: ${type}\nIpapadala sa LINE official account na ito ang mahahalagang paalala tungkol sa iyong account.\n\nKung hindi mo nakikita ang member menu, pindutin ang button sa ibaba.`,
+    text: `🎉 Maligayang pagdating! Matagumpay kang nakapag-sign in.\n\nUri ng miyembro: ${type}\nIpapadala sa Kolecion app at sa inbox nito ang mahahalagang paalala tungkol sa iyong account. Huwag kalimutang i-on ang notifications sa app.`,
     label: 'Member menu',
   }),
 };
@@ -46,15 +46,15 @@ export function buildWelcomeEmailText(language, role) {
     zh: `🎉 歡迎使用 Kolecion！
 你已成功登入系統。
 會員類型：${type}
-之後與你有關的重要提醒，會寄到這個信箱。`,
+之後與你有關的重要提醒，會透過 Kolecion APP 推播與站內通知提醒你。`,
     en: `🎉 Welcome to Kolecion!
 You have signed in successfully.
 Member type: ${type}
-Important reminders about your account will be sent to this email address.`,
+Important reminders about your account will be sent through the Kolecion app and its in-app inbox.`,
     tl: `🎉 Maligayang pagdating sa Kolecion!
 Matagumpay kang nakapag-sign in.
 Uri ng miyembro: ${type}
-Ipapadala sa email na ito ang mahahalagang paalala tungkol sa iyong account.`,
+Ipapadala sa Kolecion app at sa inbox nito ang mahahalagang paalala tungkol sa iyong account.`,
   }[lang];
 }
 
@@ -73,18 +73,10 @@ function ensureWelcomeColumn(run) {
   return columnReady;
 }
 
-async function preferredLanguage(run, lineUserId, role) {
-  try {
-    const rows = await run('SELECT preferred_language FROM hr_line_member_settings WHERE line_user_id=$1', [lineUserId]);
-    if (rows?.[0]?.preferred_language) return rows[0].preferred_language;
-  } catch { /* 還沒有語言設定表就用預設語言 */ }
-  return role === 'worker' ? 'en' : 'zh';
-}
-
 /**
  * @param {{ lineUserId?: string|null, email?: string|null }} identity 剛登入的帳號
- * @param {{ run?: Function, push?: Function, mail?: Function }} [deps] 測試用；正式環境不需傳入
- * @returns {Promise<number>} 實際發送的歡迎訊息數
+ * @param {{ run?: Function, notify?: Function }} [deps] 測試用；正式環境不需傳入
+ * @returns {Promise<number>} 實際發送的歡迎通知數
  */
 export async function welcomeAfterFirstLogin({ lineUserId = null, email = null } = {}, deps = {}) {
   const run = deps.run || query;
@@ -99,29 +91,13 @@ export async function welcomeAfterFirstLogin({ lineUserId = null, email = null }
         AND (($1::text IS NOT NULL AND line_user_id = $1) OR ($2::text IS NOT NULL AND lower(email) = $2))
       RETURNING id, role, line_user_id, email`, [lineUserId, normalizedEmail]);
 
+  const notify = deps.notify || ((recipients, build, options) => notifyMembersWeb(recipients, build, { ...options, deps }));
   let sent = 0;
   for (const row of claimed || []) {
-    if (!row.line_user_id) {
-      // 沒綁 LINE：有 email 且寄信服務有設定就寄歡迎信；否則只標記為已歡迎
-      const to = emailChannelFor(row);
-      const mail = deps.mail || (mailConfigured() ? (address, text, lang) => sendTextMail(address, text, { lang }) : null);
-      if (!to || !mail) continue;
-      try {
-        const language = defaultLanguageForRole(row.role);
-        await mail(to, buildWelcomeEmailText(language, row.role), language);
-        sent += 1;
-      } catch (error) {
-        console.error('hr_first_login_welcome_email_failed', error?.message || 'Error');
-      }
-      continue;
-    }
     try {
-      const push = deps.push || (await import('@/lib/hr-line-bot')).pushLineMessage;
-      const language = await preferredLanguage(run, row.line_user_id, row.role);
-      await push(row.line_user_id, buildWelcomeMessage(language, row.role));
-      sent += 1;
+      sent += await notify([row], language => buildWelcomeEmailText(language, row.role), { tag: 'hr-welcome' });
     } catch (error) {
-      console.error('hr_first_login_welcome_push_failed', error?.message || 'Error');
+      console.error('hr_first_login_welcome_notice_failed', error?.message || 'Error');
     }
   }
   return sent;

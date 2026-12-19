@@ -7,8 +7,8 @@ import { NOTIFY_COPY, detectNotifyEnvironment, normalizeVapidPublicKey, urlBase6
 import { copyFor, isSupportedLanguage } from '@/lib/language';
 import styles from './HrCallNotify.module.css';
 
-// 只切換這台裝置的網頁推播，不改 LINE 備援。
-// 伺服器端沒有設定推播金鑰時整個按鈕不顯示；沒開網頁通知但綁定 LINE 的人，離線來電會改收 LINE 通知（伺服器端處理）。
+// 切換這台裝置的網頁推播（系統通知都走 APP 推播＋站內收件匣）。
+// 伺服器端沒有設定推播金鑰時整個按鈕不顯示；沒開通知的人可在站內收件匣查看。
 const SW_URL = '/hr-push-sw.js';
 const SW_SCOPE = '/hr-push/'; // 推播不需要控制頁面，放在沒有頁面的範圍，不影響網站既有的 Service Worker
 

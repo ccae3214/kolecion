@@ -28,7 +28,7 @@ const EN = {
   'PDF、JPG、PNG，每份 10 MB 以內': 'PDF, JPG or PNG, up to 10 MB each', '估計值，以公告為準': 'Estimate; check the official notice', '官方公告可查證': 'Verifiable from official notices',
   '初審文件：通過後才能安排訓練': 'Initial-review document: training can be arranged once it passes',
   '第一次使用？': 'First time here?', '註冊新會員': 'Register as a new member', '請選擇所屬仲介': 'Please choose your agency',
-  '核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。': 'We will notify you on LINE once you are approved. You can also come back to this page at any time to check progress.',
+  '核准後會透過 Kolecion APP 推播與站內通知提醒你，也可以隨時回到這個頁面查看審核進度。': 'We will notify you through the Kolecion app once you are approved. You can also come back to this page at any time to check progress.',
   '仍在審核中，剛剛已確認。': 'Still under review. Just checked.', '無法確認審核狀態，請稍後再試。': 'Could not check the review status. Please try again later.',
   '克雷迅人力管理': 'Kolecion HR', '克雷迅人力仲介管理系統': 'Kolecion Employment Agency Management',
   '總覽': 'Overview', '案件管理': 'Cases',

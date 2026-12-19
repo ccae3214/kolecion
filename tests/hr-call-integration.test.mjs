@@ -143,7 +143,7 @@ test('來電通知：推播訂閱 API 的聊天室識別與聊天室 API 相同�
   const middleware = await read('../src/middleware.js');
   assert.ok(middleware.includes('"worker-src \'self\'"'), 'CSP 要明確允許 Service Worker');
   const compose = await read('../docker-compose.yml');
-  for (const name of ['HR_PUSH_VAPID_PUBLIC_KEY', 'HR_PUSH_VAPID_PRIVATE_KEY', 'HR_PUSH_SUBJECT', 'HR_CALL_LINE_NOTIFY']) assert.ok(compose.includes(`- ${name}=`) && (await read('../.env.example')).includes(`${name}=`), name);
+  for (const name of ['HR_PUSH_VAPID_PUBLIC_KEY', 'HR_PUSH_VAPID_PRIVATE_KEY', 'HR_PUSH_SUBJECT']) assert.ok(compose.includes(`- ${name}=`) && (await read('../.env.example')).includes(`${name}=`), name);
   assert.ok(JSON.parse(await read('../package.json')).dependencies['web-push']);
   // 聊天室不再放通知按鈕；推播開關在小鈴鐺面板與登入提示卡。
   assert.doesNotMatch(await read('../src/components/HrChat.jsx'), /HrCallNotify/);

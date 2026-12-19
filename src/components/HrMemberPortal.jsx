@@ -1520,7 +1520,7 @@ export default function HrMemberPortal({ actor }) {
           </form>
         </details>}
         {actor.hasLine
-          ? <p className="application-review-note">核准後會透過 LINE 通知你，也可以隨時回到這個頁面查看審核進度。</p>
+          ? <p className="application-review-note">核准後會透過 Kolecion APP 推播與站內通知提醒你，也可以隨時回到這個頁面查看審核進度。</p>
           : <p className="application-review-note">你是使用 Google 註冊，核准後不會收到 LINE 通知，請稍後回到這個頁面按「重新確認審核狀態」查看進度。</p>}
         <button type="button" disabled={requesting||reviewCheck.state==='checking'} onClick={() => void checkReviewStatus()}>{reviewCheck.state==='checking'?'確認中…':'重新確認審核狀態'}</button>
         <p role="status" aria-live="polite" className="application-review-check">{reviewCheck.state==='still'&&<>仍在審核中，剛剛已確認。 <span>{reviewCheck.at}</span></>}{reviewCheck.state==='failed'&&'無法確認審核狀態，請稍後再試。'}</p>

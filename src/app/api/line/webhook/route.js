@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { replyForHrLineEvent } from '@/lib/hr-line-bot';
 import { loginCodeReplyForEvent } from '@/lib/hr-line-handoff-chat';
 import { ensureLineSchema } from '@/lib/hr-schema';
 import { lineMemberPrincipalLoader, syncLineLanguageOnce } from '@/lib/hr-line-language-sync';
@@ -9,17 +8,6 @@ import { ownLineIdReply } from '@/lib/hr-line-own-id';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-// 舊版指令相容：整句就是舊說法時，視為對應的「工作者」指令（例如「管理工人」「我的工人」）。
-// 只比對整句指令，管理者在編輯欄位時輸入的備註、姓名等自由文字不會被改動。
-const LEGACY_WORKER_COMMAND = /^(?:(?:管理|我的)工人|工人(?:訓練|證照|配對|雇主)進度|配對工人進度)$/;
-function withLegacyCommandTerms(event) {
-  const text = event?.message?.text;
-  if (event?.type !== 'message' || event.message?.type !== 'text' || typeof text !== 'string') return event;
-  const command = text.trim().replace(/\s+/g, ' ');
-  if (!LEGACY_WORKER_COMMAND.test(command)) return event;
-  return { ...event, message: { ...event.message, text: command.replace('工人', '工作者') } };
-}
 
 function verifySignature(body, signature, secret) {
   if (!secret || !signature) return false;
@@ -47,7 +35,7 @@ async function claimEvent(event) {
 }
 
 // 依 LINE 語言設定強制同步一次（每個 LINE 帳號只做一次，失敗不影響回覆）。
-// 必須在 replyForHrLineEvent 之前，這樣使用者第一則訊息就用 LINE 語言回覆。
+// 登入碼回覆前先同步語言。
 async function syncLanguageForEvent(event) {
   const userId = event?.source?.userId;
   if (!userId || event.source?.type !== 'user') return;
@@ -95,10 +83,12 @@ export async function POST(request) {
         // 桌面 App 的「LINE 聊天室傳驗證碼登入」：驗證碼訊息由這裡處理，不交給一般機器人流程。
         let text = ownLineIdReply(event);
         if (text === null) text = await loginCodeReplyForEvent(event);
-        if (text === null) text = await replyForHrLineEvent(withLegacyCommandTerms(event));
-        // 會員傳貼圖、照片、語音等非文字訊息時不自動回覆；只有其他事件（例如加入群組）才回預設說明。
-        if (text === null && event.type !== 'message') {
-          text = '克雷迅人力仲介 LINE 服務。輸入「說明」查看查詢方式，輸入「會員網站」登入；新會員可輸入「註冊」。';
+        // LINE Bot 查詢與推播已移除（通知改走 Kolecion APP 推播＋站內收件匣）；這裡只保留登入碼流程。
+        // 一般文字訊息回一則引導到 APP 的說明；貼圖、照片等非文字訊息不自動回覆。
+        if (text === null && event.type === 'message' && event.message?.type === 'text') {
+          text = '克雷迅 Kolecion 通知已改到 APP：請開啟 Kolecion APP 查看通知與查詢進度（kolecion.cc）。\nKolecion notifications have moved to the app: please open the Kolecion app (kolecion.cc) to see notifications and check your progress.';
+        } else if (text === null && event.type !== 'message') {
+          text = '克雷迅 Kolecion：請開啟 Kolecion APP（kolecion.cc）查看通知與進度。';
         }
         if (text && event.replyToken) {
           await sendReply(event.replyToken, text);
@@ -114,7 +104,7 @@ export async function POST(request) {
   } catch (error) {
     if (error instanceof SyntaxError) return NextResponse.json({ ok: false, message: 'Webhook JSON 格式不正確。' }, { status: 400 });
     const errorCode = String(error?.message || '');
-    console.error('hr_line_webhook_failed', /^(line_reply_failed_|line_rich_menu_(create|upload|link|unlink)_failed_|line_rich_menu_action_label_too_long_)/.test(errorCode) || errorCode === 'missing_messaging_access_token' ? errorCode : error?.name || 'Error');
+    console.error('hr_line_webhook_failed', /^line_reply_failed_/.test(errorCode) || errorCode === 'missing_messaging_access_token' ? errorCode : error?.name || 'Error');
     return NextResponse.json({ ok: false, message: 'LINE 回覆暫時失敗，請稍後重試。' }, { status: 502 });
   }
 }

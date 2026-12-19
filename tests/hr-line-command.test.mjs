@@ -4,10 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { isGuestPrompt, isLineCommand } from '../src/lib/hr-line-command.js';
 
 const source = await readFile(new URL('../src/lib/hr-line-bot.js', import.meta.url), 'utf8');
-// 圖文選單固定指令（中文）：新增選單項目時，這個測試會一起涵蓋。
-const menuCommands = new Set([...source.matchAll(/type: 'message', label: '[^']*', text: '([^']+)'/g)].map(match => match[1]));
+// 小幫手查詢指令（中文）。
+const menuCommands = new Set(['文件', '待辦', '案件', '我的工作者', '管理案件進度', '體檢', '訓練', '我的身分', '說明', '會員網站', '註冊', '登入']);
 
-test('圖文選單送出的每一個指令都被當成指令', () => {
+test('查詢指令都被當成指令', () => {
   assert.ok(menuCommands.size > 10);
   for (const command of menuCommands) assert.equal(isLineCommand(command, menuCommands), true, command);
 });

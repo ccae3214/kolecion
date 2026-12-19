@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  RING_WINDOW_SECONDS, adminLineLookups, buildCallNotice, buildTestNotice, createRateLimiter, dispatchCallNotifications, isAllowedPushEndpoint,
-  lineModeFrom, normalizeLanguage, normalizeSubscription, publicOrigin, vapidSubject,
+  RING_WINDOW_SECONDS, buildCallNotice, buildTestNotice, createRateLimiter, dispatchCallNotifications, isAllowedPushEndpoint,
+  normalizeLanguage, normalizeSubscription, publicOrigin, vapidSubject,
 } from '../src/lib/hr-call-notify-core.js';
 import { NOTIFY_COPY, detectNotifyEnvironment, urlBase64ToUint8Array } from '../src/lib/hr-call-notify-client-core.js';
 
@@ -24,14 +24,13 @@ test('訂閱資料格式檢查', () => {
     assert.equal(normalizeSubscription(bad), null);
 });
 
-test('設定值：語言、VAPID 聯絡資訊、網站網址、LINE 模式', () => {
+test('設定值：語言、VAPID 聯絡資訊、網站網址', () => {
   assert.equal(normalizeLanguage('tl'), 'tl'); assert.equal(normalizeLanguage('fr'), 'zh'); assert.equal(normalizeLanguage(undefined, 'en'), 'en');
   assert.equal(vapidSubject({ HR_PUSH_SUBJECT: 'mailto:a@b.co' }), 'mailto:a@b.co');
   assert.equal(vapidSubject({ HR_PUSH_SUBJECT: 'javascript:1', APP_ORIGIN: 'https://hr.example.com/path' }), 'https://hr.example.com');
   assert.equal(vapidSubject({ APP_ORIGIN: 'http://localhost:8080' }), 'https://kolecion.cc');
   assert.equal(publicOrigin({ NEXTAUTH_URL: 'https://x.example.com/a' }), 'https://x.example.com');
   assert.equal(publicOrigin({ APP_ORIGIN: 'http://localhost:8080' }), 'https://kolecion.cc');
-  assert.equal(lineModeFrom({}), 'fallback'); assert.equal(lineModeFrom({ HR_CALL_LINE_NOTIFY: 'ALWAYS' }), 'always'); assert.equal(lineModeFrom({ HR_CALL_LINE_NOTIFY: 'off' }), 'off'); assert.equal(lineModeFrom({ HR_CALL_LINE_NOTIFY: 'x' }), 'fallback');
 });
 
 test('通知文字：中文、英文、菲律賓語；私訊不重複顯示名稱；帶網址與響鈴時間', () => {
@@ -39,7 +38,8 @@ test('通知文字：中文、英文、菲律賓語；私訊不重複顯示名�
   const zh = buildCallNotice({ ...base, lang: 'zh' });
   assert.equal(zh.push.title, '📞 Alice 來電'); assert.equal(zh.push.body, '視訊通話 · C-001 · Maria / ABC，點開接聽');
   assert.equal(zh.push.tag, 'hr-call-9'); assert.equal(zh.push.url, '/hr?chatRoom=9');
-  assert.ok(zh.line.includes('https://hr.example.com/hr?chatRoom=9&openExternalBrowser=1') && zh.line.includes(String(RING_WINDOW_SECONDS)));
+  assert.ok(zh.email.body.includes('https://hr.example.com/hr?chatRoom=9'));
+  assert.equal(zh.line, undefined, '不再產生 LINE 文字');
   const en = buildCallNotice({ ...base, lang: 'en', video: false });
   assert.equal(en.push.title, '📞 Incoming call from Alice'); assert.equal(en.push.body, 'Voice call · C-001 · Maria / ABC. Tap to answer.');
   assert.ok(buildCallNotice({ ...base, lang: 'tl' }).push.title.includes('Alice'));
@@ -60,18 +60,18 @@ test('頻率限制：同一個收件人一段時間內最多 3 則', () => {
 });
 
 // ---------------------------------------------------------------- 派送
-function makeDeps({ subs = {}, lines = {}, failPush = {} } = {}) {
-  const log = { push: [], line: [], removed: [] };
+function makeDeps({ subs = {}, emails = {}, failPush = {} } = {}) {
+  const log = { push: [], email: [], removed: [] };
   return {
     log,
     deps: {
       subscriptionsFor: async keys => new Map(keys.filter(key => subs[key]).map(key => [key, subs[key]])),
-      lineTargetsFor: async keys => new Map(keys.filter(key => lines[key]).map(key => [key, lines[key]])),
+      emailTargetsFor: async keys => new Map(keys.filter(key => emails[key]).map(key => [key, emails[key]])),
       sendPush: async (sub, payload, options) => {
         if (failPush[sub.endpoint]) throw Object.assign(new Error('x'), { statusCode: failPush[sub.endpoint] });
         log.push.push({ endpoint: sub.endpoint, payload: JSON.parse(payload), options });
       },
-      pushLine: async (lineUserId, text) => { log.line.push({ lineUserId, text }); },
+      sendEmail: async (to, notice, language) => { log.email.push({ to, notice, language }); },
       removeSubscription: async endpoint => { log.removed.push(endpoint); },
     },
   };
@@ -79,40 +79,36 @@ function makeDeps({ subs = {}, lines = {}, failPush = {} } = {}) {
 const call = { from: 'Alice', title: 'Room', video: false, roomId: 5, callId: 'c' };
 const sub = (endpoint, lang = 'zh') => ({ endpoint, p256dh: KEY, auth: AUTH, lang });
 
-test('網頁推播送達：預設不再用 LINE（省 LINE 的每月額度）；推播帶 TTL 與高優先', async () => {
-  const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
-  const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 1, line: 0, email: 0, failed: 0, removed: 0, recipients: 1 });
+test('網頁推播送達：不再用 LINE；推播帶 TTL 與高優先；有推播就不寄 email', async () => {
+  const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] }, emails: { 'member:1': { email: 'a@example.invalid', language: 'zh' } } });
+  const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps, origin: 'https://h.example', emailMode: 'fallback' });
+  assert.deepEqual(result, { push: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
   assert.deepEqual(log.push[0].options, { TTL: RING_WINDOW_SECONDS, urgency: 'high' });
   assert.equal(log.push[0].payload.title, '📞 Incoming call from Alice', '用訂閱時的語言');
-  assert.equal(log.line.length, 0);
+  assert.equal(log.email.length, 0);
 });
 
-test('沒有網頁推播的人改用 LINE（用他的 LINE 語言）；沒有任何管道的人略過', async () => {
-  const { deps, log } = makeDeps({ lines: { 'member:2': { lineUserId: 'U2', language: 'tl' } } });
-  const result = await dispatchCallNotifications({ keys: ['member:2', 'member:3'], call, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 0, line: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
-  assert.equal(log.line[0].lineUserId, 'U2'); assert.ok(log.line[0].text.includes('May tawag mula kay Alice'));
+test('沒有網頁推播的人改寄 email 備援；沒有任何管道的人略過', async () => {
+  const { deps, log } = makeDeps({ emails: { 'member:2': { email: 'b@example.invalid', language: 'tl' } } });
+  const result = await dispatchCallNotifications({ keys: ['member:2', 'member:3'], call, deps, origin: 'https://h.example', emailMode: 'fallback' });
+  assert.deepEqual(result, { push: 0, email: 1, failed: 0, removed: 0, recipients: 1 });
+  assert.equal(log.email[0].to, 'b@example.invalid');
+  assert.ok(log.email[0].notice.body.includes('Tumawag sa iyo si Alice'));
 });
 
-test('網頁推播送失敗：一般錯誤改用 LINE；訂閱失效（410／404）會移除並改用 LINE', async () => {
+test('網頁推播送失敗：訂閱失效（410／404）會移除，一般錯誤計 failed；都改寄 email', async () => {
   const { deps, log } = makeDeps({
-    subs: { 'member:1': [sub('gone'), sub('broken')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } }, failPush: { gone: 410, broken: 500 },
+    subs: { 'member:1': [sub('gone'), sub('broken')] }, emails: { 'member:1': { email: 'a@example.invalid', language: 'zh' } }, failPush: { gone: 410, broken: 500 },
   });
-  const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps });
-  assert.deepEqual(result, { push: 0, line: 1, email: 0, failed: 1, removed: 1, recipients: 1 });
+  const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps, emailMode: 'fallback' });
+  assert.deepEqual(result, { push: 0, email: 1, failed: 1, removed: 1, recipients: 1 });
   assert.deepEqual(log.removed, ['gone']);
 });
 
-test('LINE 模式：always 兩種都送；off 不送 LINE；伺服器沒設定推播金鑰（pushEnabled=false）只用 LINE', async () => {
-  const setup = () => makeDeps({ subs: { 'member:1': [sub('e1')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
-  let { deps, log } = setup();
-  assert.deepEqual(await dispatchCallNotifications({ keys: ['member:1'], call, deps, lineMode: 'always' }), { push: 1, line: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
-  ({ deps, log } = setup());
-  assert.equal((await dispatchCallNotifications({ keys: ['member:1'], call, deps, lineMode: 'off' })).line, 0);
-  ({ deps, log } = setup());
-  const onlyLine = await dispatchCallNotifications({ keys: ['member:1'], call, deps, pushEnabled: false });
-  assert.deepEqual([onlyLine.push, onlyLine.line, log.push.length], [0, 1, 0]);
+test('伺服器沒設定推播金鑰（pushEnabled=false）時只寄 email 備援', async () => {
+  const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1')] }, emails: { 'member:1': { email: 'a@example.invalid', language: 'zh' } } });
+  const result = await dispatchCallNotifications({ keys: ['member:1'], call, deps, pushEnabled: false, emailMode: 'fallback' });
+  assert.deepEqual([result.push, result.email, log.push.length], [0, 1, 0]);
 });
 
 test('派送：重複的人只通知一次、空名單直接結束、人數有上限', async () => {
@@ -160,12 +156,4 @@ test('通知按鈕依語言取文字（含菲律賓語），伺服器錯誤訊�
   const component = await readFile(new URL('../src/components/HrCallNotify.jsx', import.meta.url), 'utf8');
   assert.ok(component.includes('copyFor(NOTIFY_COPY, language)'));
   assert.ok(component.includes("language === 'zh' ? data?.error : data?.en"));
-});
-
-test('系統管理員（admin:<email>／admin:<LINE>）也會被找出來送 LINE 來電通知', () => {
-  const env = { HR_ADMIN_LINE_USER_IDS: 'U1111, U2222' };
-  const { byEmail, byLineId } = adminLineLookups(['admin:Boss@Example.com', 'admin:U2222', 'admin:U9999', 'admin:unknown', 'member:3'], env);
-  assert.deepEqual([...byEmail], [['admin:Boss@Example.com', 'boss@example.com']], 'email 轉小寫後去會員表找 LINE 綁定');
-  assert.deepEqual([...byLineId], [['admin:U2222', 'U2222']], '只推播到 HR_ADMIN_LINE_USER_IDS 裡有的 LINE');
-  assert.equal(adminLineLookups(['admin:U2222'], {}).byLineId.size, 0, '沒設定管理員 LINE 時不推播');
 });

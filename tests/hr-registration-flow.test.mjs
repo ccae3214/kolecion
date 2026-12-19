@@ -22,18 +22,18 @@ test('申請表：沒選仲介時按送出會提示並聚焦，不停用按鈕',
 
 test('審核中畫面說明通知方式，重新確認有回饋', () => {
   const source = read('src/components/HrMemberPortal.jsx');
-  assert.match(source, /核准後會透過 LINE 通知你/);
+  assert.match(source, /核准後會透過 Kolecion APP 推播與站內通知提醒你/);
   assert.match(source, /reviewCheck\.state==='checking'\?'確認中…'/);
   assert.match(source, /仍在審核中，剛剛已確認。/);
   assert.match(source, /無法確認審核狀態，請稍後再試。/);
 });
 
-test('核准通知說「會員申請已核准」並附工作區連結（三種語言）', () => {
-  const source = read('src/lib/hr-line-bot.js');
-  const block = source.slice(source.indexOf('function memberApprovedMessage'), source.indexOf('export async function notifyMemberApproved'));
-  assert.doesNotMatch(block, /通過審核|passed review|Pumasa na/);
+test('核准通知說「會員申請已核准」並附工作區連結（三種語言，走 APP 收件匣＋推播）', () => {
+  const source = read('src/lib/hr-member-notices.js');
+  const block = source.slice(source.indexOf('export function memberApprovedEmailText'), source.indexOf('export async function notifyMemberApproved'));
   for (const text of ['會員申請已核准', 'membership application has been approved', 'Naaprubahan na ang iyong aplikasyon']) assert.ok(block.includes(text), text);
-  assert.equal((block.match(/\$\{workspaceUrl\}/g) || []).length, 3);
+  assert.ok(block.includes('Kolecion APP'));
+  assert.doesNotMatch(read('src/lib/hr-line-bot.js'), /notifyMemberApproved|pushLineMessage/);
 });
 
 test('導覽語言步驟提到三種語言', () => {

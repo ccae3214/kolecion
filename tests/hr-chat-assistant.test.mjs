@@ -13,14 +13,14 @@ test('聊天室不再有通知按鈕，改放小幫手', () => {
   assert.doesNotMatch(chat, /assistantToggle|onClose=/);
 });
 
-test('小幫手 API 需登入、同源、限流，並與 LINE 共用回覆函式', () => {
+test('小幫手 API 需登入、同源、限流，並共用查詢回覆函式', () => {
   const route = read('src/app/api/hr/assistant/route.js');
   assert.match(route, /requestIsSameOrigin/);
   assert.match(route, /Authentication required/);
   assert.match(route, /createRateLimiter/);
   assert.match(route, /replyForChatAssistant/);
   const bot = read('src/lib/hr-line-bot.js');
-  assert.match(bot, /return replyForMemberCommand\(principal, text, activeLanguage\)/);
+  assert.match(bot, /const reply = await replyForMemberCommand\(principal, text, lang\);/);
   assert.match(bot, /export async function replyForChatAssistant/);
 });
 

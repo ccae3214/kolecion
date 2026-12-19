@@ -53,3 +53,11 @@ export function startLineAnnouncement() {
   };
   attempt(5);
 }
+
+// 安裝 APP＋開啟通知圖文步驟（5 張，放在 public/guide，部署後由 kolecion.cc 提供）。
+// Reply 一次最多 5 則訊息，所以自動回覆直接送這 5 張圖（圖上已有中英說明）。
+export const GUIDE_IMAGE_MESSAGES = [1, 2, 3, 4, 5].map(n => ({
+  type: 'image',
+  originalContentUrl: `https://kolecion.cc/guide-img/${n}`,
+  previewImageUrl: `https://kolecion.cc/guide-img/${n}`,
+}));

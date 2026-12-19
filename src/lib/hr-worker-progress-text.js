@@ -6,6 +6,7 @@ const EN = {
   "審文件／排進度": "Review documents / schedule progress",
   "工作者文件與進度": "Worker documents and progress",
   "返回管理介面": "Back to dashboard",
+  "返回工作者列表": "Back to worker list",
   "載入中…": "Loading…",
   "文件摘要": "Document summary",
   "必要文件已合格": "Required documents approved",

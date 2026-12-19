@@ -68,11 +68,11 @@ export const MIGRATION_STEPS = [
   ['push-subscriptions', () => ensurePushSchema()],
   ['line-handoff', () => ensureLineHandoffSchema()],
   ['worker-status-sync', () => ensureWorkerStatusSyncSchema(pool)],
-  ['schema-normalize', () => ensureSchemaNormalization(pool)],
   // 台灣仲介事項暫時隱藏：停在「抵台安排」階段的案件直接改為完成（不發通知，資料保留）。
   ['hide-taiwan-agency-steps', async () => {
     await pool.query("UPDATE hr_cases SET stage='completed',updated_at=NOW() WHERE stage='arrangement'");
   }],
+  ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];
 
 export function runStartupMigrations(options = {}) {

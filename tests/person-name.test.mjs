@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { normalizePersonName, splitPersonName, joinPersonName } from '../src/lib/person-name.js';
+import { normalizePersonName, splitPersonName, joinPersonName, displayPersonName } from '../src/lib/person-name.js';
 
 const cases = [
   ['Maria Santos', 'Santos / Maria'],
@@ -42,4 +42,15 @@ test('worker name write paths use normalizePersonName', async () => {
   assert.equal((route.match(/normalizePersonName\(/g) || []).length + (people.match(/normalizePersonName\(/g) || []).length >= 7, true);
   assert.match(bot, /normalizePersonName\(values\.name\)/);
   assert.match(store, /kind === 'worker'\) normalized\.displayName = normalizePersonName/);
+});
+
+test('displayPersonName：系統格式轉自然順序，自然順序不變', () => {
+  assert.equal(displayPersonName('Santos / Maria / Cruz'), 'Maria Cruz Santos');
+  assert.equal(displayPersonName('Santos / Maria'), 'Maria Santos');
+  assert.equal(displayPersonName('Dela Cruz / Maria / Clara'), 'Maria Clara Dela Cruz');
+  assert.equal(displayPersonName('Maria Cruz Santos'), 'Maria Cruz Santos');
+  assert.equal(displayPersonName('  Maria   Santos '), 'Maria Santos');
+  assert.equal(displayPersonName('王小明'), '王小明');
+  assert.equal(displayPersonName(''), '');
+  assert.equal(displayPersonName(null), '');
 });

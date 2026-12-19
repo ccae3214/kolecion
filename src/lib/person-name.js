@@ -21,3 +21,12 @@ export function joinPersonName(parts) {
 export function normalizePersonName(value = '') {
   return joinPersonName(splitPersonName(value));
 }
+
+// Natural display order for documents people sign or read: "Santos / Maria / Cruz" -> "Maria Cruz Santos".
+// Names already in natural order (or a single word) come back unchanged apart from spacing.
+export function displayPersonName(value = '') {
+  const text = String(value || '').trim().replace(/\s+/g, ' ');
+  if (!text.includes('/')) return text;
+  const { surname, givenName, middleName } = splitPersonName(text);
+  return [givenName, middleName, surname].filter(Boolean).join(' ');
+}

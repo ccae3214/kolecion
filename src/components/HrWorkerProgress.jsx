@@ -53,7 +53,7 @@ function StepForm({ step, t, disabled, onSave }) {
           ) : <input name="detail" maxLength={detail.maxLength} defaultValue={step.detail || ''} disabled={disabled} />}
         </label>
       )}
-      <label className={styles.noteField}>{t('備註')}<input name="note" maxLength={1000} defaultValue={step.note || ''} disabled={disabled} /></label>
+      <input type="hidden" name="note" defaultValue={step.note || ''} />
       <button type="submit" className={styles.primary} disabled={disabled}>{t('儲存')}</button>
     </form>
   );
@@ -223,8 +223,11 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
         <div className={styles.group}>
           <h3>{t('來台程序')}</h3>
           {programSteps.map(step => (
-            <div key={step.step_key} className={styles.stepRow}>
-              <strong>{t(step.label)}{STEP_OWNERS[step.step_key] && <small className={styles.hint}> · {t(`${OWNER_LABELS[STEP_OWNERS[step.step_key]]}辦理`)}</small>}</strong>
+            <div key={step.step_key} className={`${styles.stepRow} ${step.completed_on ? styles.stepDone : ''}`}>
+              <div className={styles.stepHead}>
+                <strong>{t(step.label)}{STEP_OWNERS[step.step_key] && <small className={styles.hint}> · {t(`${OWNER_LABELS[STEP_OWNERS[step.step_key]]}辦理`)}</small>}</strong>
+                {step.completed_on && <span className={`${styles.pill} ${styles.tone_ok}`}>{t('已完成')}</span>}
+              </div>
               <StepForm key={step.updated_at || `new-${step.started_on}-${step.completed_on}`} step={step} t={t} disabled={busy || !canEditStep(step.step_key)} onSave={onSaveStep} />
             </div>
           ))}

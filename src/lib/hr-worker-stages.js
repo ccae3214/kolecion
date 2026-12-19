@@ -33,8 +33,8 @@ export const WORKER_STAGES = [
   {
     key: 'C', title: '契約與簽證', duration: '約 2–4 週（多由仲介辦理，你要審閱並簽名）',
     summary: '勞動契約與工資切結書要經 MECO 認證、DMW 審核；簽證由雇主或仲介申請。',
-    documents: [TDOS_NAME, '合約 Contract（掃描檔）', '簽證 Visa'],
-    steps: ['employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'visa'],
+    documents: ['合約 Contract（掃描檔）', '簽證 Visa'],
+    steps: ['employer_approval_submit', 'employer_approval_received', 'approval_mailed_ph', 'accr_in', 'accr_out', 'contract_arrival', 'contract_issue', 'wage_attestation', 'tdos', 'visa'],
     acks: [
       { key: 'contract_reviewed', text: '我已審閱勞動契約與工資切結書，兩份文件的薪資與費用數字一致，並在簽名前自己對照過一次。' },
       { key: 'passport_custody', text: '我知道護照不應長期交給仲介或雇主；若必須暫借，一定要有書面與收據。' },

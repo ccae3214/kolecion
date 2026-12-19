@@ -10,6 +10,7 @@ const RECONNECT_GIVE_UP_MS = 120000; // 切換視窗／App 後連線可能被凍
 const ALONE_HANGUP_MS = 8000;
 const ALONE_DROPPED_MS = 120000; // 對方只是斷線（切換視窗）時等他回來的時間，與伺服器的斷線寬限一致
 const READY_WAIT_MS = 6000;
+const ENTER_TIMEOUT_MS = 20000; // 拿麥克風／鏡頭或向伺服器要票證卡住時不要無限等：逾時就提示，按鈕才不會像沒反應
 const PEER_CONNECT_TIMEOUT_MS = 20000; // 接聽後超過這麼久，影像聲音還沒連上對方，就提示使用者（以前會一直停在「連線中…」）
 const SFU_LOW_QUALITY_FROM = 7; // 同時收到超過 6 個人的影像時，改收較低畫質，手機才撐得住
 
@@ -25,6 +26,7 @@ export function classifyError(error) {
   if (name === 'NotAllowedError' || name === 'SecurityError') return { type: 'permission' };
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return { type: 'no-device' };
   if (name === 'NotReadableError' || name === 'AbortError') return { type: 'device-busy' };
+  if (name === 'TimeoutError') return { type: 'timeout' };
   if (error?.apiMessage) return { type: 'api', message: error.apiMessage, en: error.apiEnglish };
   return { type: 'unknown' };
 }
@@ -35,6 +37,12 @@ export function classifyConnectFailure(error) {
   if (status === 401 || status === 403) return { type: 'session' };
   if (status >= 500) return { type: 'service' };
   return { type: 'offline' };
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), ms); })])
+    .finally(() => clearTimeout(timer));
 }
 
 // 瀏覽器不支援通話時，判斷最可能的原因，給使用者能照著做的提示。
@@ -289,12 +297,13 @@ export class CallClient {
 
   // 撥打與接聽是同一個動作：聊天室裡已經有通話就加入，沒有就建立。
   async enter({ roomId, video = false, title = '' }) {
-    if (this.call || this.entering) return false;
+    // 按鈕永遠要有回饋：已經在通話／正在撥號時再按，也要跳提示，不能靜默忽略。
+    if (this.call || this.entering) { this.setNotice({ type: 'already-in-call' }); return false; }
     if (!this.supported()) { this.setNotice(unsupportedReason(this.env)); return false; }
     this.entering = true;
+    this.setNotice({ type: 'starting' }); // 立刻顯示「連線中…」，成功進入通話後會清掉
     // 連線還沒就緒（剛開頁面、剛從背景切回來、網路剛恢復）：立刻重連並等一下，不要直接叫使用者稍後再試。
     if (!this.wsReady) {
-      this.notice = null;
       this.connectNow();
       if (!(await this.waitReady(this.readyWaitMs))) {
         this.entering = false;
@@ -302,11 +311,10 @@ export class CallClient {
         return false;
       }
     }
-    this.notice = null;
     let stream = null;
     try {
-      stream = await this.getMedia(video);
-      const info = await this.api({ type: 'room', roomId });
+      stream = await withTimeout(this.getMedia(video), ENTER_TIMEOUT_MS);
+      const info = await withTimeout(this.api({ type: 'room', roomId }), ENTER_TIMEOUT_MS);
       this.iceServers = info.iceServers || [];
       this.sfuInfo = info.sfu || null;
       this.localStream = stream;
@@ -315,6 +323,7 @@ export class CallClient {
       const answeringCallId = this.incoming.get(info.roomId)?.callId;
       this.incoming.delete(info.roomId);
       if (!this.send({ t: 'start', ticket: info.ticket, video, media: this.localMedia(stream), ...(answeringCallId ? { callId: answeringCallId } : {}) })) throw new Error('offline');
+      this.notice = null;
       this.timers.join = setTimeout(() => { if (this.call?.phase === 'starting') { this.cleanup(); this.setNotice({ type: 'timeout' }); } }, JOIN_TIMEOUT_MS);
       this.emit();
       return true;

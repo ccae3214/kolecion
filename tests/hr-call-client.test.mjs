@@ -423,3 +423,14 @@ test('切回前景時連線卡住（closing）：主動換新連線並走重新�
   assert.equal(client.wsReady, true, '新連線已建立');
   client.stop();
 });
+
+test('按通話按鈕永遠有回饋：正在撥號時再按會跳提示，不會靜默忽略', async () => {
+  const { client } = makeClient({ mic: true, camera: true });
+  client.entering = true;
+  assert.equal(await client.enter({ roomId: 1 }), false);
+  assert.deepEqual(client.notice, { type: 'already-in-call' });
+  client.entering = false;
+  client.call = { roomId: 1, phase: 'active', peers: [] };
+  assert.equal(await client.enter({ roomId: 1 }), false);
+  assert.deepEqual(client.notice, { type: 'already-in-call' });
+});

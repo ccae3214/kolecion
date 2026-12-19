@@ -40,7 +40,7 @@ export const COPY = {
       offline: '通話連線尚未就緒，請稍後再試。', session: '登入已逾時，請重新整理頁面並重新登入後再試。', service: '通話服務暫時無法使用，請稍後再試；若持續發生請聯絡管理員。', 'ws-failed': '無法連上通話伺服器，請檢查網路後再試；若持續發生請聯絡管理員。', timeout: '連線逾時，請再試一次。', 'connection-lost': '網路中斷，通話已結束。', 'peer-failed': '已接通，但影像與聲音一直連不上對方（雙方的網路可能無法直連）。請改用 Wi-Fi 或行動網路後重新撥打；若持續發生，請聯絡管理員確認通話中繼伺服器（TURN）已啟用。',
       declined: name => `${name || '對方'}已拒絕通話。`, 'no-answer': '沒有人接聽。', 'everyone-left': '其他人都已離開，通話結束。',
       full: '通話人數已滿。', 'sfu-failed': '無法連上影像伺服器，請檢查網路後再試；若持續發生請聯絡管理員。', 'bad-ticket': '通話驗證失敗，請重新整理頁面後再試。', 'already-in-call': '你已經在通話中。',
-      unknown: '無法開始通話，請稍後再試。',
+      unknown: '無法開始通話，請稍後再試。', starting: '連線中…請稍候。',
     },
   },
   en: {
@@ -66,13 +66,13 @@ export const COPY = {
       offline: 'The call connection is not ready yet. Please try again shortly.', session: 'Your session has expired. Refresh the page and sign in again.', service: 'The call service is temporarily unavailable. Try again later, and contact your administrator if it keeps happening.', 'ws-failed': 'Cannot reach the call server. Check your connection and try again, and contact your administrator if it keeps happening.', timeout: 'The connection timed out. Please try again.', 'connection-lost': 'The network was interrupted and the call ended.', 'peer-failed': 'The call was answered, but video and audio could not connect to the other person (the two networks may not be able to reach each other directly). Switch between Wi-Fi and mobile data and call again, and ask your administrator to check that the call relay server (TURN) is enabled if it keeps happening.',
       declined: name => `${name || 'The other person'} declined the call.`, 'no-answer': 'No one answered.', 'everyone-left': 'Everyone else has left, so the call ended.',
       full: 'The call is full.', 'sfu-failed': 'Cannot reach the video server. Check your connection and try again, and contact your administrator if it keeps happening.', 'bad-ticket': 'Call verification failed. Refresh the page and try again.', 'already-in-call': 'You are already in a call.',
-      unknown: 'Unable to start the call. Please try again later.',
+      unknown: 'Unable to start the call. Please try again later.', starting: 'Connecting… please wait.',
     },
   },
 };
 
 async function callApi(body) {
-  const response = await fetch('/api/hr/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const response = await fetch('/api/hr/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
   let data = {};
   try { data = await response.json(); } catch { /* 沒有內容 */ }
   if (!response.ok) {
@@ -423,7 +423,7 @@ export default function HrCallProvider() {
 
   const notice = state?.notice;
   useEffect(() => {
-    if (!notice) return undefined;
+    if (!notice || notice.type === 'starting') return undefined; // 「連線中」等撥號結果自己清掉，不要先消失讓按鈕看起來沒反應
     const timer = setTimeout(() => clientRef.current?.clearNotice(), 8000);
     return () => clearTimeout(timer);
   }, [notice]);

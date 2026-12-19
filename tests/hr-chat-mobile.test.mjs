@@ -37,8 +37,8 @@ test('對話氣泡依發言者區分：自己的靠右貼齊，其他人的靠�
   assert.match(route, /INSERT INTO hr_chat_messages\(room_id,member_id,sender_key,/);
   const schema = await read('../src/lib/hr-schema.js');
   assert.match(schema, /ALTER TABLE hr_chat_messages ADD COLUMN IF NOT EXISTS sender_key TEXT/);
-  assert.match(css, /\.messageList\{[^}]*flex-direction:column;[^}]*align-items:flex-start/);
-  assert.match(css, /\.messageMine\{[^}]*align-self:flex-end;[^}]*margin-left:auto/);
+  assert.match(css, /\.messageList\{[^}]*flex-direction:column;[^}]*align-items:stretch/);
+  assert.match(css, /\.messageMine\{[^}]*align-self:flex-end!important;[^}]*margin-left:auto!important/);
 });
 
 test('通話與送出按鈕在手機只顯示圖示，仍保留無障礙名稱（中英文）', async () => {

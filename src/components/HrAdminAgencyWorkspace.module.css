@@ -1,3 +1,5 @@
+.adminAgencyWorkspace{max-width:1100px;margin:0 auto}
+.content{display:grid;gap:20px}
 .workspace{max-width:1100px;margin:0 auto;display:grid;gap:20px}
 .pickerHeader{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line-soft,#edf2ee);margin-bottom:20px}
 .pickerTitle{display:grid;gap:4px}
@@ -12,13 +14,13 @@
 .empty{margin:0;padding:24px;border:1px solid var(--line-soft,#edf2ee);border-radius:20px;background:#fff;color:var(--ink-3,#72837a);font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(15,45,33,.05)}
 
 /* 管理者版的台灣／菲律賓仲介工作區：工作菜單固定在頁面最底下，手機版再往上堆在系統管理員底部選單上方。 */
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
   position: fixed;
   top: auto;
   right: env(safe-area-inset-right, 0px);
   bottom: 0;
   left: calc(248px + env(safe-area-inset-left, 0px));
-  z-index: 20;
+  z-index: 950;
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
@@ -41,11 +43,11 @@
   backdrop-filter: blur(14px);
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs::-webkit-scrollbar {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs::-webkit-scrollbar {
   display: none;
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
   display: inline-flex;
   flex: 1 0 auto;
   align-items: center;
@@ -67,36 +69,36 @@
   cursor: pointer;
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:hover {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:hover {
   background: var(--g-50, #f2f9f5);
   color: var(--g-700, #176b54);
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active,
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active:hover {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active,
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active:hover {
   background: linear-gradient(135deg, var(--g-700, #176b54), var(--g-500, #2f9d7c));
   color: #fff;
   box-shadow: 0 6px 16px rgba(23, 107, 84, .32);
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
   width: 18px;
   height: 18px;
   flex: none;
   opacity: .8;
 }
 
-:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active svg {
+:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active svg {
   opacity: 1;
 }
 
 /* 固定菜單會蓋住內容，補足管理頁的下方留白。 */
-:global(html body div[data-hr-translatable-root] main > div):has(.adminAgencyWorkspace) {
+:global(html body main > div):has(.adminAgencyWorkspace) {
   padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 720px) {
-  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
     right: env(safe-area-inset-right, 0px);
     left: env(safe-area-inset-left, 0px);
     /* 系統管理員底部選單約 62px；再往上堆一層，視覺上就在它上方。 */
@@ -106,7 +108,7 @@
     box-shadow: 0 3px 12px rgba(15, 45, 33, .06);
   }
 
-  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
     flex: 1 0 auto;
     flex-direction: column;
     gap: 3px;
@@ -118,12 +120,12 @@
     white-space: nowrap;
   }
 
-  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
     width: 20px;
     height: 20px;
   }
 
-  :global(html body div[data-hr-translatable-root] main > div):has(.adminAgencyWorkspace) {
+  :global(html body main > div):has(.adminAgencyWorkspace) {
     padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
   }
 }

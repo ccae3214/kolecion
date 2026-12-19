@@ -1,4 +1,4 @@
-.page { max-width: 980px; margin: 0 auto; padding: 20px 16px 64px; color: #1f2937; font-size: 15px; line-height: 1.55; }
+.page { max-width: 980px; min-height: 100vh; margin: 0 auto; padding: 20px 16px 64px; background: #f4f7f5; color: #1f2937; color-scheme: light; font-size: 15px; line-height: 1.55; box-sizing: border-box; }
 .page h1 { margin: 4px 0; font-size: 1.6rem; }
 .page h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .page h3 { margin: 0; font-size: 1rem; }

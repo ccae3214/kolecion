@@ -14,6 +14,13 @@ import { AUTO_SOURCE_LABELS } from '@/lib/hr-worker-progress-auto';
 import styles from './HrWorkerProgress.module.css';
 
 const shortDate = value => value ? String(value).slice(0, 10) : '—';
+
+// 返回剛剛的工作者列表（上一頁），而不是回到管理介面首頁；沒有上一頁時才去 /hr。
+function BackLink({ t }) {
+  return <a href="/hr" className={styles.back} onClick={event => {
+    if (window.history.length > 1) { event.preventDefault(); window.history.back(); }
+  }}>← {t('返回工作者列表')}</a>;
+}
 const TONES = { submitted: 'warn', returned: 'danger', missing: 'muted', approved: 'ok', na: 'muted' };
 const STATUS_TONES = { passed: 'ok', completed: 'ok', certified: 'ok', failed: 'danger', retest: 'warn', in_progress: 'warn', scheduled: 'info', not_scheduled: 'muted' };
 
@@ -164,7 +171,7 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
   return (
     <div className={styles.page}>
       <nav className={styles.topBar}>
-        <a href="/" className={styles.back}>← {t('返回管理介面')}</a>
+        <BackLink t={t} />
         <HrLanguageTools />
       </nav>
       <header className={styles.hero}>
@@ -305,7 +312,7 @@ export default function HrWorkerProgress({ workerId }) {
   const onStatus = (kind, status) => send(`/api/hr/agency-workers/${workerId}`, patchJson({ type: 'status', workflowType: kind, status }),
     '訓練與抵台體檢安排已更新。', '儲存失敗，請稍後再試。');
 
-  if (loadError) return <main className={styles.page}><p className={styles.error} role="alert">{t(loadError)}</p><a href="/" className={styles.back}>← {t('返回管理介面')}</a></main>;
+  if (loadError) return <main className={styles.page}><p className={styles.error} role="alert">{t(loadError)}</p><BackLink t={t} /></main>;
   if (!data) return <main className={styles.page}><p className={styles.hint}>{t('載入中…')}</p></main>;
   return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onSaveStep={onSaveStep} onStatus={onStatus} /></main>;
 }

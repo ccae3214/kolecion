@@ -14,6 +14,7 @@ import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import HrChat from '@/components/HrChat';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
+import { PortalStyles } from '@/components/HrMemberPortal';
 import { WorkspaceStart, OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
@@ -133,7 +134,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     await refresh();
   }
 
-  return <div className={`hr-member-shell ${styles.adminAgencyWorkspace}`}>
+  // hr-member-shell／header／card／workspace-tabs 等樣式定義在 PortalStyles，管理頁不會自動載入，必須自己掛上，否則整個工作區沒有 UI。
+  return <><PortalStyles/><div className={`hr-member-shell ${styles.adminAgencyWorkspace}`}>
     <div className="hr-member-header">
       <div className="hr-member-header-main">
         <div className="hr-member-avatar">{(agency?.name || (isTaiwan ? t.taiwan : t.philippines)).slice(0, 2)}</div>
@@ -327,5 +329,5 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}`} aria-label="仲介工作區分頁">
       {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}
     </nav>
-  </div>;
+  </div></>;
 }

@@ -15,6 +15,7 @@ import HrChat from '@/components/HrChat';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import { PortalStyles } from '@/components/HrMemberPortal';
+import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import { WorkspaceStart, OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
@@ -53,7 +54,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const [employerForm, setEmployerForm] = useState({ name: '', employerType: 'home_care', contactName: '', phone: '', email: '', address: '', notes: '', employerProfile: {} });
   const [workerEditorOpen, setWorkerEditorOpen] = useState(false);
   const [editingWorker, setEditingWorker] = useState(null);
-  const [workerForm, setWorkerForm] = useState({ name: '', nationality: '菲律賓', phone: '', email: '', jobPreference: '家庭看護', notes: '', resumeProfile: {} });
+  const [workerForm, setWorkerForm] = useState({ name: '', nationality: '菲律賓', phone: '', email: '', password: '', gender: 'female', jobPreference: '家庭看護', notes: '', resumeProfile: {} });
+  const [resumeLoading, setResumeLoading] = useState(false);
   const [workerSaving, setWorkerSaving] = useState(false);
   const [employerSaving, setEmployerSaving] = useState(false);
   const [operationMessage, setOperationMessage] = useState('');
@@ -135,6 +137,53 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   }
 
   // hr-member-shell／header／card／workspace-tabs 等樣式定義在 PortalStyles，管理頁不會自動載入，必須自己掛上，否則整個工作區沒有 UI。
+  const openWorker = worker => { window.location.href = `/hr/workers/${worker.id}`; };
+  async function downloadResume(worker) {
+    setResumeLoading(true); setError('');
+    try { await downloadWorkerResumePdf(worker, lang); }
+    catch (err) { setError(err.message || '履歷 PDF 產生失敗。'); }
+    finally { setResumeLoading(false); }
+  }
+  async function saveWorker(event) {
+    event.preventDefault(); setWorkerSaving(true); setError('');
+    try {
+      const body = editingWorker
+        ? { type: 'worker', id: editingWorker.id, agencyId: agency.id, name: workerForm.name, nationality: workerForm.nationality, phone: workerForm.phone, email: workerForm.email, jobPreference: workerForm.jobPreference, notes: workerForm.notes, resumeProfile: workerForm.resumeProfile }
+        : { type: 'worker', agencyId: agency.id, name: workerForm.name, nationality: workerForm.nationality, phone: workerForm.phone, email: workerForm.email, password: workerForm.password, jobPreference: workerForm.jobPreference, notes: workerForm.notes, resumeProfile: { gender: workerForm.gender } };
+      const response = await fetch('/api/hr', { method: editingWorker ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '儲存工作者資料失敗');
+      setWorkerEditorOpen(false); setEditingWorker(null); await refresh();
+    } catch (err) { setError(err.message); } finally { setWorkerSaving(false); }
+  }
+  async function saveEmployer(event) {
+    event.preventDefault(); if (!editingEmployer) return; setEmployerSaving(true); setError('');
+    try {
+      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'employer', id: editingEmployer.id, agencyId: agency.id, ...employerForm }) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '儲存雇主資料失敗');
+      setEditingEmployer(null); await refresh();
+    } catch (err) { setError(err.message); } finally { setEmployerSaving(false); }
+  }
+  async function toggleWorker(worker) {
+    const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'worker', id: worker.id, status: worker.status === 'active' ? 'inactive' : 'active' }) });
+    const resBody = await response.json().catch(() => ({}));
+    if (!response.ok) { setError(resBody.error || '更新工作者狀態失敗'); return; }
+    await refresh();
+  }
+  async function deleteWorker(worker) {
+    if (!window.confirm(`確定要移除工作者「${worker.name}」嗎？`)) return;
+    const response = await fetch(`/api/hr?id=${worker.id}`, { method: 'DELETE' });
+    const resBody = await response.json().catch(() => ({}));
+    if (!response.ok) { setError(resBody.error || '移除工作者失敗'); return; }
+    await refresh();
+  }
+  const field = (label, key, form, setForm, props = {}) => (
+    <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 700, color: '#425449' }}>{label}
+      <input value={form[key] || ''} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} style={{ minHeight: 40, padding: '8px 12px', borderRadius: 10, border: '1px solid #d3dfd8', font: 'inherit', fontWeight: 500 }} {...props} />
+    </label>
+  );
+
   return <><PortalStyles/><div className={`hr-member-shell ${styles.adminAgencyWorkspace}`}>
     <div className="hr-member-header">
       <div className="hr-member-header-main">
@@ -257,17 +306,11 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
         {activeTab === 'agencyEmployer' && <div style={{ marginTop: 20 }}>
           {isTaiwan ? <>
             <HrAgencyEmployerRecords data={{ ...own, agencyId: agency.id }} onEdit={record => { setEditingEmployer(record); setEmployerForm({ name: record.name, employerType: record.employer_type || 'home_care', contactName: record.contact_name || '', phone: record.phone || '', email: record.email || '', address: record.address || '', notes: record.notes || '', employerProfile: record.employer_profile || {} }); }} />
-            <HrAgencyCaseRecords data={{ ...own, workers: own.workers }} onStatus={updateCaseStatus} onProgress={() => {}} />
+            <HrAgencyCaseRecords data={{ ...own, workers: own.workers }} onStatus={updateCaseStatus} onProgress={openWorker} />
             <HrPostArrival key={`post-arrival-${agency.id}`} agencyId={agency.id} />
           </> : <>
             <HrAgencyWorkerRequests key={`worker-requests-${agency.id}`} agencyId={agency.id} onChanged={refresh} />
-            <HrAgencyWorkerRecords data={{ ...own, agencyId: agency.id }} philippines={true} onAdd={() => { setEditingWorker(null); setWorkerForm({ name: '', nationality: '菲律賓', phone: '', email: '', jobPreference: '家庭看護', notes: '', resumeProfile: {} }); setWorkerEditorOpen(true); }} onProfile={() => {}} onProgress={() => {}} onResume={() => {}} resumeLoading={false} onEdit={worker => { setEditingWorker(worker); setWorkerForm({ name: worker.name, nationality: worker.nationality || '菲律賓', phone: worker.phone || '', email: worker.email || '', jobPreference: worker.job_preference || '家庭看護', notes: worker.notes || '', resumeProfile: worker.resume_profile || {} }); setWorkerEditorOpen(true); }} onToggle={async worker => {
-              await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'agency-worker-active', id: worker.id, active: !worker.active }) });
-              await refresh();
-            }} onDelete={async worker => {
-              await fetch(`/api/hr?type=agency-worker&id=${worker.id}`, { method: 'DELETE' });
-              await refresh();
-            }} />
+            <HrAgencyWorkerRecords data={{ ...own, agencyId: agency.id }} philippines={true} onAdd={() => { setEditingWorker(null); setWorkerForm({ name: '', nationality: '菲律賓', phone: '', email: '', jobPreference: '家庭看護', notes: '', resumeProfile: {} }); setWorkerEditorOpen(true); }} onProfile={openWorker} onProgress={openWorker} onResume={downloadResume} resumeLoading={resumeLoading} onEdit={worker => { setEditingWorker(worker); setWorkerForm({ name: worker.name, nationality: worker.nationality || '菲律賓', phone: worker.phone || '', email: worker.email || '', jobPreference: worker.job_preference || '家庭看護', notes: worker.notes || '', resumeProfile: worker.resume_profile || {} }); setWorkerEditorOpen(true); }} onToggle={toggleWorker} onDelete={deleteWorker} />
           </>}
         </div>}
 
@@ -317,6 +360,45 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     </section>
 
     {/* 台灣／菲律賓仲介工作區的工作菜單：放在工作區內容最底下，手機版會顯示在系統管理員底部選單上方。 */}
+    {error && <p role="alert" style={{ margin: '12px 0', padding: '12px 16px', borderRadius: 12, background: '#fdf1f0', color: '#c0392b', fontWeight: 700 }}>{error}</p>}
+    {workerEditorOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) setWorkerEditorOpen(false); }}>
+      <form onSubmit={saveWorker} style={{ width: 'min(560px,100%)', maxHeight: '92vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22, display: 'grid', gap: 14 }}>
+        <h2 style={{ margin: 0 }}>{editingWorker ? '編輯工作者' : '新增工作者'}</h2>
+        {field('姓名（姓氏 / 名字 / 中間名）', 'name', workerForm, setWorkerForm, { required: true })}
+        {field('國籍', 'nationality', workerForm, setWorkerForm)}
+        {field('電話', 'phone', workerForm, setWorkerForm)}
+        {field(editingWorker ? 'Email' : '登入 Email（同時建立會員帳號）', 'email', workerForm, setWorkerForm, { type: 'email', required: !editingWorker })}
+        {!editingWorker && field('初始密碼（至少 10 個字元）', 'password', workerForm, setWorkerForm, { type: 'password', required: true, minLength: 10 })}
+        {!editingWorker && <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 700, color: '#425449' }}>性別
+          <select value={workerForm.gender} onChange={event => setWorkerForm(current => ({ ...current, gender: event.target.value }))} style={{ minHeight: 40, padding: '8px 12px', borderRadius: 10, border: '1px solid #d3dfd8', font: 'inherit' }}>
+            <option value="female">女</option><option value="male">男</option>
+          </select></label>}
+        <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 700, color: '#425449' }}>工作意向
+          <select value={workerForm.jobPreference} onChange={event => setWorkerForm(current => ({ ...current, jobPreference: event.target.value }))} style={{ minHeight: 40, padding: '8px 12px', borderRadius: 10, border: '1px solid #d3dfd8', font: 'inherit' }}>
+            {['家庭看護', '家庭幫傭', '工廠技術工', '農工', '機構看護工'].map(value => <option key={value} value={value}>{value}</option>)}
+          </select></label>
+        {field('備註', 'notes', workerForm, setWorkerForm)}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button type="button" onClick={() => setWorkerEditorOpen(false)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 10, border: '1px solid #d3dfd8', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>取消</button>
+          <button disabled={workerSaving} style={{ minHeight: 40, padding: '0 18px', borderRadius: 10, border: 0, background: '#176b54', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{workerSaving ? '儲存中…' : '儲存'}</button>
+        </div>
+      </form>
+    </div>}
+    {editingEmployer && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) setEditingEmployer(null); }}>
+      <form onSubmit={saveEmployer} style={{ width: 'min(560px,100%)', maxHeight: '92vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22, display: 'grid', gap: 14 }}>
+        <h2 style={{ margin: 0 }}>編輯雇主</h2>
+        {field('雇主／客戶名稱', 'name', employerForm, setEmployerForm, { required: true })}
+        {field('聯絡人', 'contactName', employerForm, setEmployerForm)}
+        {field('電話', 'phone', employerForm, setEmployerForm)}
+        {field('Email', 'email', employerForm, setEmployerForm, { type: 'email' })}
+        {field('地址', 'address', employerForm, setEmployerForm)}
+        {field('備註', 'notes', employerForm, setEmployerForm)}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button type="button" onClick={() => setEditingEmployer(null)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 10, border: '1px solid #d3dfd8', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>取消</button>
+          <button disabled={employerSaving} style={{ minHeight: 40, padding: '0 18px', borderRadius: 10, border: 0, background: '#176b54', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{employerSaving ? '儲存中…' : '儲存'}</button>
+        </div>
+      </form>
+    </div>}
     <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}`} aria-label="仲介工作區分頁">
       {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}
     </nav>

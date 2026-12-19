@@ -28,3 +28,12 @@ test('已送過就不重複廣播；沒 token 略過；廣播失敗會清掉記�
   await assert.rejects(sendLineAnnouncementOnce({ token: 'token', fetchImpl: async () => ({ ok: false, status: 500 }), db }), /line_broadcast_failed_500/);
   assert.ok(db.calls.some(sql => sql.startsWith('DELETE')));
 });
+
+test('自動回覆的 5 張圖文步驟指向 kolecion.cc', async () => {
+  const { GUIDE_IMAGE_MESSAGES } = await import('../src/lib/hr-line-announcement.js');
+  assert.equal(GUIDE_IMAGE_MESSAGES.length, 5);
+  for (const [i, m] of GUIDE_IMAGE_MESSAGES.entries()) {
+    assert.equal(m.type, 'image');
+    assert.equal(m.originalContentUrl, `https://kolecion.cc/guide-img/${i + 1}`);
+  }
+});

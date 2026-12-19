@@ -129,3 +129,52 @@
     padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* 桌機版（721px 以上）：工作菜單改成內容上方的分頁列，不再用手機版的底部固定菜單。 */
+@media (min-width: 721px) {
+  .adminAgencyWorkspace {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1280px;
+  }
+  .adminAgencyWorkspace > section { order: 2; }
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
+    order: 1;
+    position: sticky;
+    top: 76px;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    padding: 6px;
+    overflow: visible;
+    border: 1px solid rgba(255,255,255,.9);
+    border-radius: 18px;
+    background: rgba(255,255,255,.92);
+    box-shadow: 0 12px 30px rgba(15,45,33,.08);
+  }
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
+    min-height: 48px;
+    padding: 10px 8px;
+    font-size: 14.5px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stats span {
+    padding: 14px 16px;
+    border: 1px solid var(--line-soft,#edf2ee);
+    border-radius: 14px;
+    background: #f7faf8;
+    font-size: 15px;
+    text-align: center;
+  }
+  .overview { padding: 26px 30px; }
+}

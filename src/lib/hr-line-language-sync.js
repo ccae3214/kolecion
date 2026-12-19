@@ -6,7 +6,6 @@ import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import { ensureLineSchema } from '@/lib/hr-schema';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { syncLineRichMenu } from '@/lib/hr-line-bot';
 import { profileLocaleToBotLanguage, webLanguageForBotLanguage } from '@/lib/hr-line-language';
 
 export function ensureLineLanguageSyncSchema() {
@@ -52,12 +51,6 @@ export async function syncLineLanguageOnce(lineUserId, principal = null) {
       RETURNING line_user_id`, [lineUserId, botLanguage]);
     if (!claimed.length) return { applied: false };
 
-    try {
-      const resolved = typeof principal === 'function' ? await principal() : principal;
-      await syncLineRichMenu(lineUserId, resolved || null, botLanguage);
-    } catch (error) {
-      console.warn('line_language_sync_menu_failed', String(error?.message || 'Error').slice(0, 80));
-    }
     return { applied: true, botLanguage, webLanguage: webLanguageForBotLanguage(botLanguage) };
   } catch (error) {
     console.warn('line_language_sync_failed', error?.name || 'Error');

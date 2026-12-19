@@ -24,9 +24,9 @@ export function isDeliverableEmail(value) {
   return text.length > 3 && text.length <= 254 && EMAIL.test(text);
 }
 
-// 會員的 email 通道：有合法 email、而且沒有綁 LINE 才用 email（有 LINE 的維持 LINE／網頁推播，不重複寄）。
+// 會員的 email 通道：有合法 email 就能寄（系統通知已改網頁推播＋收件匣，email 是沒收到推播時的備援，不再看有沒有綁 LINE）。
 export function emailChannelFor(member) {
-  if (!member || String(member.line_user_id || '').trim()) return null;
+  if (!member) return null;
   return isDeliverableEmail(member.email) ? String(member.email).trim().toLowerCase() : null;
 }
 
@@ -171,7 +171,7 @@ export async function sendMail({ to, subject, text, html, idempotencyKey = null 
   return sendViaResend(settings, message, idempotencyKey, fetchImpl);
 }
 
-// 給「盡力而為」的呼叫端：沒寄成功就丟出錯誤（和 pushLineMessage 一樣），由呼叫端記 log。
+// 給「盡力而為」的呼叫端：沒寄成功就丟出錯誤，由呼叫端記 log。
 export async function sendMailOrThrow(message, options) {
   const outcome = await sendMail(message, options);
   if (outcome.status !== 'sent') throw new Error(`email_send_failed_${outcome.code || 'unknown'}`);

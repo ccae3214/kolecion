@@ -1,7 +1,7 @@
 import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import {
-  RING_WINDOW_SECONDS, adminLineLookups, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, emailModeFrom, lineModeFrom, normalizeLanguage, publicOrigin, vapidSubject,
+  RING_WINDOW_SECONDS, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, emailModeFrom, publicOrigin, vapidSubject,
 } from './hr-call-notify-core.js';
 import { defaultLanguageForRole, emailChannelFor, isDeliverableEmail, mailConfigured, renderEmail, sendMailOrThrow } from './hr-mail.js';
 import { normalizeVapidPrivateKey, normalizeVapidPublicKey } from './vapid-key.js';
@@ -70,52 +70,16 @@ export async function subscriptionsFor(keys) {
   return map;
 }
 
-// 有綁定 LINE 的人：
-//   member:<id>   → 會員表的 line_user_id（含會員表裡的系統管理員）
-//   admin:<LINE>  → 用 LINE 登入、設定在 HR_ADMIN_LINE_USER_IDS 的系統管理員，直接推播到該 LINE
-//   admin:<email> → 用 email 登入的系統管理員，用 email 找會員表裡綁定的 LINE（沒綁定就收不到 LINE 通知）
-// 語言用 LINE 個人設定，沒有就工人用英文、其他用中文。
-export async function lineTargetsFor(keys, env = process.env) {
-  const targets = new Map(); // key → { lineUserId, role }
-  const ids = keys.map(key => /^member:(\d+)$/.exec(key)?.[1]).filter(Boolean);
-  if (ids.length) {
-    const members = await query(`SELECT id, line_user_id, role FROM hr_members
-      WHERE active=TRUE AND id = ANY($1::bigint[]) AND COALESCE(line_user_id,'')<>''`, [ids]);
-    for (const row of members) targets.set(`member:${row.id}`, { lineUserId: row.line_user_id, role: row.role });
-  }
-  const admins = adminLineLookups(keys, env);
-  for (const [key, lineUserId] of admins.byLineId) targets.set(key, { lineUserId, role: 'admin' });
-  if (admins.byEmail.size) {
-    const rows = await query(`SELECT DISTINCT ON (lower(email)) lower(email) AS email, line_user_id FROM hr_members
-      WHERE active=TRUE AND lower(email) = ANY($1::text[]) AND COALESCE(line_user_id,'')<>''
-      ORDER BY lower(email), id`, [[...new Set(admins.byEmail.values())]]);
-    const lineByEmail = new Map(rows.map(row => [row.email, row.line_user_id]));
-    for (const [key, email] of admins.byEmail) {
-      if (lineByEmail.has(email)) targets.set(key, { lineUserId: lineByEmail.get(email), role: 'admin' });
-    }
-  }
-  if (!targets.size) return new Map();
-  let languages = new Map();
-  try {
-    const settings = await query('SELECT line_user_id, preferred_language FROM hr_line_member_settings WHERE line_user_id = ANY($1::text[])', [[...new Set([...targets.values()].map(row => row.lineUserId))]]);
-    languages = new Map(settings.map(row => [row.line_user_id, row.preferred_language]));
-  } catch { /* 還沒有語言設定表就用預設語言 */ }
-  return new Map([...targets].map(([key, row]) => [key, {
-    lineUserId: row.lineUserId,
-    language: normalizeLanguage(languages.get(row.lineUserId), row.role === 'worker' ? 'en' : 'zh'),
-  }]));
-}
-
-// 沒綁 LINE、有 email 的人（Google 登入的會員與系統管理員）：
-//   member:<id>   → 會員表的 email（會員沒綁 LINE 才算）
-//   admin:<email> → 這個 email；會員表裡同一個 email 有啟用中且已綁 LINE 的帳號就不算（那個人走 LINE）
+// 有 email 的人（網頁推播沒送到時的備援）：
+//   member:<id>   → 會員表的 email
+//   admin:<email> → 這個 email
 // 語言：工作者用英文、其他用中文。
 export async function emailTargetsFor(keys) {
   const targets = new Map();
   const ids = keys.map(key => /^member:(\d+)$/.exec(key)?.[1]).filter(Boolean);
   if (ids.length) {
-    const members = await query(`SELECT id, email, line_user_id, role FROM hr_members
-      WHERE active=TRUE AND id = ANY($1::bigint[]) AND COALESCE(line_user_id,'')='' AND COALESCE(email,'')<>''`, [ids]);
+    const members = await query(`SELECT id, email, role FROM hr_members
+      WHERE active=TRUE AND id = ANY($1::bigint[]) AND COALESCE(email,'')<>''`, [ids]);
     for (const row of members) {
       const email = emailChannelFor(row);
       if (email) targets.set(`member:${row.id}`, { email, language: defaultLanguageForRole(row.role) });
@@ -123,13 +87,7 @@ export async function emailTargetsFor(keys) {
   }
   const adminEmails = new Map(keys.map(key => [key, /^admin:(.+@.+)$/.exec(String(key || ''))?.[1]?.trim().toLowerCase()])
     .filter(([, email]) => isDeliverableEmail(email)));
-  if (adminEmails.size) {
-    // 只算「啟用中」的 LINE 綁定：和 lineTargetsFor 一致，停用的會員收不到 LINE，就改寄 email。
-    const linked = await query(`SELECT DISTINCT lower(email) AS email FROM hr_members
-      WHERE active=TRUE AND lower(email) = ANY($1::text[]) AND COALESCE(line_user_id,'')<>''`, [[...new Set(adminEmails.values())]]);
-    const hasLine = new Set(linked.map(row => row.email));
-    for (const [key, email] of adminEmails) if (!hasLine.has(email)) targets.set(key, { email, language: 'zh' });
-  }
+  for (const [key, email] of adminEmails) targets.set(key, { email, language: 'zh' });
   return targets;
 }
 
@@ -158,25 +116,19 @@ export async function sendWebPush(subscription, payload, options = {}, env = pro
   );
 }
 
-async function pushLine(lineUserId, text) {
-  const { pushLineMessage } = await import('@/lib/hr-line-bot');
-  return pushLineMessage(lineUserId, text);
-}
-
 const limiter = createRateLimiter({ windowMs: 60000, max: 3 });
 
 // call：{ roomId, callId, title, video, from, keys }（keys 是要通知的人）。
-// 沒綁 LINE 的會員（例如 Google 登入）在網頁推播沒送到時改寄 email（HR_CALL_EMAIL_NOTIFY=off 可關閉；寄信服務沒設定時不寄）。
+// 網頁推播沒送到時改寄 email（HR_CALL_EMAIL_NOTIFY=off 可關閉；寄信服務沒設定時不寄）。不再透過 LINE Bot 推播。
 export async function notifyCall(call, env = process.env) {
   const pushEnabled = pushConfigured(env);
-  const lineMode = env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN ? lineModeFrom(env) : 'off';
   const emailMode = mailConfigured(env) ? emailModeFrom(env) : 'off';
-  if (!pushEnabled && lineMode === 'off' && emailMode === 'off') return null;
+  if (!pushEnabled && emailMode === 'off') return null;
   const keys = (call.keys || []).filter(key => limiter.allow(key));
   return dispatchCallNotifications({
-    keys, call, lineMode, emailMode, pushEnabled, origin: publicOrigin(env),
+    keys, call, emailMode, pushEnabled, origin: publicOrigin(env),
     deps: {
-      subscriptionsFor, lineTargetsFor: targetKeys => lineTargetsFor(targetKeys, env), sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), pushLine, removeSubscription,
+      subscriptionsFor, sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), pushLine, removeSubscription,
       emailTargetsFor, sendEmail: (to, notice, language) => sendCallEmail(to, notice, language, env), emailAllowed: key => callEmailAllowed(key),
     },
   });
@@ -184,30 +136,16 @@ export async function notifyCall(call, env = process.env) {
 
 // 聊天室新訊息通知。message：{ roomId, title, from, body, keys }（keys 是聊天室裡「除了傳訊息的人以外」的人）。
 // 頻率限制：同一個人在同一個聊天室一分鐘內最多 4 則推播（連續打字不洗版，同一個聊天室的通知會合併成一則）。
-// LINE 有每月推播額度，所以訊息的 LINE 通知預設只在沒有網頁推播時才送，而且同一個人 10 分鐘內最多一則；
-// HR_CHAT_LINE_NOTIFY：fallback（預設）／always／off。
 const chatLimiter = createRateLimiter({ windowMs: 60000, max: 4 });
-const CHAT_LINE_COOLDOWN_MS = 10 * 60 * 1000;
-const chatLineSent = new Map();
-
-function chatLineAllowed(key, now = Date.now()) {
-  const last = chatLineSent.get(key) || 0;
-  if (now - last < CHAT_LINE_COOLDOWN_MS) return false;
-  chatLineSent.set(key, now);
-  if (chatLineSent.size > 5000) for (const [id, time] of chatLineSent) if (now - time >= CHAT_LINE_COOLDOWN_MS) chatLineSent.delete(id);
-  return true;
-}
-
 export async function notifyChat(message, env = process.env) {
   const pushEnabled = pushConfigured(env);
-  const lineMode = env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN ? lineModeFrom({ HR_CALL_LINE_NOTIFY: env.HR_CHAT_LINE_NOTIFY || 'fallback' }) : 'off';
-  if (!pushEnabled && lineMode === 'off') return null;
+  if (!pushEnabled) return null;
   const keys = (message.keys || []).filter(key => chatLimiter.allow(`${key}|${message.roomId}`));
   return dispatchChatNotifications({
-    keys, call: message, lineMode, pushEnabled, origin: publicOrigin(env),
+    keys, call: message, pushEnabled, origin: publicOrigin(env),
     deps: {
-      subscriptionsFor, lineTargetsFor: targetKeys => lineTargetsFor(targetKeys, env), sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env),
-      pushLine, removeSubscription, lineAllowed: key => chatLineAllowed(key),
+      subscriptionsFor, sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env),
+      removeSubscription,
     },
   });
 }

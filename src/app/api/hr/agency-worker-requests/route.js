@@ -7,8 +7,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { resolveDelegatedAgency } from '@/lib/hr-admin-agency-delegation-store';
-import { notifyMemberApproved, syncLineRichMenu } from '@/lib/hr-line-bot';
-import { notifyApplicationRejected, notifyMemberApprovedByEmail } from '@/lib/hr-member-notices';
+import { notifyApplicationRejected, notifyMemberApproved } from '@/lib/hr-member-notices';
 import { WORKER_REQUEST_ERRORS, canAdminReviewWorkerRequests, canReviewWorkerRequests, normalizeWorkerRequestAction } from '@/lib/hr-agency-worker-requests';
 import { approveWorkerRequest, listPendingWorkerRequests, rejectWorkerRequest } from '@/lib/hr-agency-worker-requests-store';
 
@@ -74,12 +73,7 @@ export async function POST(request) {
       const { member, agency, workerId } = result;
       await audit({ ctx, action: 'approve', id: parsed.id, name: member.display_name,
         zh: `核准新進工作者「${member.display_name || ''}」`, en: `Approved new worker "${member.display_name || ''}"`, after: { workerId } });
-      if (member.line_user_id) {
-        syncLineRichMenu(member.line_user_id, { role: 'worker', agency_type: 'philippines' }).catch(error => logFailure('hr_worker_request_rich_menu_failed', error));
-        notifyMemberApproved({ lineUserId: member.line_user_id, role: 'worker', agencyType: 'philippines', agencyName: agency.name }).catch(error => logFailure('hr_worker_request_approved_push_failed', error));
-      } else if (member.email) {
-        notifyMemberApprovedByEmail({ email: member.email, role: 'worker', agencyType: 'philippines', agencyName: agency.name }).catch(error => logFailure('hr_worker_request_approved_email_failed', error));
-      }
+      notifyMemberApproved({ memberId: member.id, lineUserId: member.line_user_id, email: member.email, role: 'worker', agencyType: 'philippines', agencyName: agency.name }).catch(error => logFailure('hr_worker_request_approved_notice_failed', error));
       return NextResponse.json({ ok: true, action: 'approve', workerId });
     }
 

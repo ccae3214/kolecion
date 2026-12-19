@@ -1,7 +1,7 @@
 // 行程提醒的資料層：讀出今天的體檢／上課／考試、寄送（含防重複）與背景排程。規則與文字在 hr-schedule-reminders.js。
 import { query } from '@/lib/db';
 import { taipeiToday } from '@/lib/hr-expiry-reminders';
-import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
+import { notifyMembersWeb } from '@/lib/hr-web-notify';
 import { buildScheduleItems, inReminderWindow, scheduleMessage, scheduleModeFrom } from '@/lib/hr-schedule-reminders';
 import { migrateOnce } from './migrate-once.js';
 
@@ -41,31 +41,15 @@ async function migrateLogTable() {
   )`);
 }
 
-// 收件人：工作者本人的會員帳號。email 模式只寄給沒綁 LINE、有 email 的人；all 模式有綁 LINE 的也用 LINE。
-async function scheduleRecipients(run, workerId, mode) {
-  const rows = await run(`SELECT line_user_id, email, role FROM hr_members
+// 收件人：工作者本人的會員帳號（啟用中即可，收件匣＋網頁推播，沒收到推播時 email 備援）。
+async function scheduleRecipients(run, workerId) {
+  return run(`SELECT id, line_user_id, email, role FROM hr_members
     WHERE active=TRUE AND role='worker' AND worker_id=$1`, [workerId]);
-  const recipients = [];
-  for (const row of rows) {
-    if (row.line_user_id) {
-      if (mode !== 'all') continue;
-      let language = defaultLanguageForRole(row.role);
-      try {
-        const settings = await run('SELECT preferred_language FROM hr_line_member_settings WHERE line_user_id=$1', [row.line_user_id]);
-        language = settings?.[0]?.preferred_language || language;
-      } catch { /* 還沒有語言設定表就用預設語言 */ }
-      recipients.push({ lineUserId: row.line_user_id, language });
-    } else {
-      const email = emailChannelFor(row);
-      if (email) recipients.push({ email, language: defaultLanguageForRole(row.role) });
-    }
-  }
-  return recipients;
 }
 
 /**
  * 寄出今天的行程提醒。每個「工作者＋種類＋班級＋日期」只寄一次；先寫紀錄再寄，一個人都沒寄成功就刪掉紀錄、下次再試。
- * deps（測試用）：run、mail(email, text, language)、push(lineUserId, text)、env、now。
+ * deps（測試用）：run、notify(recipients, buildText, options)、env、now、ignoreWindow。
  */
 export async function sendTodayScheduleReminders(deps = {}) {
   const env = deps.env || process.env;
@@ -74,9 +58,7 @@ export async function sendTodayScheduleReminders(deps = {}) {
   const mode = scheduleModeFrom(env);
   if (mode === 'off') return { skipped: 'off', sent: 0 };
   if (!deps.ignoreWindow && !inReminderWindow(now)) return { skipped: 'outside_window', sent: 0 };
-  const mail = deps.mail || (mailConfigured(env) ? (to, text, lang) => sendTextMail(to, text, { lang, env }) : null);
-  const push = deps.push || (mode === 'all' && env.LINE_MESSAGING_CHANNEL_ACCESS_TOKEN ? (await import('@/lib/hr-line-bot')).pushLineMessage : null);
-  if (!mail && !push) return { skipped: 'no_channel', sent: 0 };
+  const notify = deps.notify || ((recipients, build, options) => notifyMembersWeb(recipients, build, { ...options, deps }));
   if (!deps.run) await ensureScheduleLogTable();
   const today = taipeiToday(now);
   let sent = 0;
@@ -84,18 +66,8 @@ export async function sendTodayScheduleReminders(deps = {}) {
     const claimed = await run(`INSERT INTO hr_schedule_reminder_log(worker_id,kind,ref,on_date) VALUES($1,$2,$3,$4::date)
       ON CONFLICT DO NOTHING RETURNING worker_id`, [item.workerId, item.kind, item.ref, today]);
     if (!claimed?.length) continue;
-    let delivered = 0;
-    for (const recipient of await scheduleRecipients(run, item.workerId, mode)) {
-      const text = scheduleMessage(recipient.language, item);
-      try {
-        if (recipient.lineUserId && push) await push(recipient.lineUserId, text);
-        else if (recipient.email && mail) await mail(recipient.email, text, recipient.language);
-        else continue;
-        delivered += 1;
-      } catch (error) {
-        console.error(recipient.lineUserId ? 'hr_schedule_reminder_push_failed' : 'hr_schedule_reminder_email_failed', error?.message || 'error');
-      }
-    }
+    const recipients = await scheduleRecipients(run, item.workerId);
+    const delivered = await notify(recipients, language => scheduleMessage(language, item), { tag: `hr-schedule-${item.kind}` });
     if (!delivered) await run('DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind=$2 AND ref=$3 AND on_date=$4::date', [item.workerId, item.kind, item.ref, today]);
     sent += delivered;
   }

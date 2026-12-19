@@ -8,17 +8,14 @@ const KEY = 'B'.repeat(87);
 const AUTH = 'a'.repeat(22);
 const sub = (endpoint, lang = 'zh') => ({ endpoint, p256dh: KEY, auth: AUTH, lang });
 
-function makeDeps({ subs = {}, lines = {}, lineAllowed } = {}) {
-  const log = { push: [], line: [] };
+function makeDeps({ subs = {} } = {}) {
+  const log = { push: [] };
   return {
     log,
     deps: {
       subscriptionsFor: async keys => new Map(keys.filter(key => subs[key]).map(key => [key, subs[key]])),
-      lineTargetsFor: async keys => new Map(keys.filter(key => lines[key]).map(key => [key, lines[key]])),
       sendPush: async (s, payload, options) => { log.push.push({ endpoint: s.endpoint, payload: JSON.parse(payload), options }); },
-      pushLine: async (lineUserId, text) => { log.line.push({ lineUserId, text }); },
       removeSubscription: async () => {},
-      ...(lineAllowed ? { lineAllowed } : {}),
     },
   };
 }
@@ -28,7 +25,7 @@ test('訊息通知文字：中文、英文、菲律賓語，帶聊天室連結�
   const zh = buildChatNotice({ ...message, lang: 'zh', origin: 'https://hr.example.com' });
   assert.equal(zh.push.kind, 'chat'); assert.equal(zh.push.title, '💬 Alice 傳來新訊息');
   assert.equal(zh.push.body, 'C-001 · Maria／ABC：明天面試請準時到'); assert.equal(zh.push.tag, 'hr-chat-7'); assert.equal(zh.push.url, '/hr?chatRoom=7');
-  assert.ok(zh.line.includes('https://hr.example.com/hr?chatRoom=7&openExternalBrowser=1'));
+  assert.equal(zh.line, undefined, '不再產生 LINE 文字');
   const en = buildChatNotice({ ...message, lang: 'en', body: 'See you tomorrow' });
   assert.equal(en.push.title, '💬 New message from Alice'); assert.equal(en.push.body, 'C-001 · Maria／ABC: See you tomorrow');
   const tl = buildChatNotice({ ...message, lang: 'tl', body: 'See you tomorrow' });
@@ -45,21 +42,18 @@ test('系統訊息的預覽會依收件人語言翻譯，使用者自己輸入�
   assert.ok(buildChatNotice({ ...message, body: '你好', lang: 'en' }).push.body.endsWith('你好'));
 });
 
-test('訊息推播：用訂閱時的語言、TTL 1 小時、一般優先；有網頁推播就不用 LINE', async () => {
-  const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] }, lines: { 'member:1': { lineUserId: 'U1', language: 'zh' } } });
+test('訊息推播：用訂閱時的語言、TTL 1 小時、一般優先（不再用 LINE）', async () => {
+  const { deps, log } = makeDeps({ subs: { 'member:1': [sub('e1', 'en')] } });
   const result = await dispatchChatNotifications({ keys: ['member:1'], call: message, deps, origin: 'https://h.example' });
-  assert.deepEqual(result, { push: 1, line: 0, email: 0, failed: 0, removed: 0, recipients: 1 });
+  assert.deepEqual(result, { push: 1, email: 0, failed: 0, removed: 0, recipients: 1 });
   assert.deepEqual(log.push[0].options, { TTL: CHAT_NOTICE_TTL_SECONDS, urgency: 'normal' });
   assert.equal(log.push[0].payload.title, '💬 New message from Alice');
 });
 
-test('沒有網頁推播的人改收 LINE 訊息通知（用他的 LINE 語言）；LINE 冷卻中就不送', async () => {
-  let { deps, log } = makeDeps({ lines: { 'member:2': { lineUserId: 'U2', language: 'en' } } });
+test('沒有網頁推播的人不收 LINE 訊息通知（聊天訊息不寄 email）', async () => {
+  const { deps } = makeDeps({});
   const sent = await dispatchChatNotifications({ keys: ['member:2'], call: message, deps, origin: 'https://h.example' });
-  assert.equal(sent.line, 1); assert.ok(log.line[0].text.includes('New message from Alice'));
-  ({ deps, log } = makeDeps({ lines: { 'member:2': { lineUserId: 'U2', language: 'en' } }, lineAllowed: () => false }));
-  assert.equal((await dispatchChatNotifications({ keys: ['member:2'], call: message, deps })).line, 0);
-  assert.equal(log.line.length, 0);
+  assert.deepEqual(sent, { push: 0, email: 0, failed: 0, removed: 0, recipients: 0 });
 });
 
 test('聊天室 API：送出訊息後通知其他成員（不含自己），通知失敗不影響送出', async () => {
@@ -83,7 +77,6 @@ test('Service Worker：聊天訊息用較輕的通知，使用者正看著時只
   assert.ok(!worker.includes("addEventListener('fetch'") && worker.includes('requireInteraction: true'));
 });
 
-test('設定：新訊息 LINE 模式有 .env 範例與 docker-compose 設定', async () => {
-  assert.ok((await read('../docker-compose.yml')).includes('- HR_CHAT_LINE_NOTIFY='));
-  assert.ok((await read('../.env.example')).includes('HR_CHAT_LINE_NOTIFY='));
+test('設定：.env 範例不再有 LINE 通知模式', async () => {
+  assert.ok(!(await read('../.env.example')).includes('HR_CHAT_LINE_NOTIFY='));
 });

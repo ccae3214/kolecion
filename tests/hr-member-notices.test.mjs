@@ -6,21 +6,36 @@ import {
 } from '../src/lib/hr-member-notices.js';
 import { documentDisplayName } from '../src/lib/hr-line-document-names.js';
 
-// 假的 run（依 SQL 內容回傳資料列）與 push（記錄送出的訊息）。
-function fakeDeps(handlers, { languages = {}, failPushTo = null } = {}) {
+// 假的 run（依 SQL 內容回傳資料列）與通知管道（收件匣／網頁推播／email，記錄送出的訊息）。
+// pushed 以收件人的 LINE id（或 email）為 key，文字依語言偏好或角色預設從收件匣三語文案挑。
+function fakeDeps(handlers, { languages = {}, failInboxFor = null, memberRole = 'worker' } = {}) {
   const pushed = [];
   const queries = [];
+  const registry = new Map(); // memberId -> {line_user_id, role, email}
+  const register = rows => { for (const row of rows || []) if (row && row.id) registry.set(row.id, row); return rows; };
   const run = async (sql, params = []) => {
     queries.push({ sql, params });
     if (/hr_line_member_settings/.test(sql)) return languages[params[0]] ? [{ preferred_language: languages[params[0]] }] : [];
-    for (const [pattern, reply] of handlers) if (pattern.test(sql)) return typeof reply === 'function' ? reply(params) : reply;
+    // 帳號狀態／申請未通過：用 LINE id 查會員
+    if (/line_user_id=\$1/.test(sql) && !handlers.some(([pattern]) => pattern.test(sql))) {
+      const row = { id: 900, line_user_id: params[0], role: memberRole, email: null };
+      register([row]); return [row];
+    }
+    for (const [pattern, reply] of handlers) if (pattern.test(sql)) return register(typeof reply === 'function' ? reply(params) : reply);
     return [];
   };
-  const push = async (to, messages) => {
-    if (to === failPushTo) throw new Error('push failed');
-    pushed.push({ to, text: messages[0].text });
-  };
-  return { deps: { run, push }, pushed, queries };
+  const inbox = { create: async (memberId, kind, payload) => {
+    const member = registry.get(memberId) || {};
+    if (member.line_user_id === failInboxFor) throw new Error('inbox failed');
+    const language = languages[member.line_user_id] || (member.role === 'worker' ? 'en' : 'zh');
+    const texts = payload.texts || {};
+    pushed.push({ to: member.line_user_id || `member:${memberId}`, text: texts[language] || texts.zh || texts.en || '', kind, payload });
+    return pushed.length;
+  } };
+  const webPush = { subscriptionsFor: async () => new Map(), sendPush: async () => {}, removeSubscription: async () => {} };
+  const mails = [];
+  const mail = async (to, text) => { mails.push({ to, text, kind: 'email' }); };
+  return { deps: { run, inbox, webPush, mail }, pushed, mails, queries };
 }
 const textTo = (pushed, to) => pushed.find(item => item.to === to)?.text;
 
@@ -60,11 +75,11 @@ const WORKER = { id: 7, name: 'Maria', agency_id: 3 };
 const reviewHandlers = (docs, extra = []) => [
   [/FROM hr_workers WHERE id/, [WORKER]],
   [/FROM hr_worker_documents/, docs],
-  [/WHERE worker_id=\$1/, [{ line_user_id: 'L-worker', role: 'worker', email: 'w@example.invalid' }]],
+  [/WHERE worker_id=\$1/, [{ id: 71, line_user_id: 'L-worker', role: 'worker', email: 'w@example.invalid' }]],
   [/FROM hr_document_submissions/, [{ submitted_by: 'staff@example.invalid' }]],
-  [/lower\(email\)=lower\(\$1\)/, [{ line_user_id: 'L-staff', role: 'agency', email: 'staff@example.invalid' }]],
-  [/role='agency' AND agency_id/, [{ line_user_id: 'L-agency', role: 'agency' }, { line_user_id: 'L-staff', role: 'agency', email: 'staff@example.invalid' }]],
-  [/role='training_center'/, [{ line_user_id: 'L-center', role: 'training_center' }]],
+  [/lower\(email\)=lower\(\$1\)/, [{ id: 72, line_user_id: 'L-staff', role: 'agency', email: 'staff@example.invalid' }]],
+  [/role='agency' AND agency_id/, [{ id: 73, line_user_id: 'L-agency', role: 'agency' }, { id: 72, line_user_id: 'L-staff', role: 'agency', email: 'staff@example.invalid' }]],
+  [/role='training_center'/, [{ id: 74, line_user_id: 'L-center', role: 'training_center' }]],
   ...extra,
 ];
 
@@ -121,16 +136,16 @@ test('文件審核：還有待審文件但達到里程碑時，只送里程碑�
   assert.equal(await notifyAfterDocumentReview({ workerId: 7 }, off.deps), 0);
 });
 
-test('發送：同一個 LINE 只收一則、沒有 LINE 的略過；單一收件人失敗不影響其他人', async t => {
+test('發送：同一個會員只收一則；單一收件人失敗不影響其他人', async t => {
   const errors = t.mock.method(console, 'error', () => {});
   const docs = [{ name: '護照', status: 'approved', required: true }];
   const handlers = reviewHandlers(docs, []);
-  handlers.splice(2, 1, [/WHERE worker_id=\$1/, [{ line_user_id: 'L-worker', role: 'worker' }, { line_user_id: 'L-worker', role: 'worker' }, { line_user_id: '', role: 'worker' }]]);
-  const { deps, pushed } = fakeDeps(handlers, { failPushTo: 'L-worker' });
+  handlers.splice(2, 1, [/WHERE worker_id=\$1/, [{ id: 71, line_user_id: 'L-worker', role: 'worker' }, { id: 71, line_user_id: 'L-worker', role: 'worker' }]]);
+  const { deps, pushed } = fakeDeps(handlers, { failInboxFor: 'L-worker' });
   const sent = await notifyAfterDocumentReview({ workerId: 7, submissionId: 9 }, deps);
   assert.equal(sent, 1);
   assert.deepEqual(pushed.map(item => item.to), ['L-staff']);
-  assert.equal(errors.mock.calls[0].arguments[0], 'hr_member_notice_push_failed');
+  assert.ok(errors.mock.calls.some(call => call.arguments[0] === 'hr_inbox_write_failed'));
 });
 
 const caseRow = stage => ({ stage, assigned_member_id: null, worker_id: 7, worker_name: 'Maria', worker_agency_id: 3, employer_id: 5, employer_name: '王先生', employer_agency_id: 1 });
@@ -139,9 +154,9 @@ const stageHandlers = (stage, claimed = true, extra = []) => [
   [/FROM hr_cases c/, [caseRow(stage)]],
   [/INSERT INTO hr_stage_notices/, claimed ? [{ case_id: 1 }] : []],
   ...extra,
-  [/WHERE worker_id=\$1/, [{ line_user_id: 'L-worker', role: 'worker' }]],
-  [/role='agency' AND agency_id=\$1/, params => [{ line_user_id: params[0] === 3 ? 'L-ph' : 'L-tw', role: 'agency' }]],
-  [/WHERE employer_id=\$1/, [{ line_user_id: 'L-employer', role: 'employer' }]],
+  [/WHERE worker_id=\$1/, [{ id: 71, line_user_id: 'L-worker', role: 'worker' }]],
+  [/role='agency' AND agency_id=\$1/, params => [{ id: params[0] === 3 ? 75 : 76, line_user_id: params[0] === 3 ? 'L-ph' : 'L-tw', role: 'agency' }]],
+  [/WHERE employer_id=\$1/, [{ id: 77, line_user_id: 'L-employer', role: 'employer' }]],
 ];
 
 test('案件里程碑：每位對象收到對應的文案，每個案件每個里程碑只通知一次', async () => {
@@ -158,7 +173,7 @@ test('案件里程碑：每位對象收到對應的文案，每個案件每個�
 });
 
 test('案件里程碑：沒有專屬文案的對象用一般版；案件負責人優先於仲介全體；不是里程碑或資料不符不通知', async () => {
-  const assigned = [[/WHERE id=\$1 AND role='agency'/, [{ line_user_id: 'L-assigned', role: 'agency' }]]];
+  const assigned = [[/WHERE id=\$1 AND role='agency'/, [{ id: 78, line_user_id: 'L-assigned', role: 'agency' }]]];
   const handlers = stageHandlers('completed', true, assigned);
   handlers[1] = [/FROM hr_cases c/, [{ ...caseRow('completed'), assigned_member_id: 44, worker_agency_id: null }]];
   const { deps, pushed } = fakeDeps(handlers);
@@ -175,31 +190,32 @@ test('帳號狀態：停用、重新啟用、待審核申請被停用或刪除�
   const cases = [
     [{ lineUserId: 'L1', role: 'worker', wasActive: true, nowActive: false }, 1, /^⚠️ Your account has been disabled/],
     [{ lineUserId: 'L1', role: 'employer', wasActive: false, nowActive: true }, 1, /^✅ 你的帳號已重新啟用/],
-    [{ lineUserId: 'L1', role: null, requestedRole: 'worker', wasActive: true, nowActive: false }, 1, /^你的會員申請目前未通過審核/],
+    [{ lineUserId: 'L1', role: null, requestedRole: 'worker', wasActive: true, nowActive: false }, 1, /^Your membership application was not approved/],
     [{ lineUserId: 'L1', role: null, wasActive: true, nowActive: false }, 0],
     [{ lineUserId: 'L1', role: null, wasActive: false, nowActive: true }, 0],
     [{ lineUserId: 'L1', role: 'worker', wasActive: true, nowActive: true }, 0],
     [{ lineUserId: ' ', role: 'worker', wasActive: true, nowActive: false }, 0],
   ];
   for (const [input, expected, pattern] of cases) {
-    const { deps, pushed } = fakeDeps([]);
+    const { deps, pushed } = fakeDeps([], { memberRole: input.role || 'worker' });
     assert.equal(await notifyAccountStatusChange(input, deps), expected, JSON.stringify(input));
     if (pattern) assert.match(pushed[0].text, pattern);
   }
-  const rejected = fakeDeps([], { languages: { L2: 'en' } });
+  const rejected = fakeDeps([], { memberRole: 'employer' });
   assert.equal(await notifyApplicationRejected({ lineUserId: 'L2', requestedRole: 'employer' }, rejected.deps), 1);
-  assert.match(rejected.pushed[0].text, /^Your membership application was not approved/);
+  assert.match(rejected.pushed[0].payload.texts.en, /^Your membership application was not approved/);
   assert.equal(await notifyApplicationRejected({ lineUserId: 'L2' }, rejected.deps), 0);
   assert.equal(await notifyApplicationRejected({ lineUserId: null, requestedRole: 'worker' }, rejected.deps), 0);
 });
 
-test('語言：沒有設定表或設定值不支援時，工作者用英文、其他人用中文', async () => {
-  const broken = { run: async sql => { if (/hr_line_member_settings/.test(sql)) throw new Error('no table'); return []; }, push: async (to, messages) => { broken.sent = messages[0].text; } };
-  await notifyAccountStatusChange({ lineUserId: 'L1', role: 'agency', wasActive: true, nowActive: false }, broken);
-  assert.match(broken.sent, /^⚠️ 你的帳號已被管理員停用/);
-  const unsupported = fakeDeps([], { languages: { L1: 'ja' } });
-  await notifyAccountStatusChange({ lineUserId: 'L1', role: 'worker', wasActive: true, nowActive: false }, unsupported.deps);
-  assert.match(unsupported.pushed[0].text, /^⚠️ Your account/);
+test('語言：收件匣存三語文案；工作者預設英文、其他人中文', async () => {
+  const agency = fakeDeps([], { memberRole: 'agency' });
+  await notifyAccountStatusChange({ lineUserId: 'L1', role: 'agency', wasActive: true, nowActive: false }, agency.deps);
+  assert.match(agency.pushed[0].text, /^⚠️ 你的帳號已被管理員停用/);
+  assert.ok(agency.pushed[0].payload.texts.en && agency.pushed[0].payload.texts.tl, '三語都存進收件匣');
+  const worker = fakeDeps([]);
+  await notifyAccountStatusChange({ lineUserId: 'L1', role: 'worker', wasActive: true, nowActive: false }, worker.deps);
+  assert.match(worker.pushed[0].text, /^⚠️ Your account/);
 });
 
 const fakeInbox = () => { const rows = []; return { rows, create: async (memberId, kind, payload) => { rows.push({ memberId, kind, payload }); return rows.length; } }; };
@@ -214,45 +230,37 @@ const fakeWeb = (subs = {}, { failWith } = {}) => {
 };
 const INTERVIEW_AT = '2027-01-05T06:00:00.000Z'; // 台灣 14:00
 
-test('系統管理者面試通知：一定寫入站內通知；沒有網頁推播時才用 LINE 備援（依語言，台灣時間）', async () => {
-  const { deps, pushed } = fakeDeps([
-    [/FROM hr_members WHERE worker_id=\$1/, [{ id: 1, line_user_id: 'Uen', role: 'worker', email: null }, { id: 2, line_user_id: 'Uzh', role: 'worker', email: null }]],
-  ], { languages: { Uzh: 'zh' } });
+test('面試通知：一定寫入站內通知；沒有網頁推播時改寄 email 備援（不再用 LINE）', async () => {
+  const { deps, mails } = fakeDeps([
+    [/FROM hr_members WHERE worker_id=\$1/, [{ id: 1, line_user_id: 'Uen', role: 'worker', email: 'uen@example.invalid' }, { id: 2, line_user_id: 'Uzh', role: 'worker', email: null }]],
+  ]);
   const inbox = fakeInbox();
   const sent = await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT, method: 'line', location: '台北辦公室', note: '帶護照' }, { ...deps, inbox, webPush: fakeWeb() });
   assert.equal(sent, 2);
   assert.deepEqual(inbox.rows.map(row => [row.memberId, row.kind, row.payload.interviewAt, row.payload.location]), [[1, 'interview', INTERVIEW_AT, '台北辦公室'], [2, 'interview', INTERVIEW_AT, '台北辦公室']]);
-  assert.match(textTo(pushed, 'Uen'), /Interview notice/);
-  assert.match(textTo(pushed, 'Uen'), /2027\/01\/05 14:00（Taiwan time）/);
-  assert.match(textTo(pushed, 'Uzh'), /面試通知/);
-  assert.match(textTo(pushed, 'Uzh'), /備註：帶護照/);
-
-  const chat = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 3, line_user_id: 'Uc', role: 'worker', email: null }]]], { languages: { Uc: 'zh' } });
-  await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT, method: 'chat' }, { ...chat.deps, inbox: fakeInbox(), webPush: fakeWeb() });
-  assert.match(textTo(chat.pushed, 'Uc'), /面試方式：Kolecion 聊天室/);
+  assert.equal(mails.length, 1, '只有沒收到推播且有 email 的人收到 email 備援');
+  assert.equal(mails[0].to, 'uen@example.invalid');
+  assert.match(mails[0].text, /Interview notice/);
+  assert.match(mails[0].text, /2027\/01\/05 14:00（Taiwan time）/);
 });
 
-test('面試通知：裝置有收到網頁推播就不再花 LINE 額度；推播失效的訂閱會移除；LINE 額度用完（429）也不影響站內通知', async () => {
+test('面試通知：裝置有收到網頁推播就不再寄 email；推播失效的訂閱會移除，改寄 email', async () => {
   const sub = { endpoint: 'https://push.example/1', lang: 'en' };
-  const ok = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: null }]]]);
+  const ok = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: 'u5@example.invalid' }]]]);
   const web = fakeWeb({ 'member:5': [sub] });
   const inbox = fakeInbox();
   assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...ok.deps, inbox, webPush: web }), 1);
   assert.equal(web.sent.length, 1);
   assert.equal(web.sent[0].notice.kind, 'notice');
   assert.match(web.sent[0].notice.title, /Interview notice/);
-  assert.equal(ok.pushed.length, 0, '網頁推播送到了，不用 LINE');
+  assert.equal(ok.mails.length, 0, '網頁推播送到了，不寄 email');
 
-  const gone = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: null }]]]);
+  const gone = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 5, line_user_id: 'U5', role: 'worker', email: 'u5@example.invalid' }]]]);
   const goneWeb = fakeWeb({ 'member:5': [sub] }, { failWith: Object.assign(new Error('gone'), { statusCode: 410 }) });
   assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...gone.deps, inbox: fakeInbox(), webPush: goneWeb }), 1);
   assert.deepEqual(goneWeb.removed, [sub.endpoint]);
-  assert.equal(gone.pushed.length, 1, '推播失效後改用 LINE 備援');
-
-  const quota = fakeDeps([[/FROM hr_members WHERE worker_id=\$1/, [{ id: 6, line_user_id: 'U6', role: 'worker', email: null }]]], { failPushTo: 'U6' });
-  const quotaInbox = fakeInbox();
-  assert.equal(await notifyWorkerInterview({ workerId: 7, interviewAt: INTERVIEW_AT }, { ...quota.deps, inbox: quotaInbox, webPush: fakeWeb() }), 1, 'LINE 失敗仍算站內通知已送達');
-  assert.equal(quotaInbox.rows.length, 1);
+  assert.equal(gone.mails.length, 1, '推播失效後改寄 email 備援');
+  assert.equal(gone.mails[0].to, 'u5@example.invalid');
 });
 
 test('面試通知：沒有啟用中的帳號回傳 0、時間不正確不通知', async () => {
@@ -263,11 +271,11 @@ test('面試通知：沒有啟用中的帳號回傳 0、時間不正確不通知
   assert.equal(inbox.rows.length, 0);
 });
 
-test('報名班別通知：依收件人語言通知工作者，查不到班別或沒有帳號就不發', async () => {
+test('報名班別通知：通知工作者（收件匣三語），查不到班別或沒有帳號就不發', async () => {
   const klass = [{ name: 'A1 班', exam_location: '台北考場', certification_name: '照顧服務員', center_name: '康樂訓練中心', start_on: '2027/02/01', end_on: '2027/04/01', exam_on: '2027/04/10' }];
   const { deps, pushed } = fakeDeps([
     [/FROM hr_tc_classes/, klass],
-    [/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Uen', role: 'worker', email: null }, { line_user_id: 'Uzh', role: 'worker', email: null }]],
+    [/FROM hr_members WHERE worker_id=\$1/, [{ id: 81, line_user_id: 'Uen', role: 'worker', email: null }, { id: 82, line_user_id: 'Uzh', role: 'worker', email: null }]],
   ], { languages: { Uzh: 'zh' } });
   assert.equal(await notifyWorkerEnrolled({ classId: 3, workerId: 7 }, deps), 2);
   assert.match(textTo(pushed, 'Uen'), /Class enrollment notice/);
@@ -278,7 +286,7 @@ test('報名班別通知：依收件人語言通知工作者，查不到班別�
   assert.match(textTo(pushed, 'Uzh'), /開課日：2027\/02\/01/);
   assert.match(textTo(pushed, 'Uzh'), /考試日：2027\/04\/10/);
 
-  const noExam = fakeDeps([[/FROM hr_tc_classes/, [{ ...klass[0], exam_on: null, exam_location: '' }]], [/FROM hr_members WHERE worker_id=\$1/, [{ line_user_id: 'Ux', role: 'worker', email: null }]]]);
+  const noExam = fakeDeps([[/FROM hr_tc_classes/, [{ ...klass[0], exam_on: null, exam_location: '' }]], [/FROM hr_members WHERE worker_id=\$1/, [{ id: 83, line_user_id: 'Ux', role: 'worker', email: null }]]]);
   assert.doesNotMatch(await (async () => { await notifyWorkerEnrolled({ classId: 3, workerId: 7 }, noExam.deps); return textTo(noExam.pushed, 'Ux'); })(), /Exam/);
 
   const missing = fakeDeps([[/FROM hr_tc_classes/, []]]);

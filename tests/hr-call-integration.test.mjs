@@ -69,11 +69,12 @@ test('聊天室有語音與視訊通話按鈕（中英文），/hr 頁面所有�
   const layout = await read('../src/app/hr/layout.jsx');
   assert.equal(layout.split('<HrCallProvider />').length - 1, 1, '共用版面掛一個通話元件');
   assert.ok(layout.includes("import '@/components/hr-call.css';"));
-  assert.ok(layout.includes('session?.user'), '未登入（登入頁）不掛通話元件');
+  assert.ok(!layout.includes('session?.user'), 'layout 不能用伺服器 session 決定掛不掛：站內導航不重渲染，登入後通話元件會掛不上');
+  const provider = await read('../src/components/HrCallProvider.jsx');
+  assert.ok(provider.includes("status !== 'authenticated'"), '未登入時由通話元件自己不啟動連線');
   for (const pagePath of ['../src/app/hr/page.jsx', '../src/app/hr/[tab]/page.jsx', '../src/app/hr/matching/[[...view]]/page.jsx']) {
     assert.ok(!(await read(pagePath)).includes('<HrCallProvider />'), `${pagePath} 不再各自掛，避免換頁卸載通話`);
   }
-  const provider = await read('../src/components/HrCallProvider.jsx');
   assert.ok(provider.includes("addEventListener('hr:start-call'"));
 });
 

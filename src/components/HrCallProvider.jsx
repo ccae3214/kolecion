@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageCircle, Mic, MicOff, MonitorOff, MonitorUp, Phone, PictureInPicture2, PhoneOff, Video, VideoOff, Volume2, VolumeX } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import { CallClient } from '@/lib/hr-call-client';
@@ -366,10 +367,14 @@ export function playCallTone(kind) {
 
 export default function HrCallProvider() {
   const { lang } = useLanguage();
+  // 共用版面一律掛載這個元件（layout 站內導航不重渲染，登入後才掛會掛不上）；
+  // 未登入（登入頁）不啟動通話連線，登入狀態一變成 authenticated 就啟動。
+  const { status } = useSession();
   const [state, setState] = useState(null);
   const clientRef = useRef(null);
 
   useEffect(() => {
+    if (status !== 'authenticated') return undefined;
     const client = new CallClient({ api: callApi, wsUrl, onChange: setState, onSound: playCallTone, loadSfu: () => import('livekit-client') });
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
@@ -385,7 +390,7 @@ export default function HrCallProvider() {
     };
     window.addEventListener('hr:start-call', onStart);
     return () => { window.removeEventListener('hr:start-call', onStart); window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); document.removeEventListener('visibilitychange', resumeAudio); client.stop(); clientRef.current = null; };
-  }, []);
+  }, [status]);
 
   const ringing = !!state && !state.call && state.incoming.length > 0;
   useEffect(() => {

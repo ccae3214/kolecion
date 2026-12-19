@@ -45,9 +45,9 @@
 .member b{color:#14231d;font-size:13px}
 .member small{margin-top:3px;color:#72837a;font-size:12px}
 .member button{flex:none;padding:7px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,#176b54,#1f8366);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
-.messageList{display:flex;flex-direction:column;align-items:flex-start;padding:18px;overflow:auto;max-height:470px;background:linear-gradient(180deg,#f9fcfa,#f2f7f4)}
-.message{width:max-content;max-width:80%;padding:11px 14px;margin:0 0 12px;border:1px solid #e1e9e4;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:0 1px 2px rgba(15,45,33,.05)}
-.messageMine{align-self:flex-end;margin-left:auto;border-radius:16px 4px 16px 16px;background:#e4f3ec;border-color:#b9dccb}
+.messageList{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:18px;overflow-y:auto;max-height:470px;background:linear-gradient(180deg,#f9fcfa,#f2f7f4)}
+.message{width:max-content;max-width:80%;min-width:120px;padding:11px 14px;margin:0 0 12px;border:1px solid #e1e9e4;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:0 1px 2px rgba(15,45,33,.05);align-self:flex-start}
+.messageMine{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;border-radius:16px 4px 16px 16px;background:#e4f3ec;border-color:#b9dccb}
 .messageMeta{display:flex;align-items:center;gap:12px}
 .messageMine .messageMeta{justify-content:flex-end}
 .messageMeta strong{font-size:12.5px;font-weight:800;color:#176b54}

@@ -84,7 +84,9 @@ body .hr-member-shell .hr-member-header-with-reminders::after { display: none; }
 
 @media (max-width: 700px) {
   body .hr-member-shell:not(.hr-embedded) .hr-member-header { flex-wrap: wrap; }
-  body .hr-member-shell:not(.hr-embedded) .hr-member-header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+  body .hr-member-shell:not(.hr-embedded) .hr-member-header-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-left: 0; margin-top: 6px; }
+  body .hr-member-shell:not(.hr-embedded) .hr-member-header-actions label { width: 100%; justify-content: space-between; }
+  body .hr-member-shell:not(.hr-embedded) .hr-member-header-actions select { flex: 1; min-width: 0; }
 }
 
 /* Match the admin workspace's mobile spacing, surfaces and selection state. */

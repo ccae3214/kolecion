@@ -1,10 +1,129 @@
 .workspace{max-width:1100px;margin:0 auto;display:grid;gap:20px}
-.picker{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:20px 24px;border:1px solid rgba(255,255,255,.9);border-radius:20px;background:rgba(255,255,255,.88);box-shadow:0 10px 30px rgba(15,45,33,.06);backdrop-filter:blur(12px)}
-.picker label{display:grid;gap:6px;min-width:260px;font-size:13px;font-weight:700;color:var(--ink-2,#425449)}
-.picker select{min-height:44px;padding:9px 14px;border:1px solid var(--line,#dce6df);border-radius:12px;background:#fff;color:var(--ink,#14231d);font:inherit;font-weight:600}
-.picker p{margin:0;flex:1 1 320px;font-size:13px;line-height:1.65;color:var(--ink-3,#72837a)}
+.pickerHeader{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line-soft,#edf2ee);margin-bottom:20px}
+.pickerTitle{display:grid;gap:4px}
+.pickerTitle h2{margin:0;color:var(--ink,#14231d);font-size:22px;font-weight:800}
+.pickerTitle p{margin:0;color:var(--ink-3,#72837a);font-size:13px}
+.pickerSelect label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--ink-2,#425449)}
+.pickerSelect select{min-width:240px;min-height:42px;padding:8px 14px;border:1px solid var(--line,#dce6df);border-radius:11px;background:#fff;color:var(--ink,#14231d);font:inherit;font-weight:600}
 .banner{margin:0;padding:14px 18px;border:1px solid #f0d3a1;border-radius:14px;background:#fff8ec;color:#7a4a08;font-size:13.5px;line-height:1.65;box-shadow:0 4px 14px rgba(170,105,10,.05)}
 .overview{padding:22px 26px;border:1px solid var(--line-soft,#edf2ee);border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(15,45,33,.05)}
 .overview h2{margin:0 0 12px;color:#176b54;font-size:19px;font-weight:800}
 .stats{display:flex;flex-wrap:wrap;gap:10px 24px;font-size:13.5px;font-weight:600;color:var(--ink-2,#425449)}
 .empty{margin:0;padding:24px;border:1px solid var(--line-soft,#edf2ee);border-radius:20px;background:#fff;color:var(--ink-3,#72837a);font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(15,45,33,.05)}
+
+/* 管理者版的台灣／菲律賓仲介工作區：工作菜單固定在頁面最底下，手機版再往上堆在系統管理員底部選單上方。 */
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
+  position: fixed;
+  top: auto;
+  right: env(safe-area-inset-right, 0px);
+  bottom: 0;
+  left: calc(248px + env(safe-area-inset-left, 0px));
+  z-index: 20;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: auto;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border: 0;
+  border-top: 1px solid var(--line, #e1e9e4);
+  border-radius: 16px 16px 0 0;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 -6px 24px rgba(15, 45, 33, .12);
+  backdrop-filter: blur(14px);
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs::-webkit-scrollbar {
+  display: none;
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink-2, #425449);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:hover {
+  background: var(--g-50, #f2f9f5);
+  color: var(--g-700, #176b54);
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active,
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active:hover {
+  background: linear-gradient(135deg, var(--g-700, #176b54), var(--g-500, #2f9d7c));
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(23, 107, 84, .32);
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  opacity: .8;
+}
+
+:global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button.active svg {
+  opacity: 1;
+}
+
+/* 固定菜單會蓋住內容，補足管理頁的下方留白。 */
+:global(html body div[data-hr-translatable-root] main > div):has(.adminAgencyWorkspace) {
+  padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 720px) {
+  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
+    right: env(safe-area-inset-right, 0px);
+    left: env(safe-area-inset-left, 0px);
+    /* 系統管理員底部選單約 62px；再往上堆一層，視覺上就在它上方。 */
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding: 5px max(8px, env(safe-area-inset-right, 0px)) 5px max(8px, env(safe-area-inset-left, 0px));
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 3px 12px rgba(15, 45, 33, .06);
+  }
+
+  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 72px;
+    min-height: 50px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  :global(html body div[data-hr-translatable-root] .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  :global(html body div[data-hr-translatable-root] main > div):has(.adminAgencyWorkspace) {
+    padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+  }
+}

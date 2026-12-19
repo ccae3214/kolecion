@@ -226,12 +226,25 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const enrollModal = cls => {
     const enrolled = new Set(enrollments.filter(row => Number(row.class_id) === Number(cls.id)).map(row => Number(row.worker_id)));
     const available = students.filter(item => !enrolled.has(Number(item.id)));
-    if (!available.length) { setMessage({ type: 'error', text: '符合資格的工作者都已報名這個班別，沒有可再報名的工作者。' }); return; }
+    if (!available.length) { setMessage({ type: 'error', text: '所有工作者都已報名這個班別，沒有可再報名的工作者。' }); return; }
     setModal({
-      title: `報名到「${cls.name}」${cls.course_name ? `（${cls.certification_name} · ${cls.course_name}）` : ''}`, hint: '只列出初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）或已進入訓練的工作者；報名後工作者頁面會顯示課程日期與證照辦件日期提醒。',
+      title: `報名到「${cls.name}」${cls.course_name ? `（${cls.certification_name} · ${cls.course_name}）` : ''}`, hint: '所有已建立的工作者皆可直接報名（若尚有未核准的必要文件，系統會自動在報名成功時給予提示）。',
       fields: [{ name: 'workerId', label: '工作者', type: 'workerPicker', required: true, options: available.map(item => [item.id, item.name]) }],
       initial: { workerId: '' },
-      submit: values => save('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId }, '已報名工作者'),
+      submit: async values => {
+        setSaving(true);
+        try {
+          const json = await request('POST', { resource: 'enrollment', classId: cls.id, workerId: values.workerId });
+          setModal(null);
+          await load(centerId);
+          if (json.missingDocuments && json.missingDocuments.length > 0) {
+            setMessage({ type: 'success', text: `已成功報名工作者！注意：該學員目前尚缺以下必要文件：${json.missingDocuments.join('、')}。` });
+          } else {
+            setMessage({ type: 'success', text: '已報名工作者' });
+          }
+        } catch (error) { setMessage({ type: 'error', text: error.message }); }
+        finally { setSaving(false); }
+      },
     });
   };
   // 學費收費紀錄：只有系統管理者可以記錄；選「未收費」會撤銷已收費並重新擋住學習頁。

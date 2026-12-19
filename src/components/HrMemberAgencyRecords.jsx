@@ -15,7 +15,7 @@ const statusColumn = { label: '狀態', as: 'badge', cell: statusText, cardCell:
 const wrap = 'hr-member-table-wrap';
 
 export function HrAgencyEmployerRecords({ data, onEdit }) {
-  return <section className="hr-member-card"><div className="card-title"><h2>所屬雇主</h2></div>{data.employers.length ? <HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
+  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>所屬雇主</h2></div>{data.employers.length ? <HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
     { label: '雇主／客戶', as: 'title', cell: item => item.name },
     { label: '類型', cell: typeText },
     { label: '聯絡人', cell: item => item.contact_name || '—' },
@@ -29,7 +29,7 @@ export function HrAgencyCaseRecords({ data, onStatus, onProgress }) {
     const completed = steps.filter(step => step.started_on || step.completed_on || step.note).length;
     return <>{completed}/{steps.length} 項已更新</>;
   };
-  return <section className="hr-member-card"><h2>雇主案件與工作者進度</h2><HrRecordTable wrapClassName={wrap} rows={data.cases} columns={[
+  return <section className="hr-member-card" style={{ padding: '16px 20px', marginTop: '16px' }}><h2 style={{ fontSize: '17px', margin: '0 0 12px' }}>雇主案件與工作者進度</h2><HrRecordTable wrapClassName={wrap} rows={data.cases} columns={[
     { label: '案件編號', cell: item => item.case_number },
     { label: '雇主', cell: item => item.employer_name },
     { label: '工作者', as: 'title', cell: item => item.worker_name },
@@ -55,7 +55,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
       </>}
     </>;
   };
-  return <section className="hr-member-card"><div className="card-title"><h2>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button onClick={() => onAdd()}>新增工作者</button>}</div>{data.workers.length ? <HrRecordTable wrapClassName={wrap} rows={data.workers} columns={[
+  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button style={{ minHeight: '36px', padding: '0 14px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => onAdd()}>新增工作者</button>}</div>{data.workers.length ? <HrRecordTable wrapClassName={wrap} rows={data.workers} columns={[
     { label: '姓名', as: 'title', cell: item => <button className="worker-link" onClick={() => onProfile(item)}>{item.name}</button>, cardCell: item => item.name },
     { label: '國籍', cell: item => item.nationality || '—' },
     { label: '工作意向', cell: item => item.job_preference || '—' },

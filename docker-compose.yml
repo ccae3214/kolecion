@@ -119,7 +119,7 @@ services:
       - PROXIED=${CLOUDFLARE_PROXIED:-true}
       - RRTYPE=A
       - CRON=${CLOUDFLARE_DDNS_CRON:-*/5 * * * *}
-    restart: "no"
+    restart: unless-stopped
 
   # 通話的 TURN 中繼伺服器（coturn，選配：docker-compose --profile turn up -d）。
   # 兩邊的網路無法直連時（例如手機行動網路），聲音與影像會經過這裡轉送。

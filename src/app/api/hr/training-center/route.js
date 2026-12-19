@@ -56,11 +56,8 @@ const scope = (ctx, centerId) => {
   if (ctx.self && Number(centerId) !== Number(ctx.centerId)) throw new Refuse('沒有權限操作其他訓練中心的資料。', 403);
 };
 
-// 可報名的工人：初步文件審核已通過（LCR Form 1-A、PSA 出生證明、護照三取二），或已進入訓練。
-// 與 /api/hr 的訓練中心名單（trainingRoster）使用同一規則，名單上的工人才一定報名得了班別。
-const ELIGIBLE_WORKERS_SQL = `SELECT w.id, w.name FROM hr_workers w LEFT JOIN hr_worker_health_training h ON h.worker_id=w.id
-  WHERE EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.entry_gate AND d.applicable)
-    AND (COALESCE(h.training_status,'not_scheduled')<>'not_scheduled' OR NOT ${entryGateClosedSql('w.id')})
+// 可報名的工人：不限制文件是否備齊，只要有建立工人資料即可報名；但在加入或報名時會提示缺少的必要文件。
+const ELIGIBLE_WORKERS_SQL = `SELECT w.id, w.name FROM hr_workers w
   ORDER BY w.name, w.id`;
 
 // 工人必須報名了該單元所屬課程的班別，才算這個課程的學員（取消報名後就不再顯示學習紀錄）。
@@ -283,17 +280,19 @@ export async function POST(request) {
       if (!cls) throw new Refuse('請選擇班別。');
       scope(ctx, cls.center_id);
       if (!validId(body.workerId)) throw new Refuse('請選擇工作者。');
-      const worker = (await query(ELIGIBLE_WORKERS_SQL)).find(item => Number(item.id) === Number(body.workerId));
-      if (!worker) throw new Refuse('這位工作者尚未通過初步文件審核，暫時不能報名班別。');
+      const worker = (await query('SELECT id, name FROM hr_workers WHERE id=$1', [body.workerId]))[0];
+      if (!worker) throw new Refuse('找不到這位工作者。');
+      const missingDocs = await query("SELECT name FROM hr_worker_documents WHERE worker_id=$1 AND required AND applicable AND status<>'approved'", [worker.id]);
+      const missingList = missingDocs.map(row => row.name);
       if (cls.capacity) {
         const used = await one('SELECT COUNT(*)::int AS n FROM hr_tc_enrollments WHERE class_id=$1', [cls.id]);
         if (used.n >= cls.capacity) throw new Refuse('這個班別已額滿。', 409);
       }
       const saved = await one('INSERT INTO hr_tc_enrollments(class_id, worker_id) VALUES($1,$2) ON CONFLICT(class_id, worker_id) DO NOTHING RETURNING id', [cls.id, worker.id]);
-      if (saved) await record(ctx, { centerId: cls.center_id, action: 'enroll', resource: 'enrollment', id: saved.id, name: worker.name, detail: cls.name, phrase: `將${worker.name}報名到${cls.name}班` });
-      // 通知工作者本人（只有這次真的新增報名才發；失敗只寫 log，不影響報名）。
+      const noticeText = missingList.length > 0 ? `已將${worker.name}報名到${cls.name}班（注意：該學員目前尚缺以下必要文件：${missingList.join('、')}）` : `將${worker.name}報名到${cls.name}班`;
+      if (saved) await record(ctx, { centerId: cls.center_id, action: 'enroll', resource: 'enrollment', id: saved.id, name: worker.name, detail: `${cls.name}${missingList.length ? ` (缺: ${missingList.join(', ')})` : ''}`, phrase: noticeText });
       if (saved) await notifyWorkerEnrolled({ classId: cls.id, workerId: worker.id }).catch(error => console.error('hr_tc_enroll_notice_failed', error?.message || 'Error'));
-      return NextResponse.json({ ok: true, id: saved?.id || null });
+      return NextResponse.json({ ok: true, id: saved?.id || null, missingDocuments: missingList });
     }
     if (!TABLES[resource]) throw new Refuse('不支援的項目。');
     let centerId;

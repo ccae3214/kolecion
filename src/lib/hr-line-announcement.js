@@ -1,7 +1,7 @@
 // 一次性公告：通知改到 APP 後，透過 LINE 廣播告訴所有好友（會員）。
 // 用資料表記錄已送出，伺服器重啟不會重複廣播；失敗只記 log，下次啟動再試。
 
-export const ANNOUNCEMENT_KEY = 'notifications-moved-to-app-2026-12-19';
+export const ANNOUNCEMENT_KEY = 'notifications-moved-to-app-2026-12-19-v2';
 
 export const ANNOUNCEMENT_MESSAGES = [
   { type: 'text', text: '📢 克雷迅通知方式變更\n\n系統通知（文件審核、訓練與考試提醒、證件到期、來電與聊天訊息等）已從 LINE 改到克雷迅 APP 網頁，LINE 下方選單也已移除。\n\n請開啟 kolecion.cc，把 APP 加到手機主畫面，並在 APP 裡開啟通知開關，之後就能直接收到通知。LINE 登入不受影響。' },
@@ -41,7 +41,15 @@ let started = false;
 export function startLineAnnouncement() {
   if (started) return;
   started = true;
-  sendLineAnnouncementOnce()
-    .then(result => { if (result.sent) console.log('hr_line_announcement_sent'); })
-    .catch(error => console.error('hr_line_announcement_failed', error?.message || 'Error'));
+  // 啟動當下資料庫可能還沒就緒：失敗就隔一段時間重試，最多 6 次（成功或已送過就停）。
+  const attempt = async (left) => {
+    try {
+      const result = await sendLineAnnouncementOnce();
+      console.log('hr_line_announcement_result', JSON.stringify(result));
+    } catch (error) {
+      console.error('hr_line_announcement_failed', error?.message || 'Error');
+      if (left > 0) setTimeout(() => attempt(left - 1), 30000).unref?.();
+    }
+  };
+  attempt(5);
 }

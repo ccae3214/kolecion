@@ -6,6 +6,8 @@
 // - 表單文字固定中英對照（和紙本表單一致）；畫面按鈕與提示才依語言切換。
 // - 公司代表欄位與見證人欄位是公司端／現場簽署用，線上版不含。
 
+import { displayPersonName } from './person-name.js';
+
 export const FORM_CODE = 'KLC-CLT-001';
 export const FORM_VERSION = '1.0';
 export const FORM_EFFECTIVE_DATE = '2026/09/06';
@@ -124,8 +126,13 @@ export function taipeiToday(now = new Date()) {
   return now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
 }
 
-// 簽名要一致：忽略大小寫與多餘空白。
-export const sameName = (a, b) => collapse(a).toLocaleLowerCase('en-US') === collapse(b).toLocaleLowerCase('en-US') && collapse(a) !== '';
+// 簽名要一致：忽略大小寫、多餘空白與姓名格式差異。系統裡的工人姓名是「姓氏 / 名字 / 中間名」格式，
+// 工人自然會打「名字 中間名 姓氏」（或護照的「姓氏, 名字 中間名」），這些都算同一個姓名，不能擋下簽署。
+const nameTokens = value => collapse(value).toLocaleLowerCase('en-US').replace(/[/,.]/g, ' ').split(/\s+/).filter(Boolean).sort();
+export const sameName = (a, b) => {
+  const left = nameTokens(a); const right = nameTokens(b);
+  return left.length > 0 && left.length === right.length && left.every((token, index) => token === right[index]);
+};
 
 export function isSignatureImage(value) {
   const data = String(value || '');
@@ -135,7 +142,7 @@ export function isSignatureImage(value) {
 // 簽署：回傳 { error: code } 或 { value }。value 的 data 是存進資料庫的內容（不含簽名圖與簽名姓名）。
 export function normalizeConsentInput(body, today = taipeiToday()) {
   if (!body || typeof body !== 'object') return { error: 'bad_body' };
-  const fullName = collapse(body.fullName);
+  const fullName = displayPersonName(collapse(body.fullName)); // 存自然順序，不要把系統的「姓氏 / 名字」格式寫進同意書
   if (!fullName || fullName.length > 100) return { error: 'bad_name' };
   const passportNo = collapse(body.passportNo).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9 -]{2,39}$/.test(passportNo)) return { error: 'bad_passport' };
@@ -158,7 +165,7 @@ export function normalizeConsentInput(body, today = taipeiToday()) {
   if (courses.includes('other') && (!courseOther || courseOther.length > 60)) return { error: 'bad_course_other' };
   const accepted = body.accepted && typeof body.accepted === 'object' ? body.accepted : {};
   if (!CONSENT_SECTIONS.every(key => accepted[key] === true)) return { error: 'not_accepted' };
-  const signatureName = collapse(body.signatureName);
+  const signatureName = displayPersonName(collapse(body.signatureName));
   if (!sameName(signatureName, fullName)) return { error: 'bad_signature_name' };
   if (!isSignatureImage(body.signatureImage)) return { error: 'bad_signature' };
   const lang = ['zh', 'en', 'tl'].includes(body.lang) ? body.lang : 'en';
@@ -175,7 +182,7 @@ export function consentPrefill(worker) {
   const profile = worker?.resume_profile && typeof worker.resume_profile === 'object' ? worker.resume_profile : {};
   const gender = String(profile.gender || '').trim().toLowerCase();
   return {
-    fullName: text(worker?.name),
+    fullName: displayPersonName(text(worker?.name)), // 系統格式「姓氏 / 名字 / 中間名」轉成護照上的自然順序再預填
     passportNo: '',
     gender: ['male', 'm', '男', '男性'].includes(gender) ? 'male' : ['female', 'f', '女', '女性'].includes(gender) ? 'female' : '',
     birthDate: isIsoDate(profile.birthDate) ? text(profile.birthDate) : '',

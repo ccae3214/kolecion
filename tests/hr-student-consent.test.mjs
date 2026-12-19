@@ -36,6 +36,11 @@ test('日期、簽名比對、簽名圖的基本檢查', () => {
   for (const bad of ['1995-02-30', '95-01-01', '', null]) assert.equal(isIsoDate(bad), false, String(bad));
   assert.equal(sameName(' Maria   Santos ', 'maria santos'), true);
   assert.equal(sameName('Maria', 'Maria Santos'), false);
+  // 系統姓名格式「姓氏 / 名字 / 中間名」與工人自然打法、護照格式都算同一人
+  assert.equal(sameName('Maria Cruz Santos', 'Santos / Maria / Cruz'), true);
+  assert.equal(sameName('Santos, Maria Cruz', 'Santos / Maria / Cruz'), true);
+  assert.equal(sameName('Ma. Clara Santos', 'Santos / Ma Clara'), true);
+  assert.equal(sameName('Maria Reyes Santos', 'Santos / Maria / Cruz'), false, '中間名不同仍擋下');
   assert.equal(sameName('', ''), false);
   assert.equal(isSignatureImage(IMAGE), true);
   for (const bad of ['', null, 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,short', `data:image/png;base64,${'A'.repeat(MAX_SIGNATURE_LENGTH)}`, `data:image/png;base64,${'<'.repeat(200)}`, 'https://x/y.png']) assert.equal(isSignatureImage(bad), false, String(bad).slice(0, 40));
@@ -83,6 +88,9 @@ test('預填：帶入姓名、電話、Email、性別、生日、地址；護照
   assert.equal(consentPrefill({ name: 'A', resume_profile: { gender: 'Male', birthDate: 'bad' } }).gender, 'male');
   assert.equal(consentPrefill({ name: 'A', resume_profile: { birthDate: 'bad' } }).birthDate, '');
   assert.equal(consentPrefill(null).fullName, '');
+  // 系統裡的工人姓名是「姓氏 / 名字 / 中間名」，預填要轉成護照上的自然順序
+  assert.equal(consentPrefill({ name: 'Santos / Maria / Cruz' }).fullName, 'Maria Cruz Santos');
+  assert.equal(consentPrefill({ name: 'Santos / Maria' }).fullName, 'Maria Santos');
 });
 
 test('權限：工人本人簽署；管理者與訓練中心只能查看；其他角色不行', () => {
@@ -218,4 +226,13 @@ test('英文：畫面文字與每個錯誤代碼都有中英文，欄位一一�
   const keysOf = block => [...block.matchAll(/^\s{4}([a-zA-Z]+):/gm)].map(match => match[1]).sort();
   assert.deepEqual(keysOf(en), keysOf(zh), '中英文文案欄位不一致');
   assert.ok(!/[\u4e00-\u9fff]/.test(en.replace(/\/\/.*$/gm, '')), '英文文案不能夾中文');
+});
+
+test('簽署：姓名用系統格式或自然順序都可以，存進同意書的是自然順序', () => {
+  const slash = normalizeConsentInput(valid({ fullName: 'Santos / Maria / Cruz', signatureName: 'Maria Cruz Santos' }), TODAY);
+  assert.equal(slash.error, undefined, '預填是系統格式、簽名打自然順序不能被擋');
+  assert.equal(slash.value.data.fullName, 'Maria Cruz Santos');
+  assert.equal(slash.value.signatureName, 'Maria Cruz Santos');
+  const passport = normalizeConsentInput(valid({ fullName: 'Maria Cruz Santos', signatureName: 'Santos, Maria Cruz' }), TODAY);
+  assert.equal(passport.error, undefined, '護照的「姓氏, 名字 中間名」格式也可以');
 });

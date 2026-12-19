@@ -35,6 +35,11 @@ export const PHILIPPINES_DEPARTURE_STEPS = ['oec', 'visa'];
 
 export const OWNER_LABELS = { training_center: '訓練中心', philippines: '菲律賓仲介', taiwan: '台灣仲介' };
 
+// 暫時隱藏台灣仲介處理的申請程序：畫面不顯示、案件階段不檢查（資料保留，之後改回 false 即恢復）。
+export const HIDE_TAIWAN_AGENCY_STEPS = true;
+export const isHiddenStep = stepKey => HIDE_TAIWAN_AGENCY_STEPS && STEP_OWNERS[stepKey] === 'taiwan';
+export const visibleSteps = steps => (steps || []).filter(step => !isHiddenStep(step.step_key));
+
 // 誰可以編輯某個申請程序。role / agencyType 取自登入者（principal）。
 export function canManageStep(role, agencyType, stepKey) {
   if (role === 'admin') return true;
@@ -96,6 +101,7 @@ export function computeCaseStage({ gateClosed, documentsOpen, trainingStatus, ce
   if (documentsOpen) return 'documents';
   if (!['completed', 'certified'].includes(trainingStatus) || certificationOpen) return 'medical_training';
   if (!oecDone || !visaDone) return 'application';
+  if (HIDE_TAIWAN_AGENCY_STEPS) return 'completed'; // 台灣仲介事項暫時隱藏，不檢查抵台與在台文件
   if (!arrived || medicalStatus !== 'passed' || !arrivalDocsDone) return 'arrangement';
   return 'completed';
 }
@@ -105,7 +111,7 @@ export function nextActionForStage(stage) {
   switch (stage) {
     case 'medical_training': return `由${OWNER_LABELS.training_center}安排訓練`;
     case 'application': return `由${OWNER_LABELS.philippines}辦理 OEC 與簽證`;
-    case 'arrangement': return `由${OWNER_LABELS.taiwan}安排抵台體檢並辦理在台文件`;
+    case 'arrangement': return HIDE_TAIWAN_AGENCY_STEPS ? '' : `由${OWNER_LABELS.taiwan}安排抵台體檢並辦理在台文件`;
     default: return '';
   }
 }

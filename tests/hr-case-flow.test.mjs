@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canManageStep, canUpdateWorkflow, summarizeSteps, computeCaseStage, nextActionForStage,
-  STEP_OWNERS, TAIWAN_ARRIVAL_STEPS,
+  STEP_OWNERS, TAIWAN_ARRIVAL_STEPS, isHiddenStep, visibleSteps,
 } from '../src/lib/hr-case-flow.js';
 
 const base = { gateClosed: false, documentsOpen: false, trainingStatus: 'completed', certificationOpen: false, medicalStatus: 'passed', oecDone: true, visaDone: true, arrived: true, arrivalDocsDone: true };
@@ -14,9 +14,10 @@ test('階段依序推進：文件 → 訓練 → OEC／簽證 → 抵台 → 完
   assert.equal(computeCaseStage({ ...base, certificationOpen: true }), 'medical_training');
   assert.equal(computeCaseStage({ ...base, oecDone: false }), 'application');
   assert.equal(computeCaseStage({ ...base, visaDone: false }), 'application');
-  assert.equal(computeCaseStage({ ...base, arrived: false, medicalStatus: 'not_scheduled', arrivalDocsDone: false }), 'arrangement');
-  assert.equal(computeCaseStage({ ...base, medicalStatus: 'scheduled' }), 'arrangement');
-  assert.equal(computeCaseStage({ ...base, arrivalDocsDone: false }), 'arrangement');
+  // 台灣仲介事項暫時隱藏：OEC／簽證完成後不檢查抵台與在台文件，直接完成
+  assert.equal(computeCaseStage({ ...base, arrived: false, medicalStatus: 'not_scheduled', arrivalDocsDone: false }), 'completed');
+  assert.equal(computeCaseStage({ ...base, medicalStatus: 'scheduled' }), 'completed');
+  assert.equal(computeCaseStage({ ...base, arrivalDocsDone: false }), 'completed');
   assert.equal(computeCaseStage(base), 'completed');
 });
 
@@ -73,6 +74,12 @@ test('訓練只有訓練中心與管理者；抵台體檢只有台灣仲介與�
 test('下一步提示指出負責單位', () => {
   assert.match(nextActionForStage('medical_training'), /訓練中心/);
   assert.match(nextActionForStage('application'), /菲律賓仲介.*OEC.*簽證/);
-  assert.match(nextActionForStage('arrangement'), /台灣仲介.*體檢.*在台文件/);
+  assert.equal(nextActionForStage('arrangement'), ''); // 台灣仲介事項暫時隱藏
   assert.equal(nextActionForStage('completed'), '');
+});
+
+test('台灣仲介的申請程序暫時隱藏，其他單位不受影響', () => {
+  for (const key of Object.keys(STEP_OWNERS).filter(k => STEP_OWNERS[k] === 'taiwan')) assert.equal(isHiddenStep(key), true, key);
+  for (const key of ['oec', 'visa', 'match_date', 'passport', 'expected_entry']) assert.equal(isHiddenStep(key), false, key);
+  assert.deepEqual(visibleSteps([{ step_key: 'oec' }, { step_key: 'arc' }, { step_key: 'actual_entry' }]).map(s => s.step_key), ['oec']);
 });

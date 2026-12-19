@@ -6,7 +6,7 @@ import {
   WORKER_PROGRESS_STEPS, cleanStepDetail, isValidDateText, pickLatestStep, statusSetFor,
 } from '@/lib/hr-worker-progress';
 import {
-  OWNER_LABELS, STEP_OWNERS, WORKFLOW_DENIED_MESSAGES, canManageStep, canTransition, canUpdateWorkflow, workflowBlockReason,
+  OWNER_LABELS, STEP_OWNERS, WORKFLOW_DENIED_MESSAGES, canManageStep, canTransition, canUpdateWorkflow, workflowBlockReason, isHiddenStep,
 } from '@/lib/hr-case-flow';
 import { refreshWorkerCases, workerHasArrived } from '@/lib/hr-case-stage';
 import { entryGateClosedSql, visaStepBlockedByTdos } from '@/lib/hr-requirements';
@@ -123,7 +123,7 @@ export async function GET(request, { params }) {
 
     const workerStepMap = new Map(workerSteps.map(item => [item.step_key, item]));
     const caseStepMap = new Map(caseSteps.map(item => [item.step_key, item]));
-    const steps = WORKER_PROGRESS_STEPS.map(([stepKey, label]) => {
+    const steps = WORKER_PROGRESS_STEPS.filter(([stepKey]) => !isHiddenStep(stepKey)).map(([stepKey, label]) => {
       const picked = pickLatestStep(workerStepMap.get(stepKey), caseStepMap.get(stepKey));
       return applyAutoStep({
         step_key: stepKey, label,
@@ -139,7 +139,7 @@ export async function GET(request, { params }) {
         is_admin: access.isAdmin,
         can_update_training: canUpdateWorkflow(principal.role, principal.agency_type, 'training'),
         can_update_medical: canUpdateWorkflow(principal.role, principal.agency_type, 'medical'),
-        manageable_steps: WORKER_PROGRESS_STEPS.map(([key]) => key).filter(key => canManageStep(principal.role, principal.agency_type, key)),
+        manageable_steps: WORKER_PROGRESS_STEPS.map(([key]) => key).filter(key => !isHiddenStep(key) && canManageStep(principal.role, principal.agency_type, key)),
       },
       health: {
         medical_status: health[0]?.medical_status || 'not_scheduled',

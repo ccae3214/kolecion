@@ -9,7 +9,7 @@ import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
 import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
-import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES } from '@/lib/hr-case-flow';
+import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES, visibleSteps } from '@/lib/hr-case-flow';
 import { refreshCaseStage as refreshStage } from '@/lib/hr-case-stage';
 import { isWithdrawnRecommendation, CASE_DELETED_MARKER } from '@/lib/hr-candidate-withdrawal';
 import { autoMatchNote } from '@/lib/hr-hire-revert';
@@ -292,7 +292,7 @@ export async function GET() {
     const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
       submissions: allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id))), requirements: visibleRequirements });
     const certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
-    const applicationSteps = allApplicationSteps.filter(item => caseIds.has(Number(item.case_id)));
+    const applicationSteps = visibleSteps(allApplicationSteps.filter(item => caseIds.has(Number(item.case_id))));
     const acknowledgments = principal.role === 'worker' && caseIds.size ? await query('SELECT case_id,ack_key,confirmed_at FROM hr_case_acknowledgments WHERE case_id = ANY($1::bigint[])', [[...caseIds]]) : [];
     const relatedActivity = allActivity.filter(item => privateCaseIds.has(Number(item.case_id)));
     const activity = principal.role === 'admin' ? relatedActivity : relatedActivity.map(({ actor_email, ...item }) => item);

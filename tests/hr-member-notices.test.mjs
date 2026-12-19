@@ -66,7 +66,8 @@ test('里程碑排程：階段還沒更新（回傳 null）會依 delays 重試�
   assert.equal(queueStageMilestoneNotice({ caseId: 5, fromStage: 'documents', toStage: 'application' }, { force: true, delays: [1, 1], deps: pending }), true);
   const broken = { run: async () => { throw new Error('db down'); } };
   queueStageMilestoneNotice({ caseId: 6, fromStage: 'documents', toStage: 'arrangement' }, { force: true, delays: [1], deps: broken });
-  await new Promise(resolve => setTimeout(resolve, 40));
+  for (let i = 0; i < 100 && attempts < 2; i++) await new Promise(resolve => setTimeout(resolve, 20));
+  await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(attempts, 2, '第一次不是目標階段，再試一次');
   assert.ok(errors.mock.calls.some(call => call.arguments[0] === 'hr_stage_notice_failed'));
 });

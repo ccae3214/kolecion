@@ -66,6 +66,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const [error, setError] = useState('');
   const [openProcessCases, setOpenProcessCases] = useState({});
   const [matchingQuery, setMatchingQuery] = useState('');
+  const [progressQuery, setProgressQuery] = useState('');
   const [collapsedOrders, setCollapsedOrders] = useState({});
 
   const isTaiwan = type === 'taiwan';
@@ -120,6 +121,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
         ['start', '工作起點', LayoutDashboard],
         ['matching', '需求與配對', Building2],
         ['agencyEmployer', '工作者資料', UsersRound],
+        ['progressManage', '進度管理', Route],
         ['documents', '必要文件', FileText],
         ['process', '來台程序', Route],
         ['auditLog', '操作紀錄', History],
@@ -316,6 +318,32 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
             <HrAgencyWorkerRequests key={`worker-requests-${agency.id}`} agencyId={agency.id} onChanged={refresh} />
             <HrAgencyWorkerRecords data={{ ...own, agencyId: agency.id }} philippines={true} onAdd={() => { setEditingWorker(null); setWorkerForm({ name: '', nationality: '菲律賓', phone: '', email: '', jobPreference: '家庭看護', notes: '', resumeProfile: {} }); setWorkerEditorOpen(true); }} onProfile={openWorker} onProgress={openWorker} onResume={downloadResume} resumeLoading={resumeLoading} onEdit={worker => { setEditingWorker(worker); setWorkerForm({ name: worker.name, nationality: worker.nationality || '菲律賓', phone: worker.phone || '', email: worker.email || '', jobPreference: worker.job_preference || '家庭看護', notes: worker.notes || '', resumeProfile: worker.resume_profile || {} }); setWorkerEditorOpen(true); }} onToggle={toggleWorker} onDelete={deleteWorker} />
           </>}
+        </div>}
+
+        {activeTab === 'progressManage' && !isTaiwan && <div style={{ marginTop: 20 }} className="hr-member-card">
+          <h2>進度管理</h2>
+          <p style={{ color: '#5b6b62' }}>每位工作者的文件進度與案件階段一覽，點「進度安排」進去填護照、TDOS、簽證等日期。</p>
+          <input value={progressQuery} onChange={event => setProgressQuery(event.target.value)} placeholder="搜尋工作者姓名" style={{ width: '100%', minHeight: 44, padding: '8px 14px', borderRadius: 12, border: '1px solid #d3dfd8', marginBottom: 14, boxSizing: 'border-box' }} />
+          {own.workers.filter(worker => !progressQuery.trim() || String(worker.name || '').toLowerCase().includes(progressQuery.trim().toLowerCase())).map(worker => {
+            const docs = own.requirements.filter(item => Number(item.worker_id) === Number(worker.id) && item.required && item.applicable);
+            const approved = docs.filter(item => item.status === 'approved').length;
+            const returned = docs.filter(item => item.status === 'returned').length;
+            const missing = docs.filter(item => item.status === 'missing').length;
+            const workerCase = own.cases.find(item => Number(item.worker_id) === Number(worker.id));
+            const pct = docs.length ? Math.round(approved / docs.length * 100) : 0;
+            return <div key={worker.id} style={{ padding: '14px 16px', marginBottom: 10, border: '1px solid #e3ebe6', borderLeft: `4px solid ${returned ? '#dc2626' : pct === 100 ? '#2f9d7c' : '#d9a441'}`, borderRadius: 14, background: '#fff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <strong>{worker.name}</strong>
+                <span style={{ color: '#5b6b62', fontSize: '.9rem' }}>{workerCase ? `${workerCase.case_number || ''} · 階段 ${workerCase.stage || '-'}` : '尚未有案件'}</span>
+              </div>
+              <div style={{ height: 8, borderRadius: 999, background: '#e8efea', margin: '10px 0 6px' }}><div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: '#2f9d7c' }} /></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ color: '#5b6b62', fontSize: '.9rem' }}>必要文件 {approved}/{docs.length} 已合格{missing ? ` · 待收件 ${missing}` : ''}{returned ? ` · 退件 ${returned}` : ''}</span>
+                <button type="button" onClick={() => openWorker(worker)} style={{ padding: '8px 18px', border: 0, borderRadius: 11, background: 'linear-gradient(135deg,#176b54,#2f9d7c)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>進度安排</button>
+              </div>
+            </div>;
+          })}
+          {!own.workers.length && <p>這家仲介目前沒有工作者。</p>}
         </div>}
 
         {activeTab === 'documents' && <div style={{ marginTop: 20 }}>

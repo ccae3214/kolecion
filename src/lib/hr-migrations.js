@@ -29,6 +29,7 @@ import { ensureWorkerPhotoSchema, migrateLegacyWorkerPhotos } from '@/lib/hr-wor
 import { ensureTrainingCenterEntitySchema } from '@/lib/hr-training-center-entity';
 import { ensureWorkerStatusSyncSchema } from '@/lib/hr-worker-status-sync';
 import { ensureDocumentCheckSchema } from '@/lib/hr-document-precheck-store';
+import { refreshDefaultCourseContent } from '@/lib/hr-tc-course-refresh-store';
 
 // 啟動時補齊資料表/欄位。
 export const MIGRATION_STEPS = [
@@ -71,6 +72,11 @@ export const MIGRATION_STEPS = [
   // 台灣仲介事項暫時隱藏：停在「抵台安排」階段的案件直接改為完成（不發通知，資料保留）。
   ['hide-taiwan-agency-steps', async () => {
     await pool.query("UPDATE hr_cases SET stage='completed',updated_at=NOW() WHERE stage='arrangement'");
+  }],
+  // 中文 A1 例句/對話生活化：已匯入的預設課程單元，內容仍是舊版才更新（手動編輯過的不覆蓋）。
+  ['tc-course-content-refresh', async () => {
+    const updated = await refreshDefaultCourseContent(pool);
+    if (updated) console.info('tc_course_content_refresh', updated);
   }],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];

@@ -50,13 +50,13 @@ export default [
 老師 | lǎoshī | teacher | guro
 同學 | tóngxué | classmate | kaklase`,
     dialogue: `A：老師好！ | Lǎoshī hǎo! | Hello, teacher! | Magandang araw po, titser!
-B：同學好！請聽。 | Tóngxué hǎo! Qǐng tīng. | Hello, class! Please listen. | Magandang araw, mga estudyante! Makinig kayo.
+B：同學好！先聽我說喔。 | Tóngxué hǎo! Xiān tīng wǒ shuō o. | Hello, class! Listen to me first, okay? | Magandang araw, mga estudyante! Makinig muna kayo sa akin, ha?
 A：老師，對不起，我聽不懂。 | Lǎoshī, duìbuqǐ, wǒ tīng bù dǒng. | Teacher, sorry, I do not understand. | Titser, pasensya na po, hindi ko po naintindihan.
 B：沒問題。我說慢一點。 | Méi wèntí. Wǒ shuō màn yìdiǎn. | No problem. I will speak more slowly. | Walang problema. Babagalan ko ang pagsasalita.
 A：請再說一次。 | Qǐng zài shuō yí cì. | Please say it again. | Pakiulit po.
 B：媽、麻、馬、罵。 | Mā, má, mǎ, mà. | mā, má, mǎ, mà: the four tones. | mā, má, mǎ, mà: ang apat na tono.
 A：媽、麻、馬、罵。 | Mā, má, mǎ, mà. | mā, má, mǎ, mà (repeating). | mā, má, mǎ, mà (inuulit).
-B：很好！ | Hěn hǎo! | Very good! | Napakahusay!
+B：很好，就是這樣！ | Hěn hǎo, jiùshì zhèyàng! | Very good, that's it! | Napakahusay, ganyan nga!
 A：謝謝老師！ | Xièxie lǎoshī! | Thank you, teacher! | Salamat po, titser!
 B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
   },
@@ -69,10 +69,10 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
     topics_tl: 'Layunin: bumati, magpasalamat at humingi ng paumanhin, sabihin ang iyong pangalan, nasyonalidad at trabaho, at tawagin nang tama ang pamilya ng amo. Pattern: 我是 + nasyonalidad o trabaho (我是菲律賓人), 我叫 + pangalan, 你叫什麼名字？, ……呢？. Bigkas: ang 不 sa 不客氣 ay bú bago ang ika-4 na tono; ang 不 sa 不好意思 ay bù bago ang ika-3 na tono; isulat ang kudlit sa zǎo\'ān at wǎn\'ān. Bigkas sa Taiwan: ang 誰 ay karaniwang shéi. Kultura: sa Taiwan, madalas tumango at ngumiti sa halip na makipagkamay; sabihin ang 不好意思 bago humingi ng tulong o magtanong; tawagin ang matatanda na 阿公 at 阿嬤, at ang amo na 先生, 太太 o 老闆. Galing sa Taiwanese ang 阿公 at 阿嬤; ang mga pamilyang nagsasalita ng Mandarin ay madalas magsabi ng 爺爺 at 奶奶, at 外公 at 外婆 para sa mga magulang ng nanay, kaya sundin ang nakasanayan ng pamilya.',
     examples: `我是菲律賓人。 | Wǒ shì Fēilǜbīnrén. | I am Filipino. | Pilipino ako.
 我叫安娜。 | Wǒ jiào Ānnà. | My name is Anna. | Ang pangalan ko ay Anna.
-我不是台灣人。 | Wǒ bú shì Táiwānrén. | I am not Taiwanese. | Hindi ako Taiwanese.
+我是菲律賓人，不是台灣人。 | Wǒ shì Fēilǜbīnrén, bú shì Táiwānrén. | I'm Filipino, not Taiwanese. | Pilipino ako, hindi Taiwanese.
 你叫什麼名字？ | Nǐ jiào shénme míngzi? | What is your name? | Ano ang pangalan mo?
-我是看護，她是幫傭。 | Wǒ shì kānhù, tā shì bāngyōng. | I am a caregiver, she is a domestic helper. | Caregiver ako, kasambahay naman siya.
-阿嬤也可以叫奶奶。 | Ámà yě kěyǐ jiào nǎinai. | Grandma can also be called nǎinai. | Puwede ring tawaging nǎinai si Lola.`,
+我做看護，她做幫傭。 | Wǒ zuò kānhù, tā zuò bāngyōng. | I work as a caregiver, and she works as a domestic helper. | Caregiver ang trabaho ko, kasambahay naman ang sa kanya.
+有的家叫阿嬤，有的家叫奶奶。 | Yǒu de jiā jiào ámà, yǒu de jiā jiào nǎinai. | Some families say ámà, others say nǎinai. | Sa ibang pamilya ámà ang tawag, sa iba naman nǎinai.`,
     vocabulary: `你好 | nǐ hǎo | hello | kumusta
 您好 | nín hǎo | hello (polite) | magandang araw po
 早安 | zǎo'ān | good morning | magandang umaga
@@ -131,12 +131,12 @@ B：不客氣。 | Bú kèqì. | You are welcome. | Walang anuman.`,
 外婆 | wàipó | grandma (mother's mother) | lola (ina ng nanay)
 年輕 | niánqīng | young | bata pa`,
     dialogue: `A：您好！我叫安娜，我是菲律賓人。 | Nín hǎo! Wǒ jiào Ānnà, wǒ shì Fēilǜbīnrén. | Hello! My name is Anna. I am Filipino. | Magandang araw po! Ako po si Anna, Pilipino po ako.
-B：你好！歡迎你來台灣。 | Nǐ hǎo! Huānyíng nǐ lái Táiwān. | Hello! Welcome to Taiwan. | Kumusta! Maligayang pagdating sa Taiwan.
+B：你好！歡迎來台灣，路上累不累？ | Nǐ hǎo! Huānyíng lái Táiwān, lùshàng lèi bú lèi? | Hello! Welcome to Taiwan. Was the trip tiring? | Kumusta! Maligayang pagdating sa Taiwan. Nakakapagod ba ang biyahe?
 A：謝謝！請問您貴姓？ | Xièxie! Qǐngwèn nín guìxìng? | Thank you! May I ask your surname? | Salamat po! Ano po ang apelyido ninyo?
-B：我姓陳。你可以叫我陳太太。 | Wǒ xìng Chén. Nǐ kěyǐ jiào wǒ Chén tàitai. | My surname is Chen. Call me Mrs. Chen. | Chen ang apelyido ko. Tawagin mo akong Mrs. Chen.
+B：我姓陳，叫我陳太太就可以了。 | Wǒ xìng Chén, jiào wǒ Chén tàitai jiù kěyǐ le. | My surname is Chen. Just call me Mrs. Chen. | Chen ang apelyido ko. Mrs. Chen na lang ang itawag mo sa akin.
 A：陳太太好！很高興認識您。 | Chén tàitai hǎo! Hěn gāoxìng rènshi nín. | Hello, Mrs. Chen! Nice to meet you. | Magandang araw po, Mrs. Chen! Ikinagagalak ko po kayong makilala.
-B：我也很高興認識你。這是阿嬤。 | Wǒ yě hěn gāoxìng rènshi nǐ. Zhè shì ámà. | Nice to meet you too. This is Grandma. | Ikinagagalak din kitang makilala. Ito si Lola.
-A：阿嬤好！我是您的看護。 | Ámà hǎo! Wǒ shì nín de kānhù. | Hello, Grandma! I am your caregiver. | Magandang araw po, Lola! Ako po ang inyong caregiver.
+B：我也很高興。這位是阿嬤。 | Wǒ yě hěn gāoxìng. Zhè wèi shì ámà. | I'm glad too. This is Grandma. | Natutuwa rin ako. Ito si Lola.
+A：阿嬤好！以後我照顧您。 | Ámà hǎo! Yǐhòu wǒ zhàogù nín. | Hello, Grandma! I'll be taking care of you from now on. | Magandang araw po, Lola! Mula ngayon, ako po ang mag-aalaga sa inyo.
 B：好，好。你今年幾歲？ | Hǎo, hǎo. Nǐ jīnnián jǐ suì? | Good, good. How old are you? | Mabuti, mabuti. Ilang taon ka na?
 A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung taong gulang po ako.`,
   },
@@ -148,12 +148,12 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
     topics_en: 'Goals: say numbers from 0 to 10,000 and phone numbers, ask the time, the day and the date, and agree on a time. Patterns: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號, 總是／有時候／從來不 + action (they go before the verb). Pronunciation: 一 is yī when counting or reading numbers (一一九 yī yī jiǔ) but changes before measure words (一個 yí ge, 一天 yì tiān); write the apostrophe in shí\'èr; use 兩 before measure words (兩個人) and 二 for counting and numbers. Taiwan readings: 星期 is xīngqí, and people also say 禮拜 lǐbài; 多少 is duōshǎo. Culture: Taiwan mobile numbers have ten digits and start with 09; be on time, and call ahead if you will be late.',
     topics_tl: 'Layunin: masabi ang mga numero mula 0 hanggang 10,000 at numero ng telepono, magtanong ng oras, araw at petsa, at magkasundo sa oras. Pattern: 現在幾點？, 今天星期幾？, ……是多少？, 幾月幾號, 總是／有時候／從來不 + gawain (nauuna sa pandiwa). Bigkas: ang 一 ay yī kapag nagbibilang o nagbabasa ng numero (一一九 yī yī jiǔ) pero nagbabago bago ang measure word (一個 yí ge, 一天 yì tiān); isulat ang kudlit sa shí\'èr; gamitin ang 兩 bago ang measure word (兩個人) at ang 二 sa pagbibilang at numero. Bigkas sa Taiwan: ang 星期 ay xīngqí, at sinasabi rin ang 禮拜 lǐbài; ang 多少 ay duōshǎo. Kultura: ang mobile number sa Taiwan ay sampung digit at nagsisimula sa 09; maging nasa oras, at tumawag muna kung mahuhuli.',
     examples: `現在幾點？ | Xiànzài jǐ diǎn? | What time is it now? | Anong oras na?
-現在下午三點半。 | Xiànzài xiàwǔ sān diǎn bàn. | It is half past three in the afternoon. | Alas tres y medya na ng hapon.
-今天星期五。 | Jīntiān xīngqíwǔ. | Today is Friday. | Biyernes ngayon.
+現在下午三點半，還沒下班。 | Xiànzài xiàwǔ sān diǎn bàn, hái méi xiàbān. | It's 3:30 in the afternoon, and I'm not off work yet. | Alas tres y medya na ng hapon, hindi pa ako tapos sa trabaho.
+今天星期五，明天休息。 | Jīntiān xīngqíwǔ, míngtiān xiūxí. | Today is Friday, and I'm off tomorrow. | Biyernes ngayon, day off ko bukas.
 我的電話號碼是零九一二，三四五，六七八。 | Wǒ de diànhuà hàomǎ shì líng jiǔ yī èr, sān sì wǔ, liù qī bā. | My phone number is 0912-345-678. | Ang numero ng telepono ko ay 0912-345-678.
-我十月一號來台灣。 | Wǒ shí yuè yī hào lái Táiwān. | I come to Taiwan on October 1st. | Darating ako sa Taiwan sa Oktubre 1.
+我十月一號到台灣的。 | Wǒ shí yuè yī hào dào Táiwān de. | I arrived in Taiwan on October 1st. | Dumating ako sa Taiwan noong Oktubre 1.
 後天是我的生日。 | Hòutiān shì wǒ de shēngrì. | The day after tomorrow is my birthday. | Sa makalawa ang kaarawan ko.
-我總是早上六點起床。 | Wǒ zǒngshì zǎoshang liù diǎn qǐchuáng. | I always get up at six in the morning. | Palagi akong bumabangon nang alas-sais ng umaga.`,
+我總是早上六點起床，習慣了。 | Wǒ zǒngshì zǎoshang liù diǎn qǐchuáng, xíguàn le. | I always get up at six in the morning; I'm used to it. | Palagi akong bumabangon nang alas-sais ng umaga, sanay na ako.`,
     vocabulary: `零 | líng | zero | sero
 一 | yī | one | isa
 二 | èr | two | dalawa
@@ -208,15 +208,15 @@ A：我三十歲。 | Wǒ sānshí suì. | I am thirty years old. | Tatlumpung t
 總是 | zǒngshì | always | palagi
 有時候 | yǒu shíhòu | sometimes | minsan
 從來不 | cónglái bù | never | hindi kailanman`,
-    dialogue: `A：請問，現在幾點？ | Qǐngwèn, xiànzài jǐ diǎn? | Excuse me, what time is it now? | Mawalang-galang na po, anong oras na po?
+    dialogue: `A：不好意思，現在幾點了？ | Bù hǎoyìsi, xiànzài jǐ diǎn le? | Excuse me, what time is it now? | Pasensya na po, anong oras na po?
 B：現在早上八點十分。 | Xiànzài zǎoshang bā diǎn shí fēn. | It is ten past eight in the morning. | Alas otso diyes na ng umaga.
 A：謝謝。今天星期幾？ | Xièxie. Jīntiān xīngqí jǐ? | Thanks. What day is today? | Salamat. Anong araw ngayon?
-B：今天星期六。明天星期天，你休息。 | Jīntiān xīngqíliù. Míngtiān xīngqítiān, nǐ xiūxí. | Today is Saturday. Tomorrow is Sunday, your day off. | Sabado ngayon. Linggo bukas, day off mo.
+B：今天星期六，明天星期天放假。 | Jīntiān xīngqíliù, míngtiān xīngqítiān fàngjià. | Today is Saturday, and tomorrow, Sunday, is a day off. | Sabado ngayon, at day off bukas, Linggo.
 A：太好了！我想打電話給我媽媽。 | Tài hǎo le! Wǒ xiǎng dǎ diànhuà gěi wǒ māma. | Great! I want to call my mother. | Ang galing! Gusto kong tawagan ang nanay ko.
-B：你媽媽的電話號碼是多少？ | Nǐ māma de diànhuà hàomǎ shì duōshǎo? | What is your mother's phone number? | Ano ang numero ng telepono ng nanay mo?
+B：你媽媽的號碼是多少？我幫你打。 | Nǐ māma de hàomǎ shì duōshǎo? Wǒ bāng nǐ dǎ. | What's your mom's number? I'll dial it for you. | Ano ang numero ng nanay mo? Ako na ang tatawag para sa iyo.
 A：是零九一七，二三四，五六七八。 | Shì líng jiǔ yī qī, èr sān sì, wǔ liù qī bā. | It is 0917-234-5678. | 0917-234-5678 po.
 B：你幾點打？ | Nǐ jǐ diǎn dǎ? | What time will you call? | Anong oras ka tatawag?
-A：晚上七點半。 | Wǎnshang qī diǎn bàn. | At half past seven in the evening. | Alas siyete y medya ng gabi.`,
+A：晚上七點半，那時候媽媽在家。 | Wǎnshang qī diǎn bàn, nà shíhòu māma zài jiā. | At 7:30 in the evening — Mom will be home then. | Alas siyete y medya ng gabi, nasa bahay na noon si Nanay.`,
   },
   {
     position: 4, hours: 10,
@@ -226,10 +226,10 @@ A：晚上七點半。 | Wǎnshang qī diǎn bàn. | At half past seven in the e
     topics_en: 'Goals: find your broker at the airport, talk about your documents, and ask for help when a document is lost. Patterns: 這是我的 + document, 我的……不見了, 請在這裡簽名, 我要找 + person. Pronunciation: in jūliúzhèng the u after j is said like ü; 不 in 不見了 is bú before a 4th tone. Culture: in Taiwan you keep your own passport and residence permit (ARC); by law your employer and broker may not hold your documents. Before you sign, ask an interpreter to explain anything you do not understand, and do not sign if you still do not understand. Save your broker\'s phone number in your phone.',
     topics_tl: 'Layunin: mahanap ang ahente sa paliparan, makapagsalita tungkol sa mga dokumento, at humingi ng tulong kapag nawala ang dokumento. Pattern: 這是我的 + dokumento, 我的……不見了, 請在這裡簽名, 我要找 + tao. Bigkas: sa jūliúzhèng ang u pagkatapos ng j ay binibigkas na parang ü; ang 不 sa 不見了 ay bú bago ang ika-4 na tono. Kultura: sa Taiwan, ikaw ang magtatago ng sarili mong pasaporte at ARC; ayon sa batas, hindi puwedeng itago ng amo o ahensya ang iyong mga dokumento. Bago pumirma, humingi muna ng paliwanag sa interpreter kung may hindi naiintindihan, at huwag pumirma kung hindi pa rin malinaw. I-save sa telepono ang numero ng iyong ahente.',
     examples: `這是我的護照。 | Zhè shì wǒ de hùzhào. | This is my passport. | Ito ang aking pasaporte.
-我的居留證不見了。 | Wǒ de jūliúzhèng bú jiàn le. | My residence permit is missing. | Nawawala ang ARC ko.
+不好意思，我的居留證不見了。 | Bù hǎoyìsi, wǒ de jūliúzhèng bú jiàn le. | Excuse me, my residence permit (ARC) is missing. | Pasensya na po, nawawala po ang ARC ko.
 請在這裡簽名。 | Qǐng zài zhèlǐ qiānmíng. | Please sign here. | Pakipirmahan po dito.
 我要找我的仲介。 | Wǒ yào zhǎo wǒ de zhòngjiè. | I am looking for my broker. | Hinahanap ko ang aking ahente.
-護照要自己保管。 | Hùzhào yào zìjǐ bǎoguǎn. | Keep your passport yourself. | Ikaw dapat ang magtago ng iyong pasaporte.`,
+護照要自己保管，不要給別人。 | Hùzhào yào zìjǐ bǎoguǎn, bú yào gěi biérén. | Keep your passport safe yourself; don't give it to anyone else. | Ikaw ang dapat magtago ng pasaporte mo; huwag mong ibigay sa iba.`,
     vocabulary: `機場 | jīcháng | airport | paliparan
 飛機 | fēijī | airplane | eroplano
 護照 | hùzhào | passport | pasaporte
@@ -281,10 +281,10 @@ A：晚上七點半。 | Wǎnshang qī diǎn bàn. | At half past seven in the e
 聯絡 | liánluò | to contact | makipag-ugnayan`,
     dialogue: `A：你好，你是安娜嗎？我是仲介公司的李先生。 | Nǐ hǎo, nǐ shì Ānnà ma? Wǒ shì zhòngjiè gōngsī de Lǐ xiānshēng. | Hello, are you Anna? I am Mr. Li from the broker agency. | Kumusta, ikaw ba si Anna? Ako si Mr. Li ng ahensya.
 B：是，我是安娜。李先生好！ | Shì, wǒ shì Ānnà. Lǐ xiānshēng hǎo! | Yes, I am Anna. Hello, Mr. Li! | Opo, ako po si Anna. Magandang araw po, Mr. Li!
-A：歡迎來台灣！你的護照呢？ | Huānyíng lái Táiwān! Nǐ de hùzhào ne? | Welcome to Taiwan! Where is your passport? | Maligayang pagdating sa Taiwan! Nasaan ang pasaporte mo?
-B：在這裡。 | Zài zhèlǐ. | It is here. | Nandito po.
-A：好。我們先去體檢，再去宿舍。 | Hǎo. Wǒmen xiān qù tǐjiǎn, zài qù sùshè. | Okay. First we go for the health checkup, then to the dormitory. | Sige. Magpapa-medical muna tayo, saka pupunta sa dormitoryo.
-B：請問，宿舍的地址在哪裡？ | Qǐngwèn, sùshè de dìzhǐ zài nǎlǐ? | Excuse me, where can I find the dormitory address? | Mawalang-galang na po, saan po makikita ang address ng dormitoryo?
+A：歡迎來台灣！護照有帶嗎？ | Huānyíng lái Táiwān! Hùzhào yǒu dài ma? | Welcome to Taiwan! Do you have your passport with you? | Maligayang pagdating sa Taiwan! Dala mo ba ang pasaporte mo?
+B：有，在這裡。 | Yǒu, zài zhèlǐ. | Yes, it's here. | Opo, nandito po.
+A：好，我們先去體檢，再回宿舍休息。 | Hǎo, wǒmen xiān qù tǐjiǎn, zài huí sùshè xiūxí. | Okay, first we'll go for the health checkup, then head back to the dorm to rest. | Sige, magpapa-medical muna tayo, saka babalik sa dormitoryo para magpahinga.
+B：請問，宿舍在哪裡？地址可以給我嗎？ | Qǐngwèn, sùshè zài nǎlǐ? Dìzhǐ kěyǐ gěi wǒ ma? | Excuse me, where is the dormitory? Could you give me the address? | Mawalang-galang na po, saan po ang dormitoryo? Puwede po bang ibigay sa akin ang address?
 A：我等一下給你。有問題就打電話給我。 | Wǒ děng yíxià gěi nǐ. Yǒu wèntí jiù dǎ diànhuà gěi wǒ. | I will give it to you in a moment. Call me if you have a problem. | Ibibigay ko mamaya. Kapag may problema, tawagan mo ako.
 B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you, Mr. Li! | Sige po, salamat po, Mr. Li!`,
   },
@@ -295,11 +295,11 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
     topics: '目標：會說房間和宿舍裡的東西；會報告東西壞了；會照台灣的方式分類垃圾、遵守宿舍規定。句型：……在哪裡？、……壞了、……要＋動作（寶特瓶要資源回收）、不可以＋動作。發音：「垃圾」台灣標準讀音 lèsè，口語也常聽到 lājī，兩種都要聽得懂；「冷氣」lěngqì 的 q 像「ch」但嘴角往兩邊拉。文化：台灣「垃圾不落地」，要在固定時間把垃圾拿給垃圾車，聽到垃圾車的音樂就要出門；一般垃圾、資源回收、廚餘要分開；宿舍晚上要安靜，室內不可以抽菸。',
     topics_en: 'Goals: name things in your room and dormitory, report that something is broken, sort trash the Taiwan way, and follow dorm rules. Patterns: ……在哪裡？, ……壞了, …… + 要 + action (寶特瓶要資源回收), 不可以 + action. Pronunciation: 垃圾 is lèsè in standard Taiwan Mandarin, but you will also hear lājī, so learn both; the q in lěngqì is like "ch" with the lips spread. Culture: in Taiwan trash never sits on the street. You hand it to the garbage truck at fixed times, so go out when you hear its music. Keep general trash, recycling and food scraps apart. Keep quiet at night and do not smoke indoors.',
     topics_tl: 'Layunin: masabi ang mga gamit sa kuwarto at dormitoryo, maireport kapag may sira, maghiwalay ng basura ayon sa paraan sa Taiwan, at sumunod sa mga patakaran ng dorm. Pattern: ……在哪裡？, ……壞了, …… + 要 + gawain (寶特瓶要資源回收), 不可以 + gawain. Bigkas: ang 垃圾 ay lèsè sa pamantayang bigkas sa Taiwan, pero maririnig mo rin ang lājī, kaya alamin ang dalawa; ang q sa lěngqì ay parang "ch" na nakabanat ang labi. Kultura: sa Taiwan, walang basurang iniiwan sa kalsada. Iniaabot ito sa trak ng basura sa takdang oras, kaya lumabas kapag narinig ang musika nito. Paghiwalayin ang karaniwang basura, recyclable at tirang pagkain. Manatiling tahimik sa gabi at bawal manigarilyo sa loob.',
-    examples: `垃圾車晚上七點來。 | Lèsèchē wǎnshang qī diǎn lái. | The garbage truck comes at seven in the evening. | Dumarating ang trak ng basura nang alas siyete ng gabi.
+    examples: `垃圾車晚上七點來，不要遲到。 | Lèsèchē wǎnshang qī diǎn lái, bú yào chídào. | The garbage truck comes at seven in the evening — don't be late. | Dumarating ang trak ng basura nang alas siyete ng gabi; huwag kang mahuhuli.
 寶特瓶要資源回收。 | Bǎotèpíng yào zīyuán huíshōu. | Plastic bottles go to recycling. | Ang mga plastik na bote ay para sa recycling.
-房間的冷氣壞了。 | Fángjiān de lěngqì huài le. | The air conditioner in the room is broken. | Sira ang aircon sa kuwarto.
+不好意思，房間的冷氣壞了。 | Bù hǎoyìsi, fángjiān de lěngqì huài le. | Excuse me, the air conditioner in my room is broken. | Pasensya na po, sira po ang aircon sa kuwarto.
 宿舍裡不可以抽菸。 | Sùshè lǐ bù kěyǐ chōuyān. | No smoking in the dormitory. | Bawal manigarilyo sa loob ng dormitoryo.
-請關燈。 | Qǐng guān dēng. | Please turn off the light. | Pakipatay po ang ilaw.
+出門記得關燈喔。 | Chūmén jìde guān dēng o. | Remember to turn off the light when you go out. | Tandaan mong patayin ang ilaw kapag lalabas ka, ha?
 垃圾袋滿了，要拿去丟。 | Lèsèdài mǎn le, yào ná qù diū. | The garbage bag is full; take it out. | Puno na ang supot ng basura; itapon na.`,
     vocabulary: `房間 | fángjiān | room | kuwarto
 床 | chuáng | bed | kama
@@ -350,13 +350,13 @@ B：好，謝謝李先生！ | Hǎo, xièxie Lǐ xiānshēng! | Okay, thank you,
 空 | kōng | empty | walang laman`,
     dialogue: `A：安娜，這是你的房間。 | Ānnà, zhè shì nǐ de fángjiān. | Anna, this is your room. | Anna, ito ang kuwarto mo.
 B：謝謝！請問，廁所在哪裡？ | Xièxie! Qǐngwèn, cèsuǒ zài nǎlǐ? | Thank you! Excuse me, where is the toilet? | Salamat po! Saan po ang CR?
-A：在那裡。洗衣機在外面。 | Zài nàlǐ. Xǐyījī zài wàimiàn. | Over there. The washing machine is outside. | Nandoon. Nasa labas ang washing machine.
+A：廁所在那邊，洗衣機在外面。 | Cèsuǒ zài nàbiān, xǐyījī zài wàimiàn. | The toilet is over there, and the washing machine is outside. | Nandoon ang CR, nasa labas ang washing machine.
 B：垃圾要怎麼丟？ | Lèsè yào zěnme diū? | How do I throw away trash? | Paano po magtapon ng basura?
-A：要分類。紙類、寶特瓶、鐵罐是資源回收。 | Yào fēnlèi. Zhǐlèi, bǎotèpíng, tiěguàn shì zīyuán huíshōu. | You must sort it. Paper, plastic bottles and cans are recycling. | Kailangang ihiwalay. Ang papel, plastik na bote at lata ay recycling.
+A：要先分類喔。紙類、寶特瓶、鐵罐都是資源回收。 | Yào xiān fēnlèi o. Zhǐlèi, bǎotèpíng, tiěguàn dōu shì zīyuán huíshōu. | You need to sort it first. Paper, plastic bottles and cans all go to recycling. | Kailangang ihiwalay muna, ha? Ang papel, plastik na bote at lata ay pawang recycling.
 B：廚餘呢？ | Chúyú ne? | What about food scraps? | Paano po ang tirang pagkain?
-A：廚餘放這個桶子。垃圾車晚上七點來。 | Chúyú fàng zhège tǒngzi. Lèsèchē wǎnshang qī diǎn lái. | Put food scraps in this bin. The garbage truck comes at seven in the evening. | Ilagay ang tirang pagkain sa basurahang ito. Dumarating ang trak ng basura nang alas siyete ng gabi.
+A：廚餘放這個桶子，晚上七點拿給垃圾車。 | Chúyú fàng zhège tǒngzi, wǎnshang qī diǎn ná gěi lèsèchē. | Put food scraps in this bin, and take them to the garbage truck at seven in the evening. | Ilagay ang tirang pagkain sa basurahang ito, at iabot sa trak ng basura nang alas siyete ng gabi.
 B：好，我知道了。 | Hǎo, wǒ zhīdào le. | Okay, I understand. | Sige po, naintindihan ko na.
-A：還有，晚上十點以後要安靜。 | Háiyǒu, wǎnshang shí diǎn yǐhòu yào ānjìng. | Also, be quiet after ten at night. | Saka, pagkatapos ng alas diyes ng gabi, dapat tahimik na.
+A：還有，晚上十點以後小聲一點。 | Háiyǒu, wǎnshang shí diǎn yǐhòu xiǎoshēng yìdiǎn. | Also, keep it down after ten at night. | Saka, pagkatapos ng alas diyes ng gabi, hinaan ang boses.
 B：好的，沒問題。 | Hǎo de, méi wèntí. | Sure, no problem. | Opo, walang problema.`,
   },
 ];

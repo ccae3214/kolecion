@@ -25,16 +25,16 @@ test('英文釋義與中文一致：孫子（男性）與罵人', () => {
 
 test('對話修正：更自然的台灣華語，且拼音同步更新', () => {
   const expected = {
-    'B：我姓陳。你可以叫我陳太太。': 'Wǒ xìng Chén. Nǐ kěyǐ jiào wǒ Chén tàitai.',
+    'B：我姓陳，叫我陳太太就可以了。': 'Wǒ xìng Chén, jiào wǒ Chén tàitai jiù kěyǐ le.',
     'B：好，好。你今年幾歲？': 'Hǎo, hǎo. Nǐ jīnnián jǐ suì?',
     'B：不客氣，路上小心！': 'Bú kèqì, lùshàng xiǎoxīn!',
     'B：一千塊台幣大約可以換一千八百披索。': 'Yìqiān kuài Táibì dàyuē kěyǐ huàn yìqiān bābǎi pīsuǒ.',
-    'A：下個星期五，我要去換新的居留證。': 'Xià ge xīngqíwǔ, wǒ yào qù huàn xīn de jūliúzhèng.',
+    'A：下禮拜五，我要去換居留證。': 'Xià lǐbàiwǔ, wǒ yào qù huàn jūliúzhèng.',
     'B：還好。我想起床。': 'Hái hǎo. Wǒ xiǎng qǐchuáng.',
     'A：馬克，這台機器怎麼了？': 'Mǎkè, zhè tái jīqì zěnme le?',
-    'A：放進紅色的箱子，寫在報表上。': 'Fàngjìn hóngsè de xiāngzi, xiě zài bàobiǎo shàng.',
+    'A：放紅色箱子，再寫在報表上。': 'Fàng hóngsè xiāngzi, zài xiě zài bàobiǎo shàng.',
     'A：對。採好放進籃子裡。': 'Duì. Cǎi hǎo fàngjìn lánzi lǐ.',
-    'A：很好。如果你的加班費不對，你要怎麼說？': 'Hěn hǎo. Rúguǒ nǐ de jiābānfèi bú duì, nǐ yào zěnme shuō?',
+    'A：很好。那加班費不對的時候，你怎麼跟老闆說？': 'Hěn hǎo. Nà jiābānfèi bú duì de shíhòu, nǐ zěnme gēn lǎobǎn shuō?',
   };
   for (const [zh, pinyin] of Object.entries(expected)) assert.equal(find('dialogue', zh)?.[1], pinyin, zh);
   const all = units.flatMap(unit => unit.dialogue.split('\n')).join('\n');

@@ -5,6 +5,10 @@
 // 已經緊接著拼音的中文（例如「不是 (bú shì)」「一個 is yí ge」）不會重複加。
 
 export const TOPIC_PINYIN = {
+  '我要匯款回菲律賓': 'wǒ yào huìkuǎn huí Fēilǜbīn',
+  '衣服要晾在陽台': 'yīfu yào liàng zài yángtái',
+  '早上先澆水': 'zǎoshang xiān jiāoshuǐ',
+  '請叫救護車': 'qǐng jiào jiùhùchē',
   '了': 'le',
   '個': 'ge',
   '著': 'zháo', // 「著火了」的「著」

@@ -7,11 +7,11 @@ export default [
     topics: '目標：看懂薪資單上的項目；會問加班費和扣款；會請病假、事假，會說要休假的日子。句型：我想請假＋時間、……好像不對、為什麼……？、每個月＋日期＋發薪水。發音：「不對」唸 bú duì；「一天」唸 yì tiān；「加班費」jiābānfèi 三個字都要清楚。文化：在台灣，加班要付加班費，薪資單上會寫基本工資、加班費和扣的錢（健保、勞保、伙食費、住宿費）；看不懂可以請仲介或打一九五五問；請假最好先說，生病要拿醫生證明；過年等國定假日的安排要事先問清楚。',
     topics_en: 'Goals: read the items on your payslip, ask about overtime pay and deductions, ask for sick or personal leave, and say which days you want off. Patterns: 我想請假 + time, ……好像不對, 為什麼……？, 每個月 + date + 發薪水. Pronunciation: 不對 is bú duì; 一天 is yì tiān; say all three syllables of jiābānfèi clearly. Culture: overtime must be paid in Taiwan. Your payslip lists the basic wage, overtime pay and deductions (health insurance, labor insurance, food and lodging fees). If you do not understand it, ask your broker or call 1955. Ask for leave early, bring a doctor\'s note when you are sick, and ask about national holidays such as Lunar New Year in advance.',
     topics_tl: 'Layunin: maintindihan ang mga nakasulat sa payslip, magtanong tungkol sa overtime pay at mga kaltas, humingi ng sick leave o personal leave, at sabihin kung anong araw ang day off. Pattern: 我想請假 + oras, ……好像不對, 為什麼……？, 每個月 + petsa + 發薪水. Bigkas: ang 不對 ay bú duì; ang 一天 ay yì tiān; bigkasin nang malinaw ang tatlong pantig ng jiābānfèi. Kultura: dapat bayaran ang overtime sa Taiwan. Nakasulat sa payslip ang basic wage, overtime pay at mga kaltas (health insurance, labor insurance, bayad sa pagkain at tirahan). Kung hindi maintindihan, magtanong sa ahente o tumawag sa 1955. Magpaalam nang maaga kapag magle-leave, magdala ng medical certificate kapag may sakit, at itanong nang maaga ang tungkol sa national holiday gaya ng Lunar New Year.',
-    examples: `我想請假一天。 | Wǒ xiǎng qǐngjià yì tiān. | I would like to take one day off. | Gusto ko pong mag-leave ng isang araw.
-這個月的加班費不對。 | Zhège yuè de jiābānfèi bú duì. | This month\'s overtime pay is not right. | Mali po ang overtime pay ngayong buwan.
+    examples: `老闆，我想請一天假，可以嗎？ | Lǎobǎn, wǒ xiǎng qǐng yì tiān jià, kěyǐ ma? | Boss, can I take one day off? | Boss, puwede po ba akong mag-leave ng isang araw?
+欸，這個月的加班費好像不對。 | Éi, zhège yuè de jiābānfèi hǎoxiàng bú duì. | Hmm, this month\'s overtime pay doesn\'t look right. | Parang mali po ang overtime pay ngayong buwan.
 請問，為什麼扣這麼多？ | Qǐngwèn, wèishénme kòu zhème duō? | Excuse me, why is so much deducted? | Mawalang-galang na po, bakit po ang laki ng kaltas?
-每個月五號發薪水。 | Měi ge yuè wǔ hào fā xīnshuǐ. | Salary is paid on the 5th of every month. | Tuwing ika-5 ng buwan ang sahod.
-我生病了，要請病假。 | Wǒ shēngbìng le, yào qǐng bìngjià. | I am sick and need sick leave. | May sakit ako, kailangan kong mag-sick leave.`,
+薪水是每個月五號發的喔。 | Xīnshuǐ shì měi ge yuè wǔ hào fā de o. | Payday is on the 5th of every month. | Tuwing ika-5 po ng buwan ang sahod.
+我生病了，今天沒辦法上班，想請病假。 | Wǒ shēngbìng le, jīntiān méi bànfǎ shàngbān, xiǎng qǐng bìngjià. | I\'m sick and can\'t work today. I\'d like to take sick leave. | May sakit po ako at hindi makakapasok ngayon, gusto ko pong mag-sick leave.`,
     vocabulary: `薪水 | xīnshuǐ | salary | sahod
 發薪日 | fāxīnrì | payday | araw ng sahod
 薪資單 | xīnzīdān | payslip | payslip
@@ -60,11 +60,11 @@ export default [
 補 | bǔ | to make up (pay back) | bayaran ang kulang`,
     dialogue: `A：老闆，不好意思，我想跟您請假。 | Lǎobǎn, bù hǎoyìsi, wǒ xiǎng gēn nín qǐngjià. | Boss, excuse me, I would like to ask you for leave. | Boss, pasensya na po, gusto ko pong mag-leave.
 B：什麼時候？ | Shénme shíhòu? | When? | Kailan?
-A：下個星期五，我要去換新的居留證。 | Xià ge xīngqíwǔ, wǒ yào qù huàn xīn de jūliúzhèng. | Next Friday. I need to renew my residence permit. | Sa susunod na Biyernes po. Kailangan kong i-renew ang ARC ko.
-B：好，可以。 | Hǎo, kěyǐ. | Okay, that is fine. | Sige, puwede.
+A：下禮拜五，我要去換居留證。 | Xià lǐbàiwǔ, wǒ yào qù huàn jūliúzhèng. | Next Friday. I need to renew my ARC. | Sa susunod na Biyernes po. Kailangan kong i-renew ang ARC ko.
+B：好啊，沒問題。 | Hǎo a, méi wèntí. | Sure thing, no problem. | Sige, walang problema.
 A：還有，這個月的薪資單，加班費好像少了。 | Háiyǒu, zhège yuè de xīnzīdān, jiābānfèi hǎoxiàng shǎo le. | Also, on this month\'s payslip, the overtime pay seems short. | At saka po, sa payslip ngayong buwan, parang kulang po ang overtime pay.
 B：你加班幾個小時？ | Nǐ jiābān jǐ ge xiǎoshí? | How many hours of overtime did you work? | Ilang oras kang nag-overtime?
-A：二十個小時。這裡只寫十五個小時。 | Èrshí ge xiǎoshí. Zhèlǐ zhǐ xiě shíwǔ ge xiǎoshí. | Twenty hours. It only says fifteen hours here. | Dalawampung oras po. Labinlimang oras lang po ang nakasulat dito.
+A：二十個小時，可是這裡只寫十五個小時欸。 | Èrshí ge xiǎoshí, kěshì zhèlǐ zhǐ xiě shíwǔ ge xiǎoshí éi. | Twenty hours, but it only says fifteen hours here. | Dalawampung oras po, pero labinlimang oras lang po ang nakasulat dito.
 B：我看一下。對不起，我們算錯了，下個月補給你。 | Wǒ kàn yíxià. Duìbuqǐ, wǒmen suàncuò le, xià ge yuè bǔ gěi nǐ. | Let me see. Sorry, we miscalculated. We will pay you the rest next month. | Titingnan ko. Pasensya na, mali ang kuwenta namin. Babayaran namin ang kulang sa susunod na buwan.
 A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
   },
@@ -76,14 +76,14 @@ A：謝謝老闆！ | Xièxie lǎobǎn! | Thank you, boss! | Salamat po, boss!`,
     topics_en: 'Goals: wake an older person, help them sit up, brush their teeth and wash their face, feed them, remind them to take medicine, and ask whether they feel well. Patterns: 我扶您 + action, 慢慢 + action (慢慢吃), 飯前／飯後吃藥, 您要不要……？, 您想不想 + action？, …… + 就好 (吃一點點就好). Pronunciation: 要不要 is yào bú yào; 不舒服 is bù shūfu; write the apostrophe in nǚ\'ér. Culture: older people in Taiwan like to be called 阿公 and 阿嬤, so use 您 when you speak to them. Give medicine at the times and doses printed on the medicine bag, never more or less. Older people swallow slowly, so help them sit upright and eat slowly so they do not choke. Tell the family about any change. If an older person has no appetite, do not force them; offer a little at a time and smaller, more frequent meals, and tell the family if they keep refusing food.',
     topics_tl: 'Layunin: gisingin ang matanda, tulungan siyang umupo, magsipilyo at maghilamos, pakainin siya, paalalahanan sa pag-inom ng gamot, at tanungin kung maayos ang pakiramdam niya. Pattern: 我扶您 + gawain, 慢慢 + gawain (慢慢吃), 飯前／飯後吃藥, 您要不要……？, 您想不想 + gawain？, …… + 就好 (吃一點點就好). Bigkas: ang 要不要 ay yào bú yào; ang 不舒服 ay bù shūfu; isulat ang kudlit sa nǚ\'ér. Kultura: gusto ng matatanda sa Taiwan na tawagin silang 阿公 at 阿嬤, kaya gamitin ang 您 kapag kinakausap sila. Ibigay ang gamot ayon sa oras at dami na nakasulat sa lalagyan, huwag dagdagan o bawasan. Mabagal lumunok ang matatanda, kaya paupuin sila nang maayos at pakainin nang dahan-dahan para hindi mabulunan. Sabihin sa pamilya ang anumang pagbabago. Kapag walang gana ang matanda, huwag siyang pilitin; pakainin nang kaunti-kaunti at mas madalas, at sabihan ang pamilya kung patuloy siyang hindi kumakain.',
     examples: `阿嬤，早安！我們起床了。 | Ámà, zǎo\'ān! Wǒmen qǐchuáng le. | Good morning, Grandma! Time to get up. | Magandang umaga po, Lola! Gising na po tayo.
-飯後要吃藥。 | Fànhòu yào chīyào. | Take the medicine after meals. | Inumin ang gamot pagkatapos kumain.
+阿嬤，飯後要吃藥喔。 | Ámà, fànhòu yào chīyào o. | Grandma, take your medicine after the meal. | Lola, inumin po ang gamot pagkatapos kumain.
 阿公，慢慢吃。 | Āgōng, mànmàn chī. | Grandpa, eat slowly. | Lolo, dahan-dahan po sa pagkain.
 您哪裡不舒服？ | Nín nǎlǐ bù shūfu? | Where do you feel unwell? | Saan po masama ang pakiramdam ninyo?
-這個藥一天吃三次。 | Zhège yào yì tiān chī sān cì. | Take this medicine three times a day. | Inumin ang gamot na ito nang tatlong beses sa isang araw.
+阿公，這個藥一天要吃三次。 | Āgōng, zhège yào yì tiān yào chī sān cì. | Grandpa, you need to take this medicine three times a day. | Lolo, inumin po ang gamot na ito nang tatlong beses sa isang araw.
 沒關係，吃一點點就好。 | Méi guānxi, chī yìdiǎndiǎn jiù hǎo. | It is OK, just eat a little. | Okay lang po, kumain lang kayo nang kaunti.
-阿嬤，張開嘴巴。 | Ámà, zhāngkāi zuǐba. | Grandma, open your mouth. | Lola, ibuka po ang bibig.
+阿嬤，嘴巴張開一下。 | Ámà, zuǐba zhāngkāi yíxià. | Grandma, open your mouth for me. | Lola, ibuka po muna ang bibig ninyo.
 您想不想出去散步？ | Nín xiǎng bù xiǎng chūqù sànbù? | Would you like to go out for a walk? | Gusto po ba ninyong maglakad-lakad sa labas?
-吃了藥，身體會好起來。 | Chī le yào, shēntǐ huì hǎo qǐlái. | Take your medicine and you will get better. | Kapag uminom kayo ng gamot, gagaling kayo.`,
+乖乖吃藥，身體就會好起來了。 | Guāiguāi chīyào, shēntǐ jiù huì hǎo qǐlái le. | Take your medicine and you\'ll get better soon. | Inumin po ang gamot at gagaling na kayo.`,
     vocabulary: `起床 | qǐchuáng | to get up | bumangon
 睡覺 | shuìjiào | to go to bed | matulog
 起來 | qǐlái | to get up (from lying or sitting) | tumayo; bumangon
@@ -143,9 +143,9 @@ A：好，我扶您。慢慢坐起來。 | Hǎo, wǒ fú nín. Mànmàn zuò qǐ
 B：我要先刷牙。 | Wǒ yào xiān shuāyá. | I want to brush my teeth first. | Gusto ko munang magsipilyo.
 A：好。刷完牙，我們吃稀飯。 | Hǎo. Shuāwán yá, wǒmen chī xīfàn. | Okay. After brushing, we will eat porridge. | Sige po. Pagkatapos magsipilyo, kakain tayo ng lugaw.
 B：今天的藥呢？ | Jīntiān de yào ne? | What about today\'s medicine? | Paano ang gamot ko ngayon?
-A：飯後吃。這是早上的藥，一包。 | Fànhòu chī. Zhè shì zǎoshang de yào, yì bāo. | After the meal. This is the morning medicine, one pack. | Pagkatapos kumain po. Ito po ang gamot sa umaga, isang pakete.
+A：飯後再吃。這包是早上的。 | Fànhòu zài chī. Zhè bāo shì zǎoshang de. | After the meal. This pack is for the morning. | Pagkatapos po kumain. Ito po ang pakete para sa umaga.
 B：好。水太燙了。 | Hǎo. Shuǐ tài tàng le. | Okay. The water is too hot. | Sige. Masyadong mainit ang tubig.
-A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. | Sorry, I will get you lukewarm water. | Pasensya na po, papalitan ko ng maligamgam.`,
+A：啊，對不起，我去換溫的。 | Ā, duìbuqǐ, wǒ qù huàn wēn de. | Oh, sorry, I\'ll get you some lukewarm water. | Ay, pasensya na po, kukuha ako ng maligamgam.`,
   },
   {
     position: 13, hours: 14,
@@ -155,12 +155,12 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
     topics_en: 'Goals: help an older person bathe, change diapers, use the toilet, turn over and get back pats, measure and record blood pressure and temperature, and report their condition to the family. Patterns: 我幫您 + action, …… + 有點 + adjective (有點高), 要不要 + action？, 如果……，就……. Pronunciation: 一百四十 is yìbǎi sìshí; yǒudiǎn has two 3rd tones, so the first is said as a 2nd tone; 咳嗽 is késòu in Taiwan. Taiwan reading: 血 in 血壓 and 血糖 is xiě in everyday speech, and the dictionary also gives xuè. Culture: test the water and close doors and windows before a bath to protect the person\'s privacy. Turn bedridden people about every two hours to prevent bedsores. If an older person falls, do not pull them up right away; check for injuries first, then call the family or 119. Older people with dementia may ask the same question again and again; be patient and do not argue with them. Before tube feeding through an NG tube, sit the person up or raise the head of the bed, and keep them upright for at least 30 minutes afterwards. If the tube comes out, never put it back yourself; tell the family or a nurse right away.',
     topics_tl: 'Layunin: tulungang maligo ang matanda, magpalit ng diaper, mag-CR, magpalit ng posisyon sa higaan at tapikin ang likod, sukatin at itala ang blood pressure at temperatura, at mag-report sa pamilya tungkol sa kalagayan niya. Pattern: 我幫您 + gawain, …… + 有點 + pang-uri (有點高), 要不要 + gawain？, 如果……，就……. Bigkas: ang 一百四十 ay yìbǎi sìshí; dalawang ika-3 tono ang yǒudiǎn, kaya ang una ay binibigkas na ika-2; ang 咳嗽 ay késòu sa Taiwan. Bigkas sa Taiwan: ang 血 sa 血壓 at 血糖 ay xiě sa karaniwang usapan, at xuè rin sa diksiyonaryo. Kultura: subukan muna ang tubig at isara ang pinto at bintana bago magpaligo, para igalang ang privacy ng matanda. Palitan ang posisyon ng nakaratay sa higaan mga bawat dalawang oras para maiwasan ang bedsore. Kapag natumba ang matanda, huwag agad itayo; tingnan muna kung may pinsala, saka tawagin ang pamilya o tumawag sa 119. Ang matandang may dementia ay maaaring paulit-ulit na magtanong ng parehong tanong; maging mapagpasensya at huwag makipagtalo sa kanya. Bago magpakain sa NG tube, paupuin ang matanda o itaas ang ulunan ng kama, at panatilihin siyang nakaupo nang hindi bababa sa 30 minuto pagkatapos. Kapag natanggal ang tubo, huwag itong ibalik nang mag-isa; sabihan agad ang pamilya o ang nurse.',
     examples: `阿公，我幫您翻身。 | Āgōng, wǒ bāng nín fānshēn. | Grandpa, I will help you turn over. | Lolo, tutulungan ko po kayong gumilid.
-水溫可以嗎？ | Shuǐwēn kěyǐ ma? | Is the water temperature okay? | Ayos lang po ba ang init ng tubig?
+水溫這樣可以嗎？會不會太燙？ | Shuǐwēn zhèyàng kěyǐ ma? Huì bú huì tài tàng? | Is this water temperature okay? Is it too hot? | Ayos lang po ba ang init ng tubig? Hindi po ba masyadong mainit?
 阿嬤的血壓一百四十，有點高。 | Ámà de xiěyā yìbǎi sìshí, yǒudiǎn gāo. | Grandma\'s blood pressure is 140, a bit high. | 140 ang blood pressure ni Lola, medyo mataas.
-要上廁所嗎？ | Yào shàng cèsuǒ ma? | Do you need to use the toilet? | Kailangan po ba ninyong mag-CR?
+阿公，要不要上廁所？ | Āgōng, yào bú yào shàng cèsuǒ? | Grandpa, do you need the toilet? | Lolo, gusto po ba ninyong mag-CR?
 阿公今天沒有大便，我要跟家屬說。 | Āgōng jīntiān méiyǒu dàbiàn, wǒ yào gēn jiāshǔ shuō. | Grandpa has not had a bowel movement today; I must tell the family. | Hindi pa dumudumi si Lolo ngayon, sasabihin ko sa pamilya.
-阿公有糖尿病，不可以吃太甜。 | Āgōng yǒu tángniàobìng, bù kěyǐ chī tài tián. | Grandpa has diabetes and must not eat food that is too sweet. | May diabetes si Lolo, kaya bawal siyang kumain ng masyadong matamis.
-阿嬤失智了，常常忘記吃飯。 | Ámà shīzhì le, chángcháng wàngjì chīfàn. | Grandma has dementia and often forgets to eat. | May dementia si Lola at madalas niyang makalimutang kumain.
+阿公有糖尿病，甜的不要吃太多喔。 | Āgōng yǒu tángniàobìng, tián de búyào chī tài duō o. | Grandpa has diabetes, so he shouldn\'t eat too many sweet things. | May diabetes si Lolo, kaya huwag po siyang pakainin ng maraming matamis.
+阿嬤失智了，有時候會忘記自己吃過飯了。 | Ámà shīzhì le, yǒu shíhòu huì wàngjì zìjǐ chīguò fàn le. | Grandma has dementia, and sometimes she forgets she\'s already eaten. | May dementia si Lola at minsan nakakalimutan niyang kumain na siya.
 我看一下尿布濕了沒有。 | Wǒ kàn yíxià niàobù shī le méiyǒu. | Let me check whether the diaper is wet. | Titingnan ko po kung basa na ang diaper.
 灌食以前，要先讓阿公坐起來。 | Guànshí yǐqián, yào xiān ràng āgōng zuò qǐlái. | Before tube feeding, help Grandpa sit up first. | Bago ang tube feeding, paupuin muna si Lolo.`,
     vocabulary: `洗頭 | xǐtóu | to wash hair | maghugas ng buhok; mag-shampoo
@@ -217,14 +217,14 @@ A：對不起，我換溫的給您。 | Duìbuqǐ, wǒ huàn wēn de gěi nín. 
 鼻胃管 | bíwèiguǎn | nasogastric (NG) tube | NG tube
 灌食 | guànshí | tube feeding | pagpapakain sa tubo
 尿壺 | niàohú | urinal (bottle) | urinal; lalagyan ng ihi`,
-    dialogue: `A：陳小姐，阿嬤今天體溫三十八度。 | Chén xiǎojiě, ámà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, Grandma\'s temperature is 38 degrees today. | Ms. Chen, 38 degrees po ang temperatura ni Lola ngayon.
+    dialogue: `A：陳小姐，跟您說一下，阿嬤今天體溫三十八度。 | Chén xiǎojiě, gēn nín shuō yíxià, ámà jīntiān tǐwēn sānshíbā dù. | Ms. Chen, just letting you know, Grandma\'s temperature is 38 degrees today. | Ms. Chen, sasabihin ko lang po, 38 degrees ang temperatura ni Lola ngayon.
 B：發燒了？她有咳嗽嗎？ | Fāshāo le? Tā yǒu késòu ma? | She has a fever? Is she coughing? | May lagnat siya? Inuubo ba siya?
 A：有一點咳嗽，痰很多。我幫她拍背了。 | Yǒu yìdiǎn késòu, tán hěn duō. Wǒ bāng tā pāibèi le. | A little cough, with a lot of phlegm. I patted her back. | Medyo inuubo po, maraming plema. Tinapik ko na po ang likod niya.
 B：血壓呢？ | Xiěyā ne? | What about her blood pressure? | Ang blood pressure niya?
 A：一百三十，八十，正常。 | Yìbǎi sānshí, bāshí, zhèngcháng. | 130 over 80, normal. | 130 over 80 po, normal.
 B：好。下午再量一次。 | Hǎo. Xiàwǔ zài liáng yí cì. | Okay. Measure it again in the afternoon. | Sige. Sukatin ulit mamayang hapon.
 A：好的。我也會記錄。 | Hǎo de. Wǒ yě huì jìlù. | Sure. I will also write it down. | Opo. Itatala ko rin po.
-B：如果還發燒，我們去看醫生。 | Rúguǒ hái fāshāo, wǒmen qù kàn yīshēng. | If she still has a fever, we will see a doctor. | Kung may lagnat pa rin siya, magpapatingin tayo sa doktor.
+B：如果下午還發燒，就帶她去看醫生。 | Rúguǒ xiàwǔ hái fāshāo, jiù dài tā qù kàn yīshēng. | If she still has a fever this afternoon, we\'ll take her to see a doctor. | Kung may lagnat pa rin siya mamayang hapon, dadalhin natin siya sa doktor.
 A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I will keep an eye on her. | Opo, babantayan ko po siya.`,
   },
   {
@@ -235,12 +235,12 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
     topics_en: 'Goals: understand household tasks from your employer, say what you have finished, ask how to wash the clothes and what to cook for dinner, and take children to and from school. Patterns: 先……再……, …… + 要 + action + 在 + place (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Pronunciation: 掃 has different tones in 掃地 sǎodì and 掃把 sàobǎ; 和 is often hàn in Taiwan speech; 寶寶 is bǎobǎo, two 3rd tones, so the first is said as a 2nd tone. Culture: take off your shoes at the door in Taiwan homes. Keep separate rags for the kitchen and the bathroom. It rains a lot, so clothes are often dried on the balcony or in a dryer. Never leave a child home alone, and do not open the door to strangers. Turn off the gas before you leave the kitchen, and unplug the iron when you finish ironing.',
     topics_tl: 'Layunin: maintindihan ang mga gawaing-bahay na iniuutos ng amo, sabihin kung ano ang natapos mo, itanong kung paano lalabhan ang damit at ano ang lulutuin sa hapunan, at maghatid-sundo ng bata. Pattern: 先……再……, …… + 要 + gawain + 在 + lugar (衣服要晾在陽台), …… + 好了 (掃好了), ……還是……？. Bigkas: magkaiba ang tono ng 掃 sa 掃地 sǎodì at 掃把 sàobǎ; ang 和 ay madalas na hàn sa usapan sa Taiwan; dalawang ika-3 tono ang 寶寶 (bǎobǎo), kaya ang una ay binibigkas na ika-2. Kultura: maghubad ng sapatos sa pinto ng bahay sa Taiwan. Magkahiwalay ang basahan sa kusina at sa banyo. Madalas umulan, kaya sa balkonahe o sa dryer pinapatuyo ang damit. Huwag iwanang mag-isa sa bahay ang bata, at huwag pagbuksan ng pinto ang hindi kilala. Patayin ang gas bago umalis sa kusina, at hugutin sa saksakan ang plantsa pagkatapos mamalantsa.',
     examples: `太太，客廳我掃好了。 | Tàitai, kètīng wǒ sǎohǎo le. | Ma\'am, I have finished sweeping the living room. | Ma\'am, tapos ko na pong walisin ang sala.
-衣服要晾在陽台。 | Yīfu yào liàng zài yángtái. | Hang the clothes on the balcony. | Isampay ang damit sa balkonahe.
+這些衣服要晾在陽台喔。 | Zhèxiē yīfu yào liàng zài yángtái o. | These clothes go on the balcony to dry. | Isampay po ang mga damit na ito sa balkonahe.
 我四點去學校接小孩。 | Wǒ sì diǎn qù xuéxiào jiē xiǎohái. | I pick up the children at school at four. | Susunduin ko ang bata sa school nang alas kuwatro.
 今天晚上煮什麼？ | Jīntiān wǎnshang zhǔ shénme? | What shall I cook tonight? | Ano po ang lulutuin ngayong gabi?
-白色的衣服要分開洗。 | Báisè de yīfu yào fēnkāi xǐ. | Wash white clothes separately. | Labhan nang hiwalay ang puting damit.
+白色的衣服記得分開洗。 | Báisè de yīfu jìde fēnkāi xǐ. | Remember to wash the white clothes separately. | Tandaan pong labhan nang hiwalay ang puting damit.
 床單濕了，我換新的。 | Chuángdān shī le, wǒ huàn xīn de. | The bedsheet is wet, so I will change it. | Basa ang sapin ng kama, kaya papalitan ko.
-我先鋪床，再上樓打掃。 | Wǒ xiān pūchuáng, zài shànglóu dǎsǎo. | I will make the bed first, then go upstairs to clean. | Aayusin ko muna ang kama, saka aakyat para maglinis.`,
+我先鋪床，等一下再上樓打掃。 | Wǒ xiān pūchuáng, děng yíxià zài shànglóu dǎsǎo. | I\'ll make the bed first, then clean upstairs in a bit. | Aayusin ko muna ang kama, saka aakyat mamaya para maglinis.`,
     vocabulary: `打掃 | dǎsǎo | to clean | maglinis
 掃地 | sǎodì | to sweep the floor | magwalis
 拖地 | tuōdì | to mop the floor | mag-mop
@@ -303,9 +303,9 @@ A：知道了，我會注意。 | Zhīdào le, wǒ huì zhùyì. | Understood, I
     dialogue: `A：太太，今天要做什麼？ | Tàitai, jīntiān yào zuò shénme? | Ma\'am, what should I do today? | Ma\'am, ano po ang gagawin ko ngayon?
 B：先打掃客廳，再洗衣服。 | Xiān dǎsǎo kètīng, zài xǐ yīfu. | Clean the living room first, then do the laundry. | Linisin mo muna ang sala, saka maglaba.
 A：好。白色的衣服要分開洗嗎？ | Hǎo. Báisè de yīfu yào fēnkāi xǐ ma? | Okay. Should I wash white clothes separately? | Sige po. Lalabhan ko po ba nang hiwalay ang puting damit?
-B：對，分開洗。下午會下雨，衣服晾在裡面。 | Duì, fēnkāi xǐ. Xiàwǔ huì xiàyǔ, yīfu liàng zài lǐmiàn. | Yes, separately. It will rain this afternoon, so hang the clothes inside. | Oo, hiwalay. Uulan mamayang hapon, kaya sa loob mo isampay.
+B：對，要分開洗。下午好像會下雨，衣服晾裡面就好。 | Duì, yào fēnkāi xǐ. Xiàwǔ hǎoxiàng huì xiàyǔ, yīfu liàng lǐmiàn jiù hǎo. | Yes, wash them separately. It looks like rain this afternoon, so just hang them inside. | Oo, hiwalay. Parang uulan mamayang hapon, kaya sa loob mo na lang isampay.
 A：知道了。晚上要煮飯嗎？ | Zhīdào le. Wǎnshang yào zhǔfàn ma? | Got it. Should I cook dinner? | Opo. Magluluto po ba ako ng hapunan?
-B：要。煮青菜和魚。弟弟不吃辣。 | Yào. Zhǔ qīngcài hàn yú. Dìdi bù chī là. | Yes. Cook vegetables and fish. Our little boy does not eat spicy food. | Oo. Magluto ka ng gulay at isda. Hindi kumakain ng maanghang ang maliit naming anak na lalaki.
+B：要，煮青菜和魚就好。弟弟不吃辣喔。 | Yào, zhǔ qīngcài hàn yú jiù hǎo. Dìdi bù chī là o. | Yes, just vegetables and fish. Our little boy doesn\'t eat spicy food. | Oo, gulay at isda lang. Hindi kumakain ng maanghang ang maliit naming anak na lalaki.
 A：好。四點我去接弟弟。 | Hǎo. Sì diǎn wǒ qù jiē dìdi. | Okay. I will pick him up at four. | Sige po. Susunduin ko po siya nang alas kuwatro.
 B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciate your hard work. | Salamat, pinahahalagahan ko ang pagsisikap mo.`,
   },
@@ -317,10 +317,10 @@ B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciat
     topics_en: 'Goals: name things and tasks on a production line, report a broken machine and the number of defective items, and follow instructions for packing, labeling and moving goods. Patterns: …… + 卡住了／壞了, …… + 放 + place, 一箱放 + number + 個, 先 + action，再 + action. Pronunciation: 一箱 is yì xiāng; 一直 is yìzhí; 不 in 不良品 is bù before a 2nd tone. Taiwan reading: 品質 is pǐnzhí. Culture: Taiwan factories talk about 良品 (good items) and 不良品 (defects). Keep defects apart, write them on the report form and never mix them with good items. If a machine jams, shut it down before you touch it, and never put your hand inside. At shift change, pass on today\'s numbers and problems clearly. Use a trolley or ask a coworker to help with heavy things, and lift with your knees, not your back.',
     topics_tl: 'Layunin: masabi ang mga bagay at gawain sa production line, mag-report ng sirang makina at bilang ng depektibong produkto, at maintindihan ang utos sa pag-iimpake, paglalagay ng label at paglilipat ng kargamento. Pattern: …… + 卡住了／壞了, …… + 放 + lugar, 一箱放 + bilang + 個, 先 + gawain，再 + gawain. Bigkas: ang 一箱 ay yì xiāng; ang 一直 ay yìzhí; ang 不 sa 不良品 ay bù bago ang ika-2 na tono. Bigkas sa Taiwan: ang 品質 ay pǐnzhí. Kultura: sa mga pabrika sa Taiwan, may 良品 (maayos na produkto) at 不良品 (depektibo). Ihiwalay ang depektibo, isulat sa report form at huwag ihalo sa maayos. Kapag na-jam ang makina, i-shut down muna bago hawakan, at huwag ipasok ang kamay sa loob. Sa pagpapalit ng shift, ipaliwanag nang malinaw ang bilang at problema ngayong araw. Gumamit ng trolley o magpatulong sa katrabaho sa mabibigat, at tuhod ang ibaluktot, hindi ang likod.',
     examples: `這個是不良品，放這邊。 | Zhège shì bùliángpǐn, fàng zhèbiān. | This one is defective. Put it over here. | Depektibo ito, ilagay mo rito.
-機台卡住了，請叫組長。 | Jītái qiǎzhù le, qǐng jiào zǔzhǎng. | The machine is jammed. Please call the team leader. | Na-jam ang makina, pakitawag ang team leader.
-一箱放二十個。 | Yì xiāng fàng èrshí ge. | Put twenty in each box. | Dalawampu bawat kahon.
+機台卡住了，快叫組長來一下。 | Jītái qiǎzhù le, kuài jiào zǔzhǎng lái yíxià. | The machine is jammed, quick, get the team leader. | Na-jam ang makina, pakitawag agad ang team leader.
+一箱放二十個就好，不要多放。 | Yì xiāng fàng èrshí ge jiù hǎo, búyào duō fàng. | Twenty per box, don\'t put in extra. | Dalawampu lang bawat kahon, huwag nang dagdagan.
 標籤要貼好，對齊。 | Biāoqiān yào tiēhǎo, duìqí. | Stick the labels on properly and line them up. | Idikit nang maayos ang label at ihanay.
-今天的目標是五百個。 | Jīntiān de mùbiāo shì wǔbǎi ge. | Today\'s target is five hundred pieces. | Limandaang piraso ang target ngayon.`,
+組長說今天目標五百個。 | Zǔzhǎng shuō jīntiān mùbiāo wǔbǎi ge. | The team leader said today\'s target is five hundred. | Sabi ng team leader, limandaan ang target ngayon.`,
     vocabulary: `工廠 | gōngchǎng | factory | pabrika
 產線 | chǎnxiàn | production line | production line
 機台 | jītái | machine (workstation) | makina (workstation)
@@ -369,13 +369,13 @@ B：謝謝你，辛苦了。 | Xièxie nǐ, xīnkǔ le. | Thank you, I appreciat
 那邊 | nàbiān | that side; over there | doon; sa banda roon
 台 | tái | measure word for machines | measure word para sa makina`,
     dialogue: `A：馬克，這台機器怎麼了？ | Mǎkè, zhè tái jīqì zěnme le? | Mark, what is wrong with this machine? | Mark, ano ang nangyari sa makinang ito?
-B：組長，它卡住了，一直有噪音。 | Zǔzhǎng, tā qiǎzhù le, yìzhí yǒu zàoyīn. | Team leader, it is jammed and keeps making noise. | Team leader, na-jam po ito at tuloy-tuloy ang ingay.
-A：先關機，不要用手碰。 | Xiān guānjī, búyào yòng shǒu pèng. | Shut it down first. Do not touch it with your hands. | I-shut down mo muna. Huwag mong hawakan.
+B：組長，卡住了啦，一直有噪音。 | Zǔzhǎng, qiǎzhù le la, yìzhí yǒu zàoyīn. | Team leader, it\'s jammed and it keeps making noise. | Team leader, na-jam po ito at tuloy-tuloy ang ingay.
+A：先關機，手不要伸進去。 | Xiān guānjī, shǒu búyào shēn jìnqù. | Shut it down first, and don\'t put your hand inside. | I-shut down mo muna, huwag mong ipasok ang kamay.
 B：好，我關機了。 | Hǎo, wǒ guānjī le. | Okay, I have shut it down. | Sige po, na-shut down ko na.
 A：我叫維修的人來。你先去檢查那些產品。 | Wǒ jiào wéixiū de rén lái. Nǐ xiān qù jiǎnchá nàxiē chǎnpǐn. | I will call maintenance. Go and check those products first. | Tatawag ako ng maintenance. Suriin mo muna ang mga produktong iyon.
 B：有三個不良品。 | Yǒu sān ge bùliángpǐn. | There are three defective ones. | May tatlo pong depektibo.
-A：放進紅色的箱子，寫在報表上。 | Fàngjìn hóngsè de xiāngzi, xiě zài bàobiǎo shàng. | Put them in the red box and write it on the report form. | Ilagay sa pulang kahon at isulat sa report form.
-B：好的。良品要包裝嗎？ | Hǎo de. Liángpǐn yào bāozhuāng ma? | Sure. Should I pack the good ones? | Opo. Iimpake ko na po ba ang maaayos?
+A：放紅色箱子，再寫在報表上。 | Fàng hóngsè xiāngzi, zài xiě zài bàobiǎo shàng. | Put them in the red box, then write it on the report form. | Ilagay sa pulang kahon, saka isulat sa report form.
+B：好。那良品要先包裝嗎？ | Hǎo. Nà liángpǐn yào xiān bāozhuāng ma? | Okay. Should I pack the good ones first? | Sige po. Iimpake ko na po ba muna ang maaayos?
 A：要，一箱二十個，貼標籤。 | Yào, yì xiāng èrshí ge, tiē biāoqiān. | Yes, twenty per box, and stick on the labels. | Oo, dalawampu bawat kahon, at lagyan ng label.`,
   },
 ];

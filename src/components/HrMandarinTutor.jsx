@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { pickLang } from "@/lib/language";
 import {
@@ -13,6 +13,7 @@ import {
   SELF_INTRO_TEMPLATES,
   WORKPLACE_TEMPLATES,
 } from "@/lib/mandarin-tutor";
+import { nextFlashcardSchedule, isDue } from "@/lib/hr-flashcard-srs";
 import styles from "./HrMandarinTutor.module.css";
 
 const STORE_KEY = "hr-mandarin-tutor-v1";
@@ -60,6 +61,45 @@ export default function HrMandarinTutor() {
   const [mockAnswers, setMockAnswers] = useState({});
   const [mockResult, setMockResult] = useState(null);
   const [notice, setNotice] = useState("");
+  const [schedules, setSchedules] = useState({}); // cardId -> {status, intervalDays, correctStreak, nextReviewAt}
+  const dbReady = useRef(false);
+
+  // 字卡進度以資料庫為準（換手機不消失）；localStorage 舊標記一次性匯入，失敗時 fallback 本機。
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const local = loadStore();
+        if (local.marks && Object.keys(local.marks).length && !local.importedToDb) {
+          await fetch("/api/hr/learning", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "flashcard-import", marks: local.marks }) });
+        }
+        const response = await fetch("/api/hr/learning?flashcards=1", { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json();
+        if (cancelled) return;
+        const map = {};
+        const marks = {};
+        for (const card of body.cards || []) { map[card.cardId] = card; marks[card.cardId] = card.status; }
+        setSchedules(map);
+        setStore((prev) => { const next = { ...prev, marks, importedToDb: true }; saveStore(next); return next; });
+        dbReady.current = true;
+      } catch { /* 離線或未登入：用 localStorage */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  function syncToDb(updates) {
+    fetch("/api/hr/learning", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "flashcards", updates }) }).catch(() => {});
+  }
+  function applyResult(cardId, result) {
+    setSchedules((prev) => {
+      const next = { ...prev };
+      if (result === "clear") delete next[cardId];
+      else next[cardId] = { cardId, ...nextFlashcardSchedule(prev[cardId], result) };
+      return next;
+    });
+    syncToDb([{ cardId, result }]);
+  }
 
   function resetInteractive() {
     setCardIndex(0); setFlipped(false); setQuizQuestions([]); setQuizAnswers({}); setQuizResult(null);
@@ -80,10 +120,13 @@ export default function HrMandarinTutor() {
   }, [words, category, query]);
   const daily = useMemo(() => getDailyTutorItem(level, new Date()), [level]);
   const marks = useMemo(() => store.marks || {}, [store.marks]);
-  const reviewWords = useMemo(() => words.filter((w) => marks[w.id] === "review"), [words, marks]);
+  const reviewWords = useMemo(() => words.filter((w) => marks[w.id] === "review" && (!schedules[w.id] || isDue(schedules[w.id]))), [words, marks, schedules]);
+  const upcomingReview = useMemo(() => words.filter((w) => marks[w.id] === "review" && schedules[w.id] && !isDue(schedules[w.id]))
+    .sort((a, b) => new Date(schedules[a.id].nextReviewAt) - new Date(schedules[b.id].nextReviewAt))[0] || null, [words, marks, schedules]);
   const knownCount = useMemo(() => words.filter((w) => marks[w.id] === "known").length, [words, marks]);
 
   function setMark(wordId, value) {
+    applyResult(wordId, value === null ? "clear" : value);
     setStore((prev) => {
       const next = { ...prev, marks: { ...(prev.marks || {}), [wordId]: value } };
       if (value === null) delete next.marks[wordId];
@@ -99,6 +142,7 @@ export default function HrMandarinTutor() {
   function submitQuiz() {
     const result = scoreTutorQuiz(quizQuestions, quizAnswers);
     setQuizResult(result);
+    quizQuestions.forEach((q, i) => applyResult(q.id, quizAnswers[i] === q.answer ? "correct" : "wrong"));
     setStore((prev) => {
       const nextMarks = { ...(prev.marks || {}) };
       quizQuestions.forEach((q, i) => {
@@ -298,7 +342,9 @@ export default function HrMandarinTutor() {
 
       {tab === "review" && (
         <section className={styles.panel}>
-          {reviewWords.length === 0 ? <p className={styles.muted}>{t.emptyReview}</p> : (
+          {reviewWords.length === 0 ? <p className={styles.muted}>{upcomingReview
+            ? pickLang(lang, `今天到期的字卡都複習完了，下次複習：${new Date(schedules[upcomingReview.id].nextReviewAt).toLocaleDateString()}`, `All due cards reviewed. Next review: ${new Date(schedules[upcomingReview.id].nextReviewAt).toLocaleDateString()}`, `Tapos na ang review ngayon. Susunod: ${new Date(schedules[upcomingReview.id].nextReviewAt).toLocaleDateString()}`)
+            : t.emptyReview}</p> : (
             <div className={styles.reviewList}>
               {reviewWords.map((w) => (
                 <div key={w.id} className={styles.reviewItem}>
@@ -334,8 +380,15 @@ export default function HrMandarinTutor() {
                 const graded = !!quizResult;
                 return (
                   <div key={q.id + i} className={styles.quizItem}>
-                    <div className={styles.quizPrompt}><span className={styles.qNo}>{i + 1}.</span> <strong className={styles.zhMid}>{q.zh}</strong> <span className={styles.pinyinInline}>{q.pinyin}</span>
-                      <button type="button" className={styles.iconBtn} onClick={() => speak(q.zh, "zh-TW", 0.85)}>🔊</button>
+                    <div className={styles.quizPrompt}><span className={styles.qNo}>{i + 1}.</span>{' '}
+                      {q.type === "listening" ? <><span>{pickLang(lang, "聽發音，選正確意思", "Listen and choose the meaning", "Makinig at piliin ang kahulugan")}</span>{' '}
+                        <button type="button" className={styles.iconBtn} onClick={() => speak(q.zh, "zh-TW", 0.85)}>🔊 {t.listen}</button>
+                        {graded && <strong className={styles.zhMid}> {q.zh}</strong>}</>
+                      : q.type === "tone" ? <><strong className={styles.zhMid}>{q.zh}</strong> <span className={styles.pinyinInline}>{q.pinyin}</span> <span>{pickLang(lang, "是第幾聲？", "Which tone?", "Anong tono?")}</span>
+                        <button type="button" className={styles.iconBtn} onClick={() => speak(q.zh, "zh-TW", 0.85)}>🔊</button></>
+                      : q.type === "cloze" ? <><strong className={styles.zhMid}>{q.prompt}</strong> <span>{pickLang(lang, "空格填哪個詞？", "Fill in the blank", "Punan ang patlang")}</span></>
+                      : <><strong className={styles.zhMid}>{q.zh}</strong> <span className={styles.pinyinInline}>{q.pinyin}</span>
+                        <button type="button" className={styles.iconBtn} onClick={() => speak(q.zh, "zh-TW", 0.85)}>🔊</button></>}
                     </div>
                     <div className={styles.options}>
                       {q.options.map((opt) => {

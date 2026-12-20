@@ -18,9 +18,14 @@ export default function HrWorkerTraining({ courses = [] }) {
   const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
-  // 今日任務：讀華語家教字卡的待複習數（存在這台裝置的 localStorage）。
+  // 今日任務：讀華語家教字卡的待複習數（資料庫到期數，fallback 本機標記）。
   useEffect(() => {
     try { setReviewCount(reviewCardCount(JSON.parse(localStorage.getItem('hr-mandarin-tutor-v1') || '{}'))); } catch { setReviewCount(0); }
+    // 以資料庫的到期複習數為準（間隔複習），讀不到就用本機標記數。
+    fetch('/api/hr/learning?flashcards=1', { cache: 'no-store' })
+      .then(async response => (response.ok ? response.json() : null))
+      .then(body => { if (body && typeof body.dueCount === 'number') setReviewCount(body.dueCount); })
+      .catch(() => {});
   }, []);
 
   // 今日任務：已付款課程的學習進度與下一個未完成單元。

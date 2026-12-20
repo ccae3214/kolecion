@@ -5,6 +5,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
+import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeLearningUnit, describeQuiz } from '@/lib/hr-worker-log-core';
 export const runtime = 'nodejs';
@@ -53,7 +54,14 @@ export async function GET(request) {
   if (ctx.error) return ctx.error;
   try {
     await ensureTrainingCenterSchema();
-    const courseId = new URL(request.url).searchParams.get('courseId');
+    const params = new URL(request.url).searchParams;
+    if (params.get('flashcards')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ cards: [], dueCount: 0 });
+      const cards = await query(`SELECT card_id, status, interval_days, correct_streak, next_review_at FROM hr_flashcard_progress WHERE worker_id=$1`, [ctx.workerId]);
+      const mapped = cards.map(row => ({ cardId: row.card_id, status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
+      return NextResponse.json({ cards: mapped, dueCount: mapped.filter(card => card.nextReviewAt && new Date(card.nextReviewAt) <= new Date()).length });
+    }
+    const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
     if (!course) return (await unpaidEnrollment(ctx, courseId)) ? fail(UNPAID_MESSAGE, 402) : fail('找不到這門課程，或您沒有報名這門課程。', 404);
     const units = await query(`SELECT ${UNIT_COLUMNS} FROM hr_tc_course_units WHERE course_id=$1 ORDER BY position, id`, [course.id]);
@@ -72,6 +80,44 @@ export async function POST(request) {
   if (ctx.role !== 'worker') return fail('只有工作者可以記錄學習進度。', 403);
   let body;
   try { body = await request.json(); } catch { return fail('Invalid JSON'); }
+  if (body?.action === 'flashcards' || body?.action === 'flashcard-import') {
+    try {
+      await ensureTrainingCenterSchema();
+      if (body.action === 'flashcard-import') {
+        // localStorage 舊標記一次性匯入：DB 已有紀錄的不覆蓋。
+        const marks = body.marks && typeof body.marks === 'object' ? Object.entries(body.marks).slice(0, 2000) : [];
+        for (const [cardId, status] of marks) {
+          if (!/^[A-Za-z0-9_-]{1,80}$/.test(cardId) || !['known','review'].includes(status)) continue;
+          const sched = nextFlashcardSchedule(null, status === 'known' ? 'known' : 'review');
+          await pool.query(`INSERT INTO hr_flashcard_progress(worker_id, card_id, status, interval_days, correct_streak, next_review_at)
+            VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(worker_id, card_id) DO NOTHING`,
+            [ctx.workerId, cardId, sched.status, sched.intervalDays, sched.correctStreak, sched.nextReviewAt]);
+        }
+        return NextResponse.json({ ok: true });
+      }
+      const updates = Array.isArray(body.updates) ? body.updates.slice(0, 200) : [];
+      const saved = [];
+      for (const update of updates) {
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(update?.cardId || ''))) continue;
+        if (update.result === 'clear') {
+          await pool.query('DELETE FROM hr_flashcard_progress WHERE worker_id=$1 AND card_id=$2', [ctx.workerId, update.cardId]);
+          continue;
+        }
+        if (!['known','review','correct','wrong'].includes(update.result)) continue;
+        const current = (await query('SELECT status, interval_days, correct_streak FROM hr_flashcard_progress WHERE worker_id=$1 AND card_id=$2', [ctx.workerId, update.cardId]))[0];
+        const sched = nextFlashcardSchedule(current ? { status: current.status, intervalDays: current.interval_days, correctStreak: current.correct_streak } : null, update.result);
+        await pool.query(`INSERT INTO hr_flashcard_progress(worker_id, card_id, status, interval_days, correct_streak, next_review_at, updated_at)
+          VALUES($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT(worker_id, card_id) DO UPDATE SET status=EXCLUDED.status, interval_days=EXCLUDED.interval_days,
+          correct_streak=EXCLUDED.correct_streak, next_review_at=EXCLUDED.next_review_at, updated_at=NOW()`,
+          [ctx.workerId, update.cardId, sched.status, sched.intervalDays, sched.correctStreak, sched.nextReviewAt]);
+        saved.push({ cardId: update.cardId, ...sched });
+      }
+      return NextResponse.json({ ok: true, saved });
+    } catch (error) {
+      console.error('hr_flashcard_write_failed', error?.code || error?.name || 'Error');
+      return fail('無法記錄字卡進度，請稍後再試。', 500);
+    }
+  }
   const isQuiz = body?.action === 'quiz';
   const quiz = isQuiz ? quizResultOf(body) : null;
   if (!validId(body?.unitId) || (isQuiz ? !quiz : typeof body?.completed !== 'boolean')) return fail('資料格式不正確。');

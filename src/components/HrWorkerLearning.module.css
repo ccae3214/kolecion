@@ -60,3 +60,5 @@
 .stepTabActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 700; }
 .stepNav { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding: 12px 0; background: var(--card-bg, #fff); border-top: 1px solid var(--line, #e1e9e4); }
 .autoNotice { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: #e3f4ea; color: #14633b; font-weight: 600; }
+
+.unitVideo { width: 100%; max-width: 880px; aspect-ratio: 16 / 9; border-radius: 12px; background: #0f3d33; display: block; }

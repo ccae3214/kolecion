@@ -63,7 +63,9 @@ deliverables/mandarin-a1-unit1-voxcpm2-tone-audition.txt
 *.mp3
 *.vtt
 
-/public/videos
+/public/videos/*
+!/public/videos/README.md
+!/public/videos/unit*.mp4
 
 # CRAP / coverage reports
 coverage

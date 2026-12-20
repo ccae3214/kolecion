@@ -8,6 +8,8 @@ import { SPEECH_RATES, SPEECH_TEXT, buildUnitSpeechQueue, rowSpeechItems } from 
 import { useLessonSpeech } from '@/lib/use-lesson-speech';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrLessonVocabulary from '@/components/HrLessonVocabulary';
+import HrUnitVideo from '@/components/HrUnitVideo';
+import { unitVideoSrc } from '@/lib/hr-unit-video';
 import HrUnitQuiz from '@/components/HrUnitQuiz';
 import HrToneQuiz from '@/components/HrToneQuiz';
 import { toneQuizAvailable } from '@/lib/hr-tone-quiz';
@@ -55,11 +57,11 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
   // 換單元或回到清單時停止朗讀，並回到第一段。
   useEffect(() => { stopSpeech(); setStepIndex(0); setAutoNotice(''); }, [unitId, stopSpeech]);
 
-  // 中文 A1 課程之後可能整改：教學影片已先移除，內容調整或重製後會再更新。
+  // 中文 A1 課程之後可能整改：單元講解影片（菲律賓語）已提供，內容調整後可能重製。
   const courseNotice = isMandarinA1Course && <p className={styles.notice} role="note">{pickLang(lang,
-    '課程說明：這門中文 A1 課程的內容仍在持續調整，單元內容與教學影音之後可能會修改或重新製作。目前先提供學習重點、詞彙、例句與對話供練習。',
-    'About this course: the Mandarin A1 course is still being refined. Unit content and lesson videos may be revised or remade later. For now, please study the topics, vocabulary, examples and dialogues.',
-    'Paalala: Patuloy pang inaayos ang kursong Mandarin A1. Maaaring baguhin o gawing muli ang nilalaman ng mga yunit at ang mga video ng aralin. Sa ngayon, pag-aralan muna ang mga paksa, salita, halimbawa at usapan.')}</p>;
+    '課程說明：這門中文 A1 課程的內容仍在持續調整，單元內容與講解影片之後可能會修改或重新製作。先看單元講解影片，再練習詞彙、例句與對話。',
+    'About this course: the Mandarin A1 course is still being refined. Unit content and lesson videos may be revised or remade later. Watch the lesson video first, then practice the vocabulary, examples and dialogues.',
+    'Paalala: Patuloy pang inaayos ang kursong Mandarin A1. Maaaring baguhin o gawing muli ang nilalaman ng mga yunit at ang mga video ng aralin. Panoorin muna ang video ng aralin, tapos magsanay sa mga salita, halimbawa at usapan.')}</p>;
 
   const pick = (zh, en) => lang !== 'zh' && en ? (lang === 'tl' ? lessonTl(en) || tlText(en) : en) : zh;
   const units = data?.units || [];
@@ -153,6 +155,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
       {pick(unit.category, unit.category_en) && <p className={styles.category}>{pick(unit.category, unit.category_en)}</p>}
       <h3>{pick(unit.name, unit.name_en)}</h3>
       {courseNotice}
+      <HrUnitVideo key={unit.id} src={unitVideoSrc(index, isMandarinA1Course)} title={pickLang(lang, '講解影片（菲律賓語）', 'Lesson video (Filipino)', 'Video ng aralin (Filipino)')} />
       {speech.supported && hasSpeakable && <div className={styles.speechBar}>
         <button type="button" className={`${styles.button} ${speech.playingKey ? '' : styles.buttonPrimary}`} onClick={speech.playingKey ? speech.stop : playUnit}>
           <span aria-hidden="true">{speech.playingKey ? '⏹' : '🔊'}</span>{' '}<span>{speech.playingKey ? speechText.stop : speechText.playUnit}</span>

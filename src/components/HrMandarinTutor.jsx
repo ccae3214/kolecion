@@ -15,6 +15,7 @@ import {
 } from "@/lib/mandarin-tutor";
 import { nextFlashcardSchedule, isDue } from "@/lib/hr-flashcard-srs";
 import styles from "./HrMandarinTutor.module.css";
+import { playPregeneratedAudio, pregeneratedAudioUrl, stopPregeneratedAudio } from "@/lib/hr-tts-audio";
 
 const STORE_KEY = "hr-mandarin-tutor-v1";
 
@@ -27,7 +28,18 @@ function saveStore(next) {
   localStorage.setItem(STORE_KEY, JSON.stringify(next));
 }
 function speak(text, lang = "zh-TW", rate = 0.85) {
+  if (typeof window === "undefined" || !text) return;
+  // 中文優先播預生成 MP3，失敗 fallback 瀏覽器 TTS。
+  if (String(lang).toLowerCase().startsWith("zh") && pregeneratedAudioUrl(text)) {
+    window.speechSynthesis?.cancel();
+    playPregeneratedAudio(text, { playbackRate: rate < 0.85 ? 0.9 : 1 }).then(ok => { if (!ok) speakBrowser(text, lang, rate); });
+    return;
+  }
+  speakBrowser(text, lang, rate);
+}
+function speakBrowser(text, lang = "zh-TW", rate = 0.85) {
   if (typeof window === "undefined" || !window.speechSynthesis || !text) return;
+  stopPregeneratedAudio();
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;

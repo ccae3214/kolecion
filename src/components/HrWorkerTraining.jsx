@@ -15,6 +15,7 @@ export default function HrWorkerTraining({ courses = [] }) {
   const [initialUnitId, setInitialUnitId] = useState(null);
   const [todayProgress, setTodayProgress] = useState(null);
   const [reviewCount, setReviewCount] = useState(0);
+  const [streakInfo, setStreakInfo] = useState(null);
   const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
@@ -25,6 +26,10 @@ export default function HrWorkerTraining({ courses = [] }) {
     fetch('/api/hr/learning?flashcards=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body && typeof body.dueCount === 'number') setReviewCount(body.dueCount); })
+      .catch(() => {});
+    fetch('/api/hr/learning?streak=1', { cache: 'no-store' })
+      .then(async response => (response.ok ? response.json() : null))
+      .then(body => { if (body) setStreakInfo(body); })
       .catch(() => {});
   }, []);
 
@@ -54,6 +59,8 @@ export default function HrWorkerTraining({ courses = [] }) {
   return <>
     <section className="hr-member-card" aria-label={pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}>
       <h2>{pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}</h2>
+      {streakInfo && streakInfo.streak > 0 && <p>{pickLang(lang, `🔥 連續學習 ${streakInfo.streak} 天`, `🔥 ${streakInfo.streak}-day learning streak`, `🔥 ${streakInfo.streak} araw na sunod-sunod na pag-aaral`)}</p>}
+      {streakInfo?.badges?.length > 0 && <p>{streakInfo.badges.map(badge => <span key={badge.id} style={{ display: 'inline-block', padding: '2px 10px', margin: '0 6px 6px 0', borderRadius: 999, background: '#fff4d6', border: '1px solid #e8c96a', fontSize: '.85rem', fontWeight: 600 }}>🏅 {pickLang(lang, badge.zh, badge.en, badge.tl)}</span>)}</p>}
       {paidCourse && todayProgress && todayProgress.total > 0 && <>
         <p>{pickLang(lang, `已完成 ${todayProgress.done} / ${todayProgress.total} 個單元`, `${todayProgress.done} of ${todayProgress.total} units completed`, `${todayProgress.done} sa ${todayProgress.total} yunit ang natapos`)}{todayProgress.nextUnit ? pickLang(lang, `，下一個：${todayProgress.nextUnit.name || ''}`, ` · Next: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`, ` · Susunod: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`) : pickLang(lang, '，全部單元都完成了！', ' · All units completed!', ' · Natapos mo na ang lahat ng yunit!')}</p>
         <div style={{ height: 10, borderRadius: 999, background: '#edf2ee', overflow: 'hidden', margin: '8px 0 12px' }} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={todayProgress.percent}><div style={{ width: `${todayProgress.percent}%`, height: '100%', background: '#1f7a4d' }} /></div>

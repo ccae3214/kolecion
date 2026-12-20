@@ -111,6 +111,13 @@ export function ensureTrainingCenterSchema() {
       UNIQUE(worker_id, card_id)
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_due ON hr_flashcard_progress(worker_id, next_review_at)');
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_learning_activity (
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      activity_date DATE NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'study',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(worker_id, activity_date)
+    )`);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_classes (
       id BIGSERIAL PRIMARY KEY,
       center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,

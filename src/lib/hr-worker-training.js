@@ -35,3 +35,21 @@ export function collectTrainingReminders(courses = [], today = startOfToday()) {
     return [{ id: `${course.id}:${event.key}`, days, title: event.label, course: course.certification_name || course.course_name, className: course.class_name, date: String(event.date).slice(0, 10) }];
   })).sort((a, b) => a.days - b.days);
 }
+
+// 今日任務：所有課程裡最近的一個未來（含今天）重要日期；沒有就回傳 null。
+export function nextUpcomingTrainingEvent(courses = [], today = startOfToday()) {
+  const upcoming = courses.flatMap(course => trainingEvents(course).flatMap(event => {
+    const days = daysUntil(event.date, today);
+    if (days === null || days < 0) return [];
+    if (event.key === 'issue' && course.batch_status === 'issued') return [];
+    return [{ ...event, days, date: String(event.date).slice(0, 10), courseName: course.course_name || course.certification_name || '', className: course.class_name || '' }];
+  })).sort((a, b) => a.days - b.days);
+  return upcoming[0] || null;
+}
+
+// 今日任務：華語家教字卡裡標記「要複習」的數量（localStorage 存的 marks）。
+export function reviewCardCount(store) {
+  const marks = store?.marks;
+  if (!marks || typeof marks !== 'object') return 0;
+  return Object.values(marks).filter(value => value === 'review').length;
+}

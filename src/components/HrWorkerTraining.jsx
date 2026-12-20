@@ -1,7 +1,8 @@
 ﻿"use client";
 
-import { useState } from 'react';
-import { trainingEvents, daysUntil, whenLabel, TRAINING_REMINDER_DAYS } from '@/lib/hr-worker-training';
+import { useEffect, useState } from 'react';
+import { trainingEvents, daysUntil, whenLabel, TRAINING_REMINDER_DAYS, nextUpcomingTrainingEvent, reviewCardCount } from '@/lib/hr-worker-training';
+import { learningProgress } from '@/lib/hr-learning';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import HrMandarinTutor from '@/components/HrMandarinTutor';
 import { useLanguage } from '@/context/LanguageContext';
@@ -11,14 +12,56 @@ import { pickLang } from '@/lib/language';
 export default function HrWorkerTraining({ courses = [] }) {
   const { lang } = useLanguage();
   const [learningCourseId, setLearningCourseId] = useState(null);
+  const [initialUnitId, setInitialUnitId] = useState(null);
+  const [todayProgress, setTodayProgress] = useState(null);
+  const [reviewCount, setReviewCount] = useState(0);
+  const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
+  const nextEvent = nextUpcomingTrainingEvent(courses);
+
+  // 今日任務：讀華語家教字卡的待複習數（存在這台裝置的 localStorage）。
+  useEffect(() => {
+    try { setReviewCount(reviewCardCount(JSON.parse(localStorage.getItem('hr-mandarin-tutor-v1') || '{}'))); } catch { setReviewCount(0); }
+  }, []);
+
+  // 今日任務：已付款課程的學習進度與下一個未完成單元。
+  useEffect(() => {
+    if (!paidCourse) { setTodayProgress(null); return; }
+    let cancelled = false;
+    fetch(`/api/hr/learning?courseId=${encodeURIComponent(paidCourse.course_id)}`, { cache: 'no-store' })
+      .then(async response => ({ ok: response.ok, body: await response.json().catch(() => ({})) }))
+      .then(({ ok, body }) => {
+        if (cancelled || !ok) return;
+        const units = body.units || [];
+        const progress = learningProgress(units, body.completedUnitIds || []);
+        const nextUnit = units.find(unit => Number(unit.id) === Number(progress.nextUnitId)) || null;
+        setTodayProgress({ ...progress, nextUnit });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [paidCourse?.course_id]);
   const intro = pickLang(
     lang,
     `顯示你報名的證照課程、課程日期與證照辦件日期。${TRAINING_REMINDER_DAYS} 天內的日期會出現在上方提醒。`,
     `Shows the certification course dates and certification application dates you are enrolled in. Dates within ${TRAINING_REMINDER_DAYS} days appear in the reminders above.`,
     `Ipinapakita ang mga petsa ng kursong pang-sertipikasyon at ng aplikasyon para sa sertipiko na naka-enroll ka. Lalabas sa mga paalala sa itaas ang mga petsang nasa loob ng ${TRAINING_REMINDER_DAYS} araw.`
   );
-  if (learningCourseId) return <section className="hr-member-card"><HrWorkerLearning courseId={learningCourseId} onClose={() => setLearningCourseId(null)} /></section>;
+  if (learningCourseId) return <section className="hr-member-card"><HrWorkerLearning courseId={learningCourseId} initialUnitId={initialUnitId} onClose={() => { setLearningCourseId(null); setInitialUnitId(null); }} /></section>;
   return <>
+    <section className="hr-member-card" aria-label={pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}>
+      <h2>{pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}</h2>
+      {paidCourse && todayProgress && todayProgress.total > 0 && <>
+        <p>{pickLang(lang, `已完成 ${todayProgress.done} / ${todayProgress.total} 個單元`, `${todayProgress.done} of ${todayProgress.total} units completed`, `${todayProgress.done} sa ${todayProgress.total} yunit ang natapos`)}{todayProgress.nextUnit ? pickLang(lang, `，下一個：${todayProgress.nextUnit.name || ''}`, ` · Next: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`, ` · Susunod: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`) : pickLang(lang, '，全部單元都完成了！', ' · All units completed!', ' · Natapos mo na ang lahat ng yunit!')}</p>
+        <div style={{ height: 10, borderRadius: 999, background: '#edf2ee', overflow: 'hidden', margin: '8px 0 12px' }} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={todayProgress.percent}><div style={{ width: `${todayProgress.percent}%`, height: '100%', background: '#1f7a4d' }} /></div>
+        <p><button type="button" className="table-action" style={{ fontSize: '1.05rem', padding: '12px 22px', fontWeight: 700 }} onClick={() => { setInitialUnitId(todayProgress.nextUnit?.id ?? null); setLearningCourseId(paidCourse.course_id); }}>{todayProgress.done > 0 ? pickLang(lang, '繼續學習', 'Continue learning', 'Magpatuloy sa pag-aaral') : pickLang(lang, '開始學習', 'Start learning', 'Simulan ang pag-aaral')}</button></p>
+      </>}
+      {paidCourse && !todayProgress && <p>{pickLang(lang, '正在讀取學習進度…', 'Loading your learning progress…', 'Nilo-load ang progreso ng pag-aaral…')}</p>}
+      {!paidCourse && <p>{pickLang(lang, '先從下面的華語家教字卡開始練習，課程安排好後這裡會出現繼續學習的按鈕。', 'Start with the Mandarin tutor flashcards below. Once your course is ready, a continue-learning button will appear here.', 'Magsimula sa flashcards ng Mandarin tutor sa ibaba. Kapag handa na ang kurso mo, lalabas dito ang button para magpatuloy.')}</p>}
+      <p>{reviewCount > 0
+        ? pickLang(lang, `有 ${reviewCount} 張字卡要複習，在下面華語家教的「複習」裡練習。`, `${reviewCount} flashcard(s) to review — practice them in the tutor's Review tab below.`, `May ${reviewCount} flashcard na kailangang i-review — mag-practice sa Review tab ng tutor sa ibaba.`)
+        : pickLang(lang, '目前沒有要複習的字卡。', 'No flashcards to review right now.', 'Walang flashcard na kailangang i-review ngayon.')}</p>
+      {nextEvent && <p>{pickLang(lang, `最近的重要日期：${nextEvent.label} ${nextEvent.date}（${whenLabel(nextEvent.days)}）`, `Next important date: ${nextEvent.date} (${nextEvent.days === 0 ? 'today' : `in ${nextEvent.days} day(s)`})`, `Susunod na mahalagang petsa: ${nextEvent.date} (${nextEvent.days === 0 ? 'ngayon' : `sa loob ng ${nextEvent.days} araw`})`)}</p>}
+    </section>
+
     <section className="hr-member-card">
       <HrMandarinTutor />
     </section>

@@ -54,3 +54,9 @@
 .quizResult p { margin: 4px 0 0; }
 
 .notice { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid #fcd34d; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: 14px; line-height: 1.5; }
+
+.stepTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.stepTab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #cfd9d3); background: #fff; cursor: pointer; font: inherit; }
+.stepTabActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 700; }
+.stepNav { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding: 12px 0; background: var(--card-bg, #fff); border-top: 1px solid var(--line, #e1e9e4); }
+.autoNotice { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: #e3f4ea; color: #14633b; font-weight: 600; }

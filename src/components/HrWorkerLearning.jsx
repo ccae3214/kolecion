@@ -3,13 +3,14 @@
 import { groupUnitsByCategory } from '@/lib/hr-learning-units';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
-import { learningProgress, parseLessonLines } from '@/lib/hr-learning';
+import { learningProgress, parseLessonLines, unitLearningSteps, quizAvailable } from '@/lib/hr-learning';
 import { SPEECH_RATES, SPEECH_TEXT, buildUnitSpeechQueue, rowSpeechItems } from '@/lib/hr-speech';
 import { useLessonSpeech } from '@/lib/use-lesson-speech';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrLessonVocabulary from '@/components/HrLessonVocabulary';
 import HrUnitQuiz from '@/components/HrUnitQuiz';
 import HrToneQuiz from '@/components/HrToneQuiz';
+import { toneQuizAvailable } from '@/lib/hr-tone-quiz';
 import styles from './HrWorkerLearning.module.css';
 import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
@@ -18,13 +19,15 @@ import { useLessonTl } from '@/lib/use-lesson-tl';
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
 // 單元內容可朗讀：每個詞彙／例句／對話旁有播放鈕，也可以朗讀整個單元（瀏覽器內建語音）。
-export default function HrWorkerLearning({ courseId, onClose }) {
+export default function HrWorkerLearning({ courseId, onClose, initialUnitId = null }) {
   const { lang } = useLanguage();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [unitId, setUnitId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [completed, setCompleted] = useState([]);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [autoNotice, setAutoNotice] = useState('');
   const speech = useLessonSpeech();
   const { stop: stopSpeech } = speech;
   const [includeEnglish, setIncludeEnglish] = useState(true);
@@ -43,14 +46,14 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       .then(({ ok, body }) => {
         if (cancelled) return;
         if (!ok) return setError(body.error || '無法讀取學習內容，請稍後再試。');
-        setData(body); setCompleted(body.completedUnitIds || []);
+        setData(body); setCompleted(body.completedUnitIds || []); if (initialUnitId && (body.units || []).some(unit => Number(unit.id) === Number(initialUnitId))) setUnitId(initialUnitId);
       })
       .catch(() => { if (!cancelled) setError('無法讀取學習內容，請稍後再試。'); });
     return () => { cancelled = true; };
-  }, [courseId]);
+  }, [courseId, initialUnitId]);
 
-  // 換單元或回到清單時停止朗讀。
-  useEffect(() => { stopSpeech(); }, [unitId, stopSpeech]);
+  // 換單元或回到清單時停止朗讀，並回到第一段。
+  useEffect(() => { stopSpeech(); setStepIndex(0); setAutoNotice(''); }, [unitId, stopSpeech]);
 
   // 中文 A1 課程之後可能整改：教學影片已先移除，內容調整或重製後會再更新。
   const courseNotice = isMandarinA1Course && <p className={styles.notice} role="note">{pickLang(lang,
@@ -85,6 +88,17 @@ export default function HrWorkerLearning({ courseId, onClose }) {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || '無法記錄測驗成績，請稍後再試。');
+    // 小測驗通過就自動標記單元完成，不必再手動按「標記為已讀完」。
+    if (result.passed && !completed.includes(Number(target.id))) {
+      const doneResponse = await fetch('/api/hr/learning', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitId: target.id, completed: true }),
+      });
+      const doneBody = await doneResponse.json().catch(() => ({}));
+      if (doneResponse.ok) {
+        setCompleted(doneBody.completedUnitIds || []);
+        setAutoNotice('小測驗通過，這個單元已自動標記完成。');
+      }
+    }
   }
 
   const header = <div className={styles.header}>
@@ -102,6 +116,19 @@ export default function HrWorkerLearning({ courseId, onClose }) {
     const examples = parseLessonLines(unit.examples);
     const dialogue = parseLessonLines(unit.dialogue, { speaker: true });
     const topics = pick(unit.topics, unit.topics_en);
+    const steps = unitLearningSteps({
+      hasVocabulary: vocabulary.length > 0,
+      hasExamples: examples.length > 0,
+      hasDialogue: dialogue.length > 0,
+      hasQuiz: quizAvailable(unit.vocabulary, units.map(item => item.vocabulary).join('\n')) || toneQuizAvailable(unit.vocabulary),
+    });
+    const currentStep = steps[Math.min(stepIndex, Math.max(steps.length - 1, 0))] || null;
+    const stepLabels = {
+      vocabulary: pickLang(lang, '詞彙', 'Vocabulary', 'Mga salita'),
+      examples: pickLang(lang, '例句', 'Examples', 'Mga halimbawa'),
+      dialogue: pickLang(lang, '對話', 'Dialogue', 'Usapan'),
+      quiz: pickLang(lang, '小測驗', 'Quick quiz', 'Maikling quiz'),
+    };
 
     const rate = slow ? SPEECH_RATES.slow : SPEECH_RATES.normal;
     const hasSpeakable = [...vocabulary, ...examples, ...dialogue].some(row => row.zh);
@@ -142,14 +169,17 @@ export default function HrWorkerLearning({ courseId, onClose }) {
       {speech.missingChineseVoice && hasSpeakable && <p className={styles.muted}>{speechText.noChineseVoice}</p>}
       {speech.error && <p className={styles.error}>{speechText.failed}</p>}
       {topics && <div className={styles.section}><h4>學習重點</h4><p translate="no">{topics}</p></div>}
-      {vocabulary.length > 0 && <div className={styles.section}><h4>詞彙</h4><HrLessonVocabulary entries={vocabulary} speechOn={speech.supported} listenLabel={speechText.listen} isSpeaking={isSpeaking} speakButtons={speakButtons} /></div>}
-      {examples.length > 0 && <div className={styles.section}><h4>例句</h4><div className={styles.dialogue}>
+      {steps.length > 1 && <div className={styles.stepTabs} role="tablist" aria-label={pickLang(lang, '學習步驟', 'Learning steps', 'Mga hakbang sa pag-aaral')}>
+        {steps.map((step, i) => <button key={step} type="button" role="tab" aria-selected={step === currentStep} className={`${styles.stepTab} ${step === currentStep ? styles.stepTabActive : ''}`} onClick={() => setStepIndex(i)}>{`${i + 1}. ${stepLabels[step]}`}</button>)}
+      </div>}
+      {currentStep === 'vocabulary' && vocabulary.length > 0 && <div className={styles.section}><h4>詞彙</h4><HrLessonVocabulary entries={vocabulary} speechOn={speech.supported} listenLabel={speechText.listen} isSpeaking={isSpeaking} speakButtons={speakButtons} /></div>}
+      {currentStep === 'examples' && examples.length > 0 && <div className={styles.section}><h4>例句</h4><div className={styles.dialogue}>
         {examples.map((row, i) => <div className={`${styles.line} ${isSpeaking('examples', i) ? styles.speaking : ''}`} key={i}>
           <div className={styles.lineText} translate="no"><span className={styles.zh}>{row.zh}</span> {row.pinyin}<small>{row.en}</small>{lessonTl(row.en) && <small lang="fil">{lessonTl(row.en)}</small>}</div>
           {speakButtons('examples', i, row)}
         </div>)}
       </div></div>}
-      {dialogue.length > 0 && <div className={styles.section}><h4>對話</h4><div className={styles.dialogue}>
+      {currentStep === 'dialogue' && dialogue.length > 0 && <div className={styles.section}><h4>對話</h4><div className={styles.dialogue}>
         {dialogue.map((row, i) => <div className={`${styles.line} ${isSpeaking('dialogue', i) ? styles.speaking : ''}`} key={i}>
           <span className={styles.speaker}>{row.speaker || '•'}</span>
           <div className={styles.lineText} translate="no"><span className={styles.zh}>{row.zh}</span> {row.pinyin}<small>{row.en}</small>{lessonTl(row.en) && <small lang="fil">{lessonTl(row.en)}</small>}</div>
@@ -157,8 +187,18 @@ export default function HrWorkerLearning({ courseId, onClose }) {
         </div>)}
       </div></div>}
       {!topics && !vocabulary.length && !examples.length && !dialogue.length && <p className={styles.muted}>這個單元還沒有學習內容。</p>}
-      <HrToneQuiz key={`tone-${unit.id}`} vocabulary={unit.vocabulary} />
-      <HrUnitQuiz key={unit.id} vocabulary={unit.vocabulary} poolText={units.map(item => item.vocabulary).join('\n')} onResult={data.readOnly ? undefined : result => recordQuiz(unit, result)} />
+      {currentStep === 'quiz' && <>
+        <HrToneQuiz key={`tone-${unit.id}`} vocabulary={unit.vocabulary} />
+        <HrUnitQuiz key={unit.id} vocabulary={unit.vocabulary} poolText={units.map(item => item.vocabulary).join('\n')} onResult={data.readOnly ? undefined : result => recordQuiz(unit, result)} />
+      </>}
+      {autoNotice && <p className={styles.autoNotice} role="status">{autoNotice}</p>}
+      {steps.length > 1 && <div className={styles.stepNav}>
+        <button type="button" className={styles.button} disabled={stepIndex <= 0} onClick={() => setStepIndex(stepIndex - 1)}>{pickLang(lang, '上一步', 'Previous step', 'Nakaraang hakbang')}</button>
+        <span className={styles.muted}>{`${Math.min(stepIndex + 1, steps.length)} / ${steps.length} · ${stepLabels[currentStep] || ''}`}</span>
+        {stepIndex < steps.length - 1
+          ? <button type="button" className={`${styles.button} ${styles.buttonPrimary}`} onClick={() => setStepIndex(stepIndex + 1)}>{pickLang(lang, '下一步', 'Next step', 'Susunod na hakbang')}</button>
+          : next && <button type="button" className={`${styles.button} ${styles.buttonPrimary}`} onClick={() => setUnitId(next.id)}>{pickLang(lang, '下一單元', 'Next unit', 'Susunod na yunit')}</button>}
+      </div>}
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.actions}>
         <button type="button" className={styles.button} onClick={() => setUnitId(null)}>回到單元清單</button>

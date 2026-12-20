@@ -95,3 +95,13 @@ export function quizResultOf(input) {
   const percent = Math.round((correct / total) * 100);
   return { correct, total, percent, passed: percent >= QUIZ_PASS_PERCENT };
 }
+
+// 單元分段學習：依內容決定要顯示哪些步驟（詞彙 → 例句 → 對話 → 小測驗），沒內容的段落跳過。
+export function unitLearningSteps({ hasVocabulary = false, hasExamples = false, hasDialogue = false, hasQuiz = false } = {}) {
+  return [
+    hasVocabulary && 'vocabulary',
+    hasExamples && 'examples',
+    hasDialogue && 'dialogue',
+    hasQuiz && 'quiz',
+  ].filter(Boolean);
+}

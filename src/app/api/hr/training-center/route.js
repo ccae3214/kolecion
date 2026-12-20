@@ -90,7 +90,7 @@ export async function GET(request) {
     const requested = ctx.self ? ctx.centerId : new URL(request.url).searchParams.get('centerId');
     const center = centers.find(item => String(item.id) === String(requested)) || centers.find(item => item.active) || centers[0] || null;
     if (!center) return NextResponse.json({ centers, center: null });
-    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes] = await Promise.all([
+    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity] = await Promise.all([
       query('SELECT * FROM hr_tc_certifications WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
       query('SELECT * FROM hr_tc_teachers WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
       query(`SELECT tc.*, c.name AS certification_name FROM hr_tc_teacher_certifications tc
@@ -121,9 +121,16 @@ export async function GET(request) {
              FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
              WHERE u.center_id=$1 AND ${enrolledInCourseSql('q')}
              GROUP BY q.worker_id, q.unit_id`, [center.id]),
+      query(`SELECT f.worker_id, COUNT(*) FILTER (WHERE f.status='known')::int AS known,
+               COUNT(*) FILTER (WHERE f.next_review_at IS NOT NULL AND f.next_review_at <= NOW())::int AS due,
+               MAX(f.updated_at) AS last_at FROM hr_flashcard_progress f
+             WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=f.worker_id AND cl.center_id=$1)
+             GROUP BY f.worker_id`, [center.id]),
+      query(`SELECT a.worker_id, a.activity_date::text AS d FROM hr_learning_activity a
+             WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=a.worker_id AND cl.center_id=$1)`, [center.id]),
     ]);
     return NextResponse.json({
-      centers, center, certifications, teachers, courses, units, enrollments, students, progress, quizzes,
+      centers, center, certifications, teachers, courses, units, enrollments, students, progress, quizzes, flashcards, activity,
       holdings: withDates(holdings, ['issued_date', 'expires_date']),
       classes: withDates(classes, ['training_start_date', 'training_end_date', 'exam_date', 'certificate_issue_date']),
       batches: withDates(batches, ['applied_date']),

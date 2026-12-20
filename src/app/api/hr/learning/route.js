@@ -6,6 +6,7 @@ import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
+import { learningStreak, earnedBadges, taipeiDate } from '@/lib/hr-learning-streak';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeLearningUnit, describeQuiz } from '@/lib/hr-worker-log-core';
 export const runtime = 'nodejs';
@@ -14,6 +15,10 @@ export const dynamic = 'force-dynamic';
 // 學習系統（閱讀）：工人讀自己已報名課程的單元內容並標記讀完。
 // 系統管理者與訓練中心會員可以預覽（唯讀），訓練中心只能看自己的課程。
 
+const recordActivity = (workerId, kind) => pool.query(
+  `INSERT INTO hr_learning_activity(worker_id, activity_date, kind) VALUES($1,$2,$3)
+   ON CONFLICT(worker_id, activity_date) DO UPDATE SET kind=EXCLUDED.kind, updated_at=NOW()`,
+  [workerId, taipeiDate(), kind]).catch(() => {});
 const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0;
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status });
 
@@ -60,6 +65,22 @@ export async function GET(request) {
       const cards = await query(`SELECT card_id, status, interval_days, correct_streak, next_review_at FROM hr_flashcard_progress WHERE worker_id=$1`, [ctx.workerId]);
       const mapped = cards.map(row => ({ cardId: row.card_id, status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
       return NextResponse.json({ cards: mapped, dueCount: mapped.filter(card => card.nextReviewAt && new Date(card.nextReviewAt) <= new Date()).length });
+    }
+    if (params.get('streak')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ streak: 0, badges: [] });
+      const [activity, unitsDone, cards, totals] = await Promise.all([
+        query(`SELECT activity_date::text AS d FROM hr_learning_activity WHERE worker_id=$1
+               UNION SELECT completed_at::date::text FROM hr_tc_unit_progress WHERE worker_id=$1
+               UNION SELECT created_at::date::text FROM hr_tc_quiz_results WHERE worker_id=$1
+               UNION SELECT updated_at::date::text FROM hr_flashcard_progress WHERE worker_id=$1`, [ctx.workerId]),
+        query('SELECT COUNT(*)::int AS n FROM hr_tc_unit_progress WHERE worker_id=$1', [ctx.workerId]),
+        query("SELECT COUNT(*) FILTER (WHERE status='known')::int AS known FROM hr_flashcard_progress WHERE worker_id=$1", [ctx.workerId]),
+        query(`SELECT COUNT(DISTINCT u.id)::int AS n FROM hr_tc_course_units u JOIN hr_tc_classes cl ON cl.course_id=u.course_id
+               JOIN hr_tc_enrollments e ON e.class_id=cl.id WHERE e.worker_id=$1 AND e.payment_status='paid'`, [ctx.workerId]),
+      ]);
+      const stats = { streak: learningStreak(activity.map(r => r.d)), completedUnits: unitsDone[0]?.n || 0,
+        knownCards: cards[0]?.known || 0, totalUnits: totals[0]?.n || 0 };
+      return NextResponse.json({ ...stats, badges: earnedBadges(stats) });
     }
     const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
@@ -112,6 +133,7 @@ export async function POST(request) {
           [ctx.workerId, update.cardId, sched.status, sched.intervalDays, sched.correctStreak, sched.nextReviewAt]);
         saved.push({ cardId: update.cardId, ...sched });
       }
+      if (saved.length) await recordActivity(ctx.workerId, 'flashcard');
       return NextResponse.json({ ok: true, saved });
     } catch (error) {
       console.error('hr_flashcard_write_failed', error?.code || error?.name || 'Error');
@@ -132,12 +154,14 @@ export async function POST(request) {
         [ctx.workerId, unit.id, quiz.correct, quiz.total, quiz.percent, quiz.passed]);
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'quiz', targetName: unit.name,
         entry: describeQuiz({ name: unit.name, nameEn: unit.name_en, correct: quiz.correct, total: quiz.total, passed: quiz.passed }) });
+      await recordActivity(ctx.workerId, 'quiz');
       return NextResponse.json({ ok: true, quiz });
     }
     // 只有真的改變了進度才記一筆（重複按「已讀」不會重複記錄）。
     const changed = body.completed
       ? await pool.query('INSERT INTO hr_tc_unit_progress(worker_id, unit_id) VALUES($1,$2) ON CONFLICT(worker_id, unit_id) DO NOTHING', [ctx.workerId, unit.id])
       : await pool.query('DELETE FROM hr_tc_unit_progress WHERE worker_id=$1 AND unit_id=$2', [ctx.workerId, unit.id]);
+    if (changed.rowCount && body.completed) await recordActivity(ctx.workerId, 'unit');
     if (changed.rowCount) {
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'learning-unit', targetName: unit.name,
         entry: describeLearningUnit({ completed: body.completed, name: unit.name, nameEn: unit.name_en }) });

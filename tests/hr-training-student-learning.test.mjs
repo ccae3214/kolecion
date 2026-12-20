@@ -76,7 +76,7 @@ test('畫面：學習與成績分頁，工作者才記錄成績，預覽（唯�
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
   assert.match(ui, /\['progress', '學習與成績'\]/);
   assert.match(ui, /tab === 'progress'/);
-  assert.match(ui, /buildStudentProgress\(\{ classes: shown, enrollments, units, progress: data\.progress \|\| \[\], quizzes: data\.quizzes \|\| \[\] \}\)/);
+  assert.match(ui, /buildStudentProgress\(\{ classes: shown, enrollments, units, progress: data\.progress \|\| \[\], quizzes: data\.quizzes \|\| \[\], flashcards: data\.flashcards \|\| \[\], activity: data\.activity \|\| \[\] \}\)/);
   const learning = await read('../src/components/HrWorkerLearning.jsx');
   assert.match(learning, /onResult=\{data\.readOnly \? undefined : result => recordQuiz\(unit, result\)\}/);
   const quiz = await read('../src/components/HrUnitQuiz.jsx');

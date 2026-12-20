@@ -149,6 +149,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const [unitCourseId, setUnitCourseId] = useState(null);
   // 學習與成績分頁：目前篩選的班別（空字串＝全部）與展開明細的學員。
   const [progressClassId, setProgressClassId] = useState('');
+  const [onlyLagging, setOnlyLagging] = useState(false);
   const [openStudent, setOpenStudent] = useState('');
   // 學員報名分頁的搜尋字（班別、證照、課程或學員姓名）。
   const [studentQuery, setStudentQuery] = useState('');
@@ -520,7 +521,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
 
     {tab === 'progress' && (() => {
       const shown = classes.filter(item => !progressClassId || String(item.id) === String(progressClassId));
-      const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [] });
+      const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [] })
+        .map(group => ({ ...group, students: group.students.filter(st => !onlyLagging || st.lagging).sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || ''))) }));
       const all = groups.flatMap(group => group.students);
       const averages = all.map(item => item.quiz.average).filter(value => value !== null);
       const cards = [
@@ -528,11 +530,13 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         ['學習中', all.filter(item => item.status === 'learning').length],
         ['已完成', all.filter(item => item.status === 'done').length],
         ['全體測驗平均', averages.length ? `${Math.round(averages.reduce((a, b) => a + b, 0) / averages.length)}%` : '—'],
+        ['落後學員', all.filter(item => item.lagging).length],
       ];
       return <>
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
             <div><h2>學員學習狀況與測驗成績</h2><p>查看已報名學員的單元學習進度與小測驗成績；測驗成績取每個單元最佳的一次，並顯示作答次數。</p></div>
+            <label className={styles.filterField}><input type="checkbox" checked={onlyLagging} onChange={event => setOnlyLagging(event.target.checked)} /> 只看落後（7 天沒學習）</label>
             <label className={styles.filterField}>班別<select className={styles.inlineSelect} value={progressClassId} onChange={event => { setProgressClassId(event.target.value); setOpenStudent(''); }}><option value="">全部班別</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           </div>
           <div className={`${styles.statGrid} ${styles.progressStats}`} style={{ padding: '16px 20px 0' }}>{cards.map(([label, value]) => <div key={label} className={styles.statCard} style={{ cursor: 'default', minHeight: 96 }}><p>{label}</p><strong>{value}</strong></div>)}</div>
@@ -550,7 +554,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             { label: '學習時數', cell: student => `${student.hoursDone} / ${student.hoursTotal} 小時` },
             { label: '通過測驗', cell: student => `${student.quiz.passed} / ${student.quiz.taken} 個單元` },
             { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
-            { label: '最近學習', cell: student => dayText(student.lastActivity) },
+            { label: '字卡', cell: student => `已會 ${student.flashcards.known} · 到期 ${student.flashcards.due}` },
+            { label: '連續天數', cell: student => student.streak ? `${student.streak} 天` : '—' },
+            { label: '最近學習', cell: student => <>{dayText(student.lastActivity)}{student.lagging && <> <Pill tone="warn">落後</Pill></>}</> },
             { label: '狀態', as: 'badge', cell: student => { const [statusLabel, statusTone] = PROGRESS_STATUS[student.status]; return <Pill tone={statusTone}>{statusLabel}</Pill>; } },
           ]} actions={student => { const key = `${cls.id}:${student.workerId}`; return <button type="button" className={styles.smallButton} disabled={!student.total} onClick={() => setOpenStudent(openStudent === key ? '' : key)}>{openStudent === key ? '收合明細' : '查看明細'}</button>; }}
           expanded={student => openStudent === `${cls.id}:${student.workerId}` && <HrRecordTable rows={student.units} rowKey={row => row.unit.id} columns={[

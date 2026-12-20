@@ -98,6 +98,19 @@ export function ensureTrainingCenterSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_quiz_results_worker_unit ON hr_tc_quiz_results(worker_id, unit_id, created_at DESC)');
+    // 華語家教字卡進度＋間隔複習排程（每位工人每張卡一列，card_id 是字卡資料的 id）。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_flashcard_progress (
+      id BIGSERIAL PRIMARY KEY,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      card_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'review' CHECK (status IN ('known','review')),
+      interval_days INTEGER NOT NULL DEFAULT 1,
+      correct_streak INTEGER NOT NULL DEFAULT 0,
+      next_review_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(worker_id, card_id)
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_due ON hr_flashcard_progress(worker_id, next_review_at)');
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_classes (
       id BIGSERIAL PRIMARY KEY,
       center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,

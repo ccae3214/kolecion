@@ -71,6 +71,28 @@ export async function sendTodayScheduleReminders(deps = {}) {
     if (!delivered) await run('DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind=$2 AND ref=$3 AND on_date=$4::date', [item.workerId, item.kind, item.ref, today]);
     sent += delivered;
   }
+  // 字卡間隔複習到期提醒：每位工人每天最多一則（同一個 log 表防重複）。
+  try {
+    const due = await run(`SELECT f.worker_id, COUNT(*)::int AS due_count FROM hr_flashcard_progress f
+      JOIN hr_workers w ON w.id=f.worker_id
+      WHERE w.status='active' AND f.next_review_at IS NOT NULL AND f.next_review_at <= NOW()
+      GROUP BY f.worker_id`);
+    for (const row of due || []) {
+      const claimed = await run(`INSERT INTO hr_schedule_reminder_log(worker_id,kind,ref,on_date) VALUES($1,'flashcard-review','',$2::date)
+        ON CONFLICT DO NOTHING RETURNING worker_id`, [row.worker_id, today]);
+      if (!claimed?.length) continue;
+      const recipients = await scheduleRecipients(run, row.worker_id);
+      const count = Number(row.due_count) || 0;
+      const delivered = await notify(recipients, language => (language === 'zh'
+        ? `字卡複習時間到\n你有 ${count} 張中文單字卡到期要複習，打開訓練課程練習一下吧。`
+        : language === 'tl'
+          ? `Oras na para mag-review\nMay ${count} Chinese flashcard na kailangang i-review. Buksan ang training course at mag-practice.`
+          : `Flashcard review time\nYou have ${count} Chinese flashcard(s) due for review. Open your training course and practice.`),
+        { tag: 'hr-flashcard-review' });
+      if (!delivered) await run(`DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind='flashcard-review' AND ref='' AND on_date=$2::date`, [row.worker_id, today]);
+      sent += delivered;
+    }
+  } catch { /* 字卡表還沒建立時跳過 */ }
   return { sent };
 }
 

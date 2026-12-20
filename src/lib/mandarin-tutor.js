@@ -1,4 +1,6 @@
 ﻿import a1Data from "@/lib/mandarin-a1-cards.json";
+import { buildFlashcardQuiz } from "@/lib/hr-flashcard-srs";
+export const buildTutorQuiz = buildFlashcardQuiz;
 
 // TOCFL-aligned levels (Taiwan Mandarin proficiency).
 // Content source: content/mandarin-a1 (1000 words/examples, TOCFL Band A / CEFR A2 range).
@@ -55,29 +57,6 @@ export function getDailyTutorItem(level, date = new Date()) {
   return { item: list[index], index, total: list.length, dateKey: `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}` };
 }
 
-export function buildTutorQuiz(words, { count = 5, optionCount = 4, random = Math.random } = {}) {
-  const pool = (words || []).filter((w) => w.zh && w.en);
-  const shuffled = [...pool].sort(() => random() - 0.5);
-  const questions = [];
-  for (const word of shuffled.slice(0, count)) {
-    const wrong = [...pool]
-      .filter((w) => w.id !== word.id)
-      .sort(() => random() - 0.5)
-      .slice(0, optionCount - 1)
-      .map((w) => w.en);
-    const options = [...wrong, word.en].sort(() => random() - 0.5);
-    questions.push({
-      id: word.id,
-      zh: word.zh,
-      pinyin: word.pinyin,
-      prompt: word.zh,
-      answer: word.en,
-      options,
-    });
-  }
-  return questions;
-}
-
 export function scoreTutorQuiz(questions = [], answers = {}) {
   const total = questions.length;
   let correct = 0;
@@ -88,7 +67,7 @@ export function scoreTutorQuiz(questions = [], answers = {}) {
 
 export function buildMockExam(level, { random = Math.random } = {}) {
   const words = getTutorWords(level);
-  const meaningQs = buildTutorQuiz(words, { count: 6, optionCount: 4, random }).map((q) => ({ ...q, type: 'meaning', promptZh: `「${q.zh}」的意思是什麼？`, promptEn: `What does "${q.zh}" mean?`, promptTl: `Ano ang ibig sabihin ng "${q.zh}"?` }));
+  const meaningQs = buildTutorQuiz(words, { count: 6, optionCount: 4, random, types: ['meaning'] }).map((q) => ({ ...q, type: 'meaning', promptZh: `「${q.zh}」的意思是什麼？`, promptEn: `What does "${q.zh}" mean?`, promptTl: `Ano ang ibig sabihin ng "${q.zh}"?` }));
   const sentencePool = words.filter((w) => w.sentence?.zh);
   const sentenceQs = [...sentencePool].sort(() => random() - 0.5).slice(0, 4).map((w) => {
     const wrong = [...sentencePool].filter((x) => x.id !== w.id).sort(() => random() - 0.5).slice(0, 3).map((x) => x.sentence.en);

@@ -16,6 +16,16 @@ const dateOnly = value => {
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
 };
 
+// 面板跳轉入口（第三輪第 14 項）：依登入角色決定顯示哪些入口，後端說了算，
+// 前端只渲染拿到的 actions。案件抽屜只有管理頁有（管理員）；工作者進度與
+// 文件審核是各角色本來就看得到的分頁（工作者／雇主／仲介皆有對應落點）。
+// 訓練中心等進不了案件房的角色回空陣列，不顯示入口、也不放寬任何後端權限。
+export function caseContextActions(principal = {}) {
+  if (principal.role === 'admin') return ['caseDrawer', 'workerProgress', 'documentReview'];
+  if (['agency', 'employer', 'worker'].includes(principal.role)) return ['workerProgress', 'documentReview'];
+  return [];
+}
+
 export function presentCaseContext({ caseRow, steps, documents } = {}) {
   if (!caseRow) return null;
   // 進度沿用 visibleSteps：暫時隱藏的台灣仲介程序在聊天室也不出現，與案件頁一致。
@@ -41,6 +51,8 @@ export function presentCaseContext({ caseRow, steps, documents } = {}) {
   const summary = { total: items.length, approved: 0, submitted: 0, returned: 0, missing: 0 };
   for (const item of items) summary[item.status] += 1;
   return {
+    caseId: caseRow.id != null ? Number(caseRow.id) : null,
+    workerId: caseRow.worker_id != null ? Number(caseRow.worker_id) : null,
     caseNumber: caseRow.case_number || '',
     workerName: caseRow.worker_name || '',
     employerName: caseRow.employer_name || '',

@@ -8,7 +8,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('每一句新增的中文都真的出現在畫面原始碼裡，且有英文', async () => {
   const sources = (await Promise.all([
-    '../src/app/hr/login/page.jsx', '../src/components/HrMemberPortal.jsx',
+    '../src/app/hr/login/page.jsx', '../src/lib/hr-login-copy.js', '../src/components/HrMemberPortal.jsx',
     // 管理者審核畫面與伺服器回傳的錯誤訊息也走同一份英文對照。
     '../src/components/HrManagement.jsx', '../src/lib/hr-member-request-info.js', '../src/app/api/hr/route.js',
   ].map(read))).join('\n');
@@ -26,7 +26,7 @@ test('translateHrText 已接上註冊文字對照', async () => {
 
 test('註冊模式也顯示 Google 按鈕', async () => {
   const login = await read('../src/app/hr/login/page.jsx');
-  assert.match(login, /\{providers\.google && <button/);
+  assert.match(login, /\{!forgotMode && providers\.google && <button/);
   assert.doesNotMatch(login, /!registerMode && providers\.google/);
 });
 

@@ -17,3 +17,8 @@
 .go{flex-shrink:0;color:#176b54;font-weight:700;font-size:13.5px}
 .more{margin-top:10px;border:1px solid #b9d2c5;border-radius:9px;padding:8px 14px;font:inherit;font-weight:650;background:#fff;color:#176b54;cursor:pointer;min-height:40px}
 @media(max-width:600px){.card{padding:16px}.row{flex-wrap:wrap}.go{margin-left:auto}}
+.rowWrap{display:grid;gap:6px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;flex-shrink:0}
+.issueActions{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
+.issueAction{min-height:40px;padding:6px 12px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.issueAction:hover{background:#f7fcf9}

@@ -9,7 +9,7 @@ import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { query } from '@/lib/db';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { notifyChat } from '@/lib/hr-call-notify-store';
-import { presentCaseContext } from '@/lib/hr-chat-case-context';
+import { caseContextActions, presentCaseContext } from '@/lib/hr-chat-case-context';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -96,7 +96,7 @@ export async function GET(request) {
       // 本來就看得到該案件與文件狀態；非案件房一律 404，不洩漏案件是否存在。
       if(searchParams.get('caseContext')==='1'){
         if(room.room_type!=='case'||!room.case_id)return NextResponse.json({error:'此聊天室沒有連結的案件。',en:'This chat is not linked to a case.'},{status:404});
-        const [caseRow]=await query(`SELECT c.case_number,c.status,c.stage,c.job_type,c.expected_start_date,c.worker_id,
+        const [caseRow]=await query(`SELECT c.id,c.case_number,c.status,c.stage,c.job_type,c.expected_start_date,c.worker_id,
           w.name AS worker_name,e.name AS employer_name
           FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`,[room.case_id]);
         if(!caseRow)return NextResponse.json({error:'此聊天室沒有連結的案件。',en:'This chat is not linked to a case.'},{status:404});
@@ -105,7 +105,8 @@ export async function GET(request) {
           query(`SELECT name,status,required,applicable,review_reason FROM hr_worker_documents WHERE worker_id=$1
             ORDER BY CASE status WHEN 'returned' THEN 0 WHEN 'missing' THEN 1 WHEN 'submitted' THEN 2 ELSE 3 END,updated_at DESC,id`,[caseRow.worker_id]),
         ]);
-        return NextResponse.json({caseContext:presentCaseContext({caseRow,steps,documents})});
+        // 跳轉入口依角色由後端決定（第三輪第 14 項）；能進房才拿得到，權限不放寬。
+        return NextResponse.json({caseContext:{...presentCaseContext({caseRow,steps,documents}),actions:caseContextActions(principal)}});
       }
       const messages=await query(`SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM (
         SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM hr_chat_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 200

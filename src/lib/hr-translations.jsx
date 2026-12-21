@@ -293,6 +293,15 @@ const EN = {
   '此角色只能查看初審通過、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role only sees workers who have passed the initial document review and are waiting for training. It does not access agency, employer, or case data. Send "member type" to the LINE official account to see the training center menu.',
 };
 const EN_EXTRA = {
+  // 第三輪第 15 項：表單複製預填與草稿保存。
+  '複製上一張需求單': 'Copy previous job order',
+  '已帶入上一張需求單的被照顧人與條件，送出前可修改；預計到職日期與發文日未複製。': 'Copied the care recipient and requirements from the previous job order. You can edit them before submitting; the expected start date and approval letter issue date were not copied.',
+  '尚有未儲存內容，確定關閉？草稿會保留，下次開啟新增工作者時自動還原。': 'You have unsaved changes. Close anyway? Your draft will be kept and restored next time you open Add worker.',
+  '尚有未儲存內容，確定關閉？未儲存的修改將遺失。': 'You have unsaved changes. Close anyway? Unsaved edits will be lost.',
+  '關閉表單': 'Close form',
+  '已還原未送出的草稿，送出成功後會清除；照片不會保存。': 'Restored your unsent draft. It will be cleared after you submit; the photo is not saved in the draft.',
+  '已還原未送出的草稿，送出成功後會清除；密碼不會保存。': 'Restored your unsent draft. It will be cleared after you submit; the password is not saved in the draft.',
+  '授課老師必須持有該課程對應的證照。課程、老師與招生人數已依上一班預填，結訓日會依上一班天數推算，都可修改。': 'The teacher must hold the certification for this course. Course, teacher and capacity are prefilled from the previous class, and the end date is estimated from its length. You can change them all.',
   // 第三輪：確認框按鈕重述動詞（hrConfirm confirmLabel）的英文對照。
   '刪除需求單': 'Delete job order', '刪除雇主': 'Delete employer', '刪除案件': 'Delete case', '刪除仲介機構': 'Delete agency',
   '刪除申請': 'Delete application', '清除履歷': 'Clear resume', '拒絕申請': 'Reject application',
@@ -401,7 +410,7 @@ const EN_MORE = {
   '工作者、雇主與仲介在同一個平台協作，案件進度、文件審核與聊天溝通全部即時同步。': 'Workers, employers and agencies collaborate on one platform. Case progress, document review and chat stay in sync in real time.',
   '案件進度透明，每個階段都看得到': 'Transparent case progress, visible at every stage',
   '必要文件線上上傳、審核與補件': 'Upload, review and resubmit required documents online',
-  'LINE 通知與站內聊天室即時溝通': 'Real-time communication through LINE notifications and in-app chat',
+  'APP 推播、站內收件匣與聊天室即時溝通': 'App push notifications, in-app inbox and chat in real time',
   '© 克雷迅人力管理系統': '© Kolecion HR Management System',
   '登入沒有完成。如果你剛剛是從 LINE App 跳回來，可能是瀏覽器不同或隱私模式造成的，請按下方按鈕，改用 LINE 帳號密碼登入再試一次。': 'Sign-in was not completed. If you were just sent back from the LINE app, a different browser or private mode may be the cause. Tap the button below to sign in with your LINE email and password and try again.',
   '改用 LINE 帳號密碼登入': 'Sign in with LINE email and password',
@@ -409,8 +418,7 @@ const EN_MORE = {
   '暫時無法讀取登入方式，請重新整理頁面再試。': 'Unable to load the sign-in methods right now. Please refresh the page and try again.',
   '目前使用會員帳號登入；LINE 與 Google 登入尚未開放。': 'Please sign in with a member account. LINE and Google sign-in are not available yet.',
   '返回會員帳號登入': 'Back to member account sign-in',
-  '請重新檢查帳號密碼。若帳號尚未啟用，請洽官方 LINE@ 管理員。': 'Please check your email and password. If your account is not activated yet, contact the official LINE@ administrator.',
-  '我知道了': 'Got it',
+  'Email 或密碼不正確，或帳號尚未啟用。請確認後再試一次；連續輸錯多次會暫時無法登入，請稍後再試。': 'The email or password is incorrect, or the account is not activated yet. Please check and try again. After several failed attempts, sign-in is paused for a while.',
   '訓練課程': 'Training courses',
   '訓練課程與證照日期': 'Training courses and certification dates',
   '目前尚未報名訓練課程。文件核准後，訓練中心或仲介會為您安排班別。': 'You are not enrolled in any training course yet. Once your documents are approved, the training center or agency will arrange a class for you.',

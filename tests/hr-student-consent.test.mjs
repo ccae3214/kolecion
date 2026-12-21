@@ -82,9 +82,9 @@ test('簽署：每個欄位都有對應的錯誤代碼', () => {
   assert.equal(code({ signatureImage: '' }), 'bad_signature');
 });
 
-test('預填：帶入姓名、電話、Email、性別、生日、地址；護照與緊急聯絡人留空', () => {
+test('預填：帶入姓名、電話、Email、性別、生日、地址、簽名姓名；護照與緊急聯絡人留空', () => {
   const prefill = consentPrefill({ name: 'Maria Santos', phone: '0912', email: 'm@x.com', resume_profile: { gender: '女', birthDate: '1995-03-02', address: 'Manila' } });
-  assert.deepEqual(prefill, { fullName: 'Maria Santos', passportNo: '', gender: 'female', birthDate: '1995-03-02', mobile: '0912', email: 'm@x.com', address: 'Manila', emergencyName: '', emergencyPhone: '', courses: [], courseOther: '' });
+  assert.deepEqual(prefill, { fullName: 'Maria Santos', passportNo: '', gender: 'female', birthDate: '1995-03-02', mobile: '0912', email: 'm@x.com', address: 'Manila', emergencyName: '', emergencyPhone: '', courses: [], courseOther: '', signatureName: 'Maria Santos' });
   assert.equal(consentPrefill({ name: 'A', resume_profile: { gender: 'Male', birthDate: 'bad' } }).gender, 'male');
   assert.equal(consentPrefill({ name: 'A', resume_profile: { birthDate: 'bad' } }).birthDate, '');
   assert.equal(consentPrefill(null).fullName, '');

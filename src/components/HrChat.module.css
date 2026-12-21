@@ -134,3 +134,6 @@
 @media(prefers-reduced-motion:reduce){.refresh,.composer button[type=submit]{transition:none}}
 
 /* 對話框標題列的通知開關：位置給說明視窗當定位基準；電腦版標題列已有開關，這個不顯示 */
+.caseActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.caseAction{min-height:40px;padding:6px 14px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.caseAction:hover{background:#e4f3ec}

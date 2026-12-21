@@ -23,14 +23,16 @@ test('第二輪6：今天要推每列帶 target 定位（工作者／案件／�
     expiryReminders: [{ kind: 'medical', workerId: 5, workerName: 'Ana', dueOn: '2026-12-20', daysLeft: -1, overdue: true }],
     agencyProfileGaps: [],
   });
-  const review = items.find(item => item.kind === 'review');
+  // 第三輪第 14 項去重後每項問題在列的 issues 裡，target 定位不變。
+  const issues = items.flatMap(item => item.issues);
+  const review = issues.find(item => item.kind === 'review');
   assert.deepEqual(review.target, { workerId: 5, caseId: 9, docFilter: 'submitted' });
-  const missing = items.find(item => item.kind === 'missing');
+  const missing = issues.find(item => item.kind === 'missing');
   assert.equal(missing.target.workerId, 5);
   assert.equal(missing.target.docFilter, 'missing');
-  const stalled = items.find(item => item.kind === 'stalled');
+  const stalled = issues.find(item => item.kind === 'stalled');
   assert.deepEqual(stalled.target, { caseId: 9 });
-  const expiry = items.find(item => item.kind === 'expiry');
+  const expiry = issues.find(item => item.kind === 'expiry');
   assert.deepEqual(expiry.target, { workerId: 5, caseId: 9 });
   const today = read('src/components/HrAgencyToday.jsx');
   assert.match(today, /onNavigate\(item\.tab, item\.target\)/, '列點擊把 target 帶出去');

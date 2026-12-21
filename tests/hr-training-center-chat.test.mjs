@@ -63,7 +63,7 @@ test('訓練中心選單多了「聊天室」，排在操作紀錄前面，切�
   assert.ok(workspace.includes('arrangement: ClipboardList, chat: MessagesSquare };'));
   assert.ok(workspace.includes("...endTabs.map(item => [item.id, item.label]), AUDIT_TAB];"));
   assert.ok(workspace.includes("item.keepMounted ? <div key={item.id} hidden={tab !== item.id}>{item.render()}</div>"));
-  assert.ok(workspace.includes("['arrangement', 'chat'].includes(event.detail?.tab)"));
+  assert.ok(workspace.includes("['arrangement', 'chat', 'today', 'overview', 'progress'].includes(event.detail?.tab)"), '事件跳轉含聊天室與舊總覽／學習與成績（對應到「今天」）');
   const portal = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(portal.includes("{ id: 'chat', label: '聊天室', position: 'end', keepMounted: true, render: () => <section className=\"workspace-chat-page\"><HrChat /></section> }"));
   assert.ok(portal.includes("detail:{tab:'chat'}"), '通知鈴點聊天提醒時要切到聊天室分頁');

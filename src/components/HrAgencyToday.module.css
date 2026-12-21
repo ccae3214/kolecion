@@ -1,0 +1,18 @@
+.card{box-sizing:border-box;max-width:1100px;margin:0 auto 20px;padding:20px 24px;background:linear-gradient(110deg,#eef8f3,#fff);border:1px solid #dce7e1;border-radius:16px;color:#1b2b26;overflow-wrap:anywhere}
+.heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.heading h2{font-size:23px;font-weight:750;margin:0}
+.stats{color:#65746c;font-size:13px}
+.empty{display:grid;gap:4px;margin:14px 0 4px;color:#52675b;line-height:1.7}
+.empty b{color:#176b54}
+.list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid #dce7e1;border-radius:12px;background:#fff;font:inherit;text-align:left;cursor:pointer;min-height:52px}
+.row:hover{border-color:#b9d2c5;background:#f7fcf9}
+.tag{flex-shrink:0;padding:2px 10px;border-radius:999px;background:#e4f3ec;color:#176b54;font-size:12px;font-weight:800}
+.tag-stalled,.tag-expiry{background:#fff1e0;color:#9a5b00}
+.tag-missing{background:#fdecec;color:#b42318}
+.text{display:grid;gap:2px;flex:1;min-width:0}
+.text strong{font-size:15px}
+.text small{color:#65746c;font-size:13px;line-height:1.55}
+.go{flex-shrink:0;color:#176b54;font-weight:700;font-size:13.5px}
+.more{margin-top:10px;border:1px solid #b9d2c5;border-radius:9px;padding:8px 14px;font:inherit;font-weight:650;background:#fff;color:#176b54;cursor:pointer;min-height:40px}
+@media(max-width:600px){.card{padding:16px}.row{flex-wrap:wrap}.go{margin-left:auto}}

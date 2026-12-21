@@ -9,6 +9,8 @@ import { HR_INLINE_HELP_ROLES } from '../src/lib/hr-help-events.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const portal = read('../src/components/HrMemberPortal.jsx');
+const agencyToday = read('../src/components/HrAgencyToday.jsx');
+const agencyTodayLib = read('../src/lib/hr-agency-today.js');
 
 const agency = (extra = {}) => ({
   role: 'agency', agencyType: 'taiwan', agencyId: 9, agencyProfileGaps: ['phone', 'contact', 'license'],
@@ -41,7 +43,7 @@ test('菲律賓仲介：收到需求但還沒指定時，下一步是指定工�
 });
 
 test('首頁數字一致：仲介看到已排定的面試；工作者的待辦包含待上傳文件', () => {
-  assert.ok(portal.includes('<article><strong>{interviewsScheduled}</strong><span>面試安排中</span></article>'));
+  assert.ok(agencyToday.includes('面試安排中 ${s.interviews}')); assert.ok(agencyTodayLib.includes("candidate.status === 'scheduled'"));
   assert.ok(!portal.includes('<span>待面試指定</span>'));
   assert.ok(portal.includes('needsCorrection.filter(doc=>Number(doc.worker_id)===Number(item.worker_id)).length} 項待辦'));
 });

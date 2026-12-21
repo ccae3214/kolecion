@@ -30,9 +30,9 @@ test('註冊模式也顯示 Google 按鈕', async () => {
   assert.doesNotMatch(login, /!registerMode && providers\.google/);
 });
 
-test('雇主導覽包含雇主資料與必要文件，且每步都有中英文', () => {
+test('雇主導覽包含文件與更多（雇主資料在更多），且每步都有中英文', () => {
   const steps = TOURS.employer;
-  for (const target of ['tab-agencyEmployer', 'tab-documents']) {
+  for (const target of ['tab-documents', 'tab-more']) {
     const step = steps.find(item => item.target === `[data-tour="${target}"]`);
     assert.ok(step, `缺少 ${target}`);
     assert.equal(step.optional, true);
@@ -44,7 +44,8 @@ test('雇主導覽包含雇主資料與必要文件，且每步都有中英文',
 
 test('需求單發文日提示在建立與編輯表單都有，被照顧人說明已更新', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.equal((portal.match(/還沒拿到核准函可先留空，拿到後請立刻補上/g) || []).length, 2);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.equal(((portal + tabs).match(/還沒拿到核准函可先留空，拿到後請立刻補上/g) || []).length, 2);
   const fields = await read('../src/components/HrEmployerFields.jsx');
   assert.match(fields, /只供工作者了解被照顧者的身體狀況，以及所屬仲介辦理案件使用/);
 });

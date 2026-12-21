@@ -68,7 +68,7 @@ test('接線：寫入點、API、分頁與管理畫面都已接上', () => {
   assert.match(read('src/lib/hr-audit.js'), /prepareEmployerLog\(request, method\)/);
   assert.match(read('src/lib/hr-migrations.js'), /'employer-log'/);
   assert.match(read('src/auth.js'), /recordEmployerLogin/);
-  assert.match(read('src/lib/hr-workspace-routes.js'), /role === 'worker' \|\| role === 'employer' \? \['activityLog'\]/);
+  assert.match(read('src/lib/hr-workspace-routes.js'), /if \(role === 'employer'\) return \['process', 'agencyEmployer', 'activityLog', 'basic'\];/, '雇主操作紀錄收在更多');
   assert.match(read('src/components/HrMemberPortal.jsx'), /activeWorkspaceTab==='activityLog'&&data\.role==='employer'&&<HrEmployerActivityLog self\/>/);
   assert.match(read('src/components/HrManagement.jsx'), /<HrEmployerAuditLog\/>/);
   const api = read('src/app/api/hr/employer-log/route.js');

@@ -9,7 +9,8 @@ const navBlock = management.slice(management.indexOf('const NAV = ['), managemen
 const navIds = [...navBlock.matchAll(/\{ id: '([^']+)'/g)].map(match => match[1]);
 
 test('改版5：雇主／工作者／仲介機構／會員帳號合併成名冊一個入口', () => {
-  assert.deepEqual(navIds, ['overview', 'cases', 'chat', 'documents', 'roster', 'taiwanAgencyWorkspace', 'philippinesAgencyWorkspace', 'training', 'activity']);
+  // 改版 9 後 NAV 再收成 6 項（待處理／案件／聊天／名冊／工作區／操作紀錄），細節見 hr-ui-restructure-9。
+  assert.deepEqual(navIds, ['pending', 'cases', 'chat', 'roster', 'workspaces', 'activity']);
   for (const merged of ['employers', 'workers', 'agencies', 'members', 'workflow', 'tasks']) {
     assert.ok(!navIds.includes(merged), `NAV 不再有 ${merged}`);
   }
@@ -34,9 +35,12 @@ test('改版6：案件進度／工作待辦併入案件管理檢視', () => {
 });
 
 test('舊分頁值相容：sessionStorage 與 setActive 跳轉集中映射', () => {
-  // setActive 集中映射：名冊四舊值→roster+子分頁，workflow/tasks→cases+檢視。
-  assert.ok(management.includes('ROSTER_TABS.some(tab => tab.id === value)'), '名冊舊值映射');
-  assert.ok(management.includes("value === 'workflow' || value === 'tasks'"), 'workflow/tasks 舊值映射');
+  // setActive 集中映射（改版 9 起抽到 resolveAdminNav，行為測試見 hr-ui-restructure-9）：
+  // 名冊四舊值→roster+子分頁，workflow/tasks→cases+檢視。
+  assert.ok(management.includes('const resolved = resolveAdminNav(value);'), 'setActive 集中映射');
+  const pendingLib = read('src/lib/hr-admin-pending.js');
+  assert.ok(pendingLib.includes("ROSTER_VIEWS.includes(value)"), '名冊舊值映射');
+  assert.ok(pendingLib.includes("value === 'workflow' || value === 'tasks'"), 'workflow/tasks 舊值映射');
   assert.ok(management.includes("sessionStorage.getItem('hr-admin-active')"), '讀回記住的分頁');
   assert.ok(management.includes("sessionStorage.setItem('hr-admin-active', value)"), '存回原始值，重新整理再映射');
   // 既有跳轉呼叫點不需改、仍傳舊值，由映射接住。
@@ -53,10 +57,10 @@ test('名冊文案三語與手機底部列同步新 NAV', () => {
   const translations = read('src/lib/hr-translations.jsx');
   assert.ok(translations.includes('"名冊": "Roster"'), '名冊英文（Filipino 沿用 tlText 轉換）');
   assert.ok(translations.includes('"名冊檢視": "Roster views"'));
-  // 手機底部列與側欄共用 visibleNav，前 5 項為總覽／案件管理／聊天／文件／名冊。
+  // 手機底部列與側欄共用 visibleNav，前 5 項為待處理／案件／聊天／名冊／工作區。
   assert.ok(management.includes('visibleNav.map'), '側欄用 visibleNav');
   assert.ok(management.includes('<HrMobileNavMore activeIndex={visibleNav.findIndex'), '手機更多按鈕用同一份 NAV');
-  assert.deepEqual(navIds.slice(0, 5), ['overview', 'cases', 'chat', 'documents', 'roster']);
+  assert.deepEqual(navIds.slice(0, 5), ['pending', 'cases', 'chat', 'roster', 'workspaces']);
   // 導覽 tour 指向新入口。
   assert.ok(read('src/lib/hr-onboarding.js').includes('[data-tour="nav-roster"]'));
 });

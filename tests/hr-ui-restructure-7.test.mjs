@@ -59,12 +59,14 @@ test('改版7：下一步待辦成為清單一列，通用開場與重複的待�
 
 test('改版7：成員端與管理員代入版都用同一張清單卡，三卡舊標題不再同時出現', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("data.role==='agency'?<HrAgencyToday"), '仲介工作起點是今天要處理清單');
+  assert.ok(portal.includes('<HrAgencyWorkspaceTabs mode="member"'), '仲介分頁走共用元件');
+  const tabs = read('src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.ok(tabs.includes('<HrAgencyToday'), '共用元件的工作起點是今天要處理清單');
   assert.ok(!portal.includes('HrStalledCases'), '卡關案件卡已併入清單');
   assert.ok(!portal.includes('仲介工作摘要'), '角色摘要卡已併入清單（統計降為小字）');
   assert.ok(portal.includes('<MemberRoleHome') && portal.includes('<WorkspaceStart'), '雇主／工作者畫面不變');
   const admin = read('src/components/HrAdminAgencyWorkspace.jsx');
-  assert.ok(admin.includes('<HrAgencyToday'), '管理員代入版同一張清單卡');
+  assert.ok(admin.includes('<HrAgencyWorkspaceTabs') && admin.includes('mode="admin"'), '管理員代入版用同一個共用元件、同一張清單卡');
   assert.ok(!admin.includes('<WorkspaceStart'), '管理員代入版不再只有下一步卡');
   assert.ok(!existsSync(new URL('../src/components/HrStalledCases.jsx', import.meta.url)), '舊卡元件已移除');
   const today = read('src/components/HrAgencyToday.jsx');

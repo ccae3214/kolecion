@@ -46,7 +46,9 @@ test('系統管理員兩個仲介工作區獨立且代辦紀錄可選指定機�
   assert.match(workspace, /type = 'taiwan'/);
   assert.match(workspace, /type = 'taiwan'/);
   assert.match(workspace, /系統管理員代辦中/);
-  assert.match(workspace, /<HrAgencyAuditLog key=\{`audit-\$\{agency\.id\}`\} agencyId=\{agency\.id\} \/>/);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.match(tabs, /<HrAgencyAuditLog key=\{scopedKey\('audit'\)\} agencyId=\{scopedAgencyId\} \/>/);
+  assert.match(workspace, /mode="admin"[\s\S]*?agencyId=\{agency\.id\}/);
 
   const management = await read('../src/components/HrManagement.jsx');
   assert.match(management, /<HrAdminAgencyWorkspace data=\{data\} type="taiwan"\/>/);

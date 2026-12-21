@@ -52,7 +52,10 @@ test('工作起點與工作摘要合併成一個分頁', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(!portal.includes("['home','工作摘要'"));
   assert.ok(!portal.includes("activeWorkspaceTab==='home'"));
-  assert.match(portal, /activeWorkspaceTab==='start'&&\(data\.role==='agency'\?<HrAgencyToday[^]*?<MemberRoleHome[^]*?<WorkspaceStart/);
+  assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'[^]*?<MemberRoleHome[^]*?<WorkspaceStart/);
+  assert.match(portal, /activeWorkspaceTab==='matching'&&data\.role==='employer'[^]*?<MemberRoleHome[^]*?<WorkspaceStart/);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.match(tabs, /activeTab === 'start' &&[\s\S]*?<HrAgencyToday/);
 });
 
 test('核准時可依申請資料建立仲介公司，申請人成為仲介管理者', async () => {

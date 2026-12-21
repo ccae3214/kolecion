@@ -38,7 +38,9 @@ test('字體下限用到的選擇器都還存在於會員頁樣式（改名後�
 
 test('需求單的選填欄位收合：建立與編輯表單都用，手機預設收起', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.equal((portal.match(/<OptionalFields title="預計月薪、工作天數、發文日（選填）"/g) || []).length, 2);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  // 建立表單在共用分頁元件、編輯表單在成員端，兩處都用 OptionalFields。
+  assert.equal(((portal + tabs).match(/<OptionalFields title="預計月薪、工作天數、發文日（選填）"/g) || []).length, 2);
   assert.match(portal, /\.optional-fields-body\{grid-template-columns:1fr\}/);
   const fields = await read('../src/components/HrEmployerFields.jsx');
   assert.match(fields, /export function OptionalFields/);

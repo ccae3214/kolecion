@@ -4,23 +4,30 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const workspace = read('src/components/HrAdminAgencyWorkspace.jsx');
+// 分頁內容已抽到共用元件（改版11），面板斷言改看共用檔，管理員專屬接線仍看 workspace。
+const tabs = read('src/components/HrAgencyWorkspaceTabs.jsx');
 
 test('管理員台灣工作區「需求與配對」分頁有代雇主操作面板（菲律賓工作區沒有）', () => {
-  assert.match(workspace, /activeTab === 'matching' && isTaiwan &&/);
-  assert.match(workspace, /<h2>代雇主操作<\/h2>/);
-  assert.match(workspace, /正在幫雇主「\{actEmployer\.name\}」操作，請確認雇主已同意。/);
-  // 只選得到該機構雇主（own.employers 已依 agency_id 過濾）
-  assert.match(workspace, /own\.employers\.find\(item => Number\(item\.id\) === Number\(actEmployerId\)\)/);
-  assert.match(workspace, /own\.jobOrders\.filter\(order => Number\(order\.employer_id\) === Number\(actEmployer\.id\)\)/);
+  assert.match(tabs, /activeTab === 'matching' &&/);
+  assert.match(tabs, /isTaiwan && <ActForEmployerPanel/);
+  assert.match(workspace, /mode="admin"/);
+  assert.match(tabs, /<h2>代雇主操作<\/h2>/);
+  assert.match(tabs, /正在幫雇主「\{actEmployer\.name\}」操作，請確認雇主已同意。/);
+  // 只選得到該機構雇主（own.employers 已依 agency_id 過濾，面板再從 employers 裡找）
+  assert.match(workspace, /const employers = \(data\?\.employers \|\| \[\]\)\.filter\(item => Number\(item\.agency_id\) === Number\(agencyId\)\)/);
+  assert.match(tabs, /employers\.find\(item => Number\(item\.id\) === Number\(act\.employerId\)\)/);
+  assert.match(tabs, /jobOrders\.filter\(order => Number\(order\.employer_id\) === Number\(actEmployer\.id\)\)/);
 });
 
 test('面板共用成員端表單元件，不複製一份', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.match(portal, /export function EmployerOrderForm\(/);
-  assert.match(portal, /export function canEditEmployerOrder\(/);
-  assert.match(workspace, /import \{ PortalStyles, EmployerOrderForm, canEditEmployerOrder, focusOrderField \} from '@\/components\/HrMemberPortal'/);
-  assert.match(workspace, /<EmployerOrderForm data=\{\{ \.\.\.data, employers: \[actEmployer\]/);
-  assert.match(workspace, /canEditEmployerOrder\(order, data\.orderRoutes \|\| \[\], data\.orderCandidates \|\| \[\]\)/);
+  // 表單元件搬到共用分頁檔，成員端 re-export，兩邊用同一份。
+  assert.match(tabs, /export function EmployerOrderForm\(/);
+  assert.match(tabs, /export function canEditEmployerOrder\(/);
+  assert.match(portal, /export \{ EmployerOrderForm, canEditEmployerOrder, focusOrderField \};/);
+  assert.match(workspace, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs \} from '@\/components\/HrAgencyWorkspaceTabs'/);
+  assert.match(tabs, /<EmployerOrderForm data=\{\{ \.\.\.matchingData, employers: \[actEmployer\]/);
+  assert.match(tabs, /canEditEmployerOrder\(order, matchingData\.orderRoutes \|\| \[\], matchingData\.orderCandidates \|\| \[\]\)/);
 });
 
 test('建立／編輯走管理員既有 API（job-order 與 job-order-update 不開放 admin）', () => {
@@ -41,19 +48,21 @@ test('刪除需求單與雇主操作紀錄：管理員本來就通', () => {
   assert.match(workspace, /fetch\(`\/api\/hr\?id=\$\{order\.id\}&type=job-order`, \{ method: 'DELETE' \}\)/);
   const route = read('src/app/api/hr/route.js');
   assert.match(route, /const orderAdmin=principal\.role==='admin';/);
-  assert.match(workspace, /<HrEmployerActivityLog key=\{actEmployer\.id\} employerId=\{actEmployer\.id\} \/>/);
+  assert.match(tabs, /<HrEmployerActivityLog key=\{actEmployer\.id\} employerId=\{actEmployer\.id\} \/>/);
   const log = read('src/app/api/hr/employer-log/route.js');
   assert.match(log, /principal\?\.role === 'admin'/);
 });
 
 test('編輯雇主資料用工作區既有 modal、上傳文件跳必要文件分頁', () => {
-  assert.match(workspace, /onClick=\{\(\) => beginEmployerEdit\(actEmployer\)\}>編輯雇主資料<\/button>/);
+  assert.match(tabs, /onClick=\{\(\) => onEditEmployer\(actEmployer\)\}>編輯雇主資料<\/button>/);
+  assert.match(workspace, /editEmployer: beginEmployerEdit/);
   assert.match(workspace, /type: 'employer', id: editingEmployer\.id, agencyId: agency\.id/);
-  assert.match(workspace, /onClick=\{\(\) => setActiveTab\('documents'\)\}>上傳雇主文件<\/button>/);
+  assert.match(tabs, /onClick=\{\(\) => onNavigate\('documents'\)\}>上傳雇主文件<\/button>/);
 });
 
 test('雇主資料列表「代操作」切到需求與配對並預選雇主（sessionStorage 記住）', () => {
-  assert.match(workspace, /onAct=\{item => \{ setActEmployerId\(String\(item\.id\)\); setActiveTab\('matching'\); \}\}/);
+  assert.match(tabs, /onAct=\{item => \{ act\.onEmployerChange\(String\(item\.id\)\); onNavigate\('matching'\); \}\}/);
+  assert.match(workspace, /onEmployerChange: setActEmployerId/);
   assert.match(workspace, /hr-agency-workspace-act-employer-\$\{type\}/);
   // 切換機構時清掉代操作雇主，避免選到別間機構的雇主
   assert.match(workspace, /setActEmployerId\(''\); setEditingOrderId\(null\); setActiveTab\('start'\)/);

@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'next-auth/react';
-import { BriefcaseBusiness, Building2, Check, ChevronRight, CircleAlert, ClipboardList, FileCheck2, GraduationCap, History, LayoutDashboard, Lightbulb, LogOut, Menu, MessageCircle, Plus, Search, UserRound, UsersRound, X } from 'lucide-react';
+import { BriefcaseBusiness, Building2, Check, ChevronRight, CircleAlert, ClipboardList, FileCheck2, History, Lightbulb, LogOut, Menu, MessageCircle, Plus, Search, UserRound, UsersRound, X } from 'lucide-react';
 import styles from './HrManagement.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { HrLanguageTools, translateHrText } from '@/lib/hr-translations';
@@ -55,17 +55,29 @@ import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
 import { hrConfirm } from '@/components/HrConfirmDialog';
+import { collectAdminExceptions, resolveAdminNav } from '@/lib/hr-admin-pending';
 
+// 導航 9→6（UI 改版第 9 項）：待處理（例外佇列首頁，文件審核與舊總覽併入頁內切換）／
+// 案件／聊天／名冊／工作區（台／菲仲介、訓練中心進去才選）／操作紀錄。
 const NAV = [
-  { id: 'overview', label: '總覽', icon: LayoutDashboard },
-  { id: 'cases', label: '案件管理', icon: BriefcaseBusiness },
-  { id: 'chat', label: '會員聊天室', icon: MessageCircle },
-  { id: 'documents', label: '文件收件與審核', icon: FileCheck2 },
+  { id: 'pending', label: '待處理', icon: ClipboardList },
+  { id: 'cases', label: '案件', icon: BriefcaseBusiness },
+  { id: 'chat', label: '聊天', icon: MessageCircle },
   { id: 'roster', label: '名冊', icon: UsersRound },
-  { id: 'taiwanAgencyWorkspace', label: '台灣仲介工作區', icon: Building2, adminOnly: true },
-  { id: 'philippinesAgencyWorkspace', label: '菲律賓仲介工作區', icon: UsersRound, adminOnly: true },
-  { id: 'training', label: '訓練中心工作區', icon: GraduationCap },
+  { id: 'workspaces', label: '工作區', icon: Building2, adminOnly: true },
   { id: 'activity', label: '操作紀錄', icon: History },
+];
+// 待處理頁內的檢視：例外佇列是首頁，文件審核與舊總覽並行保留為切換檢視（不刪）。
+const PENDING_VIEW_TABS = [
+  { id: 'queue', label: '例外佇列' },
+  { id: 'documents', label: '文件審核' },
+  { id: 'overview', label: '總覽' },
+];
+// 工作區頁內的子分頁，沿用原 NAV 的舊 id，sessionStorage 舊值直接對應。
+const WORKSPACE_VIEW_TABS = [
+  { id: 'taiwanAgencyWorkspace', label: '台灣仲介工作區' },
+  { id: 'philippinesAgencyWorkspace', label: '菲律賓仲介工作區' },
+  { id: 'training', label: '訓練中心工作區' },
 ];
 // 名冊頁內的子分頁（原 NAV 的雇主／工作者／仲介機構／會員帳號合併成一個入口）。
 const ROSTER_TABS = [
@@ -136,22 +148,30 @@ const memberUnitLabel = row => {
 export default function HrManagement({ actor }) {
   const { lang } = useLanguage();
   const [data, setData] = useState(null);
-  const [active, setActiveState] = useState('overview');
-  // 名冊子分頁與案件管理檢視；舊分頁值（employers／workers／agencies／members／workflow／tasks）
+  const [active, setActiveState] = useState('pending');
+  // 各頁子檢視；舊分頁值（employers／workers／agencies／members／workflow／tasks／
+  // overview／documents／taiwanAgencyWorkspace／philippinesAgencyWorkspace／training）
   // 仍可傳入 setActive（總覽卡片、提醒、會員申請、仲介目錄等跳轉與 sessionStorage 舊值），
-  // 在這裡集中映射到名冊／案件管理＋對應子檢視，呼叫端不需逐一改。
+  // 由 resolveAdminNav 集中映射到新導航＋對應子檢視，呼叫端不需逐一改。
   const [rosterView, setRosterView] = useState('employers');
   const [caseView, setCaseView] = useState('cases');
-  // 記住目前分頁：去工作者進度頁再返回時，回到剛剛的工作區（例如菲律賓仲介工作區），不要跳回總覽。
+  const [pendingView, setPendingView] = useState('queue');
+  const [workspaceView, setWorkspaceView] = useState('taiwanAgencyWorkspace');
+  // 記住目前分頁：去工作者進度頁再返回時，回到剛剛的工作區（例如菲律賓仲介工作區），不要跳回待處理。
   // 儲存的是傳入的原始值，舊值存回舊值，重新整理時再映射回子檢視。
   const setActive = value => {
-    if (ROSTER_TABS.some(tab => tab.id === value)) { setRosterView(value); setActiveState('roster'); }
-    else if (value === 'workflow' || value === 'tasks') { setCaseView(value); setActiveState('cases'); }
-    else setActiveState(value);
+    const resolved = resolveAdminNav(value);
+    if (resolved) {
+      if (resolved.rosterView) setRosterView(resolved.rosterView);
+      if (resolved.caseView) setCaseView(resolved.caseView);
+      if (resolved.pendingView) setPendingView(resolved.pendingView);
+      if (resolved.workspaceView) setWorkspaceView(resolved.workspaceView);
+      setActiveState(resolved.active);
+    } else setActiveState(value);
     try { sessionStorage.setItem('hr-admin-active', value); } catch {}
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
-  useEffect(() => { try { const saved = sessionStorage.getItem('hr-admin-active'); if (saved && (NAV.some(item => item.id === saved) || ROSTER_TABS.some(tab => tab.id === saved) || saved === 'workflow' || saved === 'tasks')) setActive(saved); } catch {} }, []);
+  useEffect(() => { try { const saved = sessionStorage.getItem('hr-admin-active'); if (saved && resolveAdminNav(saved)) setActive(saved); } catch {} }, []);
   const [search, setSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState('');
   const [modal, setModal] = useState('');
@@ -194,6 +214,11 @@ export default function HrManagement({ actor }) {
   // 頁內子分頁切換：清搜尋／快速篩選，並把子檢視存回 hr-admin-active（舊值格式），重新整理回到同一子檢視。
   function switchRosterView(view) { setRosterView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
   function switchCaseView(view) { setCaseView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'workflow' || view === 'tasks' ? view : 'cases'); } catch {} }
+  // 待處理子檢視存回舊值格式（queue→pending、documents／overview 沿用舊 id），重新整理回到同一檢視。
+  function switchPendingView(view) { setPendingView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'queue' ? 'pending' : view); } catch {} }
+  function switchWorkspaceView(view) { setWorkspaceView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
+  // 例外佇列的待審文件列：直接跳到文件審核檢視，只看待審、並以工作者名篩選。
+  function openPendingDocuments(workerName = '') { setActiveState('pending'); setPendingView('documents'); setQuickFilter('pendingDocuments'); setSearch(workerName); try { sessionStorage.setItem('hr-admin-active', 'documents'); } catch {} }
   // 管理者的需求單新增／編輯：orderModal 為 null（關閉）或 { record }（record 為 null 代表新增）。
   const [orderModal, setOrderModal] = useState(null);
   async function saveOrder(payload) {
@@ -375,16 +400,17 @@ export default function HrManagement({ actor }) {
   const filteredTasks = useMemo(() => (data?.tasks || []).filter(item => [item.title,item.case_number,item.worker_name,item.notes].some(value => String(value || '').toLowerCase().includes(search.toLowerCase()))), [data,search]);
   const filteredMembers = useMemo(() => !(active === 'roster' && rosterView === 'members') ? [] : (data?.members || []).filter(item => matchesSearch([item.display_name, item.email || 'LINE 登入', MEMBER_ROLE_NAMES[item.requested_role], memberTypeLabel(item), memberUnitLabel(item), memberStatusLabel(item), ...memberSearchValues(item)], search)), [data,search,active,rosterView]);
   const filteredWorkflow = useMemo(() => !(active === 'cases' && caseView === 'workflow') ? [] : (data?.cases || []).filter(item => matchesSearch([item.case_number, item.worker_name, item.employer_name, stageLabel(item.stage), statusLabel(item.medical_status || 'not_scheduled', MEDICAL_STATUSES), statusLabel(item.training_status || 'not_scheduled', TRAINING_STATUSES)], search)), [data,search,active,caseView]);
-  const activeLabel = NAV.find(item => item.id === active)?.label || '總覽';
+  const activeLabel = NAV.find(item => item.id === active)?.label || '待處理';
   // 頁首右側的主要按鈕；案件管理只有「案件清單」檢視顯示（媒合需求單在清單工具列自己有新增按鈕，
   // 案件進度／工作待辦沿用原獨立分頁時無頁首按鈕），名冊依目前子分頁顯示對應新增按鈕。
   const headingKey = active === 'cases' && caseView === 'cases' ? 'cases' : active === 'roster' ? rosterView : null;
   const headingAction = headingKey && !(headingKey === 'members' && data?.role === 'agency' && data?.isAgencyAdmin)
     ? { label: ({cases:'新增案件',employers:'新增雇主',workers:'新增工作者',agencies:'新增仲介',members:'新增會員帳號'})[headingKey], run: () => openModal(({cases:'case',employers:'employer',workers:'worker',agencies:'agency',members:'member'})[headingKey]) }
     : null;
-  // 目前角色可見的 NAV（手機底部列前 5 項＋更多與桌機側欄共用同一份）。
-  // 仲介管理者原本看不到「仲介機構」與「操作紀錄」：名冊內的仲介機構子分頁同樣隱藏（見 RosterViewTabs）。
-  const visibleNav = NAV.filter(item => !(data?.role === 'agency' && data.isAgencyAdmin && item.id === 'activity') && !(item.id === 'training' && data?.role !== 'admin') && !(item.adminOnly && data?.role !== 'admin'));
+  // 目前角色可見的 NAV（手機底部列前 5 項＋更多與桌機側欄共用同一份，前 5 項即新導航順序）。
+  // 仲介管理者原本看不到三個工作區與「操作紀錄」：工作區入口同樣隱藏（adminOnly），
+  // 名冊內的仲介機構子分頁也隱藏（見 RosterViewTabs）。
+  const visibleNav = NAV.filter(item => !(data?.role === 'agency' && data.isAgencyAdmin && item.id === 'activity') && !(item.adminOnly && data?.role !== 'admin'));
   // 頁首鈴鐺裡的提醒點選後要前往的頁面。
   const reminderProps = {
     onOpenChat: roomId => { setActive('chat'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('hr:open-chat-room', { detail: { roomId } })), 250); },
@@ -400,7 +426,7 @@ export default function HrManagement({ actor }) {
     <aside className={`${styles.sidebar} ${mobileNav ? styles.sidebarOpen : ''}`}>
       <div className={styles.brand}><span className={styles.brandMark}>K</span><span>克雷迅<strong>人力管理</strong></span><HrLanguageTools inline /></div>
       <div className={styles.workspaceLabel}>工作區</div>
-      <nav className={styles.nav}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
+      <nav className={styles.nav}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id==='workspaces'?workspaceView:id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
       <div className={styles.sidebarBottom}><div className={styles.signedIn}><span className={styles.avatar}>{(actor.name||'管').slice(0,1)}</span><span><strong>{actor.name}</strong><small>{actor.email}</small></span></div><button className={styles.signout} onClick={()=>signOut({callbackUrl:'/'})}><LogOut size={17}/>登出</button></div>
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
@@ -408,30 +434,33 @@ export default function HrManagement({ actor }) {
       <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data?.role==='admin'&&<HrMemberRequestNotifications onOpen={openMemberRequest} blocked={saving||Boolean(modal)||Boolean(selectedCase)||Boolean(resumeWorker)}/>}{data&&<HrReminders variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
       <div className={styles.content}>
         {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
-        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='overview'?'掌握案件、文件審核、體檢訓練與待辦進度。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
+        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='pending'?'只看需要人處理的例外，點一列直接處理；文件審核與總覽在上方切換。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':active==='workspaces'?'台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
         {loading&&!data?<div className={styles.loading}>正在讀取管理資料…</div>:!data?<div className={styles.errorState}><h2>目前無法連接資料庫</h2><p>{message?.text||'請確認 Docker PostgreSQL 與網站服務正在執行。'}</p><button className={styles.primaryButton} onClick={()=>void load()}>重新連線</button></div>:<>
           <div className={styles.workspaceCanvas}>
-          {active==='overview'&&<>
+          {active==='pending'&&<>
+            <SubViewTabs tabs={PENDING_VIEW_TABS} view={pendingView} setView={switchPendingView} label="待處理檢視" counts={{documents:data.requirements.filter(row=>row.status==='submitted').length}}/>
+            {pendingView==='queue'?<PendingQueue data={data} openMember={openMemberRequest} openDocuments={openPendingDocuments} selectCase={setSelectedCase} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openChat={reminderProps.onOpenChat}/>:pendingView==='documents'?<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>:<>
             <div className={styles.overviewIntro}>
               <OverviewStatCards counts={data.counts} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}}/>
             </div>
             <Overview data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/>
+            </>}
           </>}
           {active==='cases'&&<>
             <CaseViewTabs view={caseView} setView={switchCaseView} counts={{cases:(data.cases||[]).length,tasks:(data.tasks||[]).filter(row=>row.status!=='done').length,orders:(data.jobOrders||[]).length}}/>
             {caseView==='workflow'?<WorkflowList rows={filteredWorkflow} requirements={data.requirements} steps={data.applicationSteps||[]} enrollments={data.trainingEnrollments||[]} certifications={data.certifications||[]} update={update} saving={saving} search={search} setSearch={setSearch}/>:caseView==='tasks'?<TaskList rows={quickFilter==='pendingTasks'?filteredTasks.filter(row=>row.status!=='done'):filteredTasks} cases={data.cases} search={search} setSearch={setSearch} update={update} saving={saving} add={()=>openModal('task')}/>:caseView==='caseFees'?<HrCaseFeesAdmin admin={data.role==='admin'}/>:caseView==='postArrival'?<HrPostArrival/>:caseView==='orders'?<JobOrderList onChanged={load} orders={data.jobOrders||[]} assignments={data.orderAgencies||[]} routes={data.orderRoutes||[]} candidates={data.orderCandidates||[]} admin={data.role==='admin'} agencies={data.agencies||[]} agencyContacts={data.agencyContacts||[]} submit={submit} update={update} onCreate={()=>setOrderModal({record:null})} onEdit={order=>{const dispatch=(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id)&&Number(row.taiwan_agency_id)===Number(order.employer_agency_id))||(data.orderAgencies||[]).find(row=>Number(row.job_order_id)===Number(order.id));setOrderModal({record:{...order,broker_member_id:dispatch?.broker_member_id||''}})}} onDelete={deleteOrder}/>:<CaseList rows={filteredCases} initialStatus={quickFilter==='openCases'?'open':'all'} search={search} setSearch={setSearch} selectCase={setSelectedCase} add={()=>openModal('case')} clearQuickFilter={()=>setQuickFilter('')} tasks={data.tasks} agencies={data.agencies}/>}
           </>}
           {active==='chat'&&<HrChat/>}
-          {active==='documents'&&<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>}
           {active==='roster'&&<RosterViewTabs view={rosterView} setView={switchRosterView} hideAgencies={data.role==='agency'&&data.isAgencyAdmin} counts={{employers:(data.employers||[]).length,workers:(data.workers||[]).length,agencies:(data.agencies||[]).length,members:(data.members||[]).length}}/>}
           {active==='roster'&&rosterView==='employers'&&<ContactList kind="雇主" rows={filteredEmployers} search={search} setSearch={setSearch} update={update} add={()=>openModal('employer')} edit={record=>openModal('employer',record)} remove={data.role==='admin'?record=>deleteRecord('employer',record):undefined} documents={data.role==='admin'?record=>setDocsEmployer(record):undefined}/>}
           {active==='roster'&&rosterView==='workers'&&<WorkerList rows={filteredWorkers} search={search} setSearch={setSearch} update={update} add={()=>openModal('worker')} edit={record=>openModal('worker',record)} resume={setResumeWorker} download={data.role==='admin'?downloadResume:undefined} downloadingId={resumeDownloadingId} showLog={data.role==='admin'?setLogWorker:undefined} consent={data.role==='admin'?setConsentWorker:undefined} interview={data.role==='admin'?setInterviewWorker:undefined} remove={data.role==='admin'?record=>deleteRecord('worker',record):undefined}/>}
           {active==='roster'&&rosterView==='agencies'&&<HrAgencyDirectory data={data} update={update} edit={record=>openModal('agency',record)} remove={data.role==='admin'?record=>deleteRecord('agency',record):undefined} navigate={id=>id==='job-orders'?goOrders():setActive(id)}/>}
-          {active==='taiwanAgencyWorkspace'&&data.role==='admin'&&<HrAdminAgencyWorkspace data={data} type="taiwan"/>}
-          {active==='philippinesAgencyWorkspace'&&data.role==='admin'&&<HrAdminAgencyWorkspace data={data} type="philippines"/>}
+          {active==='workspaces'&&data.role==='admin'&&<>
+            <SubViewTabs tabs={WORKSPACE_VIEW_TABS} view={workspaceView} setView={switchWorkspaceView} label="工作區檢視"/>
+            {workspaceView==='taiwanAgencyWorkspace'?<HrAdminAgencyWorkspace data={data} type="taiwan"/>:workspaceView==='philippinesAgencyWorkspace'?<HrAdminAgencyWorkspace data={data} type="philippines"/>:<HrTrainingCenterWorkspace/>}
+          </>}
           {active==='roster'&&rosterView==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='roster'&&rosterView==='members'&&<MemberList rows={filteredMembers} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
-          {active==='training'&&data.role==='admin'&&<HrTrainingCenterWorkspace/>}
           {active==='activity'&&<>{data.role==='admin'&&<><AdminAuditList/><HrOrganizationAuditLog/><HrEmployerAuditLog/></>}<ActivityList rows={data.activity}/></>}
           </div>
           <footer className={styles.footer}>克雷迅人力管理 · <a href="/privacy" translate="no">{pickLang(lang,'隱私權政策','Privacy Policy','Patakaran sa Privacy')}</a></footer>
@@ -485,6 +514,56 @@ function CaseViewTabs({view,setView,counts}) {
 function RosterViewTabs({view,setView,counts,hideAgencies}) {
   return <div className={styles.viewTabs} role="tablist" aria-label="名冊檢視">
     {ROSTER_TABS.filter(tab=>!(hideAgencies&&tab.id==='agencies')).map(({id,label})=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?styles.viewTabActive:styles.viewTab} onClick={()=>setView(id)}><span>{label}</span>{counts[id]!==undefined&&<b>{counts[id]}</b>}</button>)}
+  </div>;
+}
+function SubViewTabs({tabs,view,setView,counts={},label}) {
+  return <div className={styles.viewTabs} role="tablist" aria-label={label}>
+    {tabs.map(({id,label:tabLabel})=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?styles.viewTabActive:styles.viewTab} onClick={()=>setView(id)}><span>{tabLabel}</span>{counts[id]!==undefined&&<b>{counts[id]}</b>}</button>)}
+  </div>;
+}
+// 待處理例外佇列：只列需要人處理的例外，一列一事、點了直接處理（審核申請開審核視窗、
+// 待審文件跳文件審核檢視、案件列開案件抽屜、聊天列開該聊天室）。資料來自 /api/hr
+// 已載入的 data，聊天未讀另讀 /api/hr/chat（與聊天徽章、提醒同一支 API）。
+// 統計降為標題下小字；完整統計卡與佇列在「總覽」檢視並行保留。
+function PendingQueue({data,openMember,openDocuments,selectCase,open,openChat}) {
+  const [chatRooms,setChatRooms]=useState([]);
+  useEffect(()=>{
+    let alive=true;
+    async function refresh(){
+      try{
+        const response=await fetch('/api/hr/chat',{cache:'no-store'});
+        if(!response.ok)return;
+        const chat=await response.json();
+        if(alive)setChatRooms(chat.rooms||[]);
+      }catch{/* 下次重新整理時會再同步 */}
+    }
+    void refresh();
+    const timer=window.setInterval(refresh,30000);
+    return ()=>{alive=false;window.clearInterval(timer);};
+  },[]);
+  // 會員申請審核只有系統管理者能處理（openMemberRequest 會擋），仲介管理者不列這一組。
+  const groups=collectAdminExceptions(data,{chatRooms}).filter(group=>group.key!=='memberRequests'||data.role==='admin');
+  const total=groups.reduce((sum,group)=>sum+group.items.length,0);
+  const counts=data.counts||{};
+  const openCaseById=caseId=>{const item=(data.cases||[]).find(row=>Number(row.id)===Number(caseId));if(item)selectCase(item);else open('cases');};
+  const openCaseByWorker=workerId=>{const item=(data.cases||[]).find(row=>Number(row.worker_id)===Number(workerId));if(item)selectCase(item);else open('cases');};
+  const viewAll={memberRequests:()=>open('members'),pendingDocuments:()=>openDocuments(''),overdue:()=>open('tasks','pendingTasks'),unassigned:()=>open('cases'),missing:()=>open('cases'),chat:()=>open('chat')};
+  const rowFor=(group,item)=>{
+    if(item.kind==='member')return{title:item.name,detail:`申請${MEMBER_ROLE_NAMES[item.requestedRole]||'會員'}${item.agencyName?` · ${item.agencyName}`:''}`,badge:'待審核',action:'審核申請',run:()=>openMember(item.memberId)};
+    if(item.kind==='documents')return{title:item.workerName,detail:item.docNames.join('、'),badge:`${item.count} 份待審`,action:'審核文件',run:()=>openDocuments(item.workerName)};
+    if(item.kind==='task')return{title:item.title,detail:`${item.caseNumber} · ${item.workerName}`,badge:item.blocked?(item.daysLate?`受阻 · 逾期 ${item.daysLate} 天`:'受阻'):item.daysLate?`逾期 ${item.daysLate} 天`:'今天到期',action:'查看案件',run:()=>openCaseById(item.caseId)};
+    if(item.kind==='expiry')return{title:`${item.workerName} · 到期逾期`,detail:item.dueOn,badge:`逾期 ${item.daysLate} 天`,action:'查看案件',run:()=>openCaseByWorker(item.workerId)};
+    if(item.kind==='chat')return{title:item.title,detail:item.lastMessage||'有新訊息',badge:`${item.unreadCount} 則未讀`,action:'開啟聊天',run:()=>openChat(item.roomId)};
+    if(group.key==='missing')return{title:`${item.caseNumber} · ${item.workerName}`,detail:item.docNames.join('、'),badge:`待補 ${item.count} 份`,action:'處理案件',run:()=>openCaseById(item.caseId)};
+    return{title:`${item.caseNumber} · ${item.workerName}`,detail:item.employerName,badge:'尚未指派',action:'處理案件',run:()=>openCaseById(item.caseId)};
+  };
+  return <div className={styles.pendingQueue}>
+    <p className={styles.queueStats}>{total?`共 ${total} 列需要處理`:'目前沒有需要處理的例外'} · 進行中案件 {counts.open_cases??0} · 待審文件 {counts.pending_documents??0} · 待處理工作 {counts.pending_tasks??0} · 雇主 {counts.employers??0} · 工作者 {counts.workers??0}</p>
+    {groups.map(group=><section className={styles.panel} key={group.key}>
+      <div className={styles.panelHeader}><div><h2>{group.label} <span className={styles.queueCount}>{group.items.length}</span></h2></div><button className={styles.linkButton} onClick={viewAll[group.key]}>查看全部 <ChevronRight size={15}/></button></div>
+      <div className={styles.attentionList}>{group.items.slice(0,8).map(item=>{const row=rowFor(group,item);return <article className={styles.attentionItem} key={item.key}><span className={group.key==='unassigned'||group.key==='missing'?styles.warnDot:styles.alertDot}/><div><strong>{row.title}</strong><small>{row.detail}</small></div><span>{row.badge}</span><button type="button" className={styles.smallButton} onClick={row.run}>{row.action}</button></article>})}</div>
+      {group.items.length>8&&<p className={styles.queueMore}>還有 {group.items.length-8} 列，點「查看全部」處理。</p>}
+    </section>)}
   </div>;
 }
 function CaseList({rows,initialStatus,search,setSearch,selectCase,add,clearQuickFilter,tasks,agencies}) {

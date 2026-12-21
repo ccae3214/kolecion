@@ -138,8 +138,8 @@ test('路由與畫面接上：同源檢查、只允許菲律賓仲介、列表�
   assert.match(route, /canReviewWorkerRequests\(principal\)/);
   assert.match(route, /notifyApplicationRejected/);
   assert.match(route, /recordAgencyAction/);
-  const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.match(portal, /activeWorkspaceTab==='agencyEmployer'&&isPhilippinesOperator&&!editingEmployer&&<HrAgencyWorkerRequests onChanged=\{refresh\}\/>/);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.match(tabs, /\{!editingEmployer && <HrAgencyWorkerRequests key=\{scopedKey\('worker-requests'\)\} agencyId=\{scopedAgencyId\} onChanged=\{handlers\.refresh\} \/>\}/);
   const api = await read('../src/app/api/hr/route.js');
   assert.match(api, /pendingWorkerRequests/);
 });

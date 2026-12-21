@@ -27,14 +27,14 @@ test('工作起點：先補機構資料，菲律賓仲介再新增工作者，�
   assert.equal(workspaceTasks({ ...base, agencyProfileGaps: null, workers: [{ id: 1, agency_id: 7 }] }).tab, 'matching', '讀不到機構資料時不擋路');
 });
 
-test('菲律賓仲介有自己的導覽，說明文件審核與工作者資料', () => {
+test('菲律賓仲介有自己的導覽，說明文件審核（在更多）與工作者分頁', () => {
   assert.ok(ONBOARDING_TOURS.includes('agency_philippines'));
   const steps = TOURS.agency_philippines;
   for (const step of steps) { assert.ok(step.title.zh && step.title.en); assert.ok(step.body.zh && step.body.en); }
-  const docs = steps.find(step => step.target === '[data-tour="tab-documents"]');
+  const docs = steps.find(step => step.target === '[data-tour="tab-more"]');
   assert.match(docs.body.zh, /核准文件/);
   assert.match(docs.body.zh, /退回補件/);
-  assert.equal(steps.find(step => step.target === '[data-tour="tab-agencyEmployer"]').title.zh, '工作者資料');
+  assert.equal(steps.find(step => step.target === '[data-tour="tab-agencyEmployer"]').title.zh, '工作者');
 });
 
 test('每一句新文字都出現在原始碼裡且有英文', async () => {
@@ -55,7 +55,9 @@ test('註冊畫面：申請類型寫明台灣仲介／菲律賓仲介是誰，�
   assert.match(portal, /<option value="agency-taiwan">台灣仲介（台灣仲介公司員工）/);
   assert.match(portal, /className="application-form-hint"/);
   assert.doesNotMatch(portal, /送交所選仲介確認/);
-  assert.match(portal, /isPhilippinesOperator\?'工作者資料'/);
+  assert.match(portal, /isPhilippinesOperator \? '工作者'/);
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.match(tabs, /isTaiwan \? '雇主資料' : '工作者資料'/);
   assert.match(portal, /tourId=\{isPhilippinesOperator\?'agency_philippines':data\.role\}/);
 });
 

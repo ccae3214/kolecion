@@ -353,9 +353,9 @@ test('路由、頁面都接上了：權限、同源檢查、操作紀錄、台�
   assert.ok(!/export async function DELETE/.test(route), '在台紀錄不提供刪除');
   for (const type of ["'permit'", "'end'", "'notice'", "'reopen'"]) assert.ok(route.includes(`body.type === ${type}`), type);
   assert.ok(route.includes('recordAdminAction') && route.includes('recordAgencyAction'));
-  const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("import HrPostArrival from '@/components/HrPostArrival';"));
-  assert.ok(portal.includes("{activeWorkspaceTab==='agencyEmployer'&&isTaiwanOperator && !editingEmployer && <HrPostArrival/>}"));
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.ok(tabs.includes("import HrPostArrival from '@/components/HrPostArrival';"));
+  assert.ok(tabs.includes("{!editingEmployer && <HrPostArrival key={scopedKey('post-arrival')} agencyId={scopedAgencyId} />}"));
   const management = await read('../src/components/HrManagement.jsx');
   assert.ok(management.includes("{ id: 'postArrival', label: '在台工作者管理' }"));
   assert.ok(management.includes("caseView==='postArrival'?<HrPostArrival/>"));

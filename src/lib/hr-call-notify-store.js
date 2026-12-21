@@ -1,7 +1,7 @@
 import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import {
-  RING_WINDOW_SECONDS, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, emailModeFrom, publicOrigin, vapidSubject,
+  RING_WINDOW_SECONDS, createRateLimiter, dispatchCallNotifications, dispatchChatNotifications, emailModeFrom, normalizeLanguage, publicOrigin, vapidSubject,
 } from './hr-call-notify-core.js';
 import { defaultLanguageForRole, emailChannelFor, isDeliverableEmail, mailConfigured, renderEmail, sendMailOrThrow } from './hr-mail.js';
 import { normalizeVapidPrivateKey, normalizeVapidPublicKey } from './vapid-key.js';
@@ -128,7 +128,7 @@ export async function notifyCall(call, env = process.env) {
   return dispatchCallNotifications({
     keys, call, emailMode, pushEnabled, origin: publicOrigin(env),
     deps: {
-      subscriptionsFor, sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), pushLine, removeSubscription,
+      subscriptionsFor, sendPush: (sub, payload, options) => sendWebPush(sub, payload, options, env), removeSubscription,
       emailTargetsFor, sendEmail: (to, notice, language) => sendCallEmail(to, notice, language, env), emailAllowed: key => callEmailAllowed(key),
     },
   });

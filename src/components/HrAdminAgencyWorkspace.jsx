@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { PortalStyles, focusOrderField } from '@/components/HrMemberPortal';
@@ -10,6 +10,7 @@ import { hrConfirm } from '@/components/HrConfirmDialog';
 import { translateHrText } from '@/lib/hr-translations';
 import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
+import { clearFormDraft, formChanged, readFormDraft, writeFormDraft } from '@/lib/hr-form-draft';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 const COPY = {
@@ -30,6 +31,9 @@ const COPY = {
     employers: n => `${n} employers`, workers: n => `${n} workers`, cases: n => `${n} cases`, members: n => `${n} agency members`,
   },
 };
+
+// 新增工作者空白表單（國籍預設菲律賓）。
+const blankAdminWorkerForm = () => ({ name: '', nationality: '菲律賓', phone: '', email: '', password: '', gender: 'female', jobPreference: '家庭看護', notes: '', resumeProfile: {} });
 
 // 系統管理者專用：台灣／菲律賓各一個獨立工作區。仲介會員看不到這個入口，也不能用 agencyId 切換機構。
 export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
@@ -58,7 +62,9 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const [employerForm, setEmployerForm] = useState({ name: '', employerType: 'home_care', contactName: '', phone: '', email: '', address: '', notes: '', employerProfile: {} });
   const [workerEditorOpen, setWorkerEditorOpen] = useState(false);
   const [editingWorker, setEditingWorker] = useState(null);
-  const [workerForm, setWorkerForm] = useState({ name: '', nationality: '菲律賓', phone: '', email: '', password: '', gender: 'female', jobPreference: '家庭看護', notes: '', resumeProfile: {} });
+  const [workerForm, setWorkerForm] = useState(blankAdminWorkerForm);
+  const [workerDraftRestored, setWorkerDraftRestored] = useState(false);
+  const workerFormInitialRef = useRef(null);
   const [resumeLoading, setResumeLoading] = useState(false);
   const [workerSaving, setWorkerSaving] = useState(false);
   const [employerSaving, setEmployerSaving] = useState(false);
@@ -154,6 +160,40 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     catch (err) { setError(err.message || '履歷 PDF 產生失敗。'); }
     finally { setResumeLoading(false); }
   }
+  // 草稿保存（第三輪第 15 項）：只存「新增工作者」、依機構分開；密碼不進草稿
+  // （sanitizeDraft 剔除），重開還原時密碼要重打。編輯既有工作者不存草稿。
+  const workerDraftKey = `admin-worker-new-${agencyId || 'none'}`;
+  useEffect(() => {
+    if (!workerEditorOpen || editingWorker) return;
+    if (formChanged(workerForm, blankAdminWorkerForm())) writeFormDraft(workerDraftKey, workerForm);
+    else clearFormDraft(workerDraftKey);
+  }, [workerEditorOpen, editingWorker, workerForm, workerDraftKey]);
+  // 關閉／點背景／取消：有未儲存內容先用站內確認框問（不用原生確認框）。
+  async function requestCloseWorkerEditor() {
+    if (workerSaving) return;
+    const dirty = workerFormInitialRef.current && formChanged(workerForm, workerFormInitialRef.current);
+    if (dirty) {
+      const message = editingWorker ? '尚有未儲存內容，確定關閉？未儲存的修改將遺失。' : '尚有未儲存內容，確定關閉？草稿會保留，下次開啟新增工作者時自動還原。';
+      if (!(await hrConfirm(translateHrText(message, lang), { lang, confirmLabel: translateHrText('關閉表單', lang) }))) return;
+    }
+    setWorkerEditorOpen(false); setEditingWorker(null); setWorkerDraftRestored(false);
+  }
+  function beginAddWorker() {
+    const draft = readFormDraft(workerDraftKey);
+    setEditingWorker(null);
+    setWorkerDraftRestored(Boolean(draft));
+    workerFormInitialRef.current = blankAdminWorkerForm();
+    setWorkerForm(draft ? { ...blankAdminWorkerForm(), ...draft, password: '' } : blankAdminWorkerForm());
+    setWorkerEditorOpen(true);
+  }
+  function beginEditWorker(worker) {
+    const initialForm = { name: worker.name, nationality: worker.nationality || '菲律賓', phone: worker.phone || '', email: worker.email || '', password: '', gender: worker.resume_profile?.gender || 'female', jobPreference: worker.job_preference || '家庭看護', notes: worker.notes || '', resumeProfile: worker.resume_profile || {} };
+    setEditingWorker(worker);
+    setWorkerDraftRestored(false);
+    workerFormInitialRef.current = initialForm;
+    setWorkerForm(initialForm);
+    setWorkerEditorOpen(true);
+  }
   async function saveWorker(event) {
     event.preventDefault(); setWorkerSaving(true); setError('');
     try {
@@ -163,7 +203,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       const response = await fetch('/api/hr', { method: editingWorker ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const resBody = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(resBody.error || '儲存工作者資料失敗');
-      setWorkerEditorOpen(false); setEditingWorker(null); await refresh();
+      if (!editingWorker) clearFormDraft(workerDraftKey); // 送出成功清除草稿
+      setWorkerEditorOpen(false); setEditingWorker(null); setWorkerDraftRestored(false); await refresh();
     } catch (err) { setError(err.message); } finally { setWorkerSaving(false); }
   }
   async function saveEmployer(event) {
@@ -298,8 +339,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
             openWorkerProgress: openWorker,
             downloadResume,
             resumeLoading,
-            addWorker: () => { setEditingWorker(null); setWorkerForm({ name: '', nationality: '菲律賓', phone: '', email: '', jobPreference: '家庭看護', notes: '', resumeProfile: {} }); setWorkerEditorOpen(true); },
-            editWorker: worker => { setEditingWorker(worker); setWorkerForm({ name: worker.name, nationality: worker.nationality || '菲律賓', phone: worker.phone || '', email: worker.email || '', jobPreference: worker.job_preference || '家庭看護', notes: worker.notes || '', resumeProfile: worker.resume_profile || {} }); setWorkerEditorOpen(true); },
+            addWorker: beginAddWorker,
+            editWorker: beginEditWorker,
             toggleWorker,
             deleteWorker,
             // 指定工作者：管理員直接送 job-order-candidate（成員端走 submitWorkflow 顯示訊息）。
@@ -329,9 +370,10 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     {/* 台灣／菲律賓仲介工作區的工作菜單：放在工作區內容最底下，手機版會顯示在系統管理員底部選單上方。 */}
     {operationMessage && <p role="status" style={{ margin: '12px 0', padding: '12px 16px', borderRadius: 12, background: '#e8f3ed', color: '#176b54', fontWeight: 700 }}>{operationMessage}</p>}
     {error && <p role="alert" style={{ margin: '12px 0', padding: '12px 16px', borderRadius: 12, background: '#fdf1f0', color: '#c0392b', fontWeight: 700 }}>{error}</p>}
-    {workerEditorOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) setWorkerEditorOpen(false); }}>
+    {workerEditorOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) void requestCloseWorkerEditor(); }}>
       <form onSubmit={saveWorker} style={{ width: 'min(560px,100%)', maxHeight: '92vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22, display: 'grid', gap: 14 }}>
         <h2 style={{ margin: 0 }}>{editingWorker ? '編輯工作者' : '新增工作者'}</h2>
+        {workerDraftRestored && <p role="status" style={{ margin: 0, fontSize: 13, color: '#425449' }}>已還原未送出的草稿，送出成功後會清除；密碼不會保存。</p>}
         {field('姓名（姓氏 / 名字 / 中間名）', 'name', workerForm, setWorkerForm, { required: true })}
         {field('國籍', 'nationality', workerForm, setWorkerForm)}
         {field('電話', 'phone', workerForm, setWorkerForm)}
@@ -347,7 +389,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
           </select></label>
         {field('備註', 'notes', workerForm, setWorkerForm)}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={() => setWorkerEditorOpen(false)} style={{ minHeight: 40, padding: '0 16px', borderRadius: 10, border: '1px solid #d3dfd8', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>取消</button>
+          <button type="button" onClick={() => void requestCloseWorkerEditor()} style={{ minHeight: 40, padding: '0 16px', borderRadius: 10, border: '1px solid #d3dfd8', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>取消</button>
           <button disabled={workerSaving} style={{ minHeight: 40, padding: '0 18px', borderRadius: 10, border: 0, background: '#176b54', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{workerSaving ? '儲存中…' : '儲存'}</button>
         </div>
       </form>

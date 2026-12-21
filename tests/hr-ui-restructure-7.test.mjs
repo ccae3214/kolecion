@@ -31,15 +31,17 @@ const agencyData = (overrides = {}) => ({
 
 test('改版7：停滯、缺件、到期合成一張「今天要處理」清單，每列有跳轉分頁', () => {
   const { items, stats } = agencyTodayList(agencyData());
-  const kinds = items.map(item => item.kind);
+  // 第三輪第 14 項去重：同一工作者的停滯／缺件／待審／到期併成一列，問題在 issues。
+  const issues = items.flatMap(item => item.issues);
+  const kinds = issues.map(item => item.kind);
   assert.ok(kinds.includes('stalled'), '停滯案件在清單裡');
   assert.ok(kinds.includes('missing'), '缺件在清單裡');
   assert.ok(kinds.includes('review'), '待審文件在清單裡');
   assert.ok(kinds.includes('expiry'), '到期事項在清單裡');
   assert.ok(items.every(item => item.tab), '每列都可點進處理（沿用原卡跳轉）');
-  assert.equal(items.find(item => item.kind === 'missing').count, 2, '缺件依工作者分組計數');
-  assert.equal(items.find(item => item.kind === 'missing').tab, 'documents');
-  assert.ok(items.findIndex(item => item.kind === 'expiry' && item.overdue) < items.findIndex(item => item.kind === 'stalled'), '逾期到期排在停滯之前');
+  assert.equal(issues.find(item => item.kind === 'missing').count, 2, '缺件依工作者分組計數');
+  assert.equal(issues.find(item => item.kind === 'missing').tab, 'documents');
+  assert.ok(kinds.indexOf('expiry') < kinds.indexOf('stalled'), '逾期到期排在停滯之前');
   assert.deepEqual(stats, { cases: 1, openOrders: 1, interviews: 0, openTasks: 1 }, '統計數字降為標題旁小字');
 });
 

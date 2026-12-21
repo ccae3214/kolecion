@@ -186,7 +186,7 @@ export function HrStudentConsentViewer({ workerId, workerName, onClose }) {
 const blankForm = prefill => ({
   fullName: prefill?.fullName || '', passportNo: prefill?.passportNo || '', gender: prefill?.gender || '', birthDate: prefill?.birthDate || '', mobile: prefill?.mobile || '', email: prefill?.email || '',
   address: prefill?.address || '', emergencyName: prefill?.emergencyName || '', emergencyPhone: prefill?.emergencyPhone || '', courses: prefill?.courses || [], courseOther: prefill?.courseOther || '',
-  accepted: { declaration: false, consent: false, privacy: false, additional: false }, signatureName: '', signatureImage: '',
+  accepted: { declaration: false, consent: false, privacy: false, additional: false }, signatureName: prefill?.signatureName || prefill?.fullName || '', signatureImage: '',
 });
 
 // 工人頁面：尚未簽署時顯示表單，已簽署時顯示簽署結果（可展開查看內容）。
@@ -254,7 +254,7 @@ export default function HrStudentConsent() {
     <form onSubmit={submit} className={styles.form}>
       <h3>{t.sectionInfo}</h3>
       <div className={styles.grid}>
-        <label className={`${styles.field} ${styles.wide}`}>{t.fullName}<input value={form.fullName} maxLength={100} required onChange={event => set({ fullName: event.target.value })} /></label>
+        <label className={`${styles.field} ${styles.wide}`}>{t.fullName}<input value={form.fullName} maxLength={100} required onChange={event => set(form.signatureName === form.fullName ? { fullName: event.target.value, signatureName: event.target.value } : { fullName: event.target.value })} /></label>
         <label className={styles.field}>{t.passportNo}<input value={form.passportNo} maxLength={40} required onChange={event => set({ passportNo: event.target.value })} /></label>
         <label className={styles.field}>{t.gender}<select value={form.gender} required onChange={event => set({ gender: event.target.value })}><option value="" />{GENDERS.map(key => <option key={key} value={key}>{t[key]}</option>)}</select></label>
         <label className={styles.field}>{t.birthDate}<input type="date" max={today} value={form.birthDate} required onChange={event => set({ birthDate: event.target.value })} /></label>

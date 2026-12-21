@@ -177,13 +177,40 @@ export function normalizeConsentInput(body, today = taipeiToday()) {
   };
 }
 
-// 預填：從工人資料帶入姓名、電話、Email、性別、生日、地址；護照與緊急聯絡人沒有現成資料，由工人自己填。
-export function consentPrefill(worker) {
+// 已報名課程名稱 → 同意書課程類別。訓練中心課程是自由命名（例如
+// 「Mandarin A1 Course (Kolecion)」、「中文A1」），用名稱關鍵字對應；
+// 對不到的歸「其他」並把原課程名帶進 courseOther，工人送出前可改勾選。
+export function consentCoursesForEnrollments(courseNames) {
+  const courses = [];
+  let courseOther = '';
+  for (const raw of Array.isArray(courseNames) ? courseNames : []) {
+    const name = collapse(raw);
+    if (!name) continue;
+    const key = /\bhsk\b/i.test(name) ? 'hsk'
+      : /business|商務/i.test(name) ? 'business'
+      : /a\s*2\b/i.test(name) ? 'a2'
+      : /a\s*1\b|beginner|初級/i.test(name) ? 'a1'
+      : 'other';
+    if (!courses.includes(key)) courses.push(key);
+    if (key === 'other' && !courseOther) courseOther = name.slice(0, 60);
+  }
+  return { courses: COURSE_OPTIONS.filter(key => courses.includes(key)), courseOther: courses.includes('other') ? courseOther : '' };
+}
+
+// 預填：從工人資料帶入姓名、電話、Email、性別、生日、地址、簽名姓名；
+// 護照號碼只有履歷裡存有完整號碼時才帶——文件 OCR 依設計只存遮蔽號碼
+// （後 3 碼，見 hr-document-precheck-store），不能拿來預填，寧可留空讓工人填。
+// 已報名課程由呼叫端查 hr_tc_enrollments 後傳入名稱清單預勾。
+// 緊急聯絡人沒有現成資料，由工人自己填。
+export function consentPrefill(worker, { enrolledCourseNames = [] } = {}) {
   const profile = worker?.resume_profile && typeof worker.resume_profile === 'object' ? worker.resume_profile : {};
   const gender = String(profile.gender || '').trim().toLowerCase();
+  const fullName = displayPersonName(text(worker?.name)); // 系統格式「姓氏 / 名字 / 中間名」轉成護照上的自然順序再預填
+  const passportCandidate = collapse(profile.passportNo || profile.passportNumber || profile.passport_no).toUpperCase();
+  const { courses, courseOther } = consentCoursesForEnrollments(enrolledCourseNames);
   return {
-    fullName: displayPersonName(text(worker?.name)), // 系統格式「姓氏 / 名字 / 中間名」轉成護照上的自然順序再預填
-    passportNo: '',
+    fullName,
+    passportNo: /^[A-Z0-9][A-Z0-9 -]{2,39}$/.test(passportCandidate) ? passportCandidate : '',
     gender: ['male', 'm', '男', '男性'].includes(gender) ? 'male' : ['female', 'f', '女', '女性'].includes(gender) ? 'female' : '',
     birthDate: isIsoDate(profile.birthDate) ? text(profile.birthDate) : '',
     mobile: text(worker?.phone),
@@ -191,8 +218,9 @@ export function consentPrefill(worker) {
     address: text(profile.address),
     emergencyName: '',
     emergencyPhone: '',
-    courses: [],
-    courseOther: '',
+    courses,
+    courseOther,
+    signatureName: fullName, // 簽名姓名預填全名，仍可改；送出時 sameName 驗證不變
   };
 }
 

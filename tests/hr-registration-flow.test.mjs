@@ -10,7 +10,9 @@ test('LINE 註冊連結帶語言，網頁依連結語言顯示', () => {
 });
 
 test('一般登入頁有註冊入口', () => {
-  assert.match(read('src/app/hr/login/page.jsx'), /!registerMode && <p className=\{styles\.registerHint\}>第一次使用？<a href="\/hr\/login\?register=1">/);
+  // 文案三語化後在 hr-login-copy.js；登入頁（非註冊、非忘記密碼模式）仍顯示註冊入口。
+  assert.match(read('src/app/hr/login/page.jsx'), /!registerMode && !forgotMode && <p className=\{styles\.registerHint\}>\{text\.firstTime\}<a href="\/hr\/login\?register=1">\{text\.registerLink\}/);
+  assert.match(read('src/lib/hr-login-copy.js'), /firstTime: '第一次使用？'/);
 });
 
 test('申請表：沒選仲介時按送出會提示並聚焦，不停用按鈕', () => {

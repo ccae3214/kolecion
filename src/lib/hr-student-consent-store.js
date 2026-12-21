@@ -37,7 +37,18 @@ export async function readConsent(db, principal, workerId) {
     const worker = (await db.query('SELECT id,name,phone,email,resume_profile FROM hr_workers WHERE id=$1', [viewer.workerId])).rows?.[0];
     if (!worker) return fail(404, 'worker_not_found');
     const record = await findRecord(db, viewer.workerId);
-    return { status: 200, body: { formCode: FORM_CODE, formVersion: FORM_VERSION, record, prefill: record ? null : consentPrefill(worker), canSign: !record } };
+    // 已報名課程預勾：只查工人自己的報名（worker_id 一律用 principal 的）。
+    // 訓練中心資料表還沒建好（全新資料庫）時查不到就當沒報名，不擋同意書讀取。
+    let enrolledCourseNames = [];
+    if (!record) {
+      try {
+        const rows = (await db.query(`SELECT co.name AS course_name FROM hr_tc_enrollments en
+          JOIN hr_tc_classes cl ON cl.id=en.class_id JOIN hr_tc_courses co ON co.id=cl.course_id
+          WHERE en.worker_id=$1 ORDER BY en.id`, [viewer.workerId])).rows || [];
+        enrolledCourseNames = rows.map(row => row.course_name).filter(Boolean);
+      } catch { enrolledCourseNames = []; }
+    }
+    return { status: 200, body: { formCode: FORM_CODE, formVersion: FORM_VERSION, record, prefill: record ? null : consentPrefill(worker, { enrolledCourseNames }), canSign: !record } };
   }
   if (workerId === undefined || workerId === null || workerId === '') {
     const rows = (await db.query(`SELECT c.id,c.worker_id,w.name AS worker_name,c.form_version,c.signed_at

@@ -24,6 +24,7 @@ import { ensureLogTable as ensureExpiryReminderLog } from '@/lib/hr-expiry-remin
 import { ensureScheduleLogTable } from '@/lib/hr-schedule-reminders-store';
 import { ensurePushSchema } from '@/lib/hr-call-notify-store';
 import { ensureLineHandoffSchema } from '@/lib/hr-line-handoff-store';
+import { ensurePasswordResetSchema } from '@/lib/hr-password-reset-store';
 import { ensureSchemaNormalization } from '@/lib/hr-schema-normalize';
 import { ensureWorkerPhotoSchema, migrateLegacyWorkerPhotos } from '@/lib/hr-worker-photo';
 import { ensureTrainingCenterEntitySchema } from '@/lib/hr-training-center-entity';
@@ -68,6 +69,7 @@ export const MIGRATION_STEPS = [
   ['schedule-reminder-log', () => ensureScheduleLogTable()],
   ['push-subscriptions', () => ensurePushSchema()],
   ['line-handoff', () => ensureLineHandoffSchema()],
+  ['password-reset', () => ensurePasswordResetSchema()],
   ['worker-status-sync', () => ensureWorkerStatusSyncSchema(pool)],
   // 案件階段新增「已錄用」（hired）：OEC/簽證辦好但工人還沒到台灣的階段，放寬 stage 檢查。
   ['case-stage-hired', async () => {

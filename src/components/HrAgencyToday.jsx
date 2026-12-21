@@ -34,6 +34,7 @@ const COPY = {
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `逾期 ${Math.abs(daysLeft)} 天` : daysLeft === 0 ? '今天到期' : `剩 ${daysLeft} 天`}`,
     go: '前往處理',
+    issues: n => `${n} 個問題`,
     showAll: n => `顯示全部 ${n} 件`, fewer: '只看前 5 件',
   },
   en: {
@@ -57,6 +58,7 @@ const COPY = {
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} overdue` : daysLeft === 0 ? 'due today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}`,
     go: 'Go to it',
+    issues: n => `${n} issue${n === 1 ? '' : 's'}`,
     showAll: n => `Show all ${n}`, fewer: 'Show the first 5',
   },
   tl: {
@@ -80,6 +82,7 @@ const COPY = {
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `${Math.abs(daysLeft)} araw nang overdue` : daysLeft === 0 ? 'due ngayon' : `${daysLeft} araw na lang`}`,
     go: 'Puntahan',
+    issues: n => `${n} isyu`,
     showAll: n => `Ipakita lahat ng ${n}`, fewer: 'Ipakita ang unang 5',
   },
 };
@@ -128,6 +131,20 @@ export default function HrAgencyToday({ data, onNavigate, chatUnread = false }) 
     };
   };
 
+  // 去重列（第三輪第 14 項）：同一工作者／案件多個問題併一列，標題是對象、
+  // 副標逐項列問題，標籤併列；每項問題在列下保留自己的前往處理動作。
+  const issueSummary = issue => {
+    if (issue.kind === 'missing') return t.missingDocs('', issue.count);
+    if (issue.kind === 'review') return t.reviewDocs('', issue.count);
+    if (issue.kind === 'expiry') return `${t.expiry[issue.expiryKind]?.[issue.overdue ? 'overdue' : 'upcoming'] || issue.expiryKind}（${t.due(issue.dueOn, issue.daysLeft, issue.overdue)}）`;
+    if (issue.kind === 'stalled') return `${t.kinds.stalled} · ${t.idle(issue.days)}`;
+    return rowText(issue).main;
+  };
+  const mergedText = item => ({
+    main: [item.workerName, item.caseNumber].filter(Boolean).join(' · ') || rowText(item).main,
+    sub: `${t.issues(item.issues.length)}｜${item.issues.map(issueSummary).join('｜')}`,
+  });
+
   return <section className={styles.card} data-tour="start-card" aria-label={t.title}>
     <div className={styles.heading}>
       <h2>{t.title}</h2>
@@ -136,13 +153,17 @@ export default function HrAgencyToday({ data, onNavigate, chatUnread = false }) 
     {items.length === 0
       ? <p className={styles.empty}><b>{t.empty}</b><span>{t.emptyHint}</span></p>
       : <ol className={styles.list}>{shown.map(item => {
-          const { main, sub } = rowText(item);
+          const merged = item.issues.length > 1;
+          const { main, sub } = merged ? mergedText(item) : rowText(item);
           return <li key={item.key}>
-            <button type="button" className={styles.row} onClick={() => onNavigate(item.tab, item.target)}>
-              <span className={`${styles.tag} ${styles[`tag-${item.kind}`] || ''}`}>{t.kinds[item.kind]}</span>
-              <span className={styles.text}><strong>{main}</strong>{sub && <small>{sub}</small>}</span>
-              <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : item.kind === 'chat' ? t.openChat : t.go}</span>
-            </button>
+            <div className={styles.rowWrap}>
+              <button type="button" className={styles.row} onClick={() => onNavigate(item.tab, item.target)}>
+                <span className={styles.tags}>{item.kinds.map(kind => <span key={kind} className={`${styles.tag} ${styles[`tag-${kind}`] || ''}`}>{t.kinds[kind]}</span>)}</span>
+                <span className={styles.text}><strong>{main}</strong>{sub && <small>{sub}</small>}</span>
+                <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : item.kind === 'chat' ? t.openChat : t.go}</span>
+              </button>
+              {merged && <div className={styles.issueActions}>{item.issues.map(issue => <button key={issue.key} type="button" className={styles.issueAction} onClick={() => onNavigate(issue.tab, issue.target)}>{issueSummary(issue)} · {t.go}</button>)}</div>}
+            </div>
           </li>;
         })}</ol>}
     {items.length > 5 && <button type="button" className={styles.more} aria-expanded={all} onClick={() => setAll(value => !value)}>{all ? t.fewer : t.showAll(items.length)}</button>}

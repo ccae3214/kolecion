@@ -50,6 +50,7 @@ import { workspaceTabsFor, workspaceMoreTabsFor, adminAgencyPrimaryTabsFor, admi
 import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import { CareRecipientFields, CareRecipientSummary, OptionalFields, OrderExtraSummary, WorkPeriodFields } from '@/components/HrEmployerFields';
 import { needsCareRecipient } from '@/lib/hr-employer-profile';
+import { latestEmployerOrder, orderFormCopyPatch } from '@/lib/hr-form-prefill';
 import { OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney } from '@/lib/hr-workflow';
@@ -125,8 +126,17 @@ export function EmployerOrderForm({ data, activeTaiwanAgencies, orderForm, setOr
   const employerAgency = activeTaiwanAgencies.find(item => Number(item.id) === agencyId);
   const employerActive = employer?.status === 'active';
   const update = patch => { setOrderForm(current => ({ ...current, ...patch })); if (orderFormError) clearOrderFormError(); };
+  // 複製上一張（第三輪第 15 項）：只從畫面已依權限過濾的 jobOrders 裡挑這位雇主
+  // 最近一張，帶被照顧人與條件；人選／狀態／訂金／日期不帶，送出前可改。
+  const previousOrder = latestEmployerOrder(data.jobOrders, employer?.id);
+  const [copiedOrderId, setCopiedOrderId] = useState(null);
+  const copyPrevious = () => { update(orderFormCopyPatch(previousOrder)); setCopiedOrderId(previousOrder.id); };
 
   return <form className="worker-form order-form order-create-form" onSubmit={submitOrder}>
+    {previousOrder && <div className="form-wide candidate-actions" style={{ justifyContent: 'flex-start', alignItems: 'center' }}>
+      <button type="button" onClick={copyPrevious}>複製上一張需求單<span>{`（#${previousOrder.id} · ${previousOrder.job_type}）`}</span></button>
+      {copiedOrderId === previousOrder.id && <p role="status">已帶入上一張需求單的被照顧人與條件，送出前可修改；預計到職日期與發文日未複製。</p>}
+    </div>}
     <div className="order-create-section-heading form-wide"><span>01</span><div><h3>需求內容</h3><p>填寫工作類型與預計到職資訊。</p></div></div>
     <label>工作類型<select value={orderForm.jobType} onChange={event => update({ jobType: event.target.value })}><option value="家庭看護">家庭看護</option><option value="家庭幫傭">家庭幫傭</option><option value="機構看護工">機構看護工</option><option value="工廠技術工">工廠技術工</option><option value="農工">農工</option></select></label>
     <label>需求人數<input type="number" min="1" max="100" required value={orderForm.headcount} onChange={event => update({ headcount: event.target.value })}/></label>
@@ -537,6 +547,18 @@ export default function HrAgencyWorkspaceTabs({
     window.addEventListener('hr:focus-matching-order', focusOrder);
     return () => window.removeEventListener('hr:focus-matching-order', focusOrder);
   }, []);
+  // 聊天案件面板跳轉（第三輪第 14 項）：仲介版用既有 navigateWithTarget 定位
+  // （展開該案件／文件定位工作者），與今天要推列同一套落點。管理員代入版
+  // 聊天在管理頁、此元件未掛載時不觸發。
+  useEffect(() => {
+    const openCaseTarget = event => {
+      const { action, caseId, workerId } = event.detail || {};
+      if (action === 'workerProgress') navigateWithTarget('process', { caseId: caseId ?? null, workerId: workerId ?? null });
+      else if (action === 'documentReview') navigateWithTarget('documents', { caseId: caseId ?? null, workerId: workerId ?? null, docFilter: 'submitted' });
+    };
+    window.addEventListener('hr:open-case-target', openCaseTarget);
+    return () => window.removeEventListener('hr:open-case-target', openCaseTarget);
+  });
   useEffect(() => {
     if (activeTab !== 'matching' || focus?.orderId == null) return undefined;
     const scroll = () => document.getElementById(`matching-order-${focus.orderId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });

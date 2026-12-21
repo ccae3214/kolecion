@@ -42,6 +42,45 @@ function documentRows(data, predicate, kind, rank) {
   }).sort((a, b) => b.count - a.count || a.workerName.localeCompare(b.workerName, 'zh-Hant'));
 }
 
+// 去重（第三輪第 14 項，比照管理員佇列 PR #291）：同一工作者／案件的缺件、
+// 待審、到期、停滯併成一列，每個問題保留在 issues 裡當標籤，畫面逐一給直接
+// 處理的動作（tab＋target 不變）。列的順序與主動作取優先序最高的第一個問題；
+// 列數（items.length、「顯示全部 N 件」）就是去重後的列數，計數口徑一致。
+// 下一步、聊天未讀、機構資料待補、停滯需求單不是工作者／案件問題，各自一列。
+function mergeTodayRows(items, data) {
+  const caseById = new Map((data.cases || []).map(item => [String(item.id), item]));
+  const rows = [];
+  const rowByKey = new Map();
+  for (const item of items) {
+    const caseId = item.target?.caseId ?? (item.kind === 'stalled' && item.stalledKind === 'case' ? item.id : null);
+    const caseItem = caseId != null ? caseById.get(String(caseId)) : null;
+    const workerId = item.target?.workerId ?? caseItem?.worker_id ?? null;
+    const mergeable = ['missing', 'review', 'expiry', 'stalled'].includes(item.kind)
+      && !item.profileGaps && (workerId != null || caseId != null);
+    const key = mergeable ? (workerId != null ? `worker:${workerId}` : `case:${caseId}`) : item.key;
+    let row = rowByKey.get(key);
+    if (!row) {
+      row = {
+        ...item,
+        key,
+        caseId: caseId ?? null,
+        workerId: workerId ?? null,
+        workerName: item.workerName || caseItem?.worker_name || '',
+        caseNumber: caseItem?.case_number || '',
+        issues: [],
+        kinds: [],
+      };
+      rowByKey.set(key, row);
+      rows.push(row);
+    }
+    if (!row.workerName && item.workerName) row.workerName = item.workerName;
+    if (!row.caseNumber && caseItem?.case_number) row.caseNumber = caseItem.case_number;
+    row.issues.push(item);
+    if (!row.kinds.includes(item.kind)) row.kinds.push(item.kind);
+  }
+  return rows;
+}
+
 // chatRooms：/api/hr/chat 的房間清單（成員端由 HrAgencyToday 自己抓，管理員代入版不傳，
 // 聊天在管理頁處理）。未讀房間一間一列，點了開該房（第三輪第 4 項）。
 export function agencyTodayList(data = {}, chatRooms = []) {
@@ -98,6 +137,9 @@ export function agencyTodayList(data = {}, chatRooms = []) {
     lastMessage: room.lastMessage || '', target: { roomId: room.id },
   }));
 
-  const items = [...next, ...chat, ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow, ...expiry.filter(row => !row.overdue)];
+  const items = mergeTodayRows(
+    [...next, ...chat, ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow, ...expiry.filter(row => !row.overdue)],
+    data,
+  );
   return { items, stats };
 }

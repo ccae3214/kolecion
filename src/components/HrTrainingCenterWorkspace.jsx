@@ -22,6 +22,7 @@ import HrMobileNavMore from '@/components/HrMobileNavMore';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import { isPaid } from '@/lib/hr-tc-payment';
 import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-center-nav';
+import { batchStudentCount, derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } from '@/lib/hr-form-prefill';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -110,7 +111,7 @@ function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSub
   const dialogRef = useRef(null);
   const handleKeyDown = useHrDialog(dialogRef, close);
   const [values, setValues] = useState(initial);
-  const setValue = (name, value) => setValues(current => ({ ...current, [name]: value }));
+  const setValue = (name, value) => setValues(current => { const next = { ...current, [name]: value }; const field = fields.find(item => item.name === name); const patch = field?.onChange?.(next); return patch ? { ...next, ...patch } : next; });
   return <div className={styles.modalBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
     <section ref={dialogRef} tabIndex={-1} onKeyDown={handleKeyDown} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="tc-modal-title">
       <header className={styles.modalHeader}><div><span className={styles.kicker}>訓練中心</span><h2 id="tc-modal-title">{title}</h2>{hint && <p className={styles.formHint}>{hint}</p>}</div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉">×</button></header>
@@ -346,8 +347,14 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   });
   const classModal = record => {
     const activeCourses = courses.filter(item => item.active || Number(item.id) === Number(record?.course_id));
+    // 新增班別預填（第三輪第 15 項）：課程只有一門就預選、多門預選上一班課程，
+    // 老師／招生人數／考證地點沿用上一班；結訓日選了開始日後依上一班天數推算，都可改。
+    const prefill = record ? null : newClassPrefill({ courses, classes, teacherIdsForCourse: courseId => {
+      const course = courses.find(item => String(item.id) === String(courseId));
+      return course ? teachers.filter(teacher => holdingsOf(teacher.id).some(h => Number(h.certification_id) === Number(course.certification_id))).map(teacher => teacher.id) : [];
+    } });
     setModal({
-      title: record ? '編輯班別' : '新增班別', hint: '授課老師必須持有該課程對應的證照。',
+      title: record ? '編輯班別' : '新增班別', hint: record ? '授課老師必須持有該課程對應的證照。' : '授課老師必須持有該課程對應的證照。課程、老師與招生人數已依上一班預填，結訓日會依上一班天數推算，都可修改。',
       fields: [
         { name: 'name', label: '班別名稱', required: true },
         { name: 'courseId', label: '課程（依證照）', type: 'select', required: true, options: activeCourses.map(item => [item.id, `${item.certification_name}｜${item.name}`]) },
@@ -355,7 +362,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           const course = courses.find(item => String(item.id) === String(values.courseId));
           return teachers.filter(teacher => course && holdingsOf(teacher.id).some(h => Number(h.certification_id) === Number(course.certification_id))).map(teacher => [teacher.id, teacher.name]);
         } },
-        { name: 'trainingStartDate', label: '訓練開始日期', type: 'date', required: true },
+        { name: 'trainingStartDate', label: '訓練開始日期', type: 'date', required: true, onChange: record ? undefined : values => { const end = derivedTrainingEndDate(values.trainingStartDate, previousClassDurationDays(classes, values.courseId)); return end ? { trainingEndDate: end } : null; } },
         { name: 'trainingEndDate', label: '訓練結束日期', type: 'date', required: true },
         { name: 'examDate', label: '考證日期', type: 'date' },
         { name: 'examLocation', label: '考證地點' },
@@ -364,12 +371,12 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         { name: 'note', label: '備註', type: 'textarea' },
       ],
       initial: {
-        name: record?.name || '', courseId: record?.course_id || '', teacherId: record?.teacher_id || '',
+        name: record?.name || '', courseId: record?.course_id || prefill?.courseId || '', teacherId: record?.teacher_id || prefill?.teacherId || '',
         trainingStartDate: dateText(record?.training_start_date) === '—' ? '' : dateText(record?.training_start_date),
         trainingEndDate: dateText(record?.training_end_date) === '—' ? '' : dateText(record?.training_end_date),
-        examDate: dateText(record?.exam_date) === '—' ? '' : dateText(record?.exam_date), examLocation: record?.exam_location || '',
+        examDate: dateText(record?.exam_date) === '—' ? '' : dateText(record?.exam_date), examLocation: record?.exam_location || prefill?.examLocation || '',
         certificateIssueDate: dateText(record?.certificate_issue_date) === '—' ? '' : dateText(record?.certificate_issue_date),
-        capacity: record?.capacity ?? '', note: record?.note || '',
+        capacity: record?.capacity ?? prefill?.capacity ?? '', note: record?.note || '',
       },
       submit: values => record ? save('PATCH', { resource: 'class', id: record.id, ...values }, '已更新班別') : save('POST', { resource: 'class', centerId, ...values }, '已新增班別'),
     });
@@ -377,14 +384,15 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const batchModal = record => setModal({
     title: record ? '編輯證照批次' : '新增證照批次', hint: '一個班別可以分多個批次辦理證照。',
     fields: [
-      { name: 'classId', label: '班別', type: 'select', required: true, options: classes.map(item => [item.id, `${item.name}（${item.certification_name}）`]) },
+      // 辦理人數預填該班報名人數（系統知道，不必手填），換班別時跟著更新，仍可改。
+      { name: 'classId', label: '班別', type: 'select', required: true, options: classes.map(item => [item.id, `${item.name}（${item.certification_name}）`]), onChange: record ? undefined : values => ({ studentCount: batchStudentCount(enrollments, values.classId) }) },
       { name: 'batchNo', label: '批次編號或名稱', required: true },
       { name: 'appliedDate', label: '辦理日期', type: 'date' },
       { name: 'studentCount', label: '辦理人數', type: 'number' },
       { name: 'status', label: '辦理狀態', type: 'select', noEmpty: true, options: BATCH_STATUSES },
       { name: 'note', label: '備註', type: 'textarea' },
     ],
-    initial: { classId: record?.class_id || '', batchNo: record?.batch_no || '', appliedDate: dateText(record?.applied_date) === '—' ? '' : dateText(record?.applied_date), studentCount: record?.student_count ?? '', status: record?.status || 'preparing', note: record?.note || '' },
+    initial: { classId: record?.class_id || (classes.length === 1 ? classes[0].id : ''), batchNo: record?.batch_no || '', appliedDate: dateText(record?.applied_date) === '—' ? '' : dateText(record?.applied_date), studentCount: record?.student_count ?? (classes.length === 1 ? batchStudentCount(enrollments, classes[0].id) : ''), status: record?.status || 'preparing', note: record?.note || '' },
     submit: values => record ? save('PATCH', { resource: 'batch', id: record.id, ...values }, '已更新證照批次') : save('POST', { resource: 'batch', ...values }, '已新增證照批次'),
   });
 

@@ -50,3 +50,5 @@ test('改版8：「今天」以落後學員與快到期的班為主，統計卡�
     assert.ok(detailBlock.includes(text), `學習明細保留：${text}`);
   }
 });
+
+// CI trigger: verify checks run against main base.

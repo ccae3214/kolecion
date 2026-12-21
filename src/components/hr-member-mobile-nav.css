@@ -394,3 +394,23 @@ body .hr-member-shell>section:first-child span { font-size: 12px; }
     background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96) 60%);
   }
 }
+
+/* 手機底部列只放前 5 項＋「更多」（HrMobileNavMore）；桌機不顯示更多按鈕。 */
+body .hr-member-shell nav.workspace-tabs > button.hr-nav-more { display: none; }
+@media (max-width: 700px) {
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs > button.hr-nav-more { display: flex; }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs:not(.nav-expanded) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs.nav-expanded {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs.nav-expanded > button {
+    flex: none;
+    min-width: 0;
+  }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs > button.hr-nav-more.active {
+    background: #e4f3ec;
+    color: #0f5a46;
+  }
+}

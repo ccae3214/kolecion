@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { medicalRecheckNeeded, taipeiToday } from '@/lib/hr-expiry-reminders';
 import { isHiddenStep } from '@/lib/hr-case-flow';
 
-// 「訓練與來台進度」：每位工作者一個小元件，點開後同時看到【訓練中心的訓練】與【仲介的進度】。
+// 「案件進度」：每位工作者一個小元件，點開後同時看到【訓練中心的訓練】與【仲介的進度】。
 // 一次只展開一位（點別人會收起原本的）。訓練中心的班別資料唯讀，訓練狀態與仲介的各項日期可直接在這裡編輯。
 
 // 仲介辦理的項目：OEC、簽證由菲律賓仲介；實際入境、入國通報、勞健保、居留證由台灣仲介。
@@ -86,7 +86,7 @@ export default function HrWorkflowProgress({
       <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜尋案件編號、工作者、雇主或進度狀態" aria-label="搜尋工作者" />
     </label>
     {view.length === 0
-      ? <p className="doc-review-empty">{needle ? '找不到符合的案件，請調整關鍵字或清除搜尋。' : '尚無案件，建立案件後可追蹤訓練與來台進度。'}</p>
+      ? <p className="doc-review-empty">{needle ? '找不到符合的案件，請調整關鍵字或清除搜尋。' : '尚無案件，建立案件後可追蹤案件進度。'}</p>
       : <div className="doc-worker-grid">
         {view.map(({ row, stepMap, doneMap, docs, missing, documentsReady, classes, certs }) => {
           const expanded = (openId === undefined ? defaultId : openId) === row.id;

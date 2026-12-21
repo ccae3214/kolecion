@@ -38,3 +38,5 @@
 
 .pushRow{display:grid;gap:8px;justify-items:start;margin:0 0 10px;padding:10px 12px;border:1px solid #edf2ee;border-radius:10px;background:#f2f9f5}
 .pushRow p{margin:0;color:#44564d;font-size:12.5px;line-height:1.5}
+.reminderEntry{margin-top:7px}
+.reminderEntry .group{margin-top:9px}

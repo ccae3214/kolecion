@@ -31,14 +31,14 @@ test('管理端仲介詳情：機構資料與證照；台灣仲介才有機構�
   assert.match(directory, /agencyId=\{selected\.id\}/);
 });
 
-test('管理端工作者列表：只有系統管理員看得到「活動紀錄」與「打包下載已核准文件」', async () => {
+test('管理端工作者列表：只有系統管理員看得到「操作紀錄」與「打包下載已核准文件」', async () => {
   const admin = await read('../src/components/HrManagement.jsx');
   assert.match(admin, /showLog=\{data\.role==='admin'\?setLogWorker:undefined\}/);
   assert.match(admin, /const toolButtons=row=>showLog&&<>/, '沒有 showLog（非管理員）就不顯示');
   assert.equal((admin.match(/\{toolButtons\(row\)\}/g) || []).length, 2, '桌面表格與手機清單各一個');
   assert.match(admin, /<HrWorkerDocumentsZipLink workerId=\{row\.id\}/);
   assert.match(admin, /<HrWorkerActivityLog workerId=\{worker\.id\}\/>/);
-  assert.match(admin, /event\.key==='Escape'\)close\(\)/, '活動紀錄視窗可用 Esc 關閉');
+  assert.match(admin, /event\.key==='Escape'\)close\(\)/, '操作紀錄視窗可用 Esc 關閉');
 });
 
 test('系統管理員兩個仲介工作區獨立且代辦紀錄可選指定機構', async () => {
@@ -61,7 +61,7 @@ test('新增的畫面文字都有英文與菲律賓語', async () => {
   const dictionary = await read('../src/lib/hr-translations.jsx');
   assert.ok(dictionary.includes('"機構資料與證照": "Agency profile and certificates"'));
   assert.ok(dictionary.includes('"機構紀錄": "Agency records"'));
-  assert.ok(dictionary.includes('"活動紀錄": "Activity log"') || dictionary.includes("'活動紀錄': 'Activity log'"));
+  assert.ok(dictionary.includes('"操作紀錄": "Activity log"') || dictionary.includes("'操作紀錄': 'Activity log'"));
   assert.ok(dictionary.includes('"在台工作者追蹤紀錄": "Deployed worker follow-ups"'));
   for (const english of ['Agency profile and certificates', 'Agency records', 'Activity log', 'Deployed worker follow-ups']) assert.ok(TL_DICTIONARY[english], `缺菲律賓語：${english}`);
 });

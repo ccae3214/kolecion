@@ -45,7 +45,7 @@ export const EMPLOYER_PROFILE_EN = {
   // 台灣仲介代雇主操作
   '代雇主操作': 'Act for employer', '代操作': 'Act for employer', '選擇雇主': 'Select employer',
   '請選擇所屬雇主': 'Select one of your employers', '目前尚無所屬雇主。': 'No employers under your agency yet.',
-  '上傳雇主文件': 'Upload employer documents', '查看雇主活動紀錄': 'View employer activity log', '收起活動紀錄': 'Hide activity log',
+  '上傳雇主文件': 'Upload employer documents', '查看雇主操作紀錄': 'View employer activity log', '收起操作紀錄': 'Hide activity log',
   '代雇主編輯需求': 'Edit order for employer', '代雇主刪除需求': 'Delete order for employer',
   '這位雇主目前還沒有需求單。': 'This employer has no job orders yet.',
   '選一位自己機構所屬的雇主，幫他建立／編輯／刪除需求單；選工、面試、錄用在下方需求單的「代雇主處理進度」操作，雇主文件在「必要文件」分頁上傳。所有代操作都會留下操作紀錄。': 'Select an employer under your agency to create, edit or delete job orders for them. Picking workers, interviews and hiring are under “Act for employer” on each order below; employer documents are uploaded in the Documents tab. All actions taken for an employer are logged.',

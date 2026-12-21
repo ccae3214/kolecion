@@ -273,7 +273,7 @@ export async function GET() {
     // 文件屬於工人：看得到哪些工人，就看得到哪些工人的文件（雇主只看得到已建立案件的工人）。
     const documentWorkerIds = principal.role === 'employer' ? new Set(cases.map(item => Number(item.worker_id))) : new Set(workers.map(item => Number(item.id)));
     const visibleRequirements = allRequirements.filter(item => documentWorkerIds.has(Number(item.worker_id)));
-    // 管理者與仲介在「訓練與來台進度」要同時看到訓練中心的訓練：依可見工作者讀取各自報名的班別與證照批次進度。
+    // 管理者與仲介在「案件進度」要同時看到訓練中心的訓練：依可見工作者讀取各自報名的班別與證照批次進度。
     let trainingEnrollments = [];
     if ((principal.role === 'admin' || principal.role === 'agency') && documentWorkerIds.size) {
       try {
@@ -581,7 +581,7 @@ async function handlePatch(request) {
     if (body.type === 'employer' && principal.role === 'employer') {
       if (!validId(id) || id !== Number(principal.employer_id)) return NextResponse.json({ error: '只能編輯自己的雇主資料。' }, { status: 403 });
       const name = clean(body.name,160);
-      if (!name || !EMPLOYER_TYPES.has(body.employerType)) return NextResponse.json({ error: '請填寫雇主／客戶名稱並選擇有效類型。' }, { status: 400 });
+      if (!name || !EMPLOYER_TYPES.has(body.employerType)) return NextResponse.json({ error: '請填寫雇主名稱並選擇有效類型。' }, { status: 400 });
       const employerExtra = employerProfileFromBody(body);
       if (employerExtra.error) return NextResponse.json({ error: employerExtra.error }, { status: 400 });
       const edited = await editLinkedRecord('employer', id, { name, email: clean(body.email,254) }, async (client, fields) =>
@@ -1291,7 +1291,7 @@ async function handleDelete(request) {
         if(deleteType==='case'){
           const found=await client.query('SELECT id FROM hr_cases WHERE id=$1 FOR UPDATE',[id]);
           if(!found.rowCount)return await refuse('找不到案件。',404);
-          // 待辦、活動紀錄、證照與申請程序會隨案件刪除；媒合需求單上的指定人選保留為歷史，
+          // 待辦、操作紀錄、證照與申請程序會隨案件刪除；媒合需求單上的指定人選保留為歷史，
           // 但「已錄用」改為「錄用已取消」（rejected + 標記），不然需求單仍顯示已額滿、工作者卻又能被挑選，兩邊對不起來。
           const cancelled=await client.query(`UPDATE hr_job_order_candidates SET case_id=NULL,
               status=CASE WHEN status='passed' THEN 'rejected' ELSE status END,

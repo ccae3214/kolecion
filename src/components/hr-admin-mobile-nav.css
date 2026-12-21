@@ -192,3 +192,20 @@
     padding-right: env(safe-area-inset-right, 0px);
   }
 }
+
+/* 手機底部列只放前 5 項＋「更多」（HrMobileNavMore）；桌機不顯示更多按鈕。 */
+div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: none; }
+@media (max-width: 720px) {
+  div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: flex; }
+  div[data-hr-translatable-root] > aside > nav:not(.nav-expanded) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
+  div[data-hr-translatable-root] > aside > nav.nav-expanded {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+  }
+  div[data-hr-translatable-root] > aside > nav.nav-expanded > button { min-width: 0; }
+  div[data-hr-translatable-root] > aside > nav > button.hr-nav-more.active {
+    background: #e4f3ec;
+    color: #0f5a46;
+  }
+}

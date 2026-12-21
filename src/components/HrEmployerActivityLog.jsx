@@ -6,18 +6,18 @@ import { EMPLOYER_LOG_ACTIONS, EMPLOYER_LOG_ACTOR_ROLES } from '@/lib/hr-employe
 import styles from './HrEmployerActivityLog.module.css';
 import { localeFor, copyFor } from '@/lib/language';
 
-// 工人會員的活動紀錄。
+// 工人會員的操作紀錄。
 //   self（工人本人）：只看得到自己的紀錄。
 //   staff（系統管理者）：可以選工人；給 employerId 時固定看那一位。
 // 誰能看由後端 /api/hr/employer-log 驗證，這裡只是決定畫面長相。
 const COPY = {
   zh: {
-    titleSelf: '我的活動紀錄', titleStaff: '雇主活動紀錄',
+    titleSelf: '我的操作紀錄', titleStaff: '雇主操作紀錄',
     leadSelf: '這裡記錄你在系統中做過的事（登入、建立需求單、挑選與錄用、上傳文件），以及仲介、管理者對你的資料所做的處理（包含代你挑選、安排面試），最新的在最上面。紀錄只有你自己與系統管理者看得到，無法修改或刪除。',
     leadStaff: '這裡記錄每一位雇主會員在系統中的操作，以及管理者、仲介對雇主資料所做的處理（包含代雇主挑選、安排面試、錄用），最新的在最上面。紀錄無法修改或刪除。',
     employer: '雇主', allEmployers: '全部雇主', search: '搜尋', searchPlaceholder: '輸入雇主、操作人員或內容關鍵字', apply: '搜尋', clear: '清除',
-    loading: '讀取中…', empty: '目前沒有符合條件的活動紀錄。', more: '載入更多', you: '你',
-    failRead: '無法讀取活動紀錄，請稍後再試。', forbidden: '你沒有權限查看這份活動紀錄。',
+    loading: '讀取中…', empty: '目前沒有符合條件的操作紀錄。', more: '載入更多', you: '你',
+    failRead: '無法讀取操作紀錄，請稍後再試。', forbidden: '你沒有權限查看這份操作紀錄。',
   },
   en: {
     titleSelf: 'My activity log', titleStaff: 'Employer activity log',

@@ -10,7 +10,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { Award, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, LayoutDashboard, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
+import { Award, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
@@ -23,11 +23,14 @@ import { isPaid } from '@/lib/hr-tc-payment';
 
 // 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
 
-const TABS = [['overview', '總覽'], ['teachers', '老師與證照'], ['courses', '課程'], ['classes', '開班與日期'], ['batches', '證照批次'], ['students', '學員報名'], ['progress', '學習與成績']];
+// 「今天」合併了舊的「總覽」與「學習與成績」：落後學員、快到期的班在前，學習與成績明細在後。
+const TABS = [['today', '今天'], ['teachers', '老師與證照'], ['courses', '課程'], ['classes', '開班與日期'], ['batches', '證照批次'], ['students', '學員報名']];
+// 舊分頁值相容：總覽（overview）與學習與成績（progress）的跳轉一律對應到「今天」。
+const normalizeTab = id => (id === 'overview' || id === 'progress' ? 'today' : id);
 // 操作紀錄分頁：系統管理者看所選訓練中心的紀錄，訓練中心帳號看自己那一份（伺服器端會依身分擋）。
 const AUDIT_TAB = ['audit', '操作紀錄'];
 // 訓練中心會員頁的功能選單（和工作者頁面一樣，手機放在畫面底部）用的圖示。
-const TAB_ICONS = { overview: LayoutDashboard, teachers: UserRound, courses: BookOpen, classes: CalendarDays, batches: Award, students: GraduationCap, progress: ClipboardCheck, audit: ScrollText, arrangement: ClipboardList, chat: MessagesSquare };
+const TAB_ICONS = { today: ClipboardCheck, teachers: UserRound, courses: BookOpen, classes: CalendarDays, batches: Award, students: GraduationCap, audit: ScrollText, arrangement: ClipboardList, chat: MessagesSquare };
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
 // 課程費用顯示：幣別代碼 + 千分位，例如「PHP 35,000」；沒填費用顯示「—」。
@@ -135,7 +138,7 @@ function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSub
 }
 
 // extraTabs：[{ id, label, render, position, keepMounted }]，由外層加入的獨立選單。
-// 預設排在「總覽」後面（例如訓練安排名單）；position: 'end' 排在「操作紀錄」前面（例如聊天室）；
+// 預設排在「今天」後面（例如訓練安排名單）；position: 'end' 排在「操作紀錄」前面（例如聊天室）；
 // keepMounted: true 切到別的分頁時不卸載（聊天室要保留已載入的對話與選取的聊天室）。
 export default function HrTrainingCenterWorkspace({ self = false, extraTabs = [] }) {
   const frontTabs = extraTabs.filter(item => item.position !== 'end'), endTabs = extraTabs.filter(item => item.position === 'end');
@@ -143,13 +146,15 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const { lang } = useLanguage();
   const [data, setData] = useState(null);
   const [centerId, setCenterId] = useState('');
-  const [tab, setTab] = useState('overview');
+  const [tab, setTabState] = useState('today');
+  // 所有切換分頁的呼叫都經過這裡，舊值 overview／progress 自動對應到「今天」。
+  const setTab = id => setTabState(normalizeTab(id));
   const [modal, setModal] = useState(null);
   const [introOpen, setIntroOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [unitCourseId, setUnitCourseId] = useState(null);
-  // 學習與成績分頁：目前篩選的班別（空字串＝全部）與展開明細的學員。
+  // 「今天」的學習與成績明細：目前篩選的班別（空字串＝全部）與展開明細的學員。
   const [progressClassId, setProgressClassId] = useState('');
   const [onlyLagging, setOnlyLagging] = useState(false);
   const [openStudent, setOpenStudent] = useState('');
@@ -172,7 +177,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   useEffect(() => { void load(''); }, [load]);
   useEffect(() => {
     const openReminderTarget = event => {
-      if (['arrangement', 'chat'].includes(event.detail?.tab)) setTab(event.detail.tab);
+      // 舊跳轉（overview／progress）也接受，setTab 會對應到「今天」。
+      if (['arrangement', 'chat', 'today', 'overview', 'progress'].includes(event.detail?.tab)) setTab(event.detail.tab);
     };
     window.addEventListener('hr:open-training-center-tab', openReminderTarget);
     return () => window.removeEventListener('hr:open-training-center-tab', openReminderTarget);
@@ -380,7 +386,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       </div>}
     </section>
 
-    {tab === 'overview' && (() => {
+    {/* 「今天」上半部：落後學員、快到期的班與老師證照到期；學習與成績明細在下方同分頁的第二段。 */}
+    {tab === 'today' && (() => {
       const phases = classes.map(item => classPhase(item)[0]);
       const upcoming = classes.flatMap(item => [['開訓', item.training_start_date], ['考證', item.exam_date], ['取證', item.certificate_issue_date]]
         .filter(([, date]) => date).map(([kind, date]) => ({ key: `${item.id}-${kind}`, kind, date: dateText(date), days: daysFromToday(date), item })))
@@ -388,19 +395,33 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       const expiring = holdings.filter(item => item.expires_date && daysFromToday(item.expires_date) <= 60)
         .map(item => ({ ...item, days: daysFromToday(item.expires_date), teacher: teachers.find(t => Number(t.id) === Number(item.teacher_id)) }))
         .sort((a, b) => a.days - b.days);
-      const cards = [
-        ['老師', teachers.filter(item => item.active).length, `共登記 ${holdings.length} 筆持證`, 'teachers'],
-        ['證照／課程', `${activeCerts.length} / ${courses.filter(item => item.active).length}`, '啟用中的證照與課程', 'courses'],
-        ['訓練中班別', phases.filter(item => item === '訓練中').length, `共 ${classes.length} 個班別`, 'classes'],
-        ['待考證', phases.filter(item => item === '待考證').length, '訓練結束、尚未到考證日', 'classes'],
-        ['待取證', phases.filter(item => item === '待取證').length, `證照批次 ${batches.filter(item => item.status !== 'issued').length} 筆未發證`, 'batches'],
-      ];
+      // 落後學員（全部班別，不受下方明細的班別篩選影響）：最久沒學習的排最前面，從未學習的在最前。
+      const lagging = buildStudentProgress({ classes, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [] })
+        .flatMap(group => group.students.filter(student => student.lagging).map(student => ({ ...student, cls: group.cls })))
+        .sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || '')));
+      // 舊總覽統計卡降級為標題旁小字：這些計數在各自的分頁都看得到，不再用大卡重複。
+      const summary = pickLang(lang,
+        `老師 ${teachers.filter(item => item.active).length} · 證照／課程 ${activeCerts.length} / ${courses.filter(item => item.active).length} · 訓練中班別 ${phases.filter(item => item === '訓練中').length} · 待考證 ${phases.filter(item => item === '待考證').length} · 待取證 ${phases.filter(item => item === '待取證').length}`,
+        `Teachers ${teachers.filter(item => item.active).length} · Certifications / courses ${activeCerts.length} / ${courses.filter(item => item.active).length} · Classes in training ${phases.filter(item => item === '訓練中').length} · Awaiting exam ${phases.filter(item => item === '待考證').length} · Awaiting certificate ${phases.filter(item => item === '待取證').length}`,
+        `Mga guro ${teachers.filter(item => item.active).length} · Sertipikasyon / kurso ${activeCerts.length} / ${courses.filter(item => item.active).length} · Klaseng nagsasanay ${phases.filter(item => item === '訓練中').length} · Naghihintay ng exam ${phases.filter(item => item === '待考證').length} · Naghihintay ng sertipiko ${phases.filter(item => item === '待取證').length}`);
       return <>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          {self && <button type="button" className={styles.secondaryButton} onClick={() => window.dispatchEvent(new CustomEvent(HR_TOUR_START_EVENT))}><CircleHelp size={16} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />{pickLang(lang, '使用導覽', 'Quick tour')}</button>}
-          <button type="button" className={styles.secondaryButton} onClick={() => setIntroOpen(true)}>▶ 介紹影片</button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <small style={{ color: 'var(--muted)' }}>{summary}</small>
+          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {self && <button type="button" className={styles.secondaryButton} onClick={() => window.dispatchEvent(new CustomEvent(HR_TOUR_START_EVENT))}><CircleHelp size={16} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />{pickLang(lang, '使用導覽', 'Quick tour')}</button>}
+            <button type="button" className={styles.secondaryButton} onClick={() => setIntroOpen(true)}>▶ 介紹影片</button>
+          </span>
         </div>
-        <div className={styles.statGrid}>{cards.map(([label, value, caption, target]) => <button type="button" key={label} className={styles.statCard} onClick={() => setTab(target)}><p>{label}</p><strong>{value}</strong><small>{caption}</small></button>)}</div>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}><div><h2>落後學員</h2><p>{pickLang(lang, '尚未完成課程、且 7 天沒學習（或從未開始）的學員，先聯絡他們回來上課。', 'Students who have not finished the course and have not studied for 7 days (or never started). Contact them first.', 'Mga estudyanteng hindi pa tapos sa kurso at 7 araw nang hindi nag-aaral (o hindi pa nagsisimula). Sila muna ang kontakin.')}</p></div><span className={styles.rowCount}>{`${lagging.length} 位學員`}</span></div>
+          {lagging.length ? <HrRecordTable rows={lagging} rowKey={student => `${student.cls.id}:${student.workerId}`} columns={[
+            { label: '學員', as: 'title', cell: student => <strong>{student.name}</strong> },
+            { label: '班別', cell: student => student.cls.name },
+            { label: '學習進度', cell: student => <>{`${student.percent}%`}<br /><small>{`${student.done} / ${student.total} 個單元`}</small></> },
+            { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
+            { label: '最近學習', cell: student => <>{dayText(student.lastActivity)} <Pill tone="warn">落後</Pill></> },
+          ]} /> : <Empty title={pickLang(lang, '沒有落後學員', 'No students behind schedule', 'Walang estudyanteng nahuhuli')} text={pickLang(lang, '所有學員最近都有學習，或已完成課程。', 'Every student has studied recently or has finished the course.', 'Lahat ng estudyante ay kamakailan lang nag-aral o tapos na sa kurso.')} />}
+        </section>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>近 60 天日程</h2><p>即將開訓、考證與取證的班別。</p></div><span className={styles.rowCount}>{upcoming.length} 項</span></div>
           {upcoming.length ? <HrRecordTable rows={upcoming} rowKey={event => event.key} columns={[
@@ -521,19 +542,19 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
     </section>}
 
-    {tab === 'progress' && (() => {
+    {/* 「今天」下半部：舊「學習與成績」的完整明細（篩選、進度條、字卡、連續天數、單元明細）。 */}
+    {tab === 'today' && (() => {
       const shown = classes.filter(item => !progressClassId || String(item.id) === String(progressClassId));
       const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [] })
         .map(group => ({ ...group, students: group.students.filter(st => !onlyLagging || st.lagging).sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || ''))) }));
       const all = groups.flatMap(group => group.students);
       const averages = all.map(item => item.quiz.average).filter(value => value !== null);
-      const cards = [
-        ['學員人數', all.length],
-        ['學習中', all.filter(item => item.status === 'learning').length],
-        ['已完成', all.filter(item => item.status === 'done').length],
-        ['全體測驗平均', averages.length ? `${Math.round(averages.reduce((a, b) => a + b, 0) / averages.length)}%` : '—'],
-        ['落後學員', all.filter(item => item.lagging).length],
-      ];
+      // 統計降級為標題下小字，不再用大卡佔版面（落後學員已在「今天」最上方專區列出）。
+      const averageText = averages.length ? `${Math.round(averages.reduce((a, b) => a + b, 0) / averages.length)}%` : '—';
+      const summary = pickLang(lang,
+        `學員人數 ${all.length} · 學習中 ${all.filter(item => item.status === 'learning').length} · 已完成 ${all.filter(item => item.status === 'done').length} · 全體測驗平均 ${averageText} · 落後學員 ${all.filter(item => item.lagging).length}`,
+        `Students ${all.length} · Learning ${all.filter(item => item.status === 'learning').length} · Finished ${all.filter(item => item.status === 'done').length} · Overall quiz average ${averageText} · Behind schedule ${all.filter(item => item.lagging).length}`,
+        `Mga estudyante ${all.length} · Nag-aaral ${all.filter(item => item.status === 'learning').length} · Tapos na ${all.filter(item => item.status === 'done').length} · Average ng quiz ${averageText} · Nahuhuli ${all.filter(item => item.lagging).length}`);
       return <>
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
@@ -541,7 +562,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             <label className={styles.filterField}><input type="checkbox" checked={onlyLagging} onChange={event => setOnlyLagging(event.target.checked)} /> 只看落後（7 天沒學習）</label>
             <label className={styles.filterField}>班別<select className={styles.inlineSelect} value={progressClassId} onChange={event => { setProgressClassId(event.target.value); setOpenStudent(''); }}><option value="">全部班別</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           </div>
-          <div className={`${styles.statGrid} ${styles.progressStats}`} style={{ padding: '16px 20px 0' }}>{cards.map(([label, value]) => <div key={label} className={styles.statCard} style={{ cursor: 'default', minHeight: 96 }}><p>{label}</p><strong>{value}</strong></div>)}</div>
+          <p className={styles.formHint} style={{ padding: '0 20px' }}>{summary}</p>
           <p className={styles.formHint} style={{ padding: '0 20px' }}>{`及格標準為答對 ${QUIZ_PASS_PERCENT}% 以上。`}</p>
         </section>
         {classes.length ? groups.map(({ cls, totalUnits, students: list }) => <section className={styles.panel} key={cls.id}>

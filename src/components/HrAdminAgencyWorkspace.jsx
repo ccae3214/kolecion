@@ -19,7 +19,8 @@ import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
-import { WorkspaceStart, OrderJourney } from '@/components/HrJourney';
+import { OrderJourney } from '@/components/HrJourney';
+import HrAgencyToday from '@/components/HrAgencyToday';
 import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import HrOrderAssist from '@/components/HrOrderAssist';
@@ -109,6 +110,9 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       orderAgencies: data?.orderAgencies || [],
       orderRoutes: data?.orderRoutes || [],
       orderCandidates: data?.orderCandidates || [],
+      // 「今天要處理」清單用的到期事項與待辦，依這間機構的工作者／案件過濾（與成員端同一份清單）。
+      expiryReminders: (data?.expiryReminders || []).filter(item => workerIds.has(Number(item.workerId))),
+      tasks: (data?.tasks || []).filter(item => caseIds.has(Number(item.case_id))),
     };
   }, [data, agencyId]);
 
@@ -288,7 +292,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       {agency && <div className={styles.content}>
 
         {activeTab === 'start' && <div style={{ marginTop: 20 }}>
-          <WorkspaceStart data={{ role: 'agency', agencyType: type, agencyId: agency.id, ...own }} onNavigate={setActiveTab}/>
+          <HrAgencyToday data={{ role: 'agency', agencyType: type, agencyId: agency.id, ...own }} onNavigate={setActiveTab}/>
         </div>}
 
         {activeTab === 'matching' && isTaiwan && (() => {

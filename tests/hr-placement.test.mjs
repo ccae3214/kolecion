@@ -357,9 +357,9 @@ test('路由、頁面都接上了：權限、同源檢查、操作紀錄、台�
   assert.ok(portal.includes("import HrPostArrival from '@/components/HrPostArrival';"));
   assert.ok(portal.includes("{activeWorkspaceTab==='agencyEmployer'&&isTaiwanOperator && !editingEmployer && <HrPostArrival/>}"));
   const management = await read('../src/components/HrManagement.jsx');
-  assert.ok(management.includes("['postArrival','在台工作者管理',null]"));
+  assert.ok(management.includes("{ id: 'postArrival', label: '在台工作者管理' }"));
   assert.ok(management.includes("caseView==='postArrival'?<HrPostArrival/>"));
-  assert.ok(management.includes("caseView === 'postArrival') ? null"), '新增按鈕在這個檢視不顯示');
+  assert.ok(management.includes("active === 'cases' && caseView === 'cases' ? 'cases'"), '新增案件按鈕只在案件清單檢視顯示');
 });
 
 test('英文：每個項目、每個伺服器錯誤代碼、狀態都有中英文，欄位一一對應，頁籤標籤已接進翻譯', async () => {

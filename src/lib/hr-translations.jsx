@@ -479,6 +479,9 @@ const FLOW_EN = {
   "菲律賓仲介負責人選指定、文件與申辦進度。": "Philippines agency handles candidate designations, documents and application progress.",
   "查看媒合需求單": "View matching requests",
   "案件清單": "Case list", "管理案件與媒合需求單。": "Manage cases and job orders.", "案件管理檢視": "Case management views",
+  "名冊": "Roster", "名冊檢視": "Roster views",
+  "管理案件、案件進度、工作待辦與媒合需求單。": "Manage cases, case progress, tasks and job orders.",
+  "管理雇主、工作者、仲介機構與會員帳號。": "Manage employers, workers, agencies and member accounts.",
   "請在媒合需求單指派負責業務。": "Assign a representative from the matching requests screen.",
   "會員起步指引": "Membership guide"
 };

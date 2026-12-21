@@ -2,6 +2,8 @@
 // 一列一事、點了直接處理。純函式、只讀 /api/hr 已回傳的欄位（聊天未讀由
 // 元件另外讀 /api/hr/chat 後傳入，與聊天徽章／提醒同一支 API），不新增後端。
 // 統計數字不進佇列，由畫面降為小字顯示。
+// 每組帶 viewAll 定位（UI 第二輪第 6 項）：「查看全部」帶著該組的篩選條件落點，
+// 不再只是跳到未篩選的清單。target 由畫面映射到既有跳轉（open／openDocuments）。
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const dateText = value => String(value || '').slice(0, 10);
@@ -43,7 +45,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
       requestedRole: member.requested_role || '',
       agencyName: member.requested_agency_name || '',
     }));
-  if (memberRequests.length) groups.push({ key: 'memberRequests', label: '待審核會員申請', items: memberRequests });
+  if (memberRequests.length) groups.push({ key: 'memberRequests', label: '待審核會員申請', items: memberRequests, viewAll: { target: 'members', filter: 'pendingMembers' } });
 
   // 待審文件：已送出待審核的文件依工作者分組（同原待審文件鈴鐺的分組方式）。
   const documentGroups = new Map();
@@ -60,7 +62,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
     count: docs.length,
     docNames: docs.map(doc => doc.name).filter(Boolean),
   })).sort((a, b) => b.count - a.count || a.workerName.localeCompare(b.workerName, 'zh-Hant'));
-  if (pendingDocuments.length) groups.push({ key: 'pendingDocuments', label: '待審文件', items: pendingDocuments });
+  if (pendingDocuments.length) groups.push({ key: 'pendingDocuments', label: '待審文件', items: pendingDocuments, viewAll: { target: 'documents', filter: 'submitted' } });
 
   // 逾期與受阻：沿用原總覽今日工作佇列的判斷（受阻、逾期或今天到期的待辦），
   // 再併入到期提醒裡已逾期的項目（data.expiryReminders，提醒鈴鐺同一份資料）。
@@ -95,7 +97,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
       daysLate: Math.abs(Number(item.daysLeft) || 0),
     }));
   const overdue = [...overdueTasks, ...overdueExpiry];
-  if (overdue.length) groups.push({ key: 'overdue', label: '逾期與受阻', items: overdue });
+  if (overdue.length) groups.push({ key: 'overdue', label: '逾期與受阻', items: overdue, viewAll: { target: 'tasks', filter: 'overdueTasks' } });
 
   // 未指派案件：進行中但尚未指派負責業務。
   const unassigned = cases
@@ -108,7 +110,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
       workerName: item.worker_name || '',
       employerName: item.employer_name || '',
     }));
-  if (unassigned.length) groups.push({ key: 'unassigned', label: '未指派案件', items: unassigned });
+  if (unassigned.length) groups.push({ key: 'unassigned', label: '未指派案件', items: unassigned, viewAll: { target: 'cases', filter: 'unassignedCases' } });
 
   // 缺件待補：進行中案件的必要文件待收件／退件待修正，依案件分組一列。
   const missing = cases
@@ -130,7 +132,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
       docNames: docs.map(doc => doc.name).filter(Boolean),
     }))
     .sort((a, b) => b.count - a.count);
-  if (missing.length) groups.push({ key: 'missing', label: '缺件待補', items: missing });
+  if (missing.length) groups.push({ key: 'missing', label: '缺件待補', items: missing, viewAll: { target: 'cases', filter: 'missingCases' } });
 
   // 聊天未讀：未讀聊天室一列一間，點了直接開該聊天室。
   const unreadChats = (chatRooms || [])
@@ -143,7 +145,7 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
       unreadCount: Number(room.unreadCount) || 0,
       lastMessage: room.lastMessage || '',
     }));
-  if (unreadChats.length) groups.push({ key: 'chat', label: '聊天未讀', items: unreadChats });
+  if (unreadChats.length) groups.push({ key: 'chat', label: '聊天未讀', items: unreadChats, viewAll: { target: 'chat', filter: '' } });
 
   return groups;
 }

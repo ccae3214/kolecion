@@ -11,7 +11,7 @@ import styles from './HrAgencyToday.module.css';
 
 // 仲介工作起點（UI 改版第 7 項）：原本疊著的卡關案件、角色工作摘要、下一步三張卡
 // 合成一張「今天要處理」清單。停滯、缺件、到期、下一步待辦合成一列一事，
-// 點列沿用原卡跳轉；統計數字降為標題旁小字。成員端與管理員代入版共用這一份。
+// 點列帶 target 定位（工作者／案件／需求單／文件篩選，第二輪第 6 項）；統計數字降為標題旁小字。成員端與管理員代入版共用這一份。
 const COPY = {
   zh: {
     title: '今天要處理',
@@ -113,7 +113,7 @@ export default function HrAgencyToday({ data, onNavigate }) {
       : <ol className={styles.list}>{shown.map(item => {
           const { main, sub } = rowText(item);
           return <li key={item.key}>
-            <button type="button" className={styles.row} onClick={() => onNavigate(item.tab)}>
+            <button type="button" className={styles.row} onClick={() => onNavigate(item.tab, item.target)}>
               <span className={`${styles.tag} ${styles[`tag-${item.kind}`] || ''}`}>{t.kinds[item.kind]}</span>
               <span className={styles.text}><strong>{main}</strong>{sub && <small>{sub}</small>}</span>
               <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : t.go}</span>

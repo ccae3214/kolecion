@@ -8,7 +8,7 @@ import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
 import { progressText } from '@/lib/hr-worker-progress-text';
 import {
-  CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, SINGLE_DATE_STEPS, STATUS_LABELS, STEP_DATE_LABELS, STEP_DETAILS, STEP_PAIR_LABELS, allowedNextStatuses,
+  CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, PROCESS_ROUTES, SINGLE_DATE_STEPS, STATUS_LABELS, STEP_DATE_LABELS, STEP_DETAILS, STEP_PAIR_LABELS, allowedNextStatuses, routeOfStep,
 } from '@/lib/hr-worker-progress';
 import { OWNER_LABELS, STEP_OWNERS } from '@/lib/hr-case-flow';
 import { AUTO_SOURCE_LABELS } from '@/lib/hr-worker-progress-auto';
@@ -160,11 +160,25 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
   };
   const stepOf = key => steps.find(step => step.step_key === key) || { step_key: key };
   const programSteps = steps.filter(step => !HEALTH_TRAINING_STEP_KEYS.has(step.step_key));
+  // 文件待處理預設只展開需立即動作的（待審核／退件待修正）；待收件先收合，
+  // 新工人不會一進來就被整份待收清單推到好幾屏外，摘要數字點了會展開並捲過去。
   const groups = [
-    ['待審核', documents.filter(doc => doc.applicable && doc.status === 'submitted')],
-    ['退件待修正', documents.filter(doc => doc.applicable && doc.status === 'returned')],
-    ['待收件', documents.filter(doc => doc.applicable && doc.status === 'missing')],
+    ['submitted', '待審核', documents.filter(doc => doc.applicable && doc.status === 'submitted'), true],
+    ['returned', '退件待修正', documents.filter(doc => doc.applicable && doc.status === 'returned'), true],
+    ['missing', '待收件', documents.filter(doc => doc.applicable && doc.status === 'missing'), false],
   ];
+  // 進度依路線分組摺疊（對齊會員端來台程序 ProcessRoutes）：預設只展開進行中的那條。
+  const routeGroups = PROCESS_ROUTES.map(route => {
+    const items = programSteps.filter(step => routeOfStep(step.step_key) === route.key);
+    return { route, items, done: items.filter(step => step.completed_on).length };
+  }).filter(group => group.items.length);
+  const currentRouteKey = routeGroups.find(group => group.done < group.items.length)?.route.key;
+  const jumpTo = id => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (target.tagName === 'DETAILS') target.open = true;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const approved = documents.filter(doc => doc.applicable && doc.status === 'approved');
   const notApplicable = documents.filter(doc => !doc.applicable);
   const cardProps = { viewer, t, disabled: busy, onReview, onApplicability, onUpload };
@@ -184,11 +198,17 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
         <span className={`${styles.pill} ${worker.status === 'active' ? styles.tone_ok : styles.tone_muted}`}>{t(worker.status === 'active' ? '啟用' : '停用')}</span>
       </header>
       <div className={styles.summary} aria-label={t('文件摘要')}>
-        <div><strong>{counts.approved}/{required.length}</strong><span>{t('必要文件已合格')}</span></div>
-        <div><strong>{counts.submitted}</strong><span>{t('待審核')}</span></div>
-        <div><strong>{counts.returned}</strong><span>{t('退件待修正')}</span></div>
-        <div><strong>{counts.missing}</strong><span>{t('待收件')}</span></div>
+        <button type="button" onClick={() => jumpTo('documents-approved')}><strong>{counts.approved}/{required.length}</strong><span>{t('必要文件已合格')}</span></button>
+        <button type="button" onClick={() => jumpTo('documents-submitted')}><strong>{counts.submitted}</strong><span>{t('待審核')}</span></button>
+        <button type="button" onClick={() => jumpTo('documents-returned')}><strong>{counts.returned}</strong><span>{t('退件待修正')}</span></button>
+        <button type="button" onClick={() => jumpTo('documents-missing')}><strong>{counts.missing}</strong><span>{t('待收件')}</span></button>
       </div>
+      <nav className={styles.anchorNav} aria-label={t('頁面區塊')}>
+        <button type="button" onClick={() => jumpTo('entry-documents')}>{t('入境文件')}</button>
+        <button type="button" onClick={() => jumpTo('documents')}>{t('文件審核')}</button>
+        <button type="button" onClick={() => jumpTo('progress')}>{t('進度安排')}</button>
+        {cases.length > 0 && <button type="button" onClick={() => jumpTo('cases')}>{t('案件中的狀態')}</button>}
+      </nav>
       {message && <p className={message.type === 'error' ? styles.error : styles.success} role="status">{t(message.text)}</p>}
 
       <section id="entry-documents" className={styles.section}>
@@ -204,14 +224,14 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
       <section id="documents" className={styles.section}>
         <h2>{t('文件審核')}</h2>
         {documents.length === 0 && <p className={styles.empty}>{t('目前沒有必要文件項目。')}</p>}
-        {groups.map(([title, list]) => list.length > 0 && (
-          <div key={title} className={styles.group}>
-            <h3>{t(title)} <small>{list.length}</small></h3>
+        {groups.map(([key, title, list, defaultOpen]) => list.length > 0 && (
+          <details key={key} id={`documents-${key}`} className={styles.group} open={defaultOpen}>
+            <summary>{t(title)} <small>{list.length}</small></summary>
             {list.map(doc => <DocumentCard key={doc.id} doc={doc} {...cardProps} />)}
-          </div>
+          </details>
         ))}
         {approved.length > 0 && (
-          <details className={styles.group}>
+          <details id="documents-approved" className={styles.group}>
             <summary>{t('已合格')} <small>{approved.length}</small></summary>
             {approved.map(doc => <DocumentCard key={doc.id} doc={doc} {...cardProps} />)}
           </details>
@@ -233,7 +253,11 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
         </div>
         <div className={styles.group}>
           <h3>{t('來台程序')}</h3>
-          {programSteps.map(step => (
+          {routeGroups.map(({ route, items, done }) => (
+            <details key={route.key} className={styles.routeGroup} open={route.key === currentRouteKey}>
+              <summary><span className={styles.routeBadge}>{t(route.badge)}</span>{t(route.title)}<small>{done}/{items.length}</small></summary>
+              <p className={styles.hint}>{t(route.summary)}</p>
+              {items.map(step => (
             <div key={step.step_key} className={`${styles.stepRow} ${step.completed_on ? styles.stepDone : ''}`}>
               <div className={styles.stepHead}>
                 <strong>{t(step.label)}{STEP_OWNERS[step.step_key] && <small className={styles.hint}> · {t(`${OWNER_LABELS[STEP_OWNERS[step.step_key]]}辦理`)}</small>}</strong>
@@ -241,6 +265,8 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
               </div>
               <StepForm key={step.updated_at || `new-${step.started_on}-${step.completed_on}`} step={step} t={t} disabled={busy || !canEditStep(step.step_key)} onSave={onSaveStep} />
             </div>
+              ))}
+            </details>
           ))}
         </div>
       </section>

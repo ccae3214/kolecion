@@ -32,14 +32,14 @@ test('仲介「下一步」：真正的待辦排在補機構資料之前，缺�
   assert.equal(unassigned.title, '指派負責業務');
 
   assert.equal(workspaceTasks(agency()).title, '先補齊仲介機構資料', '沒有其他待辦時才請他補資料');
-  assert.equal(workspaceTasks(agency({ agencyProfileGaps: [] })).title, '台灣仲介工作起點');
+  assert.equal(workspaceTasks(agency({ agencyProfileGaps: [] })).title, '今天要推');
 });
 
 test('菲律賓仲介：收到需求但還沒指定時，下一步是指定工作者', () => {
   const data = agency({ agencyType: 'philippines', agencyId: 4, agencyProfileGaps: [], workers: [{ id: 7, agency_id: 4 }] });
   assert.equal(workspaceTasks(data).title, '指定工作者給雇主');
   assert.equal(workspaceTasks({ ...data, workers: [] }).title, '新增你負責的工作者');
-  assert.equal(workspaceTasks({ ...data, orderCandidates: [{ route_id: 20, job_order_id: 1, status: 'proposed' }] }).title, '菲律賓仲介工作起點');
+  assert.equal(workspaceTasks({ ...data, orderCandidates: [{ route_id: 20, job_order_id: 1, status: 'proposed' }] }).title, '今天要推');
 });
 
 test('首頁數字一致：仲介看到已排定的面試；工作者的待辦包含待上傳文件', () => {
@@ -70,15 +70,17 @@ test('DATE 欄位以字串回傳，主機不是 UTC 時不會少一天', () => {
   assert.ok(read('../src/lib/db.js').includes('pkg.types.setTypeParser(1082, value => value);'));
 });
 
-test('手機版：聊天室打開時捲到輸入框、標題可兩行、底部選單不從字中間斷開', () => {
+test('手機版：聊天室打開時捲到輸入框、標題可兩行、底部選單平分不切掉更多', () => {
   const chat = read('../src/components/HrChat.jsx');
   assert.ok(chat.includes("const delta=fitsBetween?rect.bottom-(navTop-8):rect.top-(headerBottom+8);"));
   assert.ok(chat.includes('window.scrollTo({top:Math.max(0,window.scrollY+delta)})'));
   assert.ok(!chat.includes('conversationRef.current?.scrollIntoView'), '外層 overflow:hidden，不能用 scrollIntoView');
   assert.match(read('../src/components/hr-member-admin-theme.css'), /-webkit-line-clamp: 2;/);
   const nav = read('../src/components/hr-member-mobile-nav.css');
-  assert.ok(nav.includes('min-width: min-content;') && nav.includes('overflow-wrap: normal;'));
-  assert.ok(!/nav\.workspace-tabs button \{[^}]*overflow-wrap: anywhere/.test(nav));
+  // 第二輪第 4 項：5 項平分寬度（flex 1 1 0、min-width 0），360px 也排得下「更多」；
+  // 長標籤改在按鈕內換行，不再靠 min-content＋橫滑把最後一項切掉。
+  assert.ok(nav.includes('flex: 1 1 0;') && nav.includes('min-width: 0;'));
+  assert.ok(!nav.includes('min-width: min-content;'));
   assert.ok(portal.includes('radial-gradient(farthest-side at 100% 50%'), '表格右側被切掉時有捲動陰影');
 });
 
@@ -101,7 +103,7 @@ test('切換分頁時第一批翻譯在重畫前完成，並依文件順序處�
 });
 
 test('用語、對比與無障礙', () => {
-  assert.ok(!/>查看赴台程序</.test(portal) && portal.includes('>查看來台程序<'));
+  assert.ok(!/>查看赴台程序</.test(portal) && portal.includes('>查看必要文件與來台程序<'), '工作者文件與程序同一區塊、同一顆按鈕捲過去');
   assert.ok(read('../src/components/HrNextSteps.jsx').includes('到「來台程序」追蹤每個步驟'));
   assert.ok(portal.includes('--ink-3:#5f7067;'));
   assert.ok(read('../src/components/hr-member-admin-theme.css').includes('color: #66727a;'));

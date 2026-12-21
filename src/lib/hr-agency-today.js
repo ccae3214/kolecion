@@ -1,7 +1,8 @@
-// 仲介「今天要處理」清單（UI 改版第 7 項）：把原本工作起點疊著的三張卡
+// 仲介「今天要處理」清單（UI 改版第 7 項）：把原本疊著的三張卡
 // （卡關案件、角色工作摘要、下一步）合成一張清單卡的資料。
 // 純函式、只讀現有 props（/api/hr 已回傳的欄位），不新增後端、不改權限。
-// 每列帶 tab，畫面點了沿用原卡的跳轉；統計數字只回傳給標題旁小字。
+// 每列帶 tab＋target 定位（UI 第二輪第 6 項）：點列不只跳分頁，還帶工作者／案件／
+// 需求單與文件篩選，落點直接展開該對象。統計數字只回傳給標題旁小字。
 import { stalledItems } from './hr-agency-stalled.js';
 import { workspaceTasks } from './hr-workflow.js';
 import { workerNeedsUpload } from './hr-worker-stages.js';
@@ -28,6 +29,14 @@ function documentRows(data, predicate, kind, rank) {
       workerName: worker?.name || caseItem?.worker_name || '',
       count: docs.length,
       docNames: docs.map(doc => doc.name).filter(Boolean),
+      // 缺件可能是待上傳或被退回混合，篩選退回 'all' 只定位工作者；待審直接套待審核。
+      target: {
+        workerId: docs[0].worker_id ?? worker?.id ?? null,
+        caseId: docs[0].case_id ?? null,
+        docFilter: kind === 'review' ? 'submitted'
+          : docs.every(doc => doc.status === 'returned') ? 'returned'
+          : docs.every(doc => doc.status === 'missing') ? 'missing' : 'all',
+      },
     };
   }).sort((a, b) => b.count - a.count || a.workerName.localeCompare(b.workerName, 'zh-Hant'));
 }
@@ -46,10 +55,10 @@ export function agencyTodayList(data = {}) {
   const missing = documentRows(data, workerNeedsUpload, 'missing', 3);
   const review = documentRows(data, item => item.status === 'submitted', 'review', 3);
 
-  // 「下一步」列：workspaceTasks 算出的優先待辦。通用開場（台灣／菲律賓仲介工作起點）
+  // 「下一步」列：workspaceTasks 算出的優先待辦。通用開場（今天要推）
   // 不是待辦，不列；待審文件已逐列列出時也不重複列同一件事。
   const task = workspaceTasks(data);
-  const genericStart = /仲介工作起點$/.test(task.title || '');
+  const genericStart = task.title === '今天要推';
   const duplicatedReview = review.length > 0 && task.tab === 'documents';
   const next = !genericStart && !duplicatedReview
     ? [{ key: 'next', kind: 'next', rank: 0, tab: task.tab, title: task.title, hint: task.hint, count: task.count, countLabel: task.countLabel || '', action: task.action }]
@@ -67,6 +76,7 @@ export function agencyTodayList(data = {}) {
     key: `stalled:${item.kind}:${item.id}`, kind: 'stalled', rank: 2,
     tab: item.kind === 'order' ? 'matching' : 'process',
     stalledKind: item.kind, id: item.id, title: item.title, detail: item.detail,
+    target: item.kind === 'order' ? { orderId: item.id } : { caseId: item.id },
     stateId: item.stateId, days: item.days,
     contacts: [...new Set(item.actions.flatMap(action => action.with))],
   }));
@@ -75,6 +85,7 @@ export function agencyTodayList(data = {}) {
   const expiry = (data.expiryReminders || []).map(item => ({
     key: `expiry:${item.kind}:${item.workerId}`, kind: 'expiry', rank: item.overdue ? 1 : 4,
     tab: 'process', expiryKind: item.kind, workerName: item.workerName || '',
+    target: { workerId: item.workerId ?? null, caseId: (data.cases || []).find(row => sameId(row.worker_id, item.workerId))?.id ?? null },
     dueOn: item.dueOn, daysLeft: item.daysLeft, overdue: Boolean(item.overdue),
   })).sort((a, b) => a.daysLeft - b.daysLeft);
 

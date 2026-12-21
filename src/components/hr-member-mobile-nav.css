@@ -43,22 +43,22 @@
   }
 
   body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs button {
-    flex: 1 0 clamp(72px, 24vw, 108px);
-    scroll-snap-align: start;
+    /* 平分寬度、不設 min-width：仲介 5 項（含「更多」）在 360px 窄螢幕全部排得下，不被切掉。
+       長標籤（如菲律賓語）改在按鈕內換行，不再靠橫滑。 */
+    flex: 1 1 0;
     box-sizing: border-box;
     text-align: center;
     flex-direction: column;
     gap: 3px;
     width: auto;
-    /* 寬度至少容得下最長的一個字：菲律賓語「Kinakailangang」不再從字中間斷成兩行；選單本來就能左右滑。 */
-    min-width: min-content;
+    min-width: 0;
     min-height: 52px;
-    padding: 6px 8px;
+    padding: 6px 2px;
     border-radius: 12px;
     font-size: 11.5px;
     line-height: 1.2;
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
   }
 
   body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs button svg {
@@ -302,8 +302,6 @@ body .hr-member-shell .hr-member-card th,
 body .hr-member-shell .hr-member-footer,
 body .hr-member-shell .job-order-facts small,
 body .hr-member-shell .job-order-number,
-body .hr-member-shell .member-order-progress li,
-body .hr-member-shell .member-order-progress p,
 body .hr-member-shell .order-agency-heading small,
 body .hr-member-shell .order-agency-heading>span,
 body .hr-member-shell .order-awaiting small,

@@ -14,7 +14,7 @@ import {
 import { HR_VIDEO_OPEN_EVENT } from '@/lib/hr-help-events';
 import styles from './HrIntroVideo.module.css';
 
-// 工作者介紹影片：按工作起點裡的「介紹影片」開啟。
+// 工作者介紹影片：按「下一步」裡的「介紹影片」開啟。
 // 預設播放網站內建的動畫導覽（中英文隨網站語言切換）；
 // 如果 public/videos/ 底下有錄好的影片檔（見 hr-intro-video.js），就改播真實影片。
 
@@ -25,7 +25,7 @@ const MOCK = {
   zh: {
     brand: '克雷迅人力管理', steps: ['申請', '審核', '開始使用'],
     roles: ['工作者', '雇主', '仲介'], agency: '所屬仲介', agencyValue: '請選擇仲介', submit: '送出審核申請', waiting: '等待管理者審核',
-    tabs: { start: '工作起點', basic: '基本資料', documents: '必要文件', process: '來台程序', training: '訓練課程', chat: '聊天室' },
+    tabs: { start: '下一步', basic: '基本資料', documents: '必要文件', process: '來台程序', training: '訓練課程', chat: '聊天室' },
     nextTask: '下一步', nextTaskBody: '完成基本資料', go: '前往',
     fields: ['姓名', '生日', '工作經驗'], photo: '照片', complete: '完成度',
     docs: [['護照', 'ok', '已核准'], ['體檢報告', 'wait', '審核中'], ['良民證', 'back', '被退回']], reupload: '重新上傳',
@@ -216,7 +216,7 @@ function Player({ onClose }) {
 export default function HrIntroVideo() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  // 工作起點裡的「介紹影片」按鈕會發出事件，這裡接到就開啟播放器。
+  // 「下一步」裡的「介紹影片」按鈕會發出事件，這裡接到就開啟播放器。
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(HR_VIDEO_OPEN_EVENT, show);

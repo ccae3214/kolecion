@@ -78,7 +78,7 @@ export function agencySnapshot(agency, data) {
 }
 export function workspaceTasks(data) {
   const openOrders = (data.jobOrders || []).filter(order => orderJourney(order, data.orderAgencies, data.orderRoutes, data.orderCandidates).actionable);
-  if (data.role === 'employer') return { title: '雇主工作起點', hint: '先建立需求，再由合作仲介指定人選；錄用後進入辦件。', action: '查看我的需求', tab: 'matching', count: openOrders.length };
+  if (data.role === 'employer') return { title: '今天要推', hint: '先建立需求，再由合作仲介指定人選；錄用後進入辦件。', action: '查看我的需求', tab: 'matching', count: openOrders.length };
   if (data.role === 'agency') {
     // 「下一步」先放真正待辦（待審文件 → 已排的面試 → 需求分工），機構資料缺漏改成卡片上的附註，不再蓋過新的工作。
     const gaps = Array.isArray(data.agencyProfileGaps) ? data.agencyProfileGaps : [];
@@ -102,7 +102,7 @@ export function workspaceTasks(data) {
       if (!ownWorkers.length && !gaps.length) return { title: '新增你負責的工作者', hint: '先建立工作者與履歷，收到台灣仲介的需求時才能指定人選。', action: '前往工作者', tab: 'agencyEmployer', count: 0, countLabel: '位工作者' };
     }
     if (gaps.length) return { title: '先補齊仲介機構資料', hint: '填寫聯絡人、電話並上傳仲介證書，合作仲介與管理者才能確認你的機構，也才能辦理相互認證。', action: '前往機構資料', tab: 'basic', count: gaps.length, countLabel: '項資料待補' };
-    return { title: data.agencyType === 'taiwan' ? '台灣仲介工作起點' : '菲律賓仲介工作起點', hint: data.agencyType === 'taiwan' ? '確認負責業務，追蹤雇主選工、錄用與來台進度。' : '查看收到的需求、指定合適的工作者，再處理文件審核與申辦進度。', action: '查看需求與配對', tab: 'matching', count: openOrders.length };
+    return { title: '今天要推', hint: data.agencyType === 'taiwan' ? '確認負責業務，追蹤雇主選工、錄用與來台進度。' : '查看收到的需求、指定合適的工作者，再處理文件審核與申辦進度。', action: '查看需求與配對', tab: 'matching', count: openOrders.length };
   }
-  return { title: '工作者工作起點', hint: '先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。', action: '查看必要文件', tab: 'documents', count: (data.requirements || []).filter(workerNeedsUpload).length };
+  return { title: '今天要推', hint: '先完善本人履歷，再查看必要文件與來台程序；送審不等於已核准。', action: '查看必要文件', tab: 'documents', count: (data.requirements || []).filter(workerNeedsUpload).length };
 }

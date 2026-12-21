@@ -28,7 +28,7 @@ test('改版11：分頁定義共用，差異只有管理員版的進度管理／
   // 成員端
   assert.match(tabs, /\['chat', '聊天室', MessagesSquare\]/);
   // 兩邊同名分頁
-  for (const label of ['工作起點', '需求與配對', '必要文件', '來台程序', '操作紀錄']) {
+  for (const label of ['今天要推', '需求與配對', '必要文件', '來台程序', '操作紀錄']) {
     assert.ok(tabs.includes(`'${label}'`), `分頁「${label}」在共用定義`);
   }
   // 成員端看得到哪些分頁由第 10 項 workspaceTabsFor 決定（仲介 5 項＋更多收納），

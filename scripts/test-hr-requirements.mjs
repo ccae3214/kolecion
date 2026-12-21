@@ -18,7 +18,7 @@ test('空履歷：條件式文件維持不適用（CAV 在工作意向未填時�
   assert.equal(rows.length, WORKER_DOCUMENTS.length);
   // CAV／NC2 TESDA：工作意向未填時維持適用，避免漏收文件。
   assert.deepEqual(rows.filter(row => row.applicability && row.applicable).map(row => row.name), ['CAV／NC2 TESDA']);
-  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 13);
+  assert.equal(rows.filter(row => row.required && !row.applicability && row.applicable).length, 14);
   // 合約掃描檔、簽證、OEC 是選填：可上傳存檔，但不列入必要文件進度。
   const optional = rows.filter(row => !row.required);
   assert.equal(optional.length, 3);

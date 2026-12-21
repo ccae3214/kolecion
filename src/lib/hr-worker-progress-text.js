@@ -3,6 +3,11 @@ import { translateHrText } from '@/lib/hr-translations';
 import { tlText } from './language.js';
 
 const EN = {
+  "入境文件": "Entry documents",
+  "台灣 SIM 卡號碼": "Taiwan SIM number",
+  "台灣 SIM 卡號碼已儲存。": "Taiwan SIM number saved.",
+  "台灣 SIM 卡號碼格式不正確。": "The Taiwan SIM number format is invalid.",
+  "一鍵打包護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書與台灣 SIM 卡號碼；缺件會在清單中標示。": "Package the passport, visa, OEC, 2x2 photo, wage affidavit and Taiwan SIM number in one ZIP; missing items are listed in the manifest.",
   "審文件／排進度": "Review documents / schedule progress",
   "工作者文件與進度": "Worker documents and progress",
   "返回管理介面": "Back to dashboard",

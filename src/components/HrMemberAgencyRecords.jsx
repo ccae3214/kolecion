@@ -51,6 +51,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
     return <>
       <button className="table-action" onClick={() => count ? onProgress(item) : onProfile(item)}>{count ? '查看進度' : '查看資料'}</button>
       {count > 0 && <HrWorkerDocumentsZipLink workerId={item.id} />}
+      <HrWorkerDocumentsZipLink workerId={item.id} variant="entry" />
       <button className="table-action" disabled={resumeLoading} onClick={() => void onResume(item)}>下載履歷 PDF</button>
       {philippines && Number(item.agency_id) === Number(data.agencyId) && <>
         <HrWorkerProgressLink workerId={item.id} />

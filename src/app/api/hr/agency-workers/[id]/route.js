@@ -43,7 +43,7 @@ async function authorize(principal, workerId, { trainingCenterOk = false } = {})
   if (principal.role !== 'admin' && !isPhilippinesAgency && !isTrainingCenter) {
     return { response: NextResponse.json({ error: '僅菲律賓仲介與系統管理者可以管理工作者的文件與進度。' }, { status: 403 }) };
   }
-  const rows = await query(`SELECT w.id,w.name,w.nationality,w.job_preference,w.status,w.agency_id,
+  const rows = await query(`SELECT w.id,w.name,w.nationality,w.job_preference,w.status,w.agency_id,w.taiwan_sim_number,
     w.resume_profile->>'referenceNo' AS reference_no,a.name AS agency_name
     FROM hr_workers w LEFT JOIN hr_agencies a ON a.id=w.agency_id WHERE w.id=$1`, [workerId]);
   if (!rows.length) return { response: NextResponse.json({ error: '找不到工作者資料。' }, { status: 404 }) };
@@ -183,6 +183,13 @@ export async function PATCH(request, { params }) {
     const access = await authorize(principal, workerId, { trainingCenterOk: trainingOnly });
     if (access.response) return access.response;
 
+    if (body.type === 'taiwan-sim') {
+      const simNumber = clean(body.taiwanSimNumber, 30);
+      if (simNumber && !/^[+0-9][0-9\s-]*$/.test(simNumber)) return NextResponse.json({ error: '台灣 SIM 卡號碼格式不正確。' }, { status: 400 });
+      await query('UPDATE hr_workers SET taiwan_sim_number=$2,updated_at=NOW() WHERE id=$1', [workerId, simNumber]);
+      await auditWorkerChange(principal, session, workerId, '更新了台灣 SIM 卡號碼', 'Updated the Taiwan SIM number');
+      return NextResponse.json({ ok: true });
+    }
     if (body.type === 'step') {
       const stepKey = clean(body.stepKey, 60);
       const step = WORKER_PROGRESS_STEPS.find(([key]) => key === stepKey);

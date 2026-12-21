@@ -111,7 +111,7 @@ test('API：只取適用且已核准文件的最新核准版本，驗證完整�
 });
 
 test('畫面：雇主與仲介的工作者列表都有打包下載按鈕，且有英文翻譯', () => {
-  assert.equal((agencyRecords.match(/<HrWorkerDocumentsZipLink /g) || []).length, 1);
+  assert.equal((agencyRecords.match(/<HrWorkerDocumentsZipLink /g) || []).length, 2); // 已核准文件＋入境文件
   // 仲介的工作者列表在 HrMemberAgencyRecords，雇主的兩個列表（案件、工作者）在 HrEmployerRecords。
   assert.equal((employerRecords.match(/<HrWorkerDocumentsZipLink /g) || []).length, 2);
   assert.match(agencyRecords, /import HrWorkerDocumentsZipLink from/);

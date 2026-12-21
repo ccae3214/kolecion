@@ -25,6 +25,7 @@ export const WORKER_DOCUMENTS = [
   ['LCR Form 1-A', ''], ['DMW Info Sheet', '曾在海外工作者'],
   ['Health Card', '曾在台灣工作者'], ['BOI旅行紀錄（單身及已婚）', ''],
   ['出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）', LATE_BIRTH_APPLICABILITY], ['TIN ID', ''],
+  ['外國人入國工作費用及工資切結書', ''],
   ['合約 Contract（掃描檔）', '', { required: false }], ['簽證 Visa', '', { required: false }], ['OEC 出國認證', '', { required: false }],
 ];
 const OPTIONAL_DOCUMENTS = new Set(WORKER_DOCUMENTS.filter(([, , options]) => options?.required === false).map(([name]) => name));
@@ -43,6 +44,7 @@ export const WORKER_DOCUMENT_KEYS = {
   'LCR Form 1-A': 'lcr_form_1a', 'DMW Info Sheet': 'dmw_info_sheet',
   'Health Card': 'health_card', 'BOI旅行紀錄（單身及已婚）': 'boi_travel_record',
   '出生逾10年補登證明（洗禮證明；未受洗提供學校紀錄）': 'late_birth_registration', 'TIN ID': 'tin_id',
+  '外國人入國工作費用及工資切結書': 'wage_affidavit',
   '合約 Contract（掃描檔）': 'contract', '簽證 Visa': 'visa', 'OEC 出國認證': 'oec',
 };
 

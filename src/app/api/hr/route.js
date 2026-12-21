@@ -420,7 +420,7 @@ async function handlePatch(request) {
         return NextResponse.json(updated.rows[0]);
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
-    if(body.type==='job-order-update'&&principal.role==='employer'){
+    if(body.type==='job-order-update'&&(principal.role==='employer'||(principal.role==='agency'&&principal.agency_type==='taiwan'))){
       const orderId=Number(body.id),jobType=clean(body.jobType,120),headcount=Number(body.headcount),brokerMemberId=body.brokerMemberId?Number(body.brokerMemberId):null;
       if(!validId(orderId)||!jobType||!Number.isInteger(headcount)||headcount<1||headcount>100||!validDate(body.expectedStartDate)||(brokerMemberId!==null&&!validId(brokerMemberId)))return NextResponse.json({error:'工作類型、需求人數或日期格式不正確。'},{status:400});
       const orderSalary=parseMonthlySalary(body.monthlySalary);
@@ -431,8 +431,9 @@ async function handlePatch(request) {
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const order=await client.query(`SELECT o.id,o.status,e.agency_id FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1 AND o.employer_id=$2 FOR UPDATE OF o`,[orderId,principal.employer_id]);
+        const order=await client.query(`SELECT o.id,o.status,o.employer_id,e.agency_id FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1 FOR UPDATE OF o`,[orderId]);
         if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此需求單。'},{status:404});}
+        if(!canActOnOrder(principal,{employerId:order.rows[0].employer_id,employerAgencyId:order.rows[0].agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_ASSIST_FORBIDDEN},{status:403});}
         if(order.rows[0].status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已確認或結束，無法修改。'},{status:409});}
         const activity=await client.query(`SELECT
           EXISTS(SELECT 1 FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1) AS has_routes,
@@ -1340,13 +1341,15 @@ async function handleDelete(request) {
     }
     if(url.searchParams.get('type')==='job-order'){
       const orderAdmin=principal.role==='admin';
-      if(!orderAdmin&&principal.role!=='employer')return NextResponse.json({error:'僅雇主可刪除自己的需求單。'},{status:403});
+      const orderAgency=principal.role==='agency'&&principal.agency_type==='taiwan';
+      if(!orderAdmin&&principal.role!=='employer'&&!orderAgency)return NextResponse.json({error:'僅雇主本人或雇主所屬台灣仲介可刪除需求單。'},{status:403});
       if(!validId(id))return NextResponse.json({error:'需求單編號不正確。'},{status:400});
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const order=orderAdmin?await client.query('SELECT id,status FROM hr_job_orders WHERE id=$1 FOR UPDATE',[id]):await client.query('SELECT id,status FROM hr_job_orders WHERE id=$1 AND employer_id=$2 FOR UPDATE',[id,principal.employer_id]);
+        const order=await client.query('SELECT o.id,o.status,o.employer_id,e.agency_id FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1 FOR UPDATE OF o',[id]);
         if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此需求單。'},{status:404});}
+        if(!orderAdmin&&!canActOnOrder(principal,{employerId:order.rows[0].employer_id,employerAgencyId:order.rows[0].agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_ASSIST_FORBIDDEN},{status:403});}
         if(orderAdmin){
           const linked=await client.query('SELECT 1 FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND c.case_id IS NOT NULL LIMIT 1',[id]);
           if(linked.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已有錄用工作者建立案件，無法刪除；請改將狀態設為「已取消」。'},{status:409});}

@@ -27,7 +27,7 @@ async function loadHandlers() {
 }
 
 const expected = {
-  'job-order': { employer: ['createJobOrder'] },
+  'job-order': { employer: ['createJobOrder'], taiwanAgency: ['createJobOrder'] },
   'job-order-admin-create': { admin: ['adminCreateJobOrder'] },
   'job-order-admin-assignment': { admin: ['assignTaiwanAgency'] },
   'job-order-admin-philippines-assignment': { admin: ['assignPhilippinesAgencies'] },

@@ -82,10 +82,10 @@ async function resolveEmployerTarget({ method, type, body, id, principal }) {
       case 'employer':
         return method === 'POST' ? null : await byEmployer(id);
       case 'job-order':
-        if (method === 'POST') return principal?.role === 'employer' ? await byEmployer(idOf(principal.employer_id)) : null;
+        if (method === 'POST') return principal?.role === 'employer' ? await byEmployer(idOf(principal.employer_id)) : await byEmployer(idOf(body.employerId));
         return await byOrder(id);
       case 'job-order-admin-create': return await byEmployer(idOf(body.employerId));
-      case 'job-order-admin-update': case 'job-order-admin-status': return await byOrder(id);
+      case 'job-order-admin-update': case 'job-order-admin-status': case 'job-order-update': return await byOrder(id);
       case 'job-order-employer-cancel': return await byOrder(idOf(body.orderId));
       case 'job-order-admin-assignment': return await byOrder(idOf(body.jobOrderId));
       case 'job-order-admin-philippines-assignment': {

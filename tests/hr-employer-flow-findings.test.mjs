@@ -84,8 +84,9 @@ test('5. 英文介面：React 改既有文字時也要翻譯；補上缺的字�
     assert.ok(ORDER_FILTER_EN[text], `缺少英文：${text}`);
   }
   // 需求標題要是同一個文字節點，翻譯器才能用整句規則翻成「1 position」，不會把「人」單獨翻成 workers。
-  assert.ok(portal.includes('<strong>{`需求 #${order.id} · ${order.employer_name} · ${order.job_type} · ${order.headcount} 人`}</strong>'));
-  assert.ok(!portal.includes('<strong>需求 #{order.id} · {order.employer_name}'));
+  const tabs = read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.ok(tabs.includes('<strong>{`需求 #${order.id} · ${order.employer_name} · ${order.job_type} · ${order.headcount} 人`}</strong>'));
+  assert.ok(!tabs.includes('<strong>需求 #{order.id} · {order.employer_name}'));
 });
 
 test('6. 案件剛建立時，菲律賓仲介的提示是開始備文件，不是回覆可指定的工作者', () => {

@@ -70,7 +70,9 @@ test('雇主案件總覽：沒有訂金欄位（非台灣仲介）就不產生�
 
 test('畫面：停滯案件併入工作起點「今天要處理」清單，雇主案件總覽放在雇主資料，初選暫存已接上', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("data.role==='agency'?<HrAgencyToday"));
+  const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.ok(portal.includes('<HrAgencyWorkspaceTabs mode="member"'));
+  assert.ok(tabs.includes('<HrAgencyToday'));
   assert.ok(portal.includes("<HrEmployerOverview data={data}"));
   const shortlist = await read('../src/components/HrEmployerShortlist.jsx');
   assert.ok(shortlist.includes('restoreShortlist') && shortlist.includes('serializeShortlist'));

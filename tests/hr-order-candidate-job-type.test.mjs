@@ -42,11 +42,12 @@ test('伺服器端四條挑人路徑都用同一套職類比對', async () => {
 });
 test('畫面的兩個挑選清單用同一套比對；沒有人選的提示有英文翻譯', async () => {
   const portal = await read('src/components/HrMemberPortal.jsx');
+  const tabs = await read('src/components/HrAgencyWorkspaceTabs.jsx');
   assert.match(portal, /workerJobTypeMatchesOrder\(worker\.job_preference,order\.job_type\)/);
-  assert.match(portal, /workerJobTypeMatchesOrder\(w\.job_preference,order\.job_type\)/);
-  assert.ok(!/job_preference===order\.job_type/.test(portal));
+  assert.match(tabs, /workerJobTypeMatchesOrder\(worker\.job_preference, order\.job_type\)/);
+  assert.ok(!/job_preference===order\.job_type/.test(portal + tabs));
   const hint = '目前沒有與此需求單職類相符、尚未建立案件的可用工作者。';
-  assert.ok(portal.includes(hint));
+  assert.ok(tabs.includes(hint));
   const dictionary = await read('src/lib/hr-translations.jsx');
   const entry = dictionary.match(new RegExp(`'${hint}': '([^']+)'`));
   assert.ok(entry, '提示沒有英文翻譯');

@@ -9,6 +9,7 @@ import { orderJourney } from '../src/lib/hr-workflow.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const portal = read('../src/components/HrMemberPortal.jsx');
+const tabs = read('../src/components/HrAgencyWorkspaceTabs.jsx');
 const fields = read('../src/components/HrEmployerFields.jsx');
 const tl = read('../src/data/tl-dictionary.js');
 
@@ -36,11 +37,11 @@ test('P1-1 新訊息有英文與菲律賓語', () => {
 test('P1-1 錯誤顯示在送出按鈕旁，並捲動、聚焦到第一個缺少的欄位', () => {
   assert.ok(portal.includes('const careMissing=needsCareRecipient(orderForm.jobType)?careRecipientMissing(orderForm.careRecipient):[];'));
   assert.ok(portal.includes('focusOrderField(form,careMissing[0]);'));
-  assert.match(portal, /<div className="order-create-actions form-wide">\{orderFormError\?<p className="hr-request-error order-create-error" role="alert" id="order-create-error">/);
-  assert.ok(portal.includes("aria-describedby={orderFormError?'order-create-error':undefined}"));
+  assert.match(tabs, /<div className="order-create-actions form-wide">\{orderFormError\?<p className="hr-request-error order-create-error" role="alert" id="order-create-error">/);
+  assert.ok(tabs.includes("aria-describedby={orderFormError?'order-create-error':undefined}"));
   // 伺服器回傳的錯誤也顯示在按鈕旁。
   assert.ok(portal.includes("{onError:message=>setOrderFormError({message,fields:[]})}"));
-  assert.match(portal, /function focusOrderField\(form, field\) \{[\s\S]*?\[data-care-field="\$\{field\}"\][\s\S]*?scrollIntoView[\s\S]*?focus\(\{ preventScroll: true \}\)/);
+  assert.match(tabs, /function focusOrderField\(form, field\) \{[\s\S]*?\[data-care-field="\$\{field\}"\][\s\S]*?scrollIntoView[\s\S]*?focus\(\{ preventScroll: true \}\)/);
   for (const key of ['relation', 'age', 'gender', 'conditions']) assert.ok(fields.includes(`data-care-field="${key}"`), `缺少 data-care-field=${key}`);
   assert.ok(fields.includes("aria-invalid={bad('conditions') || undefined}"));
 });

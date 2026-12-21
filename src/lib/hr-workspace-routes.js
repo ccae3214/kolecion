@@ -1,5 +1,10 @@
 // 會員工作區每個分頁的網址。重新整理、分享連結、瀏覽器上一頁／下一頁都停在同一個分頁。
 // 切換分頁只更換網址列（history.pushState），不重新載入頁面；伺服器端由 /hr/[tab] 與 /hr/matching 顯示同一個會員頁。
+//
+// UI 改版第 10 項：主導航按角色重排成 4–5 項（workspaceTabsFor），其餘既有分頁收進「更多」
+// （workspaceMoreTabsFor）。內容分頁的 id 與網址全部不變，舊網址、推播深連結、書籤照樣落在
+// 對應內容；只有被併進其他頁的分頁（工作者的文件／程序／紀錄、雇主的工作起點）用
+// resolveWorkspaceTab 映射到併入的那一頁。
 
 export const WORKSPACE_TAB_PATHS = Object.freeze({
   start: '/hr',
@@ -12,6 +17,7 @@ export const WORKSPACE_TAB_PATHS = Object.freeze({
   auditLog: '/hr/audit-log',
   activityLog: '/hr/activity',
   basic: '/hr/profile',
+  more: '/hr/more',
 });
 
 // /hr/[tab] 動態路由接受的網址片段（/hr/matching 有自己的頁面，不在這裡）。
@@ -34,17 +40,49 @@ export function workspaceTabFromPath(pathname) {
   return slug && Object.hasOwn(WORKSPACE_TAB_SLUGS, slug) ? WORKSPACE_TAB_SLUGS[slug] : null;
 }
 
-// 這個會員看得到的分頁（與選單一致）。待審核會員、訓練中心沒有分頁，回傳空陣列。
-export function workspaceTabsFor({ role, isAgencyAdmin = false } = {}) {
-  if (!['worker', 'employer', 'agency'].includes(role)) return [];
-  return [
-    'start',
-    ...(role === 'agency' || role === 'employer' ? ['matching'] : []),
-    'agencyEmployer', 'documents', 'process',
-    ...(role === 'worker' ? ['training'] : []),
-    'chat',
-    ...(role === 'agency' && isAgencyAdmin ? ['auditLog'] : []),
-    ...(role === 'worker' || role === 'employer' ? ['activityLog'] : []),
-    'basic',
-  ];
+// 主導航（手機底部列就是這 4–5 項，「更多」在最後）：
+//   菲律賓仲介：今天要推／工作者／需求與配對／聊天／更多
+//   台灣仲介：  今天要推／需求與配對／雇主／聊天／更多
+//   雇主：      我的需求／文件／聊天／更多
+//   工作者：    下一步／訓練課程／聊天／我的資料
+// 待審核會員、訓練中心沒有這份分頁，回傳空陣列。
+export function workspaceTabsFor({ role, agencyType } = {}) {
+  if (role === 'worker') return ['start', 'training', 'chat', 'basic'];
+  if (role === 'employer') return ['matching', 'documents', 'chat', 'more'];
+  if (role === 'agency') {
+    return agencyType === 'philippines'
+      ? ['start', 'agencyEmployer', 'matching', 'chat', 'more']
+      : ['start', 'matching', 'agencyEmployer', 'chat', 'more'];
+  }
+  return [];
+}
+
+// 「更多」收納的既有分頁（內容元件全部保留，只是入口移到更多頁）：
+//   仲介：文件、來台程序、操作紀錄（機構管理者）、機構資料
+//   雇主：來台程序、仲介／雇主資料、操作紀錄、基本資料
+//   工作者沒有更多：文件與程序併入「下一步」，仲介／雇主資料與操作紀錄併入「我的資料」。
+export function workspaceMoreTabsFor({ role, isAgencyAdmin = false } = {}) {
+  if (role === 'employer') return ['process', 'agencyEmployer', 'activityLog', 'basic'];
+  if (role === 'agency') return ['documents', 'process', ...(isAgencyAdmin ? ['auditLog'] : []), 'basic'];
+  return [];
+}
+
+// 這個會員所有到達得了的分頁（主導航＋更多收納）。看不到的分頁（例如工作者打開
+// /hr/matching、非機構管理者打開 /hr/audit-log）不在這裡，畫面會改回主導航第一項。
+export function workspaceContentTabsFor(options = {}) {
+  return [...workspaceTabsFor(options), ...workspaceMoreTabsFor(options)];
+}
+
+// 舊分頁值（舊網址、舊書籤、其他元件傳入的 tab）映射到現在承載該內容的分頁：
+//   工作者：必要文件與來台程序都在「下一步」一頁（階段卡含文件與程序位置），
+//           仲介／雇主資料與操作紀錄在「我的資料」。
+//   雇主：  工作起點（需求媒合進度＋下一步卡）併入「我的需求」最上方。
+//   仲介：  分頁 id 全部不變，只是文件／程序／紀錄／機構資料改從「更多」進入。
+export function resolveWorkspaceTab(tab, { role } = {}) {
+  if (role === 'worker') {
+    if (tab === 'documents' || tab === 'process') return 'start';
+    if (tab === 'agencyEmployer' || tab === 'activityLog') return 'basic';
+  }
+  if (role === 'employer' && tab === 'start') return 'matching';
+  return tab;
 }

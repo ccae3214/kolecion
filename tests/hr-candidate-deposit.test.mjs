@@ -115,7 +115,7 @@ test('資料庫欄位、路由、金額權限與畫面都接上了', async () =>
   const route = await read('../src/app/api/hr/route.js');
   assert.match(route, /body\.type === 'job-order-candidate-deposit'[\s\S]*?recordCandidateDeposit\(pool, principal, body, actor\)/);
   assert.match(route, /orderCandidates = orderCandidates\.map\(\(\{ deposit_amount, deposit_recorded_by, \.\.\.item \}\) => item\)/);
-  assert.match(await read('../src/components/HrMemberPortal.jsx'), /<HrCandidateDeposit candidate=\{candidate\} canEdit onChanged=\{refresh\}\/>/);
+  assert.match(await read('../src/components/HrAgencyWorkspaceTabs.jsx'), /<HrCandidateDeposit candidate=\{candidate\} canEdit onChanged=\{handlers\.refresh\} \/>/);
   assert.equal((await read('../src/components/HrManagement.jsx')).match(/<HrCandidateDeposit candidate=\{person\}\/>/g)?.length, 2);
 });
 

@@ -42,8 +42,10 @@ test('代操作紀錄：仲介操作紀錄與雇主操作紀錄都標明代雇�
 
 test('前端代操作入口與標示', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.match(portal, /代雇主操作/);
-  assert.match(portal, /正在幫雇主「\{actEmployer\.name\}」操作/);
+  const tabs = read('src/components/HrAgencyWorkspaceTabs.jsx');
+  assert.match(tabs, /代雇主操作/);
+  assert.match(tabs, /正在幫雇主「\{actEmployer\.name\}」操作/);
+  assert.match(portal, /mode="member"/);
   assert.match(portal, /submitOrderForEmployer/);
   const records = read('src/components/HrMemberAgencyRecords.jsx');
   assert.match(records, /onAct/);

@@ -23,7 +23,7 @@ test('快速勝利2：全站統一名稱', () => {
   assert.ok(!management.includes('雇主／客戶'));
   assert.ok(!management.includes('訓練與來台進度'));
   const portal = read('src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("['activityLog','操作紀錄',History]"), '活動紀錄改名操作紀錄');
+  assert.ok(portal.includes("activityLog: ['操作紀錄', History]"), '活動紀錄改名操作紀錄（第 10 項分頁標籤表）');
   assert.ok(!portal.includes("'活動紀錄'"));
   const translations = read('src/lib/hr-translations.jsx');
   assert.ok(translations.includes("'案件進度': 'Case progress'"));
@@ -31,9 +31,13 @@ test('快速勝利2：全站統一名稱', () => {
 });
 
 test('快速勝利3：手機底部列前 5 項＋更多，各角色導航都套用', () => {
-  for (const file of ['src/components/HrManagement.jsx', 'src/components/HrMemberPortal.jsx', 'src/components/HrTrainingCenterWorkspace.jsx', 'src/components/HrAdminAgencyWorkspace.jsx']) {
+  for (const file of ['src/components/HrManagement.jsx', 'src/components/HrTrainingCenterWorkspace.jsx', 'src/components/HrAdminAgencyWorkspace.jsx']) {
     assert.ok(read(file).includes('HrMobileNavMore'), `${file} 有更多按鈕`);
   }
+  // 會員端主導航已是第 10 項的 4–5 項＋「更多」分頁，不再疊手機展開按鈕。
+  const portal = read('src/components/HrMemberPortal.jsx');
+  assert.ok(!portal.includes('HrMobileNavMore'), '會員端用更多分頁，不用展開按鈕');
+  assert.ok(portal.includes("more: ['更多', Ellipsis]"), '會員端更多分頁在主導航');
   const adminCss = read('src/components/hr-admin-mobile-nav.css');
   assert.ok(adminCss.includes('button:nth-of-type(n+6):not(.hr-nav-more)'), '管理員底部列隱藏第 6 項起');
   assert.ok(adminCss.includes('nav.nav-expanded'), '管理員更多可展開');

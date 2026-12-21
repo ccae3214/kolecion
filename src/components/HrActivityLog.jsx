@@ -145,7 +145,7 @@ export default function HrActivityLog({
       </form>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {state === 'loading' && <p className={styles.empty} role="status">{t.loading}</p>}
-      {state !== 'loading' && !error && rows.length === 0 && <div className={styles.empty}><strong>{t.emptyTitle}</strong><p>{t.emptyText}</p></div>}
+      {state !== 'loading' && !error && rows.length === 0 && <div className={styles.empty}><strong>{t.emptyTitle}</strong><p>{t.emptyText}</p>{filters.length > 0 && Object.values(applied).some(Boolean) && <button type="button" onClick={clear}>{t.clear}</button>}</div>}
       {rows.length > 0 && <ul className={styles.list}>
         {rows.map(row => {
           const entry = normalize(row, language);

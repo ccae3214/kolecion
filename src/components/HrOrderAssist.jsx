@@ -50,7 +50,8 @@ const ADMIN_COPY = {
   },
 };
 
-export default function HrOrderAssist({ order, assignments = [], routes = [], candidates = [], onChanged, asAdmin = false }) {
+// onHired：錄用成功後通知父層跳到來台程序（第三輪第 5 項）；不傳就留在原地（如管理頁需求單列表）。
+export default function HrOrderAssist({ order, assignments = [], routes = [], candidates = [], onChanged, onHired, asAdmin = false }) {
   const { lang } = useLanguage();
   const baseCopy = copyFor(COPY, lang);
   const copy = asAdmin ? { ...baseCopy, ...copyFor(ADMIN_COPY, lang) } : baseCopy;
@@ -105,8 +106,12 @@ export default function HrOrderAssist({ order, assignments = [], routes = [], ca
   }
   async function decide(candidate, status) {
     const ask = status === 'passed' ? copy.hireAsk : copy.rejectAsk;
-    if (!(await hrConfirm(ask(candidate.worker_name), { lang }))) return;
-    if (await send('PATCH', { type: 'job-order-candidate-interview', candidateId: candidate.id, status })) await done(status === 'passed' ? copy.hired : copy.rejected);
+    if (!(await hrConfirm(ask(candidate.worker_name), { lang, confirmLabel: status === 'passed' ? copy.hire : copy.reject, danger: status !== 'passed' }))) return;
+    const body = await send('PATCH', { type: 'job-order-candidate-interview', candidateId: candidate.id, status });
+    if (body) {
+      await done(status === 'passed' ? copy.hired : copy.rejected);
+      if (status === 'passed') onHired?.(body);
+    }
   }
 
   async function withdraw(candidate) {

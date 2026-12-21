@@ -251,7 +251,7 @@ test('認證費幣別為 TWD（雇主），其他案件費用為 PHP', () => {
 });
 test('畫面文案中英文成對，且不再用 window.prompt', () => {
   const text = readFileSync(join(SRC, 'components/HrCaseFees.jsx'), 'utf8');
-  for (const key of ['title:', 'lead:', 'markPaid:', 'voidAction:', 'voidTitle:', 'editTitle:', 'labels:']) assert.equal(text.split(key).length - 1, 2, key);
+  for (const key of ['title:', 'lead:', 'markPaid:', 'voidAction:', 'voidTitle:', 'editTitle:', 'labels:']) assert.equal(text.split(key).length - 1, 3, key); // zh／en／tl 三語
   assert.doesNotMatch(text, /confirmDelete|刪除這筆費用/);
   assert.doesNotMatch(text, /window\.prompt|\bprompt\(/);
   assert.match(text, /type: 'batch'/);

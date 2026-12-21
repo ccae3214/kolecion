@@ -72,5 +72,5 @@ test('chat shows the translated text; reminders no longer list chat unread', asy
 
   const reminders = await read('../src/components/HrReminders.jsx');
   assert.ok(!reminders.includes('聊天室未讀'), '提醒卡不再重複列聊天室未讀，改由聊天分頁徽章顯示');
-  assert.ok(reminders.indexOf('useLanguage()') < reminders.indexOf('if (loading || reminderCount === 0) return null;'), 'hook 必須在提早 return 之前');
+  assert.ok(reminders.indexOf('useLanguage()') < reminders.indexOf('if (loading || !hasAny) return null;'), 'hook 必須在提早 return 之前');
 });

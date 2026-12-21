@@ -17,8 +17,8 @@ export default function HrCandidateDeposit({ candidate, canEdit = false, onChang
   if (candidate?.status !== 'passed') return null;
   const paid = !!candidate.deposit_paid_at;
 
-  async function send(payload, confirmText) {
-    if (!(await hrConfirm(translateHrText(confirmText, lang), { lang }))) return;
+  async function send(payload, confirmText, confirmLabel) {
+    if (!(await hrConfirm(translateHrText(confirmText, lang), { lang, confirmLabel: translateHrText(confirmLabel, lang) }))) return;
     setBusy(true);
     setError('');
     try {
@@ -41,7 +41,7 @@ export default function HrCandidateDeposit({ candidate, canEdit = false, onChang
   function record() {
     const parsed = parseDepositAmount(amount);
     if (parsed === null) { setError(DEPOSIT_MESSAGES.badAmount); return; }
-    void send({ paid: true, amount: parsed }, `確定登記「${candidate.worker_name}」的雇主已付訂金 ${formatDeposit(parsed)}？登記後此人選狀態會設為「已結單」。`);
+    void send({ paid: true, amount: parsed }, `確定登記「${candidate.worker_name}」的雇主已付訂金 ${formatDeposit(parsed)}？登記後此人選狀態會設為「已結單」。`, '登記訂金');
   }
 
   return <div className={styles.box}>
@@ -50,7 +50,7 @@ export default function HrCandidateDeposit({ candidate, canEdit = false, onChang
       <strong className={styles.paid}>已付</strong>
       {candidate.deposit_amount != null && <><span className={styles.label}>訂金金額：</span><strong>{formatDeposit(candidate.deposit_amount)}</strong></>}
       <span className={styles.label}>付款日期：</span><span className={styles.date}>{depositDateLabel(candidate.deposit_paid_at)}</span>
-      {canEdit && <button type="button" className={styles.button} disabled={busy} onClick={() => void send({ paid: false }, `確定取消「${candidate.worker_name}」的訂金登記？取消後此人選會回到「已錄用」狀態。`)}>取消訂金登記</button>}
+      {canEdit && <button type="button" className={styles.button} disabled={busy} onClick={() => void send({ paid: false }, `確定取消「${candidate.worker_name}」的訂金登記？取消後此人選會回到「已錄用」狀態。`, '取消訂金登記')}>取消訂金登記</button>}
     </> : <>
       <strong className={styles.unpaid}>尚未付款</strong>
       {canEdit && <>

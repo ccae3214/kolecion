@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { agencyTodayList } from '@/lib/hr-agency-today';
@@ -18,7 +18,9 @@ const COPY = {
     stats: s => `相關案件 ${s.cases} · 媒合中需求 ${s.openOrders} · 面試安排中 ${s.interviews} · 未完成待辦 ${s.openTasks}`,
     empty: '今天沒有要處理的事。',
     emptyHint: '有新的需求、文件或到期事項時，會列在這裡。',
-    kinds: { next: '下一步', stalled: '停滯', missing: '缺件', review: '待審文件', expiry: '到期' },
+    kinds: { next: '下一步', stalled: '停滯', missing: '缺件', review: '待審文件', expiry: '到期', chat: '聊天未讀' },
+    chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} 則未讀訊息`,
+    openChat: '開啟聊天',
     order: '需求', caseLabel: '案件',
     idle: n => `已 ${n} 天沒有進度（超過 ${STALL_DAYS} 天）`,
     state: '目前狀態：', contact: '要聯絡',
@@ -39,7 +41,9 @@ const COPY = {
     stats: s => `${s.cases} cases · ${s.openOrders} open requests · ${s.interviews} interviews scheduled · ${s.openTasks} open tasks`,
     empty: 'Nothing to handle today.',
     emptyHint: 'New requests, documents or upcoming deadlines will show up here.',
-    kinds: { next: 'Next step', stalled: 'Stuck', missing: 'Missing', review: 'To review', expiry: 'Expiring' },
+    kinds: { next: 'Next step', stalled: 'Stuck', missing: 'Missing', review: 'To review', expiry: 'Expiring', chat: 'Unread chat' },
+    chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} unread message${n === 1 ? '' : 's'}`,
+    openChat: 'Open chat',
     order: 'Request', caseLabel: 'Case',
     idle: n => `No progress for ${n} days (over ${STALL_DAYS})`,
     state: 'Current status: ', contact: 'Contact',
@@ -60,7 +64,9 @@ const COPY = {
     stats: s => `${s.cases} kaso · ${s.openOrders} bukas na request · ${s.interviews} naka-iskedyul na interview · ${s.openTasks} hindi pa tapos na gawain`,
     empty: 'Walang aasikasuhin ngayon.',
     emptyHint: 'Lalabas dito ang mga bagong request, dokumento o paparating na deadline.',
-    kinds: { next: 'Susunod na hakbang', stalled: 'Naantala', missing: 'Kulang', review: 'Susuriin', expiry: 'Mag-e-expire' },
+    kinds: { next: 'Susunod na hakbang', stalled: 'Naantala', missing: 'Kulang', review: 'Susuriin', expiry: 'Mag-e-expire', chat: 'Hindi pa nababasang chat' },
+    chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} hindi pa nababasang mensahe`,
+    openChat: 'Buksan ang chat',
     order: 'Request', caseLabel: 'Kaso',
     idle: n => `Walang progreso nang ${n} araw (higit sa ${STALL_DAYS})`,
     state: 'Kasalukuyang status: ', contact: 'Kontakin',
@@ -78,12 +84,30 @@ const COPY = {
   },
 };
 
-export default function HrAgencyToday({ data, onNavigate }) {
+// chatUnread：成員端才抓自己的聊天未讀列進清單；管理員代入版不抓
+// （房間會是管理員自己的，聊天在管理頁處理），維持原本清單。
+export default function HrAgencyToday({ data, onNavigate, chatUnread = false }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const guide = copyFor(NEXT_STEPS_COPY, lang);
   const [all, setAll] = useState(false);
-  const { items, stats } = agencyTodayList(data);
+  const [chatRooms, setChatRooms] = useState([]);
+  useEffect(() => {
+    if (!chatUnread) return undefined;
+    let active = true;
+    async function refresh() {
+      try {
+        const response = await fetch('/api/hr/chat', { cache: 'no-store' });
+        if (!response.ok) return;
+        const chat = await response.json();
+        if (active) setChatRooms(chat.rooms || []);
+      } catch { /* 下次重新整理時會再同步 */ }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [chatUnread]);
+  const { items, stats } = agencyTodayList(data, chatUnread ? chatRooms : []);
   const shown = all ? items : items.slice(0, 5);
 
   const rowText = item => {
@@ -97,6 +121,7 @@ export default function HrAgencyToday({ data, onNavigate }) {
       sub: item.docNames.slice(0, 3).join('、'),
     };
     if (item.kind === 'review') return { main: t.reviewDocs(item.workerName, item.count), sub: item.docNames.slice(0, 3).join('、') };
+    if (item.kind === 'chat') return { main: t.chatUnread(item.title, item.unreadCount), sub: item.lastMessage };
     return {
       main: `${t.expiry[item.expiryKind]?.[item.overdue ? 'overdue' : 'upcoming'] || item.expiryKind}${item.workerName ? ` · ${item.workerName}` : ''}`,
       sub: t.due(item.dueOn, item.daysLeft, item.overdue),
@@ -116,7 +141,7 @@ export default function HrAgencyToday({ data, onNavigate }) {
             <button type="button" className={styles.row} onClick={() => onNavigate(item.tab, item.target)}>
               <span className={`${styles.tag} ${styles[`tag-${item.kind}`] || ''}`}>{t.kinds[item.kind]}</span>
               <span className={styles.text}><strong>{main}</strong>{sub && <small>{sub}</small>}</span>
-              <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : t.go}</span>
+              <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : item.kind === 'chat' ? t.openChat : t.go}</span>
             </button>
           </li>;
         })}</ol>}

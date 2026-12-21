@@ -6,6 +6,7 @@
 import { stalledItems } from './hr-agency-stalled.js';
 import { workspaceTasks } from './hr-workflow.js';
 import { workerNeedsUpload } from './hr-worker-stages.js';
+import { sortChatRooms } from './hr-chat-ui.js';
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
@@ -41,7 +42,9 @@ function documentRows(data, predicate, kind, rank) {
   }).sort((a, b) => b.count - a.count || a.workerName.localeCompare(b.workerName, 'zh-Hant'));
 }
 
-export function agencyTodayList(data = {}) {
+// chatRooms：/api/hr/chat 的房間清單（成員端由 HrAgencyToday 自己抓，管理員代入版不傳，
+// 聊天在管理頁處理）。未讀房間一間一列，點了開該房（第三輪第 4 項）。
+export function agencyTodayList(data = {}, chatRooms = []) {
   const agencyType = data.role === 'agency' ? data.agencyType : null;
   const stats = {
     cases: (data.cases || []).length,
@@ -89,6 +92,12 @@ export function agencyTodayList(data = {}) {
     dueOn: item.dueOn, daysLeft: item.daysLeft, overdue: Boolean(item.overdue),
   })).sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const items = [...next, ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow, ...expiry.filter(row => !row.overdue)];
+  const chat = sortChatRooms((chatRooms || []).filter(room => Number(room.unreadCount) > 0)).map(room => ({
+    key: `chat:${room.id}`, kind: 'chat', rank: 1, tab: 'chat',
+    roomId: room.id, title: room.title || '', unreadCount: Number(room.unreadCount) || 0,
+    lastMessage: room.lastMessage || '', target: { roomId: room.id },
+  }));
+
+  const items = [...next, ...chat, ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow, ...expiry.filter(row => !row.overdue)];
   return { items, stats };
 }

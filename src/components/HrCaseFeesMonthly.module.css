@@ -63,3 +63,5 @@
   .stats{grid-template-columns:1fr}
   .stats strong{font-size:15px}
 }
+.payerShare{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:8px 12px;border:1px solid #edf2ee;border-radius:10px;background:#fbfdfc;font-size:13px;color:#334155}
+.payerShare strong{color:#14532d}

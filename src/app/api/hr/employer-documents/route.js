@@ -14,6 +14,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { recordEmployerLog } from '@/lib/hr-employer-log';
 import { describeEmployerDocument } from '@/lib/hr-employer-log-core';
+import { syncApprovalDateFromEmployer } from '@/lib/hr-approval-date-sync';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -115,6 +116,8 @@ export async function POST(request) {
     const inserted = await pool.query(`INSERT INTO hr_employer_documents(employer_id,doc_type,original_filename,content_type,size_bytes,sha256,iv,auth_tag,encrypted_data,note,uploaded_by,uploaded_by_role,approval_date,approval_number)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::date,$14) RETURNING id`,
       [employerId, docType, filename, contentType, plain.length, sha256, iv, authTag, encrypted, note, actor, principal.role === 'agency' ? 'taiwan_agency' : principal.role, approval.date, approval.number]);
+    // 核准函日期單一來源：雇主文件核准日期同步到需求單發文日與進度步驟發函日。
+    await syncApprovalDateFromEmployer(query, { employerId, date: approval.date, actor });
     if (principal.role === 'admin') {
       await recordAdminAction({ principal, session, action: '新增', type: 'employer-document', id: inserted.rows[0].id, name: employer.name,
         phrase: `為雇主「${employer.name}」上傳了${EMPLOYER_DOCUMENT_TYPES[docType].zh}（文號 ${approval.number}）`,

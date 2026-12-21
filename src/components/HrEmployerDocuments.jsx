@@ -15,7 +15,7 @@ const COPY = {
     loading: '讀取中…', none: '尚未上傳核准函。', note: '備註（選填）', notePlaceholder: '其他補充說明', approvalDate: '核准日期', approvalNumber: '核准文號', approvalNumberPlaceholder: '請輸入核准函上的文號', requiredMark: '必填',
     missingMeta: '這份舊文件沒有核准日期與文號，請重新上傳並補填。', upload: '上傳核准函', uploading: '上傳中…',
     hint: '重新取得新的核准函時，直接再上傳一份即可；舊的可以刪除。', download: '下載', preview: '預覽', remove: '刪除', badge: '核准函',
-    confirm: name => `確定刪除「${name}」？此操作無法復原。`, uploaded: '已上傳核准函。', deleted: '已刪除文件。', noEmployer: '目前沒有可以上傳核准函的雇主。',
+    confirm: name => `確定刪除「${name}」？此操作無法復原。`, confirmLabel: '刪除文件', uploaded: '已上傳核准函。', deleted: '已刪除文件。', noEmployer: '目前沒有可以上傳核准函的雇主。',
     by: '上傳者', failRead: '無法讀取雇主文件。', failUpload: '上傳失敗', failDelete: '刪除失敗', pickFirst: '請先選擇要上傳的檔案。',
   },
   en: {
@@ -23,7 +23,7 @@ const COPY = {
     loading: 'Loading…', none: 'No approval letter has been uploaded yet.', note: 'Note (optional)', notePlaceholder: 'Any additional details', approvalDate: 'Approval date', approvalNumber: 'Approval document number', approvalNumberPlaceholder: 'Enter the document number shown on the letter', requiredMark: 'Required',
     missingMeta: 'This older document has no approval date or document number. Please upload it again with both filled in.', upload: 'Upload approval letter', uploading: 'Uploading…',
     hint: 'When you receive a new approval letter, just upload another one; you can delete the old one.', download: 'Download', preview: 'Preview', remove: 'Delete', badge: 'Approval letter',
-    confirm: name => `Delete “${name}”? This cannot be undone.`, uploaded: 'Approval letter uploaded.', deleted: 'Document deleted.', noEmployer: 'There is no employer to upload an approval letter for.',
+    confirm: name => `Delete “${name}”? This cannot be undone.`, confirmLabel: 'Delete document', uploaded: 'Approval letter uploaded.', deleted: 'Document deleted.', noEmployer: 'There is no employer to upload an approval letter for.',
     by: 'Uploaded by', failRead: 'Unable to load employer documents.', failUpload: 'Upload failed', failDelete: 'Delete failed', pickFirst: 'Please choose a file to upload first.',
   },
 };
@@ -78,7 +78,7 @@ export default function HrEmployerDocuments({ employers = [], embedded = false, 
   }
 
   async function remove(doc) {
-    if (!(await hrConfirm(t.confirm(doc.original_filename), { lang }))) return;
+    if (!(await hrConfirm(t.confirm(doc.original_filename), { lang, confirmLabel: t.confirmLabel }))) return;
     setBusyId(`d${doc.id}`); setMessage(null);
     try {
       const response = await fetch(`/api/hr/employer-documents?id=${encodeURIComponent(doc.id)}${agencyQuery ? `&${agencyQuery}` : ''}`, { method: 'DELETE' });

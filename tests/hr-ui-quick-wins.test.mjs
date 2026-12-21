@@ -9,7 +9,7 @@ test('快速勝利1：頂欄不再有待審文件鈴鐺，提醒卡不再列聊�
   assert.ok(!management.includes('HrPendingDocuments'), '待審文件入口保留在文件分頁與總覽，頂欄不重複');
   const reminders = read('src/components/HrReminders.jsx');
   assert.ok(!reminders.includes('聊天室未讀'), '聊天未讀改由聊天分頁徽章顯示');
-  assert.ok(reminders.includes('reminderItems.slice(0, 5)'), '提醒先顯示最急 5 個');
+  assert.ok(reminders.includes('inboxItems.slice(0, 5)') && reminders.includes('derivedItems.slice(0, 5)'), '通知與待處理事項兩區各先顯示最急 5 個（第三輪第 7 項拆義）');
   assert.ok(reminders.includes('查看全部提醒'), '其餘提醒可展開查看全部');
   assert.match(reminders, /rank: item\.overdue \? 0 : 3/, '逾期到期排最前面');
   assert.ok(management.includes('HrChatUnreadBadge'), '管理員聊天入口有未讀徽章');

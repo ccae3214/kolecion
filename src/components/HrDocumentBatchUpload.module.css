@@ -1,0 +1,13 @@
+.wrap{margin:12px 0;padding:12px 14px;border:1px solid #d3dfd8;border-radius:12px;background:#fbfdfc}
+.wrap>summary{cursor:pointer;font-weight:700;color:#176b54;min-height:44px;display:flex;align-items:center}
+.lead{margin:8px 0;color:#5b6b62;font-size:13.5px;line-height:1.6}
+.list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fileName{flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.row select{min-height:44px;max-width:100%;padding:8px 10px;border:1px solid #ccd9d2;border-radius:9px;background:#fff;font:inherit}
+.done{color:#176b54;font-weight:700;font-size:13px}
+.failed{color:#b91c1c;font-weight:700;font-size:13px}
+.remove{min-height:44px;padding:6px 12px;border:1px solid #ccd9d2;border-radius:9px;background:#fff;font:inherit;cursor:pointer}
+.error{margin:8px 0;color:#b91c1c;font-size:13.5px}
+.upload{min-height:44px;margin-top:10px;padding:8px 18px;border:0;border-radius:9px;background:#176b54;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.upload:disabled{opacity:.55;cursor:not-allowed}

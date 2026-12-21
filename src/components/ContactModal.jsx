@@ -34,8 +34,7 @@ const ContactModal = ({ isOpen, onClose, lang }) => {
       }
     } catch (err) {
       console.error(err);
-      alert(pickLang(lang, '提交失敗，請稍後再試。', 'Submission failed. Please try again later.'));
-      setFormStatus('idle');
+      setFormStatus('error');
     }
   };
 
@@ -178,6 +177,12 @@ const ContactModal = ({ isOpen, onClose, lang }) => {
                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{pickLang(lang, '訊息內容', 'How can we help?')}</label>
                        <textarea rows="4" value={form.message} onChange={e => setForm({...form, message: e.target.value})} style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '2px solid #f1f5f9', background: '#f8fafc', fontSize: '1rem', outlineColor: 'var(--accent-primary)', resize: 'none' }} placeholder={pickLang(lang, '告訴我們您的專案目標...', 'Tell us about your project or business goals...')}></textarea>
                     </div>
+
+                    {formStatus === 'error' && (
+                      <p role="alert" style={{ margin: 0, padding: '12px 16px', borderRadius: '12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.95rem', fontWeight: 600 }}>
+                        {pickLang(lang, '提交失敗，請稍後再試。', 'Submission failed. Please try again later.', 'Hindi naisumite. Pakisubukan ulit mamaya.')}
+                      </p>
+                    )}
 
                     <button disabled={formStatus === 'submitting'} type="submit" style={{ width: '100%', background: '#0f172a', color: '#ffffff', padding: '18px', borderRadius: '12px', border: 'none', fontSize: '1.1rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', transition: 'all 0.2s', marginTop: '8px', opacity: formStatus === 'submitting' ? 0.7 : 1 }} onMouseOver={e => e.currentTarget.style.background = 'var(--accent-primary)'} onMouseOut={e => e.currentTarget.style.background = '#0f172a'}>
                       {formStatus === 'submitting' ? '...' : <><Send size={20} /> {pickLang(lang, '提交訊息', 'Send Message')}</>}

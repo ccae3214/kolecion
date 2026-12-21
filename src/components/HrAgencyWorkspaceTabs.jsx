@@ -41,6 +41,10 @@ import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import HrProcessRoutes from '@/components/HrProcessRoutes';
 import HrFilePicker from '@/components/HrFilePicker';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
+import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
+import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
+import { batchApproveCandidates, canBatchApprove } from '@/lib/hr-document-review-queue';
+import { workerNeedsUpload } from '@/lib/hr-worker-stages';
 import { canManageStep } from '@/lib/hr-case-flow';
 import { workspaceTabsFor, workspaceMoreTabsFor, adminAgencyPrimaryTabsFor, adminAgencyMoreTabsFor } from '@/lib/hr-workspace-routes';
 import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
@@ -50,6 +54,8 @@ import { OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney } from '@/lib/hr-workflow';
 import HrOrderAssist from '@/components/HrOrderAssist';
+import HrSearchBar from '@/components/HrSearchBar';
+import { useListMemoryState } from '@/lib/hr-list-memory';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
 import HrRecommendationHistory from '@/components/HrRecommendationHistory';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
@@ -216,15 +222,17 @@ function ActForEmployerPanel({ mode, employers, jobOrders, matchingData, act, on
 // 管理員版有搜尋與收合、列出該機構全部派工／路線；成員端顯示負責業務、
 // 被照顧人與下一步，菲律賓成員端只列進行中需求且指定工作者的資格較嚴
 // （職類相符、未建案件、未重複指定），並可撤回指定。差異以 mode 區分，行為不變。
-function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handlers, focusOrderId = null, focusKey = 0 }) {
+function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handlers, focusOrderId = null, focusKey = 0, onHired }) {
   const isAdmin = mode === 'admin';
   const isTaiwan = agencyType === 'taiwan';
-  const [matchingQuery, setMatchingQuery] = useState('');
+  // 搜尋記憶（第三輪第 12 項）：成員端與管理員版、台／菲各一份，重新整理保留。
+  const [matchingQuery, setMatchingQuery] = useListMemoryState(`matching-${mode}-${agencyType}`, '');
   const [collapsedOrders, setCollapsedOrders] = useState({});
   // 今天要推的停滯需求列定位：搜尋只留該需求單並展開（管理員版預設收合）。
   useEffect(() => {
     if (!focusKey || focusOrderId == null) return;
-    setMatchingQuery(String(focusOrderId));
+    // 管理員版用搜尋只留該單；成員端清搜尋確保該單可見，再捲到該單（不藏其他需求單）。
+    setMatchingQuery(isAdmin ? String(focusOrderId) : '');
     setCollapsedOrders(current => ({ ...current, [focusOrderId]: false }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在新的定位請求時套用
   }, [focusKey]);
@@ -235,12 +243,13 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
         <h2 style={{ margin: 0 }}>需求與配對</h2>
         <input type="search" placeholder="搜尋需求單編號、雇主或職類…" value={matchingQuery} onChange={event => setMatchingQuery(event.target.value)} style={{ minWidth: 260, minHeight: 38, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--line)', background: '#fff', fontSize: '13px' }} />
       </div>
-    : <h2>{isTaiwan ? '雇主需求與媒合進度' : '收到的工作需求與指定工作者'}</h2>;
+    : <><h2>{isTaiwan ? '雇主需求與媒合進度' : '收到的工作需求與指定工作者'}</h2>
+        <HrSearchBar value={matchingQuery} onChange={setMatchingQuery} placeholder="搜尋需求單編號、雇主或職類…" style={{ marginBottom: 12 }} /></>;
 
   const articleShell = (key, order, body) => {
-    if (!isAdmin) return <article className="worker-case" key={key}><strong>{`需求 #${order.id} · ${order.employer_name} · ${order.job_type} · ${order.headcount} 人`}</strong>{body}</article>;
+    if (!isAdmin) return <article className="worker-case" key={key} id={`matching-order-${order.id}`}><strong>{`需求 #${order.id} · ${order.employer_name} · ${order.job_type} · ${order.headcount} 人`}</strong>{body}</article>;
     const collapsed = collapsedOrders[order.id] ?? true;
-    return <article className="worker-case" key={key} style={{ display: 'grid', gap: '10px', padding: '16px', margin: '12px 0', border: '1px solid var(--line-soft)', borderRadius: '14px', background: '#fafcfb' }}>
+    return <article className="worker-case" key={key} id={`matching-order-${order.id}`} style={{ display: 'grid', gap: '10px', padding: '16px', margin: '12px 0', border: '1px solid var(--line-soft)', borderRadius: '14px', background: '#fafcfb' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => setCollapsedOrders(current => ({ ...current, [order.id]: !collapsed }))} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 700, cursor: 'pointer', color: 'var(--ink)' }}>
           <ChevronDown size={18} style={{ transform: collapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 0.15s' }} />
@@ -264,7 +273,7 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
     // 成員端資料已由伺服器限縮為自己機構；管理員版要再依選定機構與搜尋字過濾。
     const shown = isAdmin
       ? dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && Number(dispatch.taiwan_agency_id) === Number(agencyId) && matchingQueryHit(order, matchingQuery); })
-      : dispatches;
+      : dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && matchingQueryHit(order, matchingQuery); });
     if (!isAdmin && !dispatches.length) return null;
     return <section className="hr-member-card" style={isAdmin ? { marginTop: 20 } : undefined}>
       {header}
@@ -278,7 +287,7 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
             ? <div key={candidate.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 12px', background: '#fff', borderRadius: '10px', border: '1px solid var(--line)' }}><p style={{ margin: 0 }}>{candidate.worker_name} · {recommendationStatus(candidate)}</p>{interviewTimeLabel(candidate) && <small>{interviewTimeLabel(candidate)}</small>}<HrCandidateDeposit candidate={candidate} canEdit onChanged={handlers.refresh} /></div>
             : <div key={candidate.id}><p>{candidate.worker_name} · {recommendationStatus(candidate)}</p>{interviewTimeLabel(candidate) && <small>{interviewTimeLabel(candidate)}</small>}<HrCandidateDeposit candidate={candidate} canEdit onChanged={handlers.refresh} /></div>)
             : <p style={isAdmin ? { margin: 0, fontSize: '13px', color: 'var(--ink-3)' } : undefined}>{isAdmin ? '尚無指定人選' : '雇主挑選工作者後，系統會直接通知台灣與菲律賓仲介。'}</p>}
-          <HrOrderAssist order={order} assignments={matchingData.orderAgencies} routes={matchingData.orderRoutes} candidates={matchingData.orderCandidates} onChanged={handlers.refresh} />
+          <HrOrderAssist order={order} assignments={matchingData.orderAgencies} routes={matchingData.orderRoutes} candidates={matchingData.orderCandidates} onChanged={handlers.refresh} onHired={onHired} />
         </>);
       }) : <p>目前沒有符合條件的需求。</p>}
     </section>;
@@ -287,7 +296,7 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
   const routes = matchingData.orderRoutes || [];
   const shown = isAdmin
     ? routes.filter(route => { const order = orderOf(route); return order && Number(route.philippines_agency_id) === Number(agencyId) && matchingQueryHit(order, matchingQuery); })
-    : routes;
+    : routes.filter(route => { const order = orderOf(route); return order && matchingQueryHit(order, matchingQuery); });
   if (!isAdmin && !routes.length) return null;
   return <section className="hr-member-card" style={isAdmin ? { marginTop: 20 } : undefined}>
     {header}
@@ -343,6 +352,28 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   const requirements = data.requirements || [];
   const pool = matchingData?.workers || data.workers || [];
   const workers = pool.filter(person => requirements.some(item => Number(item.worker_id) === Number(person.id)));
+  const [batchApproveIds, setBatchApproveIds] = useState({});
+  const [batchWorkerId, setBatchWorkerId] = useState('');
+  const batchCandidates = batchApproveCandidates(requirements);
+  const batchSelected = requirements.filter(item => batchApproveIds[item.id] && canBatchApprove(item));
+  async function batchApprove() {
+    if (!batchSelected.length || busy) return;
+    const failed = {};
+    for (const item of batchSelected) {
+      const ok = await act(`review-${item.id}`, () => patch({ type: 'review', submissionId: item.latest_submission_id, decision: 'approved', reason: '' }));
+      if (!ok) failed[item.id] = true;
+    }
+    setBatchApproveIds(failed);
+  }
+  const uploadFile = (file, item) => {
+    if (!file || file.size <= 0 || file.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return Promise.resolve(false); }
+    const form = new FormData();
+    form.set('requirementId', String(item.id));
+    form.set('file', file);
+    return act(`upload-${item.id}`, () => fetch('/api/hr/documents', { method: 'POST', body: form }));
+  };
+  const batchWorker = workers.find(person => String(person.id) === String(batchWorkerId))
+    || workers.find(person => requirements.some(item => Number(item.worker_id) === Number(person.id) && workerNeedsUpload(item)));
 
   async function act(key, run) {
     setBusy(key); setError('');
@@ -351,7 +382,8 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || '操作失敗，請稍後再試。');
       await onChanged();
-    } catch (err) { setError(err.message); }
+      return true;
+    } catch (err) { setError(err.message); return false; }
     finally { setBusy(''); }
   }
   const patch = payload => fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -361,10 +393,16 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
-    form.set('requirementId', String(item.id));
-    const picked = form.get('file');
-    if (picked && picked.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return; }
-    void act(`upload-${item.id}`, () => fetch('/api/hr/documents', { method: 'POST', body: form }));
+    // 選檔案與拍照上傳是兩個 file 欄位，取有選到檔案的那個。
+    const picked = form.getAll('file').find(file => file && file.size > 0);
+    if (!picked) { setError('請先選擇檔案或拍照上傳。'); return; }
+    if (picked.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return; }
+    const uploadForm = new FormData();
+    uploadForm.set('requirementId', String(item.id));
+    uploadForm.set('file', picked);
+    const note = String(form.get('note') || '');
+    if (note) uploadForm.set('note', note);
+    void act(`upload-${item.id}`, () => fetch('/api/hr/documents', { method: 'POST', body: uploadForm }));
   };
 
   const renderItem = item => {
@@ -380,12 +418,13 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
       {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}</div>}
       {item.applicable&&<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}>
         <summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>
-        <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>
+        <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><HrFilePicker name="file" accept="image/jpeg,image/png" capture="environment"/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>
       </details>}
+      {canBatchApprove(item)&&<label className="batch-approve-check"><input type="checkbox" checked={Boolean(batchApproveIds[item.id])} disabled={Boolean(busy)} onChange={event=>setBatchApproveIds(current=>({...current,[item.id]:event.target.checked}))}/> 預檢通過，加入批次核准</label>}
       <div className="document-actions">
         {item.applicability&&item.status!=='submitted'&&<button type="button" className="table-action" disabled={busy===`applicability-${item.id}`} onClick={()=>void setApplicability(item)}>{item.applicable?'標示不適用':'確認適用'}</button>}
         {item.status==='submitted'&&item.latest_submission_id&&<>
-          <button type="button" className="table-action" disabled={busy===`review-${item.id}`} onClick={()=>void review(item,'approved')}>核准文件</button>
+          <button type="button" className="table-action" disabled={busy===`review-${item.id}`} onClick={()=>void review(item,'approved')}>{busy===`review-${item.id}`?'儲存中…':'核准文件'}</button>
           <button type="button" className="table-action" disabled={busy===`review-${item.id}`} onClick={()=>{setReturningId(item.id);setReturnReason('');setError('');}}>退回補件</button>
         </>}
       </div>
@@ -400,6 +439,19 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   return <section className="hr-member-card">
     <h2>必要文件與審核</h2>
     {error&&<p className="hr-request-error" role="alert">{error}</p>}
+    <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} busy={Boolean(busy)}
+      onSelectAll={() => setBatchApproveIds(Object.fromEntries(batchCandidates.map(item => [item.id, true])))}
+      onClear={() => setBatchApproveIds({})} onApprove={batchApprove} />
+    {batchWorker&&<div>
+      <label>多檔上傳的工作者
+        <select value={String(batchWorker.id)} onChange={event => setBatchWorkerId(event.target.value)}>
+          {workers.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+      </label>
+      <HrDocumentBatchUpload key={batchWorker.id}
+        items={requirements.filter(item => Number(item.worker_id) === Number(batchWorker.id) && workerNeedsUpload(item))}
+        onUpload={uploadFile} disabled={Boolean(busy)} />
+    </div>}
     {workers.length
       ? <HrDocumentReviewList focusWorkerId={focus?.workerId ?? null} focusFilter={focus?.docFilter ?? null} focusKey={focus?.key || 0} workers={workers} requirements={requirements} renderItem={renderItem} />
       : <p>目前沒有必要文件項目。</p>}
@@ -409,12 +461,12 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
 // 菲律賓仲介「進度管理」（管理員版專屬分頁；成員端沒有這個分頁，
 // 工作者進度在來台程序與工作者資料處理）。
 function ProgressManage({ data, onOpenWorker }) {
-  const [progressQuery, setProgressQuery] = useState('');
+  const [progressQuery, setProgressQuery] = useListMemoryState('admin-progress-manage', '');
   const workers = data.workers || [];
   return <div style={{ marginTop: 20 }} className="hr-member-card">
     <h2>進度管理</h2>
     <p style={{ color: '#5b6b62' }}>每位工作者的文件進度與案件階段一覽，點「進度安排」進去填護照、TDOS、簽證等日期。</p>
-    <input value={progressQuery} onChange={event => setProgressQuery(event.target.value)} placeholder="搜尋工作者姓名" style={{ width: '100%', minHeight: 44, padding: '8px 14px', borderRadius: 12, border: '1px solid #d3dfd8', marginBottom: 14, boxSizing: 'border-box' }} />
+    <HrSearchBar value={progressQuery} onChange={setProgressQuery} placeholder="搜尋工作者姓名" style={{ marginBottom: 14 }} />
     {workers.filter(worker => !progressQuery.trim() || String(worker.name || '').toLowerCase().includes(progressQuery.trim().toLowerCase())).map(worker => {
       const docs = (data.requirements || []).filter(item => Number(item.worker_id) === Number(worker.id) && item.required && item.applicable);
       const approved = docs.filter(item => item.status === 'approved').length;
@@ -450,13 +502,14 @@ export default function HrAgencyWorkspaceTabs({
   const scopedKey = name => (isAdmin ? `${name}-${agencyId}` : undefined);
   const tabStyle = isAdmin ? { marginTop: 20 } : undefined;
   const [openProcessCases, setOpenProcessCases] = useState({});
-  const [processCaseQuery, setProcessCaseQuery] = useState('');
+  const [processCaseQuery, setProcessCaseQuery] = useListMemoryState(`process-cases-${mode}-${agencyType}`, '');
   // 今天要推列的落點定位（第二輪第 6 項）：target 帶工作者／案件／需求單／文件篩選，
   // key 每次點擊遞增，子清單只在 key 變化時套用，使用者之後手動操作不被拉回。
   const [focus, setFocus] = useState(null);
   const navigateWithTarget = (tab, target) => {
     if (target) {
       setFocus({ ...target, key: Date.now() });
+      if (target.caseNumber) setProcessCaseQuery(target.caseNumber);
       if (target.caseId != null) {
         setOpenProcessCases(current => ({ ...current, [target.caseId]: true }));
         const caseItem = (data.cases || []).find(row => Number(row.id) === Number(target.caseId));
@@ -474,6 +527,24 @@ export default function HrAgencyWorkspaceTabs({
     return () => cancelAnimationFrame(frame);
   }, [activeTab, focus]);
 
+  // 代雇主建單成功後定位到該單的選工區（第三輪第 5 項）：父層送出成功後發事件，
+  // 這裡展開該單並捲過去，不用捲過全部需求單找。管理員版另以搜尋只留該單（見 MatchingOrders）。
+  useEffect(() => {
+    const focusOrder = event => {
+      const orderId = Number(event.detail?.orderId);
+      if (Number.isSafeInteger(orderId) && orderId > 0) setFocus({ orderId, key: Date.now() });
+    };
+    window.addEventListener('hr:focus-matching-order', focusOrder);
+    return () => window.removeEventListener('hr:focus-matching-order', focusOrder);
+  }, []);
+  useEffect(() => {
+    if (activeTab !== 'matching' || focus?.orderId == null) return undefined;
+    const scroll = () => document.getElementById(`matching-order-${focus.orderId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const frame = requestAnimationFrame(() => requestAnimationFrame(scroll));
+    const timer = window.setTimeout(scroll, 350);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
+  }, [activeTab, focus]);
+
   // 台灣管理員版「雇主」分頁的工作者列表比照成員端「案件相關工作者」：
   // data.workers 是該台灣機構所屬工作者（通常沒有），改從全量 matchingData
   // 依這間機構案件的 worker_id 反推；菲版與成員端維持 data.workers。
@@ -486,7 +557,7 @@ export default function HrAgencyWorkspaceTabs({
   return <>
     {activeTab === 'start' && (isAdmin
       ? <div style={tabStyle}><HrAgencyToday data={data} onNavigate={navigateWithTarget} /></div>
-      : <HrAgencyToday data={data} onNavigate={navigateWithTarget} />)}
+      : <HrAgencyToday data={data} onNavigate={navigateWithTarget} chatUnread />)}
 
     {/* 管理員版「更多」：比照成員端更多頁的清單樣式；成員端更多頁由 HrMemberPortal 自己渲染。 */}
     {activeTab === 'more' && isAdmin && <section className="hr-member-card" style={tabStyle}><h2>更多</h2><div className="workspace-more-list">{agencyWorkspaceMoreTabs({ agencyType, mode }).map(([tab, label, Icon]) => <button key={tab} type="button" onClick={() => onNavigate(tab)}><Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight size={18} aria-hidden="true"/></button>)}</div><p>聊天在管理頁「聊天」處理（不分機構）；仲介相互認證在管理頁「名冊」的「仲介機構」處理。</p></section>}
@@ -503,7 +574,7 @@ export default function HrAgencyWorkspaceTabs({
 
     {activeTab === 'matching' && <>
       {isTaiwan && <ActForEmployerPanel mode={mode} employers={ownEmployers} jobOrders={data.jobOrders || []} matchingData={matchingData} act={act} onNavigate={onNavigate} onEditEmployer={handlers.editEmployer} />}
-      <MatchingOrders mode={mode} agencyType={agencyType} agencyId={agencyId} data={data} matchingData={matchingData} handlers={handlers} focusOrderId={focus?.orderId ?? null} focusKey={focus?.key || 0} />
+      <MatchingOrders mode={mode} agencyType={agencyType} agencyId={agencyId} data={data} matchingData={matchingData} handlers={handlers} focusOrderId={focus?.orderId ?? null} focusKey={focus?.key || 0} onHired={body => navigateWithTarget('process', { caseNumber: body?.case_number || '' })} />
       {slots.matchingHistory}
     </>}
 
@@ -542,7 +613,7 @@ export default function HrAgencyWorkspaceTabs({
       <section className="hr-member-card" style={tabStyle}>
         <h2>來台程序</h2>
         {!isTaiwan && isAdmin && <HrWelfareFollowups key={scopedKey('followups')} agencyId={scopedAgencyId} />}
-        {(data.cases || []).length > 3 && <label className="process-case-search"><input type="search" aria-label="搜尋案件" value={processCaseQuery} onChange={event => setProcessCaseQuery(event.target.value)} placeholder="搜尋案件編號、工作者或雇主" /></label>}
+        <HrSearchBar value={processCaseQuery} onChange={setProcessCaseQuery} placeholder="搜尋案件編號、工作者或雇主" ariaLabel="搜尋案件" style={{ marginBottom: 12 }} />
         {(data.cases || []).length ? (() => {
           const query = processCaseQuery.trim().toLowerCase();
           const shown = query ? data.cases.filter(caseItem => [caseItem.case_number, caseItem.worker_name, caseItem.employer_name].some(value => String(value || '').toLowerCase().includes(query))) : data.cases;
@@ -551,7 +622,7 @@ export default function HrAgencyWorkspaceTabs({
             const caseSteps = (data.applicationSteps || []).filter(step => Number(step.case_id) === Number(caseItem.id));
             const doneCount = caseSteps.filter(step => step.completed_on).length;
             const nextStep = caseSteps.find(step => !step.completed_on);
-            const open = openProcessCases[caseItem.id] ?? data.cases.length === 1;
+            const open = openProcessCases[caseItem.id] ?? (focus?.caseNumber === caseItem.case_number || data.cases.length === 1);
             return <div className={`worker-case process-case${open ? '' : ' is-collapsed'}`} key={caseItem.id} id={`process-case-${caseItem.id}`}>
               <h3>
                 <button type="button" className="process-case-toggle" aria-expanded={open} onClick={() => setOpenProcessCases(current => ({ ...current, [caseItem.id]: !open }))}>
@@ -564,7 +635,7 @@ export default function HrAgencyWorkspaceTabs({
                 <HrNextSteps kind="case" steps={caseSteps} agencyType={agencyType} />
                 {/* 步驟編輯兩邊同一套：成員端依 STEP_OWNERS 分工、管理員代入版全部可編
                     （API canManageStep 對 admin 本來就全開），儲存走父層 application-step。 */}
-                <HrProcessRoutes steps={caseSteps} canEditStep={step => isAdmin || canManageStep('agency', agencyType, step.step_key)} stepSaving={handlers.stepSaving} onSave={handlers.saveApplicationStep} />
+                <HrProcessRoutes steps={caseSteps} canEditStep={step => isAdmin || canManageStep('agency', agencyType, step.step_key)} stepSaving={handlers.stepSaving} onSave={handlers.saveApplicationStep} onSaveBatch={handlers.saveApplicationSteps} />
               </>}
             </div>;
           });

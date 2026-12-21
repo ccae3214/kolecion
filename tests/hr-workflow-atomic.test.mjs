@@ -13,7 +13,7 @@ const mainSource = await readFile(new URL('../src/app/api/hr/route.js', import.m
 const workerSource = await readFile(new URL('../src/app/api/hr/agency-workers/[id]/route.js', import.meta.url), 'utf8');
 const mainBranch = mainSource.slice(mainSource.indexOf("    if (body.type === 'workflow') {"), mainSource.indexOf("    if (!validId(body.id))", mainSource.indexOf("    if (body.type === 'workflow') {")));
 const workerBranch = workerSource.slice(workerSource.indexOf("    if (body.type === 'status') {"), workerSource.indexOf("    return NextResponse.json({ error: '更新項目不正確。'"));
-const stepBranch = workerSource.slice(workerSource.indexOf("    if (body.type === 'step') {"), workerSource.indexOf("    if (body.type === 'status') {"));
+const stepBranch = workerSource.slice(workerSource.indexOf("    if (body.type === 'step' || body.type === 'steps') {"), workerSource.indexOf("    if (body.type === 'status') {"));
 
 function fixture(fault = '', flags = {}) {
   let state = { caseStatus: 'scheduled', workerStatus: 'scheduled', stage: 'documents', step: null, activity: 0 };
@@ -66,6 +66,8 @@ function fixture(fault = '', flags = {}) {
     entryGateClosedSql, cleanStepDetail, caseTaiwanAgencySql,
     // 辦簽證前的 TDOS 檢查（另有專屬測試）；這裡視為已放行，專注測交易回滾。
     visaStepBlockedByTdos: async () => null,
+    // 核准函日期同步（第三輪第 9 項）另有專屬測試；這裡視為無動作，專注測交易回滾。
+    syncApprovalDateFromWorker: async () => false,
   };
   const run = branch => new AsyncFunction('env', `const {${Object.keys(env).join(',')}} = env; ${branch}`)(env);
   return { run, env, events, state: () => state };

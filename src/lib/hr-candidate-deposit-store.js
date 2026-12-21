@@ -1,4 +1,4 @@
-import { DEPOSIT_MESSAGES as M, parseDepositAmount } from './hr-candidate-deposit.js';
+import { DEPOSIT_MESSAGES as M, formatDeposit, parseDepositAmount } from './hr-candidate-deposit.js';
 
 const fail = (status, error) => ({ status, body: { error } });
 
@@ -45,7 +45,7 @@ function writeDeposit(client, { candidateId, paid, amount }, recordedBy) {
 async function logDepositActivity(client, caseId, actor, { paid, amount }) {
   if (!caseId) return;
   await client.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) VALUES($1,$2,$3,$4)',
-    [caseId, actor, paid ? '登記雇主已付訂金（結單）' : '取消雇主訂金登記', paid ? `NT$ ${amount.toLocaleString('en-US')}` : '']);
+    [caseId, actor, paid ? '登記雇主已付訂金（結單）' : '取消雇主訂金登記', paid ? formatDeposit(amount) : '']);
 }
 
 // 登記（或取消登記）雇主已付訂金。只有該需求單所屬的台灣仲介與管理者可以操作；

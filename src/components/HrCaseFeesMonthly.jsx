@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { CASE_FEE_LABELS, REPORT_CURRENCIES, buildMonthlyFeeCsv, filterMonthlyRowsUnpaid, formatFeeAmount, formatMoney } from '@/lib/hr-case-fees';
+import { CASE_FEE_LABELS, REPORT_CURRENCIES, buildMonthlyFeeCsv, filterMonthlyRowsUnpaid, formatFeeAmount, formatMoney, summarizeMonthlyRows } from '@/lib/hr-case-fees';
 import styles from './HrCaseFeesMonthly.module.css';
 
 // 每月錄用與應收費用（僅系統管理員）：依錄用日分月，列出當月已錄用的工人與對應的各項費用。
@@ -16,6 +16,7 @@ const COPY = {
     hiredOn: '錄用日', worker: '工人', employer: '雇主／職類', fees: '費用明細', subtotal: '小計', outstanding: '未收', paidLabel: '已收', unpaidLabel: '未收',
     monthTotal: '本月合計', noFees: '尚無費用', payers: { employer: '雇主', worker: '工人' }, labels: CASE_FEE_LABELS.zh,
     filter: '篩選', allCases: '全部案件', unpaidOnly: '只看未收', exportCsv: '匯出 CSV', openCase: '查看案件', filtered: n => `符合 ${n} 筆`,
+    exportScope: (scope, n) => `CSV 與上方統計跟隨目前篩選（${scope}，${n} 筆案件）。`, payerShare: '分攤',
     errors: { forbidden: '只有系統管理員可以管理案件費用。', bad_month: '月份格式不正確，請用 YYYY-MM（例如 2026-03）。', server: '伺服器發生錯誤，請稍後再試。' },
   },
   en: {
@@ -25,6 +26,7 @@ const COPY = {
     hiredOn: 'Hired on', worker: 'Worker', employer: 'Employer / job type', fees: 'Fees', subtotal: 'Subtotal', outstanding: 'Outstanding', paidLabel: 'Paid', unpaidLabel: 'Unpaid',
     monthTotal: 'Month total', noFees: 'No fees yet', payers: { employer: 'Employer', worker: 'Worker' }, labels: CASE_FEE_LABELS.en,
     filter: 'Filter', allCases: 'All cases', unpaidOnly: 'Outstanding only', exportCsv: 'Export CSV', openCase: 'Open case', filtered: n => `${n} matching`,
+    exportScope: (scope, n) => `The CSV and the totals above follow the current filter (${scope}, ${n} case(s)).`, payerShare: 'share',
     errors: { forbidden: 'Only system administrators can manage case fees.', bad_month: 'Invalid month. Use YYYY-MM (for example 2026-03).', server: 'Something went wrong on the server. Please try again later.' },
   },
   tl: {
@@ -34,6 +36,7 @@ const COPY = {
     hiredOn: 'Petsa ng pagkuha', worker: 'Manggagawa', employer: 'Employer / uri ng trabaho', fees: 'Mga bayarin', subtotal: 'Subtotal', outstanding: 'Hindi pa bayad', paidLabel: 'Bayad na', unpaidLabel: 'Hindi pa bayad',
     monthTotal: 'Kabuuan ng buwan', noFees: 'Wala pang bayarin', payers: { employer: 'Employer', worker: 'Manggagawa' }, labels: CASE_FEE_LABELS.en,
     filter: 'Filter', allCases: 'Lahat ng kaso', unpaidOnly: 'Hindi pa bayad', exportCsv: 'I-export ang CSV', openCase: 'Buksan ang kaso', filtered: n => `${n} tugma`,
+    exportScope: (scope, n) => `Sumusunod ang CSV at ang mga kabuuan sa itaas sa kasalukuyang filter (${scope}, ${n} kaso).`, payerShare: 'bahagi',
     errors: { forbidden: 'Mga system administrator lang ang maaaring mamahala ng mga bayarin sa kaso.', bad_month: 'Hindi tamang buwan. Gamitin ang YYYY-MM (halimbawa 2026-03).', server: 'May nangyaring error sa server. Subukan muli mamaya.' },
   },
 };
@@ -77,13 +80,14 @@ export default function HrCaseFeesMonthly({ onOpenCase }) {
   const data = state.data;
   const months = data?.months || [];
   const options = data && !months.some(item => item.month === data.month) ? [{ month: data.month, hired: 0 }, ...months] : months;
-  const summary = data?.summary;
   const visibleRows = unpaidOnly ? filterMonthlyRowsUnpaid(data?.rows) : (data?.rows || []);
+  // 統計與 CSV 跟隨篩選：只看未收時，數字與匯出都只算畫面上這幾筆，不再默默匯出全月。
+  const summary = data ? (unpaidOnly ? summarizeMonthlyRows(visibleRows) : data.summary) : null;
   const exportCsv = () => {
     if (!data) return;
-    const url = URL.createObjectURL(new Blob([buildMonthlyFeeCsv(data, t.labels)], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([buildMonthlyFeeCsv({ ...data, rows: visibleRows }, t.labels)], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.href = url; link.download = `case-fees-${data.month}.csv`;
+    link.href = url; link.download = `case-fees-${data.month}${unpaidOnly ? '-unpaid' : ''}.csv`;
     document.body.appendChild(link); link.click(); link.remove();
     URL.revokeObjectURL(url);
   };
@@ -103,9 +107,9 @@ export default function HrCaseFeesMonthly({ onOpenCase }) {
             <option value="all">{t.allCases}</option><option value="unpaid">{t.unpaidOnly}</option>
           </select>
         </label>
-        <button type="button" className={styles.export} onClick={exportCsv} disabled={!data.rows.length}>{t.exportCsv}</button>
+        <button type="button" className={styles.export} onClick={exportCsv} disabled={!visibleRows.length}>{t.exportCsv}</button>
       </div>
-      {unpaidOnly && <p className={styles.muted}>{t.filtered(visibleRows.length)}</p>}
+      <p className={styles.muted}>{unpaidOnly ? `${t.filtered(visibleRows.length)} · ` : ''}{t.exportScope(unpaidOnly ? t.unpaidOnly : t.allCases, visibleRows.length)}</p>
       <div className={styles.stats}>
         <div><span>{t.hired}</span><strong>{summary.hired}</strong></div>
         {activeCurrencies(summary.byCurrency).map(currency => {
@@ -113,6 +117,15 @@ export default function HrCaseFeesMonthly({ onOpenCase }) {
           return <div key={currency}><span>{t.totalDue}（{currency} · {t.currencyName[currency]}）</span><strong>{formatMoney(bucket.total, currency)}</strong><small>{t.paidShort} {formatMoney(bucket.paid, currency)} · {t.outstandingShort} {formatMoney(bucket.outstanding, currency)}</small></div>;
         })}
       </div>
+      {['employer', 'worker'].map(payer => {
+        const shares = REPORT_CURRENCIES.map(currency => ({ currency, bucket: summary.byPayerCurrency?.[payer]?.[currency] }))
+          .filter(({ bucket }) => bucket && (bucket.total || bucket.paid || bucket.outstanding));
+        if (!shares.length) return null;
+        return <p key={payer} className={styles.payerShare}>
+          <strong>{t.payers[payer]} {t.payerShare}</strong>
+          {shares.map(({ currency, bucket }) => <span key={currency}>{t.totalDue} {formatMoney(bucket.total, currency)} · {t.paidShort} {formatMoney(bucket.paid, currency)} · {t.outstandingShort} {formatMoney(bucket.outstanding, currency)}</span>)}
+        </p>;
+      })}
       {visibleRows.length ? <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead><tr><th>{t.hiredOn}</th><th>{t.worker}</th><th>{t.employer}</th><th>{t.fees}</th><th className={styles.num}>{t.subtotal}</th><th className={styles.num}>{t.outstanding}</th><th>{t.openCase}</th></tr></thead>

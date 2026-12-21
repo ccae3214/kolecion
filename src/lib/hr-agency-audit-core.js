@@ -101,6 +101,7 @@ const PATCH_DESCRIBERS = {
   }),
   certification: named(n => result('update', n, `更新了案件 ${n} 的證照取證進度`, `Updated the certification progress of case ${n}`)),
   'application-step': named(n => result('update', n, `更新了案件 ${n} 的申請程序`, `Updated the application steps of case ${n}`)),
+  'application-steps': named(n => result('update', n, `一次更新了案件 ${n} 的多項申請程序`, `Updated several application steps of case ${n} at once`)),
   'requirement-applicability': named(n => result('update', n, `調整了${q(n)}的適用設定`, `Changed the applicability of ${e(n)}`)),
   'job-order-candidate-deposit': (n, body) => (body.paid === false
     ? result('update', n, '取消了雇主已付訂金的登記', 'Cancelled the recorded employer deposit')

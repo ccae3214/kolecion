@@ -19,7 +19,7 @@ test('src 裡除了 HrFilePicker 以外，不可以再直接使用原生 <input 
 
 test('HrFilePicker 可直接放進表單：name、required、onChange 可省略，表單重設時清掉檔名', async () => {
   const picker = await read('../src/components/HrFilePicker.jsx');
-  assert.match(picker, /name, required = false \}\)/);
+  assert.match(picker, /name, required = false, multiple = false, capture \}\)/);
   assert.ok(picker.includes('name={name} required={required}'));
   assert.ok(picker.includes('onChange?.(event)'), 'onChange 沒傳時不能出錯');
   assert.ok(picker.includes("form.addEventListener('reset'"), '表單 reset() 後要清掉檔名');
@@ -28,10 +28,12 @@ test('HrFilePicker 可直接放進表單：name、required、onChange 可省略�
   assert.ok(css.includes('.fileButton .input:disabled{cursor:wait;opacity:0}'), '停用時隱藏的原生欄位不可浮現');
 });
 
-test('文件上傳的三個地方都用 HrFilePicker 並保留 name="file" 與 required', async () => {
+test('文件上傳的三個地方都用 HrFilePicker 並保留 name="file"（拍照上傳與選檔二選一）', async () => {
   for (const path of ['../src/components/HrMemberPortal.jsx', '../src/components/HrWorkerProgress.jsx', '../src/components/HrManagement.jsx']) {
     const source = await read(path);
     assert.ok(source.includes("import HrFilePicker from '@/components/HrFilePicker';"), `${path} 沒有匯入 HrFilePicker`);
-    assert.match(source, /<HrFilePicker name="file"[^>]*required|<HrFilePicker name="file" required/, `${path} 的上傳欄位要有 name="file" 與 required`);
+    // 第三輪第 8 項：選檔與手機拍照（capture）二選一，所以不再單一欄位 required，
+    // 改由送出時檢查「請先選擇檔案或拍照上傳」；管理端仍是 required。
+    assert.match(source, /<HrFilePicker name="file"[^>]*(required|capture=)/, `${path} 的上傳欄位要有 name="file" 與 required 或 capture`);
   }
 });

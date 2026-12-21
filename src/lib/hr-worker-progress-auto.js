@@ -8,13 +8,18 @@
 //   passport                   ← 「新護照」文件核准日期
 //   personal_documents         ← 全部必要文件核准的日期（取最晚一份的核准日期）
 //   training                   ← 報名班別的訓練開始日／最晚結訓日（結訓日已過才帶入完成日）
+//   medical_expiry             ← 體檢日 + 3 個月（手填過期日優先，見 applyAutoStep）
+//   contract_issue             ← 核准函發文日（需求單發文日／雇主文件核准日期，單一來源同步見 hr-approval-date-sync.js）
 import { taipeiToday } from './hr-training-auto-status.js';
+import { addMonthsIso, MEDICAL_VALIDITY_MONTHS } from './hr-expiry-reminders.js';
 
 export const AUTO_SOURCE_LABELS = {
   case_created: '依案件建立日期自動帶入',
   passport_approved: '依護照文件核准日期自動帶入',
   documents_approved: '依必要文件全數核准的日期自動帶入',
   training_classes: '依報名班別的訓練日期自動帶入',
+  medical_plus_3_months: '依體檢日加 3 個月自動推算',
+  approval_letter_date: '依核准函發文日自動帶入',
 };
 
 const PASSPORT_DOCUMENT = '新護照';
@@ -34,7 +39,7 @@ const latest = list => list.filter(Boolean).sort().at(-1) || '';
 // caseCreatedAt: 時間或日期的陣列
 // classes: [{ start, end }]（YYYY-MM-DD）
 // 回傳 { [stepKey]: { started_on, completed_on, source } }
-export function deriveAutoSteps({ documents = [], caseCreatedAt = [], classes = [], today = taipeiToday() } = {}) {
+export function deriveAutoSteps({ documents = [], caseCreatedAt = [], classes = [], today = taipeiToday(), medicalOn = '', approvalDate = '' } = {}) {
   const result = {};
 
   const matchDate = earliest(caseCreatedAt.map(toTaipeiDate));
@@ -57,7 +62,54 @@ export function deriveAutoSteps({ documents = [], caseCreatedAt = [], classes = 
     result.training = { started_on: earliest(starts), completed_on: lastEnd && lastEnd < today ? lastEnd : '', source: 'training_classes' };
   }
 
+  const medicalDate = toTaipeiDate(medicalOn);
+  if (medicalDate) {
+    result.medical_expiry = { started_on: '', completed_on: addMonthsIso(medicalDate, MEDICAL_VALIDITY_MONTHS), source: 'medical_plus_3_months' };
+  }
+
+  const approval = toTaipeiDate(approvalDate);
+  if (approval) result.contract_issue = { started_on: '', completed_on: approval, source: 'approval_letter_date' };
+
   return result;
+}
+
+// 案件層級步驟（來台程序／進度 modal／案件進度）套同一套自動帶入，
+// 與工作者進度頁一致：以前自動帶入只在進度頁生效，來台程序同一步顯示「尚未開始」。
+// steps：hr_application_steps 列；cases：{ id, worker_id, created_at }；
+// requirements：{ worker_id, name, required, applicable, status }；
+// approvedAtByRequirement：Map(requirementId → 核准時間)；
+// approvalDateByCase：Map(caseId → 核准函發文日)。
+export function applyAutoToCaseSteps({ steps = [], cases = [], requirements = [], approvedAtByRequirement = new Map(), approvalDateByCase = new Map() } = {}) {
+  const caseById = new Map(cases.map(item => [Number(item.id), item]));
+  const stepsByCase = new Map();
+  for (const step of steps) {
+    const key = Number(step.case_id);
+    if (!stepsByCase.has(key)) stepsByCase.set(key, []);
+    stepsByCase.get(key).push(step);
+  }
+  const autoByCase = new Map();
+  for (const [caseId, caseSteps] of stepsByCase) {
+    const caseRow = caseById.get(caseId);
+    const workerId = Number(caseRow?.worker_id);
+    const medical = caseSteps.find(step => step.step_key === 'medical');
+    autoByCase.set(caseId, deriveAutoSteps({
+      documents: requirements
+        .filter(item => Number(item.worker_id) === workerId)
+        .map(item => ({ ...item, approved_at: approvedAtByRequirement.get(Number(item.id)) || null })),
+      caseCreatedAt: cases.filter(item => Number(item.worker_id) === workerId).map(item => item.created_at),
+      medicalOn: medical?.completed_on || '',
+      approvalDate: approvalDateByCase.get(caseId) || '',
+    }));
+  }
+  return steps.map(step => {
+    const auto = autoByCase.get(Number(step.case_id))?.[step.step_key];
+    const normalized = {
+      ...step,
+      started_on: step.started_on ? toTaipeiDate(step.started_on) : step.started_on,
+      completed_on: step.completed_on ? toTaipeiDate(step.completed_on) : step.completed_on,
+    };
+    return applyAutoStep(normalized, auto);
+  });
 }
 
 // 把自動帶入的值套到一個進度項目上：已有手動日期就維持原樣，否則補上自動帶入的日期。

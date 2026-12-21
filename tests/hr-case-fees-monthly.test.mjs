@@ -53,7 +53,8 @@ test('月報：月份由新到舊、預設最新有錄用的月份、列出當�
   assert.equal(family.fees.find(item => item.feeType === 'chinese_training_fee').currency, 'PHP');
   assert.deepEqual(family.byCurrency, { PHP: { total: 29000, paid: 0, outstanding: 29000 }, TWD: { total: 6000, paid: 0, outstanding: 6000 } }, '認證費（NT$）與其他費用（₱）不加在一起');
 
-  assert.deepEqual(march.summary, { hired: 2, byCurrency: { PHP: { total: 53000, paid: 4000, outstanding: 49000 }, TWD: { total: 6000, paid: 0, outstanding: 6000 } } });
+  assert.deepEqual(march.summary, { hired: 2, byCurrency: { PHP: { total: 53000, paid: 4000, outstanding: 49000 }, TWD: { total: 6000, paid: 0, outstanding: 6000 } },
+    byPayerCurrency: { employer: { PHP: zero, TWD: { total: 6000, paid: 0, outstanding: 6000 } }, worker: { PHP: { total: 53000, paid: 4000, outstanding: 49000 }, TWD: zero } } });
   const marchMonth = march.months.find(item => item.month === '2026-03');
   assert.equal(marchMonth.hired, 2);
   assert.deepEqual(marchMonth.byCurrency, march.summary.byCurrency, '月份清單的金額與當月合計一致');
@@ -64,7 +65,7 @@ test('月報：月份由新到舊、預設最新有錄用的月份、列出當�
 test('月報：沒有錄用的月份回空清單與 0；完全沒有資料時預設本月；金額四捨五入到分', () => {
   const empty = assembleMonthlyFeeReport({ cases: [kase(1, '2026-03-10')], fees: [], month: '2020-05' });
   assert.deepEqual(empty.rows, []);
-  assert.deepEqual(empty.summary, { hired: 0, byCurrency: { PHP: zero, TWD: zero } });
+  assert.deepEqual(empty.summary, { hired: 0, byCurrency: { PHP: zero, TWD: zero }, byPayerCurrency: { employer: { PHP: zero, TWD: zero }, worker: { PHP: zero, TWD: zero } } });
   assert.equal(empty.month, '2020-05');
   assert.equal(empty.months.length, 1);
 
@@ -102,7 +103,7 @@ test('API 與畫面：月報只給系統管理員；「案件費用」多一個�
   assert.match(monthly, /report=monthly/);
   assert.match(monthly, /formatFeeAmount\(fee\.amount, fee\.feeType\)/, '每項費用依費用類型顯示 NT$ 或 ₱');
   assert.doesNotMatch(monthly, /formatPeso/, '合計不可一律當披索');
-  assert.match(monthly, /buildMonthlyFeeCsv\(data, t\.labels\)/, '可匯出 CSV');
+  assert.match(monthly, /buildMonthlyFeeCsv\(\{ \.\.\.data, rows: visibleRows \}, t\.labels\)/, 'CSV 跟隨目前篩選匯出');
   assert.match(monthly, /filterMonthlyRowsUnpaid\(data\?\.rows\)/, '可只看未收');
   assert.match(monthly, /onOpenCase\?\.\(row\)/, '可按案件跳轉');
 });

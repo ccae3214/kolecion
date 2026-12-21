@@ -131,3 +131,17 @@ export function pickLatestStep(workerRow, caseRow) {
   if (caseRow) return { ...caseRow, source: 'case' };
   return null;
 }
+
+// 多步一次儲存（第三輪第 9 項）：勾選的多個步驟套同一個日期。
+// 單日期步驟套 completedOn；雙日期步驟套 completedOn 並保留原本的 startedOn。
+export function batchStepEntries(steps, date) {
+  const day = value => (value ? String(value).slice(0, 10) : '');
+  return (steps || []).map(step => ({
+    step,
+    stepKey: step.step_key,
+    startedOn: SINGLE_DATE_STEPS.has(step.step_key) ? '' : day(step.started_on),
+    completedOn: date,
+    note: step.note || '',
+    detail: step.detail || '',
+  }));
+}

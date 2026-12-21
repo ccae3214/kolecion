@@ -7,6 +7,7 @@ import { PortalStyles, focusOrderField } from '@/components/HrMemberPortal';
 import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs } from '@/components/HrAgencyWorkspaceTabs';
 import { resolveAdminAgencyTab } from '@/lib/hr-workspace-routes';
 import { hrConfirm } from '@/components/HrConfirmDialog';
+import { translateHrText } from '@/lib/hr-translations';
 import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import styles from './HrAdminAgencyWorkspace.module.css';
@@ -112,12 +113,28 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     const form = new FormData(event.currentTarget);
     setStepSaving(`${step.case_id}:${step.step_key}`); setError('');
     try {
-      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'application-step', caseId: step.case_id, stepKey: step.step_key, startedOn: form.get('startedOn'), completedOn: form.get('completedOn'), note: form.get('note') }) });
+      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'application-step', caseId: step.case_id, stepKey: step.step_key, startedOn: form.get('startedOn'), completedOn: form.get('completedOn'), note: form.get('note'), detail: form.get('detail') ?? undefined }) });
       const resBody = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(resBody.error || '儲存申請程序失敗');
       setOperationMessage('申請程序已儲存。');
       await refresh();
     } catch (err) { setError(err.message); }
+    finally { setStepSaving(''); }
+  }
+
+  // 多步一次儲存（第三輪第 9 項）：同案件勾選多步套同一日期。
+  async function saveApplicationSteps(entries) {
+    if (!entries.length) return false;
+    const caseId = entries[0].step.case_id;
+    setStepSaving(`batch:${caseId}`); setError('');
+    try {
+      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'application-steps', caseId, steps: entries.map(entry => ({ stepKey: entry.stepKey, startedOn: entry.startedOn, completedOn: entry.completedOn, note: entry.note, detail: entry.detail })) }) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '儲存申請程序失敗');
+      setOperationMessage(`已一次儲存 ${resBody.updated || entries.length} 個步驟。`);
+      await refresh();
+      return true;
+    } catch (err) { setError(err.message); return false; }
     finally { setStepSaving(''); }
   }
 
@@ -178,6 +195,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       if (!response.ok) throw new Error(resBody.error || '建立需求單失敗');
       setOperationMessage(`已幫雇主「${employer.name}」建立需求單。`);
       await refresh();
+      // 定位到該單選工區（第三輪第 5 項）：展開並捲到該需求單。
+      if (resBody.id) window.dispatchEvent(new CustomEvent('hr:focus-matching-order', { detail: { orderId: Number(resBody.id) } }));
     } catch (err) { setOrderFormError({ message: err.message, fields: [] }); }
     finally { setOrderSubmitting(false); }
   }
@@ -204,7 +223,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   }
   // 刪除需求單：DELETE ?type=job-order 本來就開放系統管理員（orderAdmin）。
   async function deleteOrder(order) {
-    if (!(await hrConfirm(`確定刪除需求單 #${order.id}？刪除後無法復原。`, { lang }))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除需求單 #${order.id}？刪除後無法復原。`, lang), { lang, confirmLabel: translateHrText('刪除需求單', lang) }))) return;
     setError('');
     try {
       const response = await fetch(`/api/hr?id=${order.id}&type=job-order`, { method: 'DELETE' });
@@ -222,7 +241,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     await refresh();
   }
   async function deleteWorker(worker) {
-    if (!window.confirm(`確定要移除工作者「${worker.name}」嗎？`)) return;
+    if (!(await hrConfirm(translateHrText(`確定要移除工作者「${worker.name}」嗎？`, lang), { lang, confirmLabel: translateHrText('移除工作者', lang) }))) return;
     const response = await fetch(`/api/hr?id=${worker.id}`, { method: 'DELETE' });
     const resBody = await response.json().catch(() => ({}));
     if (!response.ok) { setError(resBody.error || '移除工作者失敗'); return; }
@@ -273,6 +292,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
             editEmployer: beginEmployerEdit,
             caseStatus: updateCaseStatus,
             saveApplicationStep,
+            saveApplicationSteps,
             stepSaving,
             openWorkerProfile: openWorker,
             openWorkerProgress: openWorker,

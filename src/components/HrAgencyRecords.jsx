@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import HrFilePicker from '@/components/HrFilePicker';
 import { hrConfirm } from '@/components/HrConfirmDialog';
-import { copyFor, localeFor } from '@/lib/language';
+import { copyFor } from '@/lib/language';
+import { formatMoney } from '@/lib/hr-money';
 import {
   ABSENCE_KINDS, EMPLOYER_CONTRACT_CLAUSES, RECEIPT_ITEMS, RECORD_KINDS, RECRUITMENT_ITEMS, WORKER_CONTRACT_ITEMS, absenceSummary, canDeleteRecord, recordWarnings, selfCheck,
 } from '@/lib/hr-agency-records';
@@ -34,7 +35,7 @@ const COPY = {
     recruitment: { application: '申請書（專業人員簽名）', company_docs: '身分證或公司、營業、工廠登記與特許證明', job_certificate: '求才證明書', domestic_roster: '國內招募勞工名冊', notice_proof: '通知及公告證明', life_management_plan: '外國人生活管理計畫書' },
     recruitmentNote: '招募期間為刊登期滿之日起滿 14 日（依外國人聘僱許可及管理辦法，系統為估算，請以官方規定為準）。',
     retainUntil: '保存至', voided: '已作廢', voidedBy: '作廢者', reason: '原因', uploadedBy: '建檔者', preview: '預覽', download: '下載', void: '作廢', del: '刪除', delTitle: '保存期限已屆滿，可以刪除。',
-    voidPrompt: '請輸入作廢原因（紀錄仍會依規定保存）：', confirmDelete: name => `確定刪除「${name}」？此操作無法復原。`, deleted: '紀錄已刪除。', voidedDone: '紀錄已作廢。', failAction: '操作失敗',
+    voidPrompt: '請輸入作廢原因（紀錄仍會依規定保存）：', confirmDelete: name => `確定刪除「${name}」？此操作無法復原。`, confirmDeleteLabel: '刪除紀錄', deleted: '紀錄已刪除。', voidedDone: '紀錄已作廢。', failAction: '操作失敗',
     refundWindow: '40 日內退費／重介期限', recruitmentEnds: '招募期間約至', day: '入國第', dayUnit: '日', windows: { within_30: '入國 30 日內', day_31_90: '入國第 31 到 90 日', after_90: '入國 90 日後' },
     summary: (s) => `近 24 個月行蹤不明 ${s.total} 件：入國 30 日內 ${s.within_30}、第 31 到 90 日 ${s.day_31_90}、90 日後 ${s.after_90}、未填入國日 ${s.unknown}。第 15 條會依入國後 31 到 90 日內的件數與比率查核（附表一的門檻系統未內建，請自行對照）。`,
     warn: { clauses_missing: n => `還有 ${n} 項第 20 條必載事項沒有勾選。`, items_missing: n => `還有 ${n} 項應載明或應備事項沒有勾選。`, not_personally_signed: '家庭幫傭或看護的契約要由本人親自簽名。', no_translation: '契約應作成外國人看得懂的譯本（第 21 條）。', absence_unreported: '已超過 3 日還沒登錄通報日。', no_professional: '還沒填寫簽名的就業服務專業人員。' },
@@ -67,7 +68,7 @@ const COPY = {
     recruitment: { application: 'Application form (signed by the professional)', company_docs: 'ID or company, business, factory registration and special permits', job_certificate: 'Job certificate', domestic_roster: 'Roster of domestic workers recruited', notice_proof: 'Proof of notice and announcement', life_management_plan: 'Foreign worker life management plan' },
     recruitmentNote: 'The recruitment period runs for 14 days after the advertisement period ends (per the Regulations on the Permission and Administration of the Employment of Foreign Workers; the system estimates it, so check the official rules).',
     retainUntil: 'Keep until', voided: 'Voided', voidedBy: 'Voided by', reason: 'Reason', uploadedBy: 'Created by', preview: 'Preview', download: 'Download', void: 'Void', del: 'Delete', delTitle: 'The retention period has ended, so this can be deleted.',
-    voidPrompt: 'Enter the reason for voiding (the record is still kept as required):', confirmDelete: name => `Delete “${name}”? This cannot be undone.`, deleted: 'Record deleted.', voidedDone: 'Record voided.', failAction: 'Action failed',
+    voidPrompt: 'Enter the reason for voiding (the record is still kept as required):', confirmDelete: name => `Delete “${name}”? This cannot be undone.`, confirmDeleteLabel: 'Delete record', deleted: 'Record deleted.', voidedDone: 'Record voided.', failAction: 'Action failed',
     refundWindow: 'Refund / re-referral window ends', recruitmentEnds: 'Recruitment period ends around', day: 'Day ', dayUnit: ' after arrival', windows: { within_30: 'Within 30 days of arrival', day_31_90: 'Day 31 to 90 after arrival', after_90: 'More than 90 days after arrival' },
     summary: (s) => `Whereabouts-unknown cases in the past 24 months: ${s.total} (within 30 days of arrival ${s.within_30}, day 31 to 90 ${s.day_31_90}, after day 90 ${s.after_90}, arrival date missing ${s.unknown}). Article 15 checks the number and ratio of cases between day 31 and 90 after arrival; the thresholds in Appendix 1 are not built in, so compare them yourself.`,
     warn: { clauses_missing: n => `${n} Article 20 required item(s) are not ticked.`, items_missing: n => `${n} required item(s) are not ticked.`, not_personally_signed: 'Contracts for domestic helpers or caregivers must be signed in person.', no_translation: 'The contract must have a translation the worker understands (Article 21).', absence_unreported: 'More than 3 days have passed and no report date is recorded.', no_professional: 'The employment service professional who signed is not recorded.' },
@@ -149,7 +150,7 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
       if (!reason || !reason.trim()) return;
       init = { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id, reason }) };
     } else {
-      if (!(await hrConfirm(t.confirmDelete(row.subject_label || t.kinds[row.kind]), { lang }))) return;
+      if (!(await hrConfirm(t.confirmDelete(row.subject_label || t.kinds[row.kind]), { lang, confirmLabel: t.confirmDeleteLabel }))) return;
       url = `${url}?id=${encodeURIComponent(row.id)}`;
     }
     setBusyId(row.id);
@@ -177,7 +178,7 @@ export default function HrAgencyRecords({ employers = [], jobOrders = [], cases 
 
   const detail = row => {
     const d = row.data || {};
-    if (row.kind === 'receipt') return [`NT$ ${Number(d.amount || 0).toLocaleString(localeFor(lang))}`, `${t.items[d.item] || d.item}`, d.receiptNo, d.refundWindowEndsOn ? `${t.refundWindow}：${d.refundWindowEndsOn}` : ''];
+    if (row.kind === 'receipt') return [formatMoney(d.amount, 'TWD'), `${t.items[d.item] || d.item}`, d.receiptNo, d.refundWindowEndsOn ? `${t.refundWindow}：${d.refundWindowEndsOn}` : ''];
     if (row.kind === 'absence_report') return [t.absenceKinds[d.reportKind] || d.reportKind, d.entryWindow ? `${t.windows[d.entryWindow.window]}（${t.day}${d.entryWindow.day}${t.dayUnit}）` : '', d.reportedOn ? `${t.reportedOn}：${d.reportedOn}` : '', d.reportNo];
     if (row.kind === 'recruitment_pack') return [d.recruitmentEndsOn ? `${t.recruitmentEnds} ${d.recruitmentEndsOn}` : '', d.professionalName ? `${t.professionalName}：${d.professionalName}` : ''];
     if (row.kind === 'worker_contract') return [d.translationProvided ? `${t.translationProvided}${d.translationLanguage ? `（${d.translationLanguage}）` : ''}` : ''];

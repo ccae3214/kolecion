@@ -193,8 +193,11 @@ export async function batchUpdateCaseFees(db, principal, body) {
   const found = await caseRow(db, caseId);
   if (!found) return fail(404, 'bad_case');
   // 先記下即將被改的幾筆，更新後用同一批 id 對照，操作紀錄才看得到「是哪幾筆」。
+  // 批次套用收款日只套未收的：已收款的收款日是既有紀錄，不能被批次日期覆寫
+  // （前端也只送未收的 id，這裡再擋一次，舊版前端或直接呼叫 API 都不會覆寫）。
+  const onlyUnpaid = status === 'paid' && Boolean(paidOn);
   const scopeParams = [found.id];
-  let scope = `case_id=$1 AND voided_at IS NULL`;
+  let scope = `case_id=$1 AND voided_at IS NULL${onlyUnpaid ? ` AND status<>'paid'` : ''}`;
   if (ids) { scopeParams.push(ids); scope += ` AND id=ANY($2::bigint[])`; }
   const beforeRows = (await db.query(`SELECT ${AUDIT_FEE_COLUMNS} FROM hr_case_fees WHERE ${scope} ORDER BY id`, scopeParams)).rows || [];
   const params = [status];
@@ -202,7 +205,7 @@ export async function batchUpdateCaseFees(db, principal, body) {
   if (status === 'unpaid') paidOnSet = 'paid_on=NULL';
   else if (paidOn) { params.push(paidOn); paidOnSet = `paid_on=$${params.length}`; }
   params.push(found.id);
-  let where = `case_id=$${params.length} AND voided_at IS NULL`;
+  let where = `case_id=$${params.length} AND voided_at IS NULL${onlyUnpaid ? ` AND status<>'paid'` : ''}`;
   if (ids) { params.push(ids); where += ` AND id=ANY($${params.length}::bigint[])`; }
   const rows = (await db.query(`UPDATE hr_case_fees SET status=$1,${paidOnSet},updated_at=NOW() WHERE ${where} RETURNING ${AUDIT_FEE_COLUMNS}`, params)).rows || [];
   const beforeById = new Map(beforeRows.map(row => [Number(row.id), row]));

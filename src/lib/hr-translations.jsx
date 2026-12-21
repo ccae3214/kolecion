@@ -25,6 +25,31 @@ import { EMPLOYER_REVIEW_EN } from '@/lib/hr-translations-employer-review';
 import { ADMIN_INTERVIEW_EN, translateAdminInterviewPattern } from '@/lib/hr-translations-admin-interview';
 
 const EN = {
+  // 第三輪第 6／8／9 項：費用防呆、文件連續工作台、進度多步一次儲存
+  "待補": "To supply",
+  "步": "step(s)",
+  "預檢通過，加入批次核准": "Pre-check passed — include in batch approval",
+  "多檔上傳的工作者": "Worker for multi-file upload",
+  "請先選擇檔案或拍照上傳。": "Please choose a file or take a photo first.",
+  "PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳": "PDF, JPG or PNG, up to 10 MB each; on a phone you can take a photo directly",
+  "核准並看下一份": "Approve and view next",
+  "下一份": "Next document",
+  "這份文件目前不是待審核狀態。": "This document is not awaiting review right now.",
+  "多步一次儲存": "Save several steps at once",
+  "已勾選": "Selected",
+  "套用日期": "Apply date",
+  "一次儲存": "Save all at once",
+  "清除勾選": "Clear selection",
+  "勾選多步一次儲存": "Select for saving several steps at once",
+  "自動帶入": "Auto-filled",
+  "依案件建立日期自動帶入": "Auto-filled from the case creation date",
+  "依護照文件核准日期自動帶入": "Auto-filled from the passport approval date",
+  "依必要文件全數核准的日期自動帶入": "Auto-filled from the date all required documents were approved",
+  "依報名班別的訓練日期自動帶入": "Auto-filled from the enrolled class training dates",
+  "依體檢日加 3 個月自動推算": "Estimated as medical exam date + 3 months",
+  "依核准函發文日自動帶入": "Auto-filled from the approval letter issue date",
+  "依系統資料自動帶入": "Auto-filled from system data",
+  "按「儲存」可改為手動記錄，也可以直接修改日期。": "Press Save to keep it as a manual record, or edit the date directly.",
   'PDF、JPG、PNG，每份 10 MB 以內': 'PDF, JPG or PNG, up to 10 MB each', '估計值，以公告為準': 'Estimate; check the official notice', '官方公告可查證': 'Verifiable from official notices',
   '初審文件：通過後才能安排訓練': 'Initial-review document: training can be arranged once it passes',
   '第一次使用？': 'First time here?', '註冊新會員': 'Register as a new member', '請選擇所屬仲介': 'Please choose your agency',
@@ -268,6 +293,11 @@ const EN = {
   '此角色只能查看初審通過、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。': 'This role only sees workers who have passed the initial document review and are waiting for training. It does not access agency, employer, or case data. Send "member type" to the LINE official account to see the training center menu.',
 };
 const EN_EXTRA = {
+  // 第三輪：確認框按鈕重述動詞（hrConfirm confirmLabel）的英文對照。
+  '刪除需求單': 'Delete job order', '刪除雇主': 'Delete employer', '刪除案件': 'Delete case', '刪除仲介機構': 'Delete agency',
+  '刪除申請': 'Delete application', '清除履歷': 'Clear resume', '拒絕申請': 'Reject application',
+  '解除認證': 'Revoke certification', '撤回申請': 'Withdraw application', '登記訂金': 'Record deposit',
+  '清除全部篩選': 'Clear all filters', '清除搜尋': 'Clear search', '清除篩選': 'Clear filters',
   '姓名：': 'Name: ', '國籍：': 'Nationality: ', '電話：': 'Phone: ', '工作意向：': 'Job preference: ', '承接機構：': 'Receiving agency: ', '台灣業務：': 'Taiwan representative (Broker): ', '負責業務：': 'Assigned representative: ', '申請類型：': 'Requested type: ', '需求狀態：': 'Order status: ',
   '文件收件與審核': 'Document receipt and review', '體檢與訓練進度': 'Medical and training progress',
   'LINE User ID（選填）': 'LINE User ID (optional)',

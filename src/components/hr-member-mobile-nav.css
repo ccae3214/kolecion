@@ -412,3 +412,27 @@ body .hr-member-shell nav.workspace-tabs > button.hr-nav-more { display: none; }
     color: #0f5a46;
   }
 }
+
+/* 第三輪第 1 項：會員端次要觸控目標補到 40px+（light/table action 34px、人選動作 32px、
+   進度表單 36–38px）。只在手機寬度覆寫 PortalStyles 的桌面密度。 */
+@media (max-width: 720px) {
+  body .hr-member-shell button.light-action,
+  body .hr-member-shell button.table-action,
+  body .hr-member-shell button.worker-edit-cancel,
+  body .hr-member-shell button.profile-edit-action,
+  body .hr-member-shell .candidate-actions button,
+  body .hr-member-shell .wf-save,
+  body .hr-member-shell .step-compact-form button,
+  body .hr-member-shell .document-history-older > summary,
+  body .hr-member-shell .upload-toggle-quiet > summary {
+    min-height: 40px;
+  }
+  body .hr-member-shell .wf-input,
+  body .hr-member-shell .step-compact-form input,
+  body .hr-member-shell .case-status {
+    min-height: 40px !important;
+  }
+}
+
+/* 第三輪第 3 項：案件進度篩選無結果空狀態的清除搜尋鈕 */
+body .hr-member-shell .doc-review-empty button { min-height: 40px; margin-top: 10px; padding: 8px 16px; border: 1px solid var(--line, #d3dfd8); border-radius: 10px; background: #fff; color: var(--g-700, #176b54); font: inherit; font-weight: 700; cursor: pointer; }

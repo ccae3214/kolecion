@@ -6,12 +6,17 @@ import { HrLanguageTools } from '@/lib/hr-translations';
 import HrFilePicker from '@/components/HrFilePicker';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
+import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
+import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
+import { batchApproveCandidates, canBatchApprove } from '@/lib/hr-document-review-queue';
+import { workerNeedsUpload } from '@/lib/hr-worker-stages';
+import HrStepDateFields from '@/components/HrStepDateFields';
+import HrStepBatchBar from '@/components/HrStepBatchBar';
 import { progressText } from '@/lib/hr-worker-progress-text';
 import {
-  CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, PROCESS_ROUTES, SINGLE_DATE_STEPS, STATUS_LABELS, STEP_DATE_LABELS, STEP_DETAILS, STEP_PAIR_LABELS, allowedNextStatuses, routeOfStep,
+  CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, PROCESS_ROUTES, STATUS_LABELS, allowedNextStatuses, routeOfStep,
 } from '@/lib/hr-worker-progress';
 import { OWNER_LABELS, STEP_OWNERS } from '@/lib/hr-case-flow';
-import { AUTO_SOURCE_LABELS } from '@/lib/hr-worker-progress-auto';
 import styles from './HrWorkerProgress.module.css';
 
 const shortDate = value => value ? String(value).slice(0, 10) : '—';
@@ -26,35 +31,9 @@ const TONES = { submitted: 'warn', returned: 'danger', missing: 'muted', approve
 const STATUS_TONES = { passed: 'ok', completed: 'ok', certified: 'ok', failed: 'danger', retest: 'warn', in_progress: 'warn', scheduled: 'info', not_scheduled: 'muted' };
 
 function StepForm({ step, t, disabled, onSave }) {
-  const single = SINGLE_DATE_STEPS.has(step.step_key);
-  const detail = STEP_DETAILS[step.step_key];
-  const [startLabel, endLabel] = STEP_PAIR_LABELS[step.step_key] || ['開始日期', '完成日期'];
   return (
     <form className={styles.stepForm} onSubmit={event => onSave(event, step)}>
-      {step.auto_source && (
-        <p className={styles.autoNote}>
-          <span className={styles.autoBadge}>{t('自動帶入')}</span> {t(AUTO_SOURCE_LABELS[step.auto_source] || '依系統資料自動帶入')} · {t('按「儲存」可改為手動記錄，也可以直接修改日期。')}
-        </p>
-      )}
-      {single ? (
-        <label>{t(STEP_DATE_LABELS[step.step_key] || '辦理日期')}<input type="date" name="completedOn" defaultValue={step.completed_on || ''} disabled={disabled} /></label>
-      ) : (
-        <>
-          <label>{t(startLabel)}<input type="date" name="startedOn" defaultValue={step.started_on || ''} disabled={disabled} /></label>
-          <label>{t(endLabel)}<input type="date" name="completedOn" defaultValue={step.completed_on || ''} disabled={disabled} /></label>
-        </>
-      )}
-      {detail && (
-        <label>{t(detail.label)}
-          {detail.type === 'select' ? (
-            <select name="detail" defaultValue={step.detail || ''} disabled={disabled}>
-              <option value="">{t('尚未選擇')}</option>
-              {detail.options.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-            </select>
-          ) : <input name="detail" maxLength={detail.maxLength} defaultValue={step.detail || ''} disabled={disabled} />}
-        </label>
-      )}
-      <input type="hidden" name="note" defaultValue={step.note || ''} />
+      <HrStepDateFields step={step} disabled={disabled} t={t} noteMode="hidden" />
       <button type="submit" className={styles.primary} disabled={disabled}>{t('儲存')}</button>
     </form>
   );
@@ -89,7 +68,7 @@ function HealthCard({ kind, title, status, canUpdate, blockReason, step, t, disa
   );
 }
 
-function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onUpload }) {
+function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onUpload, batchChecked, onBatchToggle }) {
   const [returning, setReturning] = useState(false);
   const [reason, setReason] = useState('');
   const state = doc.applicable ? doc.status : 'na';
@@ -118,9 +97,15 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
           ))}
         </ul>
       )}
+      {canBatchApprove(doc) && onBatchToggle && (
+        <label className={styles.batchCheck}>
+          <input type="checkbox" checked={Boolean(batchChecked)} disabled={disabled} onChange={event => onBatchToggle(doc, event.target.checked)} />
+          {t('預檢通過，加入批次核准')}
+        </label>
+      )}
       {canReview && !returning && (
         <div className={styles.actions}>
-          <button type="button" className={styles.primary} disabled={disabled} onClick={() => onReview(doc, 'approved', '')}>{t('核准')}</button>
+          <button type="button" className={styles.primary} disabled={disabled} onClick={() => onReview(doc, 'approved', '')}>{disabled ? t('儲存中…') : t('核准')}</button>
           <button type="button" className={styles.danger} disabled={disabled} onClick={() => { setReturning(true); setReason(''); }}>{t('退回')}</button>
         </div>
       )}
@@ -135,7 +120,8 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
       )}
       {doc.applicable && (
         <form className={styles.uploadRow} onSubmit={event => onUpload(event, doc)}>
-          <HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required disabled={disabled} />
+          <HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={disabled} />
+          <HrFilePicker name="file" accept="image/jpeg,image/png" capture="environment" disabled={disabled} />
           <input name="note" placeholder={t('補件說明（選填）')} maxLength={300} disabled={disabled} />
           <button type="submit" disabled={disabled}>{t(doc.status === 'returned' ? '重新上傳' : doc.status === 'missing' ? '上傳文件' : '上傳新版本')}</button>
         </form>
@@ -149,7 +135,7 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
   );
 }
 
-export function WorkerProgressView({ data, message, busy, t, onReview, onApplicability, onUpload, onSaveStep, onStatus, onSaveSim }) {
+export function WorkerProgressView({ data, message, busy, t, onReview, onApplicability, onUpload, onUploadFile, onSaveStep, onStatus, onSaveSim, onSaveSteps }) {
   const { worker, documents, steps, cases, health, viewer } = data;
   const required = documents.filter(doc => doc.required && doc.applicable);
   const counts = {
@@ -179,10 +165,27 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
     if (target.tagName === 'DETAILS') target.open = true;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  const [batchApproveIds, setBatchApproveIds] = useState({});
+  const [batchStepKeys, setBatchStepKeys] = useState({});
+  const batchCandidates = batchApproveCandidates(documents);
+  const batchSelected = documents.filter(doc => batchApproveIds[doc.id] && canBatchApprove(doc));
+  async function batchApprove() {
+    if (!batchSelected.length || busy) return;
+    const failed = {};
+    for (const doc of batchSelected) {
+      const ok = await onReview(doc, 'approved', '');
+      if (!ok) failed[doc.id] = true;
+    }
+    setBatchApproveIds(failed);
+  }
   const approved = documents.filter(doc => doc.applicable && doc.status === 'approved');
   const notApplicable = documents.filter(doc => !doc.applicable);
-  const cardProps = { viewer, t, disabled: busy, onReview, onApplicability, onUpload };
+  const cardProps = { viewer, t, disabled: busy, onReview, onApplicability, onUpload,
+    onBatchToggle: (doc, checked) => setBatchApproveIds(current => ({ ...current, [doc.id]: checked })) };
   const canEditStep = key => !viewer.manageable_steps || viewer.manageable_steps.includes(key);
+  const selectedSteps = onSaveSteps
+    ? programSteps.filter(step => batchStepKeys[step.step_key] && canEditStep(step.step_key))
+    : [];
   return (
     <div className={styles.page}>
       <nav className={styles.topBar}>
@@ -223,23 +226,27 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
 
       <section id="documents" className={styles.section}>
         <h2>{t('文件審核')}</h2>
+        <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} busy={busy}
+          onSelectAll={() => setBatchApproveIds(Object.fromEntries(batchCandidates.map(doc => [doc.id, true])))}
+          onClear={() => setBatchApproveIds({})} onApprove={batchApprove} />
+        {onUploadFile && <HrDocumentBatchUpload items={documents.filter(workerNeedsUpload)} onUpload={onUploadFile} disabled={busy} />}
         {documents.length === 0 && <p className={styles.empty}>{t('目前沒有必要文件項目。')}</p>}
         {groups.map(([key, title, list, defaultOpen]) => list.length > 0 && (
           <details key={key} id={`documents-${key}`} className={styles.group} open={defaultOpen}>
             <summary>{t(title)} <small>{list.length}</small></summary>
-            {list.map(doc => <DocumentCard key={doc.id} doc={doc} {...cardProps} />)}
+            {list.map(doc => <DocumentCard key={doc.id} doc={doc} batchChecked={batchApproveIds[doc.id]} {...cardProps} />)}
           </details>
         ))}
         {approved.length > 0 && (
           <details id="documents-approved" className={styles.group}>
             <summary>{t('已合格')} <small>{approved.length}</small></summary>
-            {approved.map(doc => <DocumentCard key={doc.id} doc={doc} {...cardProps} />)}
+            {approved.map(doc => <DocumentCard key={doc.id} doc={doc} batchChecked={batchApproveIds[doc.id]} {...cardProps} />)}
           </details>
         )}
         {notApplicable.length > 0 && (
           <details className={styles.group}>
             <summary>{t('不適用')} <small>{notApplicable.length}</small></summary>
-            {notApplicable.map(doc => <DocumentCard key={doc.id} doc={doc} {...cardProps} />)}
+            {notApplicable.map(doc => <DocumentCard key={doc.id} doc={doc} batchChecked={batchApproveIds[doc.id]} {...cardProps} />)}
           </details>
         )}
       </section>
@@ -253,6 +260,8 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
         </div>
         <div className={styles.group}>
           <h3>{t('來台程序')}</h3>
+          {onSaveSteps && <HrStepBatchBar selectedSteps={selectedSteps} busy={busy} t={t}
+            onSaveBatch={entries => onSaveSteps(entries)} onClear={() => setBatchStepKeys({})} />}
           {routeGroups.map(({ route, items, done }) => (
             <details key={route.key} className={styles.routeGroup} open={route.key === currentRouteKey}>
               <summary><span className={styles.routeBadge}>{t(route.badge)}</span>{t(route.title)}<small>{done}/{items.length}</small></summary>
@@ -260,6 +269,9 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
               {items.map(step => (
             <div key={step.step_key} className={`${styles.stepRow} ${step.completed_on ? styles.stepDone : ''}`}>
               <div className={styles.stepHead}>
+                {onSaveSteps && canEditStep(step.step_key) && <input type="checkbox" className={styles.stepBatchCheck}
+                  aria-label={t('勾選多步一次儲存')} checked={Boolean(batchStepKeys[step.step_key])}
+                  onChange={event => setBatchStepKeys(current => ({ ...current, [step.step_key]: event.target.checked }))} />}
                 <strong>{t(step.label)}{STEP_OWNERS[step.step_key] && <small className={styles.hint}> · {t(`${OWNER_LABELS[STEP_OWNERS[step.step_key]]}辦理`)}</small>}</strong>
                 {step.completed_on && <span className={`${styles.pill} ${styles.tone_ok}`}>{t('已完成')}</span>}
               </div>
@@ -325,7 +337,8 @@ export default function HrWorkerProgress({ workerId }) {
       if (!response.ok) throw new Error(body.error || fallbackError);
       await load();
       setMessage({ type: 'success', text: successText });
-    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+      return true;
+    } catch (error) { setMessage({ type: 'error', text: error.message }); return false; }
     finally { setBusy(false); }
   }
 
@@ -337,8 +350,25 @@ export default function HrWorkerProgress({ workerId }) {
   const onUpload = (event, doc) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    form.set('requirementId', String(doc.id));
+    // 選檔案與拍照上傳是兩個 file 欄位，取有選到檔案的那個。
+    const picked = form.getAll('file').find(file => file && file.size > 0);
+    if (!picked) { setMessage({ type: 'error', text: '請先選擇檔案或拍照上傳。' }); return Promise.resolve(false); }
+    const uploadForm = new FormData();
+    uploadForm.set('requirementId', String(doc.id));
+    uploadForm.set('file', picked);
+    const note = String(form.get('note') || '');
+    if (note) uploadForm.set('note', note);
     event.currentTarget.reset();
+    return send('/api/hr/documents', { method: 'POST', body: uploadForm }, '文件已上傳，已送交審核。', '文件上傳失敗');
+  };
+  const onUploadFile = (file, doc) => {
+    if (!file || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+      setMessage({ type: 'error', text: '文件大小需介於 1 byte 到 10 MB。' });
+      return Promise.resolve(false);
+    }
+    const form = new FormData();
+    form.set('requirementId', String(doc.id));
+    form.set('file', file);
     return send('/api/hr/documents', { method: 'POST', body: form }, '文件已上傳，已送交審核。', '文件上傳失敗');
   };
   const onSaveStep = (event, step) => {
@@ -349,6 +379,10 @@ export default function HrWorkerProgress({ workerId }) {
       detail: form.get('detail') || '',
     }), '進度已儲存。', '儲存失敗，請稍後再試。');
   };
+  const onSaveSteps = entries => send(`/api/hr/agency-workers/${workerId}`, patchJson({
+    type: 'steps',
+    steps: entries.map(entry => ({ stepKey: entry.stepKey, startedOn: entry.startedOn, completedOn: entry.completedOn, note: entry.note, detail: entry.detail })),
+  }), `已一次儲存 ${entries.length} 個步驟。`, '儲存失敗，請稍後再試。');
   const onSaveSim = event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -360,5 +394,5 @@ export default function HrWorkerProgress({ workerId }) {
 
   if (loadError) return <main className={styles.page}><p className={styles.error} role="alert">{t(loadError)}</p><BackLink t={t} /></main>;
   if (!data) return <main className={styles.page}><p className={styles.hint}>{t('載入中…')}</p></main>;
-  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onSaveStep={onSaveStep} onStatus={onStatus} onSaveSim={onSaveSim} /></main>;
+  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onUploadFile={onUploadFile} onSaveStep={onSaveStep} onSaveSteps={onSaveSteps} onStatus={onStatus} onSaveSim={onSaveSim} /></main>;
 }

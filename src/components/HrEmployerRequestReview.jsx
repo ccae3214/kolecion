@@ -11,7 +11,7 @@ export default function HrEmployerRequestReview({ requests = [], update, saving 
   const { lang } = useLanguage();
   const [busyId, setBusyId] = useState(null);
   async function decide(row, decision) {
-    if (decision === 'reject' && !(await hrConfirm(translateHrText('確定拒絕這位雇主的申請？申請會被移除，對方會收到未通過通知。', lang), { lang }))) return;
+    if (decision === 'reject' && !(await hrConfirm(translateHrText('確定拒絕這位雇主的申請？申請會被移除，對方會收到未通過通知。', lang), { lang, confirmLabel: translateHrText('拒絕申請', lang) }))) return;
     setBusyId(row.id);
     try { await update({ type: 'employer-request-review', id: row.id, decision }); }
     finally { setBusyId(null); }

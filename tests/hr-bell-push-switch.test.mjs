@@ -11,6 +11,6 @@ test('鈴鐺的手機推播開關不受「有沒有提醒」影響，一律顯�
   const body = source.slice(source.indexOf('const body = <>'), source.indexOf('</>;', source.indexOf('const body = <>')));
   assert.ok(!body.includes('HrCallNotify') && !body.includes('pushRow'), '開關不能放在「有提醒才顯示」的內容裡');
   const popover = source.slice(source.indexOf('className={styles.popover}'));
-  assert.ok(popover.indexOf('{pushRow}') > 0 && popover.indexOf('{pushRow}') < popover.indexOf('shownCount === 0 ?'), '鈴鐺視窗先放開關，再判斷有沒有提醒');
+  assert.ok(popover.indexOf('{pushRow}') > 0 && popover.indexOf('{pushRow}') < popover.indexOf('!hasAny ?'), '鈴鐺視窗先放開關，再判斷有沒有提醒');
   assert.ok(source.includes("{pushRow}\n    {body}"), '一般提醒面板（有提醒才出現）也保留開關');
 });

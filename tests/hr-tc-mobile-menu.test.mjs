@@ -20,16 +20,17 @@ test('訓練中心會員頁的功能分頁是 nav.workspace-tabs；管理者頁�
   assert.ok(nav >= 0, '缺少 nav.workspace-tabs');
   assert.ok(oldBar > nav, '管理者的按鈕列必須只在 !self 時顯示');
   assert.match(source, /<\/div>\}\n    <\/section>/, '按鈕列的結尾要跟著條件一起關閉');
-  assert.equal(source.split('data-tour={`tc-tab-${id}`}').length - 1, 2, '導覽用的 data-tour 只能出現在 nav 與管理者按鈕列各一次（兩者互斥）');
-  assert.ok(source.includes("aria-current={tab === id ? 'page' : undefined}"));
+  assert.equal(source.split('data-tour={`tc-tab-${group.id}`}').length - 1, 2, '導覽用的 data-tour 只能出現在 nav 與管理者按鈕列各一次（兩者互斥）');
+  assert.ok(source.includes("aria-current={active ? 'page' : undefined}"));
 });
 
-test('每一個分頁都有圖示（新增分頁卻忘了補圖示會讓整頁壞掉）', async () => {
+test('每一個導航分組都有圖示（新增分組卻忘了補圖示會讓整頁壞掉）', async () => {
   const source = await read('../src/components/HrTrainingCenterWorkspace.jsx');
-  const tabs = [...source.match(/const TABS = (\[.*\]);/)[1].matchAll(/\['([a-z]+)',/g)].map(match => match[1]);
-  const audit = source.match(/const AUDIT_TAB = \['([a-z]+)'/)[1];
-  const icons = Object.keys(Object.fromEntries([...source.match(/const TAB_ICONS = \{([^}]*)\}/)[1].matchAll(/([a-z]+): [A-Za-z]+/g)].map(match => [match[1], 1])));
-  for (const id of [...tabs, audit]) assert.ok(icons.includes(id), `分頁 ${id} 沒有圖示`);
+  const nav = await read('../src/lib/hr-training-center-nav.js');
+  const groups = [...nav.matchAll(/^  \{ id: '([a-zA-Z]+)', label: '[^']+', labelEn:/gm)].map(match => match[1]);
+  const icons = Object.keys(Object.fromEntries([...source.match(/const GROUP_ICONS = \{([^}]*)\}/)[1].matchAll(/([a-zA-Z]+): [A-Za-z]+/g)].map(match => [match[1], 1])));
+  assert.ok(groups.length >= 6, '導航分組定義存在');
+  for (const id of groups) assert.ok(icons.includes(id), `分組 ${id} 沒有圖示`);
 });
 
 test('使用導覽與介紹影片按鈕都在「今天」裡；導覽按鈕只在會員頁（self）顯示', async () => {

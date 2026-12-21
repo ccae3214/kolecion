@@ -10,7 +10,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { Award, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
@@ -20,17 +20,13 @@ import { hrConfirm } from '@/components/HrConfirmDialog';
 import HrMobileNavMore from '@/components/HrMobileNavMore';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import { isPaid } from '@/lib/hr-tc-payment';
+import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-center-nav';
 
-// 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
-
-// 「今天」合併了舊的「總覽」與「學習與成績」：落後學員、快到期的班在前，學習與成績明細在後。
-const TABS = [['today', '今天'], ['teachers', '老師與證照'], ['courses', '課程'], ['classes', '開班與日期'], ['batches', '證照批次'], ['students', '學員報名']];
-// 舊分頁值相容：總覽（overview）與學習與成績（progress）的跳轉一律對應到「今天」。
-const normalizeTab = id => (id === 'overview' || id === 'progress' ? 'today' : id);
-// 操作紀錄分頁：系統管理者看所選訓練中心的紀錄，訓練中心帳號看自己那一份（伺服器端會依身分擋）。
-const AUDIT_TAB = ['audit', '操作紀錄'];
-// 訓練中心會員頁的功能選單（和工作者頁面一樣，手機放在畫面底部）用的圖示。
-const TAB_ICONS = { today: ClipboardCheck, teachers: UserRound, courses: BookOpen, classes: CalendarDays, batches: Award, students: GraduationCap, audit: ScrollText, arrangement: ClipboardList, chat: MessagesSquare };
+// 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
+// 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
+// 順序按使用頻率，手機底部列就是這個順序（6 項平分，不再有高頻項被擠進更多）。
+// 分組與舊分頁值映射在 hr-training-center-nav；tab state 存的是內容分頁（次層）id，舊 id 全部保留。
+const GROUP_ICONS = { today: ClipboardCheck, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, more: Ellipsis };
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
 // 課程費用顯示：幣別代碼 + 千分位，例如「PHP 35,000」；沒填費用顯示「—」。
@@ -137,18 +133,34 @@ function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSub
   </div>;
 }
 
-// extraTabs：[{ id, label, render, position, keepMounted }]，由外層加入的獨立選單。
-// 預設排在「今天」後面（例如訓練安排名單）；position: 'end' 排在「操作紀錄」前面（例如聊天室）；
-// keepMounted: true 切到別的分頁時不卸載（聊天室要保留已載入的對話與選取的聊天室）。
+// extraTabs：[{ id, label, render, keepMounted }]，由外層加入的獨立內容（訓練安排、聊天）。
+// 導航位置由 hr-training-center-nav 的分組決定（訓練安排併入「學員」次層、聊天是主導航一組），
+// 外層不再指定位置；keepMounted: true 切到別的分頁時不卸載（聊天要保留已載入的對話與選取的聊天室）。
+// 管理員代入時不傳 extraTabs，導航自動少聊天組、學員組只剩學員報名。
 export default function HrTrainingCenterWorkspace({ self = false, extraTabs = [] }) {
-  const frontTabs = extraTabs.filter(item => item.position !== 'end'), endTabs = extraTabs.filter(item => item.position === 'end');
-  const allTabs = [TABS[0], ...frontTabs.map(item => [item.id, item.label]), ...TABS.slice(1), ...endTabs.map(item => [item.id, item.label]), AUDIT_TAB];
+  const extraTabIds = extraTabs.map(item => item.id);
+  const extraTabIdsKey = extraTabIds.join(',');
+  const navGroups = tcNavGroups(extraTabIds);
   const { lang } = useLanguage();
   const [data, setData] = useState(null);
   const [centerId, setCenterId] = useState('');
   const [tab, setTabState] = useState('today');
-  // 所有切換分頁的呼叫都經過這裡，舊值 overview／progress 自動對應到「今天」。
-  const setTab = id => setTabState(normalizeTab(id));
+  // 每組上次停留的次層：從「班別」切走再回來，回到剛才的證照批次／課程，不每次跳回預設。
+  const [lastSubByGroup, setLastSubByGroup] = useState({});
+  // 所有切換分頁的呼叫都經過這裡：舊分頁值（overview／progress 與各舊 id）與新分組 id
+  // 都由 resolveTcTab 對應到內容分頁；看不到或認不得的值維持現況不跳。
+  const setTab = id => {
+    const resolved = resolveTcTab(id, extraTabIds);
+    if (!resolved) return;
+    const groupId = tcGroupForTab(resolved, extraTabIds);
+    // 「更多」不記次層：點更多永遠先看到清單頁，不直接跳進操作紀錄。
+    if (groupId && groupId !== 'more') setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
+    setTabState(resolved);
+  };
+  // 點主導航分組：回到該組上次的次層，沒去過就落預設次層（「更多」落更多清單頁）。
+  const openGroup = group => setTab(lastSubByGroup[group.id] || group.id);
+  const activeGroupId = tcGroupForTab(tab, extraTabIds);
+  const activeGroup = navGroups.find(group => group.id === activeGroupId) || null;
   const [modal, setModal] = useState(null);
   const [introOpen, setIntroOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -177,12 +189,17 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   useEffect(() => { void load(''); }, [load]);
   useEffect(() => {
     const openReminderTarget = event => {
-      // 舊跳轉（overview／progress）也接受，setTab 會對應到「今天」。
-      if (['arrangement', 'chat', 'today', 'overview', 'progress'].includes(event.detail?.tab)) setTab(event.detail.tab);
+      // 外部跳轉（提醒鈴等）：舊分頁值與新分組 id 都接受，對應到新分組的次層（同 setTab 的映射）。
+      const ids = extraTabIdsKey ? extraTabIdsKey.split(',') : [];
+      const resolved = event.detail?.tab ? resolveTcTab(event.detail.tab, ids) : null;
+      if (!resolved) return;
+      const groupId = tcGroupForTab(resolved, ids);
+      if (groupId && groupId !== 'more') setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
+      setTabState(resolved);
     };
     window.addEventListener('hr:open-training-center-tab', openReminderTarget);
     return () => window.removeEventListener('hr:open-training-center-tab', openReminderTarget);
-  }, []);
+  }, [extraTabIdsKey]);
   useEffect(() => { if (learningCourseId) learningRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [learningCourseId]);
 
   async function request(method, body, query = '') {
@@ -372,8 +389,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
 
   // minmax(0, 1fr)：單欄 grid 預設會被最寬的內容（表格）撐開，手機上整頁就會超出螢幕。
     return <div className={styles.tcWorkspace} style={{ ...THEME, display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-    {self && <nav className={`workspace-tabs${allTabs.length <= 6 ? ' nav-show-all' : ''}`} aria-label={pickLang(lang, '工作區分頁', 'Workspace tabs')}>
-      {allTabs.map(([id, label]) => { const Icon = TAB_ICONS[id]; return <button key={id} type="button" data-tour={`tc-tab-${id}`} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" />{id === 'audit' && lang !== 'zh' ? tlText('Activity log') : label}{id === 'chat' && <HrChatUnreadBadge />}</button>; })}<HrMobileNavMore total={allTabs.length} activeIndex={allTabs.findIndex(([id]) => id === tab)} />
+    {self && <nav className={`workspace-tabs${navGroups.length <= 6 ? ' nav-show-all' : ''}`} aria-label={pickLang(lang, '工作區分頁', 'Workspace tabs')}>
+      {navGroups.map(group => { const Icon = GROUP_ICONS[group.id]; const active = activeGroupId === group.id; return <button key={group.id} type="button" data-tour={`tc-tab-${group.id}`} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} onClick={() => openGroup(group)}><Icon size={17} aria-hidden="true" />{pickLang(lang, group.label, group.labelEn, group.labelTl)}{group.id === 'chat' && <HrChatUnreadBadge />}</button>; })}<HrMobileNavMore total={navGroups.length} activeIndex={navGroups.findIndex(group => group.id === activeGroupId)} />
     </nav>}
     <section className={styles.panel}>
       <div className={styles.panelHeader}>
@@ -382,9 +399,22 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       </div>
       {message && <p className={`${styles.message} ${message.type === 'error' ? styles.messageError : styles.messageSuccess}`} role="status">{message.text}</p>}
       {!self && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 4px 4px' }}>
-        {allTabs.map(([id, label]) => <button key={id} data-tour={`tc-tab-${id}`} className={tab === id ? styles.primaryButton : styles.secondaryButton} onClick={() => setTab(id)}>{id === 'audit' && lang !== 'zh' ? tlText('Activity log') : label}</button>)}
+        {navGroups.map(group => <button key={group.id} data-tour={`tc-tab-${group.id}`} className={activeGroupId === group.id ? styles.primaryButton : styles.secondaryButton} onClick={() => openGroup(group)}>{pickLang(lang, group.label, group.labelEn, group.labelTl)}</button>)}
       </div>}
     </section>
+
+    {/* 次層切換：學員（學員報名／訓練安排）、班別（開班與日期／證照批次／課程）才有，沿用管理頁 viewTabs 樣式。 */}
+    {activeGroup && activeGroup.subs.length > 1 && <div className={styles.viewTabs} role="tablist" aria-label={pickLang(lang, `${activeGroup.label}子分頁`, `${activeGroup.labelEn} sub-tabs`)} style={{ margin: 0, justifySelf: 'start' }}>
+      {activeGroup.subs.map(sub => <button key={sub.id} type="button" role="tab" data-tour={`tc-sub-${sub.id}`} aria-selected={tab === sub.id} className={tab === sub.id ? styles.viewTabActive : styles.viewTab} onClick={() => setTab(sub.id)}><span>{sub.label}</span></button>)}
+    </div>}
+
+    {/* 「更多」清單頁：操作紀錄收在這裡（比照其他角色的更多頁），點進去才是紀錄內容。 */}
+    {tab === 'more' && <section className={styles.panel}>
+      <div className={styles.panelHeader}><div><h2>更多</h2></div></div>
+      <div style={{ display: 'grid', gap: 8, padding: '0 20px 20px' }}>
+        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={() => setTab('audit')}><ScrollText size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>操作紀錄</span><ChevronRight size={18} aria-hidden="true" /></button>
+      </div>
+    </section>}
 
     {/* 「今天」上半部：落後學員、快到期的班與老師證照到期；學習與成績明細在下方同分頁的第二段。 */}
     {tab === 'today' && (() => {
@@ -475,7 +505,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         { label: '課程費用', cell: row => feeText(row) },
         { label: '說明', wide: true, cell: row => row.description || '—' },
         { label: '狀態', as: 'badge', cell: row => <Pill tone={row.active ? 'open' : 'neutral'}>{row.active ? '啟用' : '停用'}</Pill> },
-      ]} actions={row => <><button className={styles.smallButton} disabled={!unitsOf(row.id).length} title={unitsOf(row.id).length ? undefined : (pickLang(lang, '請先新增課程單元', 'Add course units first'))} onClick={() => setLearningCourseId(Number(learningCourseId) === Number(row.id) ? null : row.id)}>{pickLang(lang, '學習預覽', 'Preview learning')}</button><button className={styles.smallButton} onClick={() => setUnitCourseId(Number(unitCourseId) === Number(row.id) ? null : row.id)}>{`課程單元（${unitsOf(row.id).length}）`}</button><button className={styles.smallButton} onClick={() => courseModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('course', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('course', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無課程" text={activeCerts.length ? '新增證照對應的課程。' : '請先到「老師與證照」新增證照。'} />}
+      ]} actions={row => <><button className={styles.smallButton} disabled={!unitsOf(row.id).length} title={unitsOf(row.id).length ? undefined : (pickLang(lang, '請先新增課程單元', 'Add course units first'))} onClick={() => setLearningCourseId(Number(learningCourseId) === Number(row.id) ? null : row.id)}>{pickLang(lang, '學習預覽', 'Preview learning')}</button><button className={styles.smallButton} onClick={() => setUnitCourseId(Number(unitCourseId) === Number(row.id) ? null : row.id)}>{`課程單元（${unitsOf(row.id).length}）`}</button><button className={styles.smallButton} onClick={() => courseModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => toggle('course', row)}>{row.active ? '停用' : '啟用'}</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('course', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無課程" text={activeCerts.length ? '新增證照對應的課程。' : '請先到「老師」新增證照。'} />}
     </section>}
 
     {tab === 'courses' && learningCourseId && courses.some(item => Number(item.id) === Number(learningCourseId)) && <div ref={learningRef}><HrWorkerLearning key={learningCourseId} courseId={learningCourseId} onClose={() => setLearningCourseId(null)} /></div>}

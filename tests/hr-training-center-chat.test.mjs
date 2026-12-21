@@ -57,16 +57,17 @@ test('聊天室 API 與通話 API 的訓練中心成員條件相同', async () =
   }
 });
 
-test('訓練中心選單多了「聊天室」，排在操作紀錄前面，切換分頁不會卸載', async () => {
+test('訓練中心選單有「聊天」主導航組（第二輪第 13 項），切換分頁不會卸載', async () => {
   const workspace = await read('../src/components/HrTrainingCenterWorkspace.jsx');
   assert.ok(workspace.includes('MessagesSquare'));
-  assert.ok(workspace.includes('arrangement: ClipboardList, chat: MessagesSquare };'));
-  assert.ok(workspace.includes("...endTabs.map(item => [item.id, item.label]), AUDIT_TAB];"));
+  assert.ok(workspace.includes('chat: MessagesSquare,'), '聊天組有圖示');
+  const nav = await read('../src/lib/hr-training-center-nav.js');
+  assert.ok(nav.includes("{ id: 'chat', label: '聊天'"), '聊天是主導航一組，不再被擠進更多');
   assert.ok(workspace.includes("item.keepMounted ? <div key={item.id} hidden={tab !== item.id}>{item.render()}</div>"));
-  assert.ok(workspace.includes("['arrangement', 'chat', 'today', 'overview', 'progress'].includes(event.detail?.tab)"), '事件跳轉含聊天室與舊總覽／學習與成績（對應到「今天」）');
+  assert.ok(workspace.includes('resolveTcTab(event.detail.tab, ids)'), '事件跳轉經 resolveTcTab 對應新分組次層');
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("{ id: 'chat', label: '聊天室', position: 'end', keepMounted: true, render: () => <section className=\"workspace-chat-page\"><HrChat /></section> }"));
-  assert.ok(portal.includes("detail:{tab:'chat'}"), '通知鈴點聊天提醒時要切到聊天室分頁');
+  assert.ok(portal.includes("{ id: 'chat', label: '聊天', keepMounted: true, render: () => <section className=\"workspace-chat-page\"><HrChat /></section> }"));
+  assert.ok(portal.includes("detail:{tab:'chat'}"), '通知鈴點聊天提醒時要切到聊天分頁');
 });
 
 test('聊天室畫面：訓練中心群組有中英文文字，並補上缺少的 localeFor 匯入', async () => {

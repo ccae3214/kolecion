@@ -20,11 +20,14 @@
 //   job-order、管理員走 job-order-admin-create；工作者狀態 payload 也不同）。
 // - act: 台灣仲介「代雇主操作」面板的表單狀態與送出函式（父層持有，API 差異同上）。
 // - slots: 成員端專屬區塊（基本資料卡、證照、通用文件審核、需求歷史、雇主總覽、
-//   來台程序步驟編輯、雇主編輯表單），管理員版不傳。
-// 聊天室分頁只有成員端有（管理員聊天在管理頁），不進共用元件。
+//   雇主編輯表單），管理員版不傳。
+// 第二輪第 16 項對齊：兩邊分頁名與主導航／「更多」結構一致（見下方分頁定義），
+// 來台程序步驟編輯與文件審核／上傳兩邊都能直接做，不再有管理員唯讀分頁。
+// 聊天分頁只有成員端有（管理員聊天在管理頁「聊天」，不分機構），不進共用元件；
+// 管理員版「更多」頁會明示這個去向。
 
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, Building2, UsersRound, FileText, Route, MessagesSquare, History, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, Building2, UsersRound, FileText, Route, MessagesSquare, History, ChevronDown, ChevronRight, Ellipsis, UserRound } from 'lucide-react';
 import HrAgencyToday from '@/components/HrAgencyToday';
 import HrAgencyProfile from '@/components/HrAgencyProfile';
 import HrAgencyRecords from '@/components/HrAgencyRecords';
@@ -35,6 +38,11 @@ import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
+import HrProcessRoutes from '@/components/HrProcessRoutes';
+import HrFilePicker from '@/components/HrFilePicker';
+import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
+import { canManageStep } from '@/lib/hr-case-flow';
+import { workspaceTabsFor, workspaceMoreTabsFor, adminAgencyPrimaryTabsFor, adminAgencyMoreTabsFor } from '@/lib/hr-workspace-routes';
 import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import { CareRecipientFields, CareRecipientSummary, OptionalFields, OrderExtraSummary, WorkPeriodFields } from '@/components/HrEmployerFields';
 import { needsCareRecipient } from '@/lib/hr-employer-profile';
@@ -49,34 +57,52 @@ import { interviewTimeLabel } from '@/lib/hr-interview-time';
 import { workerJobTypeMatchesOrder } from '@/lib/hr-job-type-match';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
-// 分頁定義（名稱／順序維持現況）：成員端與管理員版的差異只有
-// 管理員版多「仲介機構資料」（成員端基本資料在「更多」）、菲律賓管理員版多
-// 「進度管理」、成員端多「聊天室」。成員端實際顯示哪些分頁仍由
-// workspaceTabsFor（hr-workspace-routes.js）決定，這裡只是名稱與圖示對照。
-export function agencyWorkspaceTabs({ agencyType, mode }) {
+// 分頁定義（第二輪第 16 項：管理員代入版與成員端對齊）。
+// 順序與收納直接由成員端 workspaceTabsFor／workspaceMoreTabsFor 推導
+// （管理員版走 adminAgencyPrimaryTabsFor／adminAgencyMoreTabsFor，差異只有
+// 拿掉聊天、菲版更多多進度管理，見 hr-workspace-routes.js）；這裡只負責
+// 名稱與圖示，名稱與成員端 workspaceTabMeta（HrMemberPortal）逐字一致：
+// 今天要推／需求與配對／雇主（台）或工作者（菲）／聊天／文件／來台程序／
+// 操作紀錄／機構資料／更多。分頁 id 全部不變，舊分頁記憶照樣落在對應內容。
+function agencyTabMeta(agencyType) {
   const isTaiwan = agencyType === 'taiwan';
-  const recordsTab = ['agencyEmployer', isTaiwan ? '雇主資料' : '工作者資料', isTaiwan ? Building2 : UsersRound];
-  if (mode === 'admin') {
-    return [
-      ['start', '今天要推', LayoutDashboard],
-      ['matching', '需求與配對', Building2],
-      recordsTab,
-      ...(!isTaiwan ? [['progressManage', '進度管理', Route]] : []),
-      ['documents', '必要文件', FileText],
-      ['process', '來台程序', Route],
-      ['auditLog', '操作紀錄', History],
-      ['basic', '仲介機構資料', Building2],
-    ];
-  }
-  return [
-    ['start', '今天要推', LayoutDashboard],
-    ['matching', '需求與配對', Building2],
-    recordsTab,
-    ['documents', '必要文件', FileText],
-    ['process', '來台程序', Route],
-    ['chat', '聊天室', MessagesSquare],
-    ['auditLog', '操作紀錄', History],
-  ];
+  return {
+    start: ['今天要推', LayoutDashboard],
+    matching: ['需求與配對', Building2],
+    agencyEmployer: isTaiwan ? ['雇主', Building2] : ['工作者', UsersRound],
+    chat: ['聊天', MessagesSquare],
+    documents: ['文件', FileText],
+    process: ['來台程序', Route],
+    progressManage: ['進度管理', Route],
+    auditLog: ['操作紀錄', History],
+    basic: ['機構資料', UserRound],
+    more: ['更多', Ellipsis],
+  };
+}
+
+const withMeta = (ids, agencyType) => {
+  const meta = agencyTabMeta(agencyType);
+  return ids.map(tab => [tab, ...meta[tab]]);
+};
+
+export function agencyWorkspacePrimaryTabs({ agencyType, mode }) {
+  const ids = mode === 'admin'
+    ? adminAgencyPrimaryTabsFor(agencyType)
+    : workspaceTabsFor({ role: 'agency', agencyType });
+  return withMeta(ids, agencyType);
+}
+
+export function agencyWorkspaceMoreTabs({ agencyType, mode }) {
+  const ids = mode === 'admin'
+    ? adminAgencyMoreTabsFor(agencyType)
+    : workspaceMoreTabsFor({ role: 'agency', isAgencyAdmin: true });
+  return withMeta(ids, agencyType);
+}
+
+// 主導航定義（管理員版 nav 用這個）；成員端顯示仍由 workspaceTabsFor 決定，
+// 這裡的成員端集合只是同一份名稱／順序對照，避免兩邊各寫一份又漂移。
+export function agencyWorkspaceTabs(options) {
+  return agencyWorkspacePrimaryTabs(options);
 }
 
 // 需求單還能不能編輯／刪除（open 且仲介尚未開始處理）；管理員台灣仲介工作區的代雇主面板共用同一判斷。
@@ -302,6 +328,84 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
   </section>;
 }
 
+// 管理員代入版「文件」的工作者必要文件（第二輪第 16 項）：以前只有名稱＋狀態的
+// 唯讀清單，審核／上傳要鑽進工作者頁；現在比照菲律賓成員端文件卡，同一頁就能
+// 檢視、核准、退回補件（必填原因）、上傳／重新上傳、標示適用與否。
+// API 全部沿用既有的（review／requirement-applicability／POST /api/hr/documents），
+// 三者本來就開放系統管理員，不放寬任何權限；成員端不走這個元件（用 slots）。
+// 工作者名單從 matchingData（全量）依這間機構的 requirements 反推：台灣版
+// data.workers 是該台灣機構所屬工作者（通常沒有），案件工作者不在裡面。
+function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
+  const [busy, setBusy] = useState('');
+  const [returningId, setReturningId] = useState(null);
+  const [returnReason, setReturnReason] = useState('');
+  const [error, setError] = useState('');
+  const requirements = data.requirements || [];
+  const pool = matchingData?.workers || data.workers || [];
+  const workers = pool.filter(person => requirements.some(item => Number(item.worker_id) === Number(person.id)));
+
+  async function act(key, run) {
+    setBusy(key); setError('');
+    try {
+      const response = await run();
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || '操作失敗，請稍後再試。');
+      await onChanged();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(''); }
+  }
+  const patch = payload => fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const review = (item, decision, reason = '') => act(`review-${item.id}`, () => patch({ type: 'review', submissionId: item.latest_submission_id, decision, reason }));
+  const setApplicability = item => act(`applicability-${item.id}`, () => patch({ type: 'requirement-applicability', requirementId: item.id, applicable: !item.applicable }));
+  const upload = (event, item) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    form.set('requirementId', String(item.id));
+    const picked = form.get('file');
+    if (picked && picked.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return; }
+    void act(`upload-${item.id}`, () => fetch('/api/hr/documents', { method: 'POST', body: form }));
+  };
+
+  const renderItem = item => {
+    const history = (data.submissions || []).filter(sub => Number(sub.requirement_id) === Number(item.id));
+    const latest = history[0];
+    return <div className="document-item" key={item.id}>
+      <div className="document-heading">
+        <div><strong>{item.name}</strong>{item.entry_gate&&<small>初審文件：通過後才能安排訓練</small>}{item.applicability&&<small>{item.applicability}</small>}</div>
+        <span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : ({ missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' }[item.status] || item.status)}</span>
+      </div>
+      {item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}
+      {item.status==='submitted'&&latest?.precheck&&<HrDocumentPrecheck submissionId={latest.id} check={latest.precheck} audience="reviewer"/>}
+      {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}</div>}
+      {item.applicable&&<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}>
+        <summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>
+        <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>
+      </details>}
+      <div className="document-actions">
+        {item.applicability&&item.status!=='submitted'&&<button type="button" className="table-action" disabled={busy===`applicability-${item.id}`} onClick={()=>void setApplicability(item)}>{item.applicable?'標示不適用':'確認適用'}</button>}
+        {item.status==='submitted'&&item.latest_submission_id&&<>
+          <button type="button" className="table-action" disabled={busy===`review-${item.id}`} onClick={()=>void review(item,'approved')}>核准文件</button>
+          <button type="button" className="table-action" disabled={busy===`review-${item.id}`} onClick={()=>{setReturningId(item.id);setReturnReason('');setError('');}}>退回補件</button>
+        </>}
+      </div>
+      {returningId===item.id&&<form className="return-document-form" onSubmit={event=>{event.preventDefault();if(!returnReason.trim()){setError('請填寫補件原因。');return;}void review(item,'returned',returnReason.trim());}}>
+        <label htmlFor={`admin-return-reason-${item.id}`}>補件原因（必填）</label>
+        <textarea id={`admin-return-reason-${item.id}`} required rows={3} value={returnReason} onChange={event=>setReturnReason(event.target.value)}/>
+        <div className="document-actions"><button type="submit" className="table-action" disabled={busy===`review-${item.id}`}>{busy===`review-${item.id}`?'送出中…':'退回並通知工作者'}</button><button type="button" className="table-action" onClick={()=>setReturningId(null)}>取消</button></div>
+      </form>}
+    </div>;
+  };
+
+  return <section className="hr-member-card">
+    <h2>必要文件與審核</h2>
+    {error&&<p className="hr-request-error" role="alert">{error}</p>}
+    {workers.length
+      ? <HrDocumentReviewList focusWorkerId={focus?.workerId ?? null} focusFilter={focus?.docFilter ?? null} focusKey={focus?.key || 0} workers={workers} requirements={requirements} renderItem={renderItem} />
+      : <p>目前沒有必要文件項目。</p>}
+  </section>;
+}
+
 // 菲律賓仲介「進度管理」（管理員版專屬分頁；成員端沒有這個分頁，
 // 工作者進度在來台程序與工作者資料處理）。
 function ProgressManage({ data, onOpenWorker }) {
@@ -370,6 +474,12 @@ export default function HrAgencyWorkspaceTabs({
     return () => cancelAnimationFrame(frame);
   }, [activeTab, focus]);
 
+  // 台灣管理員版「雇主」分頁的工作者列表比照成員端「案件相關工作者」：
+  // data.workers 是該台灣機構所屬工作者（通常沒有），改從全量 matchingData
+  // 依這間機構案件的 worker_id 反推；菲版與成員端維持 data.workers。
+  const recordsWorkers = isAdmin && isTaiwan
+    ? (matchingData?.workers || []).filter(person => (data.cases || []).some(item => Number(item.worker_id) === Number(person.id)))
+    : data.workers;
   const ownEmployers = (data.employers || []).filter(item => Number(item.agency_id) === Number(agencyId));
   const ownEmployerIds = new Set(ownEmployers.map(item => Number(item.id)));
 
@@ -377,6 +487,9 @@ export default function HrAgencyWorkspaceTabs({
     {activeTab === 'start' && (isAdmin
       ? <div style={tabStyle}><HrAgencyToday data={data} onNavigate={navigateWithTarget} /></div>
       : <HrAgencyToday data={data} onNavigate={navigateWithTarget} />)}
+
+    {/* 管理員版「更多」：比照成員端更多頁的清單樣式；成員端更多頁由 HrMemberPortal 自己渲染。 */}
+    {activeTab === 'more' && isAdmin && <section className="hr-member-card" style={tabStyle}><h2>更多</h2><div className="workspace-more-list">{agencyWorkspaceMoreTabs({ agencyType, mode }).map(([tab, label, Icon]) => <button key={tab} type="button" onClick={() => onNavigate(tab)}><Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight size={18} aria-hidden="true"/></button>)}</div><p>聊天在管理頁「聊天」處理（不分機構）；仲介相互認證在管理頁「名冊」的「仲介機構」處理。</p></section>}
 
     {activeTab === 'basic' && <>
       {slots.basicHeader}
@@ -405,8 +518,8 @@ export default function HrAgencyWorkspaceTabs({
         {!editingEmployer && <HrAgencyWorkerRequests key={scopedKey('worker-requests')} agencyId={scopedAgencyId} onChanged={handlers.refresh} />}
         {slots.employerEditForm}
       </>}
-      {/* 工作者資料：菲律賓兩邊都有；台灣成員端也有（管理員台灣版沒有）。 */}
-      {(isAdmin ? !isTaiwan : true) && !editingEmployer && <HrAgencyWorkerRecords data={{ ...data, agencyId }} philippines={!isTaiwan} onAdd={handlers.addWorker} onProfile={handlers.openWorkerProfile} onProgress={handlers.openWorkerProgress} onResume={handlers.downloadResume} resumeLoading={handlers.resumeLoading} onEdit={handlers.editWorker} onToggle={handlers.toggleWorker} onDelete={handlers.deleteWorker} />}
+      {/* 工作者列表：菲版是所屬工作者、台版是案件相關工作者，兩邊都有。 */}
+      {!editingEmployer && <HrAgencyWorkerRecords data={{ ...data, agencyId, workers: recordsWorkers }} philippines={!isTaiwan} onAdd={handlers.addWorker} onProfile={handlers.openWorkerProfile} onProgress={handlers.openWorkerProgress} onResume={handlers.downloadResume} resumeLoading={handlers.resumeLoading} onEdit={handlers.editWorker} onToggle={handlers.toggleWorker} onDelete={handlers.deleteWorker} />}
     </div>}
     {/* 成員端在其他分頁按「編輯雇主資料」時，表單也要出現（管理員版用 modal，不傳 slot）。 */}
     {activeTab !== 'agencyEmployer' && slots.employerEditForm}
@@ -417,11 +530,11 @@ export default function HrAgencyWorkspaceTabs({
       {isTaiwan ? <>
         <HrEmployerDocuments key={scopedKey('employer-docs')} agencyId={scopedAgencyId} employers={ownEmployers} />
         <HrAgencyRecords key={scopedKey('records')} agencyId={scopedAgencyId} employers={ownEmployers} jobOrders={(data.jobOrders || []).filter(item => ownEmployerIds.has(Number(item.employer_id)))} cases={isAdmin ? (data.cases || []) : (data.cases || []).filter(item => ownEmployerIds.has(Number(item.employer_id)))} />
-        {slots.documentsExtra}
-      </> : isAdmin ? <div className="hr-member-card">
-        <h2>必要文件與審核</h2>
-        <HrDocumentReviewList focusWorkerId={focus?.workerId ?? null} focusFilter={focus?.docFilter ?? null} focusKey={focus?.key || 0} workers={(data.workers || []).filter(person => (data.requirements || []).some(item => Number(item.worker_id) === Number(person.id)))} requirements={data.requirements || []} renderItem={item => <div className="document-item" key={item.id}><div className="document-heading"><div><strong>{item.name}</strong></div><span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : ({ missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' }[item.status] || item.status)}</span></div></div>} />
-      </div> : slots.documentsExtra}
+        {/* 工作者必要文件：成員端走 slot（台版唯讀檢視）；管理員版同一頁可審核／上傳。 */}
+        {isAdmin ? <AdminWorkerDocuments key={scopedKey('worker-docs')} data={data} matchingData={matchingData} focus={focus} onChanged={handlers.refresh} /> : slots.documentsExtra}
+      </> : isAdmin
+        ? <AdminWorkerDocuments key={scopedKey('worker-docs')} data={data} matchingData={matchingData} focus={focus} onChanged={handlers.refresh} />
+        : slots.documentsExtra}
     </div>}
 
     {activeTab === 'process' && <>
@@ -429,9 +542,9 @@ export default function HrAgencyWorkspaceTabs({
       <section className="hr-member-card" style={tabStyle}>
         <h2>來台程序</h2>
         {!isTaiwan && isAdmin && <HrWelfareFollowups key={scopedKey('followups')} agencyId={scopedAgencyId} />}
-        {!isAdmin && (data.cases || []).length > 3 && <label className="process-case-search"><input type="search" aria-label="搜尋案件" value={processCaseQuery} onChange={event => setProcessCaseQuery(event.target.value)} placeholder="搜尋案件編號、工作者或雇主" /></label>}
+        {(data.cases || []).length > 3 && <label className="process-case-search"><input type="search" aria-label="搜尋案件" value={processCaseQuery} onChange={event => setProcessCaseQuery(event.target.value)} placeholder="搜尋案件編號、工作者或雇主" /></label>}
         {(data.cases || []).length ? (() => {
-          const query = isAdmin ? '' : processCaseQuery.trim().toLowerCase();
+          const query = processCaseQuery.trim().toLowerCase();
           const shown = query ? data.cases.filter(caseItem => [caseItem.case_number, caseItem.worker_name, caseItem.employer_name].some(value => String(value || '').toLowerCase().includes(query))) : data.cases;
           if (!shown.length) return <p className="process-case-empty">找不到符合的案件。</p>;
           return shown.map(caseItem => {
@@ -442,14 +555,16 @@ export default function HrAgencyWorkspaceTabs({
             return <div className={`worker-case process-case${open ? '' : ' is-collapsed'}`} key={caseItem.id} id={`process-case-${caseItem.id}`}>
               <h3>
                 <button type="button" className="process-case-toggle" aria-expanded={open} onClick={() => setOpenProcessCases(current => ({ ...current, [caseItem.id]: !open }))}>
-                  <span className="process-case-title"><span>{[caseItem.case_number, caseItem.worker_name, caseItem.employer_name].filter(Boolean).join(' · ')}</span>{!isAdmin && <small>{nextStep ? <><span>下一步：</span><span>{nextStep.label}</span></> : '所有步驟已完成'}</small>}</span>
+                  <span className="process-case-title"><span>{[caseItem.case_number, caseItem.worker_name, caseItem.employer_name].filter(Boolean).join(' · ')}</span><small>{nextStep ? <><span>下一步：</span><span>{nextStep.label}</span></> : '所有步驟已完成'}</small></span>
                   <b className="process-case-count" title="已完成">{doneCount}/{caseSteps.length}</b>
                   <ChevronDown className="process-case-chevron" size={18} aria-hidden="true" />
                 </button>
               </h3>
               {open && <>
                 <HrNextSteps kind="case" steps={caseSteps} agencyType={agencyType} />
-                {slots.processCaseExtra?.(caseItem, caseSteps)}
+                {/* 步驟編輯兩邊同一套：成員端依 STEP_OWNERS 分工、管理員代入版全部可編
+                    （API canManageStep 對 admin 本來就全開），儲存走父層 application-step。 */}
+                <HrProcessRoutes steps={caseSteps} canEditStep={step => isAdmin || canManageStep('agency', agencyType, step.step_key)} stepSaving={handlers.stepSaving} onSave={handlers.saveApplicationStep} />
               </>}
             </div>;
           });

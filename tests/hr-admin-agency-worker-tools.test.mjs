@@ -55,8 +55,10 @@ test('系統管理員兩個仲介工作區獨立且代辦紀錄可選指定機�
   assert.match(management, /<HrAdminAgencyWorkspace data=\{data\} type="philippines"\/>/);
 
   const audit = await read('../src/components/HrAgencyAuditLog.jsx');
-  assert.match(audit, /row\.actor_is_system_admin/);
   assert.match(audit, /系統管理員代辦/);
+  // 第二輪第 14 項：代辦標記的判斷收斂到共用正規化（hr-activity-log-shared）。
+  const shared = await read('../src/lib/hr-activity-log-shared.js');
+  assert.match(shared, /row\.actor_is_system_admin/);
 });
 
 test('新增的畫面文字都有英文與菲律賓語', async () => {

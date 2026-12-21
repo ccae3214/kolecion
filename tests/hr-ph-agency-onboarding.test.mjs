@@ -57,7 +57,7 @@ test('註冊畫面：申請類型寫明台灣仲介／菲律賓仲介是誰，�
   assert.doesNotMatch(portal, /送交所選仲介確認/);
   assert.match(portal, /isPhilippinesOperator \? '工作者'/);
   const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
-  assert.match(tabs, /isTaiwan \? '雇主資料' : '工作者資料'/);
+  assert.match(tabs, /agencyEmployer: isTaiwan \? \['雇主', Building2\] : \['工作者', UsersRound\]/); // 第二輪16：分頁名與成員端一致
   assert.match(portal, /tourId=\{isPhilippinesOperator\?'agency_philippines':data\.role\}/);
 });
 

@@ -71,7 +71,7 @@ export const TRAINING_CENTER_EN = {
   '尚無證照': 'No certifications yet',
   '可開課的證照種類。': 'Types of certifications that can be offered.',
   '先新增這個訓練中心可開課的證照。': 'First add the certifications this training center can offer.',
-  '請先到「老師與證照」新增證照。': 'First add certifications under "Teachers & Certifications".',
+  '請先到「老師」新增證照。': 'First add certifications under "Teachers".',
   '（停用）': '(inactive)',
   '移除': 'Remove',
 
@@ -408,7 +408,7 @@ const PATTERN_RULES = [
   [/^確定刪除「(.+)」？此操作無法復原。$/, m => `Delete "${translateLabel(m[1])}"? This cannot be undone.`],
   [/^(.+)老師持有的證照$/, m => `Certifications held by teacher ${m[1]}`],
   [/^(.+)老師仍是「(.+)」班的授課老師，請先更換授課老師後再移除證照。$/, m => `Teacher ${m[1]} is still the instructor of class "${m[2]}". Change the instructor before removing the certification.`],
-  [/^(.+)老師尚未持有這門課程的證照，請先到「老師與證照」登記。$/, m => `Teacher ${m[1]} does not hold the certification for this course. Register it first under "Teachers & Certifications".`],
+  [/^(.+)老師尚未持有這門課程的證照，請先到「老師」登記。$/, m => `Teacher ${m[1]} does not hold the certification for this course. Register it first under "Teachers".`],
   [/^缺 (\d+) 份$/, m => `${m[1]} missing`],
   [/^入境 (.+)$/, m => `Entered ${m[1]}`],
   [/^(訓練中心|菲律賓仲介|台灣仲介|指定單位)辦理$/, m => `Handled by the ${OWNER_EN[m[1]]}`],

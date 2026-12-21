@@ -6,11 +6,12 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('改版8：訓練中心「總覽」併入「學習與成績」，合併後分頁叫「今天」，總數少一項', () => {
   const source = read('src/components/HrTrainingCenterWorkspace.jsx');
-  const tabs = [...source.match(/const TABS = (\[.*\]);/)[1].matchAll(/\['([a-z]+)', '([^']+)'\]/g)]
-    .map(match => [match[1], match[2]]);
-  assert.deepEqual(tabs.map(([id]) => id), ['today', 'teachers', 'courses', 'classes', 'batches', 'students']);
-  assert.equal(tabs[0][1], '今天');
-  assert.ok(!tabs.some(([, label]) => label === '總覽' || label === '學習與成績'), '分頁列不再有總覽／學習與成績');
+  // 第二輪第 13 項後導航定義在 hr-training-center-nav：「今天」是第一組，總覽／學習與成績不再是分頁。
+  const nav = read('src/lib/hr-training-center-nav.js');
+  const groups = [...nav.matchAll(/^  \{ id: '([a-zA-Z]+)', label: '([^']+)', labelEn:/gm)].map(match => [match[1], match[2]]);
+  assert.equal(groups[0][0], 'today');
+  assert.equal(groups[0][1], '今天');
+  assert.ok(!groups.some(([, label]) => label === '總覽' || label === '學習與成績'), '導航不再有總覽／學習與成績');
   assert.ok(source.includes("useState('today')"), '預設落在「今天」');
   // 三語：今天 → Today（主翻譯表）→ Ngayon（菲律賓語字典）
   assert.ok(read('src/lib/hr-translations.jsx').includes("'今天': 'Today'"));
@@ -23,9 +24,10 @@ test('改版8：訓練中心「總覽」併入「學習與成績」，合併後�
 
 test('改版8：舊分頁值 overview／progress 相容對應到「今天」', () => {
   const source = read('src/components/HrTrainingCenterWorkspace.jsx');
-  assert.ok(source.includes("const normalizeTab = id => (id === 'overview' || id === 'progress' ? 'today' : id);"));
-  assert.ok(source.includes('const setTab = id => setTabState(normalizeTab(id));'), '程式內所有 setTab 跳轉都經過正規化');
-  assert.ok(source.includes("['arrangement', 'chat', 'today', 'overview', 'progress'].includes(event.detail?.tab)"),
+  const nav = read('src/lib/hr-training-center-nav.js');
+  assert.ok(nav.includes("const LEGACY_TAB_ALIASES = Object.freeze({ overview: 'today', progress: 'today' });"));
+  assert.ok(source.includes('const resolved = resolveTcTab(id, extraTabIds);'), '程式內所有 setTab 跳轉都經過映射');
+  assert.ok(source.includes('resolveTcTab(event.detail.tab, ids)'),
     '外部事件跳轉到舊總覽／學習與成績也接受並對應到「今天」');
   assert.ok(!source.includes("tab === 'overview'") && !source.includes("tab === 'progress'"), '沒有殘留舊分頁的渲染分支');
 });

@@ -9,6 +9,7 @@ import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { query } from '@/lib/db';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { notifyChat } from '@/lib/hr-call-notify-store';
+import { presentCaseContext } from '@/lib/hr-chat-case-context';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -90,6 +91,22 @@ export async function GET(request) {
       if(!/^\d+$/.test(roomId))return NextResponse.json({error:'聊天室編號不正確。'},{status:400});
       const room=await accessibleRoom(query, Number(roomId),principal,session);
       if(!room)return NextResponse.json({error:'你沒有權限查看此聊天室。'},{status:404});
+      // 案件上下文（第二輪第 15 項）：案件房標題點開時才另外查，不進 8 秒訊息輪詢。
+      // 權限沿用 accessibleRoom——能進這間案件房的人（管理員、案件的工作者／雇主、負責的台灣仲介）
+      // 本來就看得到該案件與文件狀態；非案件房一律 404，不洩漏案件是否存在。
+      if(searchParams.get('caseContext')==='1'){
+        if(room.room_type!=='case'||!room.case_id)return NextResponse.json({error:'此聊天室沒有連結的案件。',en:'This chat is not linked to a case.'},{status:404});
+        const [caseRow]=await query(`SELECT c.case_number,c.status,c.stage,c.job_type,c.expected_start_date,c.worker_id,
+          w.name AS worker_name,e.name AS employer_name
+          FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`,[room.case_id]);
+        if(!caseRow)return NextResponse.json({error:'此聊天室沒有連結的案件。',en:'This chat is not linked to a case.'},{status:404});
+        const [steps,documents]=await Promise.all([
+          query('SELECT step_key,label,started_on,completed_on FROM hr_application_steps WHERE case_id=$1 ORDER BY id',[room.case_id]),
+          query(`SELECT name,status,required,applicable,review_reason FROM hr_worker_documents WHERE worker_id=$1
+            ORDER BY CASE status WHEN 'returned' THEN 0 WHEN 'missing' THEN 1 WHEN 'submitted' THEN 2 ELSE 3 END,updated_at DESC,id`,[caseRow.worker_id]),
+        ]);
+        return NextResponse.json({caseContext:presentCaseContext({caseRow,steps,documents})});
+      }
       const messages=await query(`SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM (
         SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM hr_chat_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 200
       ) recent ORDER BY created_at,id`,[room.id]);

@@ -72,7 +72,9 @@ test('production route uses the tested handler; only admin activity view mounts 
   assert.match(route, /getPrincipal: getHrPrincipal/);
   assert.doesNotMatch(route, /export (?:async function|const) (?:POST|PATCH|DELETE)/);
   const ui = await readFile(new URL('../src/components/HrManagement.jsx', import.meta.url), 'utf8');
-  assert.match(ui, /data.role==='admin'&&<><AdminAuditList\/><HrOrganizationAuditLog\/><HrEmployerAuditLog\/><\/>/);
+  // 第二輪第 14 項：四面板合一成來源篩選＋單一清單（HrAdminActivityLog），管理頁只掛這一份。
+  assert.match(ui, /active==='activity'&&<HrAdminActivityLog isAdmin=\{data\.role==='admin'\} caseRows=\{data\.activity\}\/>/);
+  assert.doesNotMatch(ui, /AdminAuditList|HrOrganizationAuditLog|HrEmployerAuditLog/);
 });
 
 test('訓練中心操作紀錄的英文敘述：報名、老師證照、證照批次狀態與一般操作', async () => {

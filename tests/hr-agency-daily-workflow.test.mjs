@@ -68,14 +68,14 @@ test('雇主案件總覽：沒有訂金欄位（非台灣仲介）就不產生�
   assert.deepEqual(employerOverview({ id: 11 }, { orders, candidates, agencyType: 'taiwan', now: NOW }).deposits, []);
 });
 
-test('畫面：卡關案件放在工作起點，雇主案件總覽放在雇主資料，初選暫存已接上', async () => {
+test('畫面：停滯案件併入工作起點「今天要處理」清單，雇主案件總覽放在雇主資料，初選暫存已接上', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("data.role==='agency'&&<HrStalledCases"));
+  assert.ok(portal.includes("data.role==='agency'?<HrAgencyToday"));
   assert.ok(portal.includes("<HrEmployerOverview data={data}"));
   const shortlist = await read('../src/components/HrEmployerShortlist.jsx');
   assert.ok(shortlist.includes('restoreShortlist') && shortlist.includes('serializeShortlist'));
   assert.ok(!shortlist.includes('離開或重新整理後會清空'));
-  for (const file of ['../src/components/HrStalledCases.jsx', '../src/components/HrEmployerOverview.jsx']) {
+  for (const file of ['../src/components/HrAgencyToday.jsx', '../src/components/HrEmployerOverview.jsx']) {
     const source = await read(file);
     assert.ok(/zh:\s*\{/.test(source) && /en:\s*\{/.test(source), `${file} 要有中英文`);
   }

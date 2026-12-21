@@ -38,7 +38,7 @@ export function ensureSchema() {
       id BIGSERIAL PRIMARY KEY, case_number TEXT NOT NULL UNIQUE,
       employer_id BIGINT NOT NULL REFERENCES hr_employers(id), worker_id BIGINT NOT NULL REFERENCES hr_workers(id),
       job_type TEXT NOT NULL DEFAULT '',
-      stage TEXT NOT NULL DEFAULT 'intake' CHECK (stage IN ('intake','matching','documents','medical_training','application','arrangement','completed')),
+      stage TEXT NOT NULL DEFAULT 'intake' CHECK (stage IN ('intake','matching','documents','medical_training','application','hired','arrangement','completed')),
       status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','on_hold','closed')),
       expected_start_date DATE, notes TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

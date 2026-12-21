@@ -320,7 +320,7 @@ export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
 // ---------------------------------------------------------------------------
 // 案件進入下一個「完整進度」：訓練完成 → OEC 與簽證 → 抵台 → 全部完成。
 // 階段由 hr-case-stage.js 的 refreshCaseStage 計算；這裡只在「往前進到里程碑」時通知，每個案件每個里程碑只通知一次。
-const STAGE_ORDER = ['intake', 'documents', 'medical_training', 'application', 'arrangement', 'completed'];
+const STAGE_ORDER = ['intake', 'documents', 'medical_training', 'application', 'hired', 'arrangement', 'completed'];
 const MILESTONES = new Set(['application', 'arrangement', 'completed']);
 
 let stageTableReady = null;

@@ -69,16 +69,29 @@ export const MIGRATION_STEPS = [
   ['push-subscriptions', () => ensurePushSchema()],
   ['line-handoff', () => ensureLineHandoffSchema()],
   ['worker-status-sync', () => ensureWorkerStatusSyncSchema(pool)],
-  // 台灣仲介事項暫時隱藏：停在「抵台安排」階段的案件直接改為完成（不發通知，資料保留）。
+  // 案件階段新增「已錄用」（hired）：OEC/簽證辦好但工人還沒到台灣的階段，放寬 stage 檢查。
+  ['case-stage-hired', async () => {
+    await pool.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='hr_cases_stage_check') THEN
+        ALTER TABLE hr_cases DROP CONSTRAINT hr_cases_stage_check;
+      END IF;
+      ALTER TABLE hr_cases ADD CONSTRAINT hr_cases_stage_check
+        CHECK (stage IN ('intake','matching','documents','medical_training','application','hired','arrangement','completed'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+  }],
+  // 台灣仲介事項暫時隱藏：已入境、停在「抵台安排」階段的案件改為完成（不發通知，資料保留）。
+  // 還沒入境的不能完成，維持已錄用（見下方 reopen 誤結案還原）。
   ['hide-taiwan-agency-steps', async () => {
-    await pool.query("UPDATE hr_cases SET stage='completed',updated_at=NOW() WHERE stage='arrangement'");
+    await pool.query(`UPDATE hr_cases c SET stage='completed',updated_at=NOW() WHERE c.stage='arrangement'
+      AND (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+        OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
   }],
   // 中文 A1 例句/對話生活化：已匯入的預設課程單元，內容仍是舊版才更新（手動編輯過的不覆蓋）。
   ['tc-course-content-refresh', async () => {
     const updated = await refreshDefaultCourseContent(pool);
     if (updated) console.info('tc_course_content_refresh', updated);
   }],
-  // 已取消需求單的殘留案件：管理者取消需求單時連動結案上線前，案件還掛進行中，啟動時補結案（保留資料）。
+  // 已取消需求單的殘留案件：只有確定工人已到台灣的才補結案（保留資料）；未入境的維持已錄用。
   ['close-cases-of-cancelled-orders', async () => {
     await pool.query(`UPDATE hr_cases c SET status='closed',updated_at=NOW()
       WHERE c.status<>'closed' AND EXISTS (
@@ -86,7 +99,22 @@ export const MIGRATION_STEPS = [
         JOIN hr_job_order_routes r ON r.id=cand.route_id
         JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
         JOIN hr_job_orders o ON o.id=oa.job_order_id
-        WHERE cand.case_id=c.id AND o.status='cancelled')`);
+        WHERE cand.case_id=c.id AND o.status='cancelled')
+      AND (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+        OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
+  }],
+  // 還原誤結案：先前自動結案（備註有「案件自動結案」）但工人其實還沒入境的案件，改回進行中（已錄用）。
+  // 手動結案沒有該備註，不動。階段停在 completed 但未入境的改回已錄用，之後 refreshCaseStage 會再校正。
+  ['reopen-auto-closed-not-arrived', async () => {
+    await pool.query(`UPDATE hr_cases c SET status='open',updated_at=NOW(),
+        notes=notes||E'\n工人尚未入境，案件還原為已錄用（結案需確定已到台灣）。'
+      WHERE c.status='closed' AND position('案件自動結案' IN c.notes)>0
+      AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+        OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
+    await pool.query(`UPDATE hr_cases c SET stage='hired',updated_at=NOW()
+      WHERE c.stage='completed' AND c.status<>'closed'
+      AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+        OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
   }],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];

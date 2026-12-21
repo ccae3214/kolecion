@@ -12,7 +12,7 @@ import { documentDisplayName } from '@/lib/hr-line-document-names';
 const STAGE_LABELS = {
   intake: '需求受理', matching: '媒合中', documents: '文件處理',
   medical_training: '訓練', application: 'OEC 與簽證',
-  arrangement: '抵台體檢與在台文件', completed: '完成',
+  hired: '已錄用', arrangement: '抵台體檢與在台文件', completed: '完成',
 };
 const STATUS_LABELS = { open: '進行中', on_hold: '暫停', closed: '結案' };
 const TASK_LABELS = { todo: '待處理', in_progress: '處理中', blocked: '受阻', done: '完成' };
@@ -932,8 +932,8 @@ async function visibleTasks(principal) {
 function caseReply(cases, principal, language) {
   const labels = {
     zh: { empty: '目前沒有與此會員帳號關聯的案件。', admin: '人力系統案件：', member: '與你帳號相關的案件：', status: STATUS_LABELS, stage: STAGE_LABELS },
-    en: { empty: 'There are no cases linked to this account.', admin: 'HR cases:', member: 'Cases linked to your account:', status: {open:'In progress',on_hold:'On hold',closed:'Closed'}, stage: {intake:'Intake',matching:'Matching',documents:'Document processing',medical_training:'Training',application:'OEC & visa',arrangement:'Arrival medical & documents',completed:'Completed'} },
-    tl: { empty: 'Walang kasong naka-link sa account na ito.', admin: 'Mga kaso sa HR:', member: 'Mga kasong naka-link sa iyong account:', status: {open:'Isinasagawa',on_hold:'Naka-hold',closed:'Sarado'}, stage: {intake:'Pagtanggap ng kahilingan',matching:'Pagtutugma',documents:'Pagproseso ng dokumento',medical_training:'Pagsasanay',application:'OEC at visa',arrangement:'Medical at dokumento pagdating sa Taiwan',completed:'Kumpleto'} },
+    en: { empty: 'There are no cases linked to this account.', admin: 'HR cases:', member: 'Cases linked to your account:', status: {open:'In progress',on_hold:'On hold',closed:'Closed'}, stage: {intake:'Intake',matching:'Matching',documents:'Document processing',medical_training:'Training',application:'OEC & visa',hired:'Hired',arrangement:'Arrival medical & documents',completed:'Completed'} },
+    tl: { empty: 'Walang kasong naka-link sa account na ito.', admin: 'Mga kaso sa HR:', member: 'Mga kasong naka-link sa iyong account:', status: {open:'Isinasagawa',on_hold:'Naka-hold',closed:'Sarado'}, stage: {intake:'Pagtanggap ng kahilingan',matching:'Pagtutugma',documents:'Pagproseso ng dokumento',medical_training:'Pagsasanay',application:'OEC at visa',hired:'Natanggap na',arrangement:'Medical at dokumento pagdating sa Taiwan',completed:'Kumpleto'} },
   }[language];
   if (!cases.length) return labels.empty;
   const header = principal.role === 'admin' ? labels.admin : labels.member;

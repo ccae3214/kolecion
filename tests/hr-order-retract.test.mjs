@@ -61,15 +61,20 @@ test('撤回後可以再挑／再指定同一個人：雇主撤回與仲介撤�
 });
 
 
-test('管理者取消需求單連動結案關聯案件（保留資料）', async () => {
+test('管理者取消需求單：已入境才連動結案，未入境維持已錄用（保留資料）', async () => {
   const { closeCasesForCancelledOrder } = await import('../src/lib/hr-order-retract.js');
   const calls = [];
-  const client = { query: async (sql, params) => { calls.push([sql, params]); return { rows: [{ id: 7 }, { id: 8 }] }; } };
+  const client = { query: async (sql, params) => { calls.push([sql, params]); return { rows: calls.length === 1 ? [{ id: 7 }] : [] }; } };
   const closed = await closeCasesForCancelledOrder(client, 42);
-  assert.deepEqual(closed, [7, 8]);
+  assert.deepEqual(closed, [7]);
+  // 第一句只結案已確定入境（actual_entry 已登錄）的案件
   assert.match(calls[0][0], /UPDATE hr_cases SET status='closed'/);
-  assert.match(calls[0][0], /status<>'closed'/);
+  assert.match(calls[0][0], /actual_entry/);
   assert.match(calls[0][0], /oa\.job_order_id=\$1/);
   assert.equal(calls[0][1][0], 42);
-  assert.match(calls[0][1][1], /需求單 #42 已取消/);
+  assert.match(calls[0][1][1], /工人已入境台灣，案件自動結案/);
+  // 第二句未入境不改狀態，只標示需求單已取消、維持已錄用
+  assert.doesNotMatch(calls[1][0], /status='closed'/);
+  assert.match(calls[1][0], /NOT \(EXISTS/);
+  assert.match(calls[1][1][1], /工人尚未入境，案件維持已錄用/);
 });

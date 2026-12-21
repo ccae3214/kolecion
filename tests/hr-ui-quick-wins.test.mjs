@@ -45,3 +45,18 @@ test('快速勝利3：手機底部列前 5 項＋更多，各角色導航都套�
   assert.ok(memberCss.includes('button:nth-of-type(n+6):not(.hr-nav-more)'), '會員底部列隱藏第 6 項起');
   assert.ok(memberCss.includes('nav.workspace-tabs > button.hr-nav-more { display: none; }'), '桌機不顯示更多按鈕');
 });
+
+test('更多只剩一項時拿掉：總數 <= 6 全部直接排，不多點一層', () => {
+  const more = read('src/components/HrMobileNavMore.jsx');
+  assert.ok(more.includes('total <= 6'), '總數 <= 6 不顯示更多按鈕');
+  // 管理員導航 6 項（操作紀錄是第 6 項），手機底部列直接顯示，不收進更多。
+  const management = read('src/components/HrManagement.jsx');
+  assert.ok(management.includes('<HrMobileNavMore total={visibleNav.length}'), '管理員傳入導航總數');
+  assert.ok(management.includes("visibleNav.length <= 6 ? ' nav-show-all'"), '管理員 6 項全部直接排');
+  // 訓練中心（9 項）與代入仲介工作區（7–8 項）更多裡是多項，保留更多。
+  assert.ok(read('src/components/HrTrainingCenterWorkspace.jsx').includes('<HrMobileNavMore total={allTabs.length}'));
+  assert.ok(read('src/components/HrAdminAgencyWorkspace.jsx').includes('<HrMobileNavMore total={tabs.length}'));
+  for (const css of ['src/components/hr-admin-mobile-nav.css', 'src/components/hr-member-mobile-nav.css', 'src/components/HrAdminAgencyWorkspace.module.css']) {
+    assert.ok(read(css).includes('nav-show-all'), `${css} nav-show-all 不隱藏第 6 項`);
+  }
+});

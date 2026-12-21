@@ -16,9 +16,9 @@ test('改版9：管理員導航 9→6，文件與三個工作區收進子檢視'
   for (const [id, label] of [['pending', '待處理'], ['cases', '案件'], ['chat', '聊天'], ['roster', '名冊'], ['workspaces', '工作區'], ['activity', '操作紀錄']]) {
     assert.ok(navBlock.includes(`{ id: '${id}', label: '${label}'`), `導航 ${label}`);
   }
-  // 手機底部列前 5 項即新導航順序，操作紀錄收在「更多」。
-  assert.deepEqual(navIds.slice(0, 5), ['pending', 'cases', 'chat', 'roster', 'workspaces']);
-  assert.ok(management.includes('<HrMobileNavMore activeIndex={visibleNav.findIndex'), '手機更多按鈕用同一份 NAV');
+  // 手機底部列 6 項全部直接排，操作紀錄不收進「更多」（只剩一項多點一層沒必要）。
+  assert.deepEqual(navIds, ['pending', 'cases', 'chat', 'roster', 'workspaces', 'activity']);
+  assert.ok(management.includes('<HrMobileNavMore total={visibleNav.length}'), '手機更多按鈕用同一份 NAV，6 項不顯示');
   // 工作區入口只有系統管理者看得到（原三個工作區的權限不變）。
   assert.ok(navBlock.includes("{ id: 'workspaces', label: '工作區', icon: Building2, adminOnly: true }"));
   assert.ok(management.includes("active==='workspaces'&&data.role==='admin'"), '工作區渲染仍限系統管理者');

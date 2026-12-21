@@ -323,8 +323,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
         </div>
       </form>
     </div>}
-    <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}`} aria-label="仲介工作區分頁">
-      {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}<HrMobileNavMore activeIndex={tabs.findIndex(([tab]) => tab === activeTab)} />
+    <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}${tabs.length <= 6 ? ' nav-show-all' : ''}`} aria-label="仲介工作區分頁">
+      {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}<HrMobileNavMore total={tabs.length} activeIndex={tabs.findIndex(([tab]) => tab === activeTab)} />
     </nav>
   </div></>;
 }

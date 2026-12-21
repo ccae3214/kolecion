@@ -399,7 +399,7 @@ body .hr-member-shell>section:first-child span { font-size: 12px; }
 body .hr-member-shell nav.workspace-tabs > button.hr-nav-more { display: none; }
 @media (max-width: 700px) {
   body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs > button.hr-nav-more { display: flex; }
-  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs:not(.nav-expanded) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
+  body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs:not(.nav-expanded):not(.nav-show-all) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
   body .hr-member-shell:not(.hr-embedded) nav.workspace-tabs.nav-expanded {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

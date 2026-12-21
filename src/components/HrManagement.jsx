@@ -18,6 +18,8 @@ import HrReminders from '@/components/HrReminders';
 import HrMobileNavMore from '@/components/HrMobileNavMore';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
+import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
+import { batchApproveCandidates, canBatchApprove, nextPendingIndex } from '@/lib/hr-document-review-queue';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
 import HrAdminAgencyWorkspace from '@/components/HrAdminAgencyWorkspace';
@@ -53,6 +55,7 @@ import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { collectAdminQueueRows, resolveAdminNav } from '@/lib/hr-admin-pending';
+import { useListMemoryState } from '@/lib/hr-list-memory';
 
 // 導航 9→6（UI 改版第 9 項）：待處理（例外佇列首頁，文件審核併入頁內切換；
 // 舊總覽已退役，行事曆／最近更新併入佇列頁尾）／案件／聊天／名冊／
@@ -170,7 +173,15 @@ export default function HrManagement({ actor }) {
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(() => { try { const saved = sessionStorage.getItem('hr-admin-active'); if (saved && resolveAdminNav(saved)) setActive(saved); } catch {} }, []);
-  const [search, setSearch] = useState('');
+  // 搜尋記憶（第三輪第 12 項）：每個清單一份、存 sessionStorage，重新整理保留；
+  // 名冊雇主／工作者／會員子分頁各自獨立，切分頁不互相套用、也不再被導航清掉。
+  const [searchByList, setSearchByList] = useListMemoryState('admin-search', {});
+  const searchListKey = active === 'pending' ? (pendingView === 'documents' ? 'pending-documents' : 'pending-queue')
+    : active === 'cases' ? `cases-${caseView}`
+    : active === 'roster' ? `roster-${rosterView}` : active;
+  const search = searchByList[searchListKey] || '';
+  const setSearchFor = (key, value) => setSearchByList(current => ({ ...current, [key]: typeof value === 'function' ? value(current[key] || '') : value }));
+  const setSearch = value => setSearchFor(searchListKey, value);
   const [quickFilter, setQuickFilter] = useState('');
   const [modal, setModal] = useState('');
   const [editingRecord, setEditingRecord] = useState(null);
@@ -183,6 +194,8 @@ export default function HrManagement({ actor }) {
   const [docFocus, setDocFocus] = useState(null); // 佇列待審文件列定位到該工作者
   const [docsEmployer, setDocsEmployer] = useState(null);
   const [message, setMessage] = useState(null);
+  // 訊息橫幅是 sticky toast（見 module CSS）：成功 6 秒自動收起，錯誤留到關閉或下一次操作，比照會員端。
+  useEffect(() => { if (message?.type !== 'success') return undefined; const timer = setTimeout(() => setMessage(null), 6000); return () => clearTimeout(timer); }, [message]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
@@ -226,15 +239,18 @@ export default function HrManagement({ actor }) {
   });
 
   function openModal(type, record = null) { setEditingRecord(record); setModal(type); }
-  function goOrders() { setActive('cases'); setCaseView('orders'); setQuickFilter(''); setSearch(''); }
-  // 頁內子分頁切換：清搜尋／快速篩選，並把子檢視存回 hr-admin-active（舊值格式），重新整理回到同一子檢視。
-  function switchRosterView(view) { setRosterView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
-  function switchCaseView(view) { setCaseView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'workflow' || view === 'tasks' ? view : 'cases'); } catch {} }
+  function goOrders() { setActive('cases'); setCaseView('orders'); setQuickFilter(''); }
+  // 頁內子分頁切換：清快速篩選（搜尋各清單記憶保留），並把子檢視存回 hr-admin-active（舊值格式），重新整理回到同一子檢視。
+  function switchRosterView(view) { setRosterView(view); setQuickFilter(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
+  function switchCaseView(view) { setCaseView(view); setQuickFilter(''); try { sessionStorage.setItem('hr-admin-active', view === 'workflow' || view === 'tasks' ? view : 'cases'); } catch {} }
   // 待處理子檢視存回舊值格式（queue→pending、documents 沿用舊 id），重新整理回到同一檢視；舊 overview 記憶讀回時映射到佇列。
-  function switchPendingView(view) { setPendingView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'queue' ? 'pending' : view); } catch {} }
-  function switchWorkspaceView(view) { setWorkspaceView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
+  function switchPendingView(view) { setPendingView(view); setQuickFilter(''); try { sessionStorage.setItem('hr-admin-active', view === 'queue' ? 'pending' : view); } catch {} }
+  function switchWorkspaceView(view) { setWorkspaceView(view); setQuickFilter(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
   // 例外佇列的待審文件列：直接跳到文件審核檢視，只看待審、並以工作者名篩選。
-  function openPendingDocuments(workerName = '', workerId = null) { setActiveState('pending'); setPendingView('documents'); setQuickFilter('pendingDocuments'); setSearch(workerName); setDocFocus({ workerId, key: Date.now() }); try { sessionStorage.setItem('hr-admin-active', 'documents'); } catch {} }
+  function openPendingDocuments(workerName = '', workerId = null) { setActiveState('pending'); setPendingView('documents'); setQuickFilter('pendingDocuments'); setSearchFor('pending-documents', workerName); setDocFocus({ workerId, key: Date.now() }); try { sessionStorage.setItem('hr-admin-active', 'documents'); } catch {} }
+  // 佇列「查看全部」定位：只清目標清單的搜尋（免得舊關鍵字把目標藏起來），其他清單記憶保留。
+  const QUEUE_SEARCH_KEYS = { members: 'roster-members', documents: 'pending-documents', tasks: 'cases-tasks', cases: 'cases-cases', chat: 'chat' };
+  const openQueueSection = (section, filter = '') => { setActive(section); setQuickFilter(filter); setSearchFor(QUEUE_SEARCH_KEYS[section] || section, ''); };
   // 管理者的需求單新增／編輯：orderModal 為 null（關閉）或 { record }（record 為 null 代表新增）。
   const [orderModal, setOrderModal] = useState(null);
   async function saveOrder(payload) {
@@ -249,7 +265,7 @@ export default function HrManagement({ actor }) {
     } catch { return '儲存失敗'; }
   }
   async function deleteOrder(order) {
-    if (!(await hrConfirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與指定人選紀錄會一併刪除，此操作無法復原。`, lang), { lang }))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除需求單 #${order.id}（${orderTitle(order, [])}）？仲介指派與指定人選紀錄會一併刪除，此操作無法復原。`, lang), { lang, confirmLabel: translateHrText('刪除需求單', lang) }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=job-order&id=${encodeURIComponent(order.id)}`, { method: 'DELETE' });
@@ -271,8 +287,9 @@ export default function HrManagement({ actor }) {
       if (!response.ok || fresh.role !== 'admin') throw new Error(fresh.error || '目前無法讀取會員申請。');
       if (memberNavigationBlocked.current) return;
       setData(fresh);
-      setActive('members');
-      setSearch('');
+      // 審核留在佇列（第三輪第 5 項）：modal 直接開在佇列上，儲存後審下一位不用點回來，
+      // 不再跳到未篩選的名冊。
+      setActive('pending');
       const member = id == null ? null : fresh.members.find(row => Number(row.id) === Number(id));
       if (member?.active && !member.role && member.requested_role) openModal('member-role', member);
       else if (id != null) setMessage({ type: 'success', text: '此申請已處理或狀態已變更，請查看最新會員資料。' });
@@ -287,7 +304,7 @@ export default function HrManagement({ actor }) {
     handledMemberLink.current = true;
     // The freshly loaded, authorized dataset is authoritative; URL IDs never grant access.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
-    setActive('members');
+    setActive('pending');
     const member = data.members.find(row => String(row.id) === id);
     if (member?.active && !member.role && member.requested_role) openModal('member-role', member);
     else setMessage({ type: 'success', text: '此申請已處理或狀態已變更，請查看最新會員資料。' });
@@ -334,7 +351,7 @@ export default function HrManagement({ actor }) {
     const labels = { employer: '雇主', worker: '工作者', case: '案件', agency: '仲介機構' };
     const name = type === 'case' ? record.case_number : record.name;
     const warning = type === 'agency' ? '機構資料、認證紀錄與機構聊天室會一併刪除（仍有成員、工作者、雇主或需求單的機構無法刪除）。' : type === 'case' ? '案件的待辦、體檢訓練與申請程序紀錄會一併刪除（工作者的文件與雇主資料會保留）。' : type === 'worker' ? '工作者的文件、履歷資料與綁定的會員帳號會一併刪除。' : '雇主資料與綁定的會員帳號會一併刪除。';
-    if (!(await hrConfirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang), { lang }))) return false;
+    if (!(await hrConfirm(translateHrText(`確定刪除${labels[type]}「${name}」？${warning}此操作無法復原。`, lang), { lang, confirmLabel: translateHrText(`刪除${labels[type]}`, lang) }))) return false;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=${type}&id=${encodeURIComponent(record.id)}`, { method: 'DELETE' });
@@ -351,7 +368,7 @@ export default function HrManagement({ actor }) {
   async function revertHire(record) {
     const t = copyFor(HIRE_REVERT_TEXT, lang);
     const worker = record.worker_name || '';
-    if (!(await hrConfirm(t.confirm(record.case_number, worker), { lang }))) return false;
+    if (!(await hrConfirm(t.confirm(record.case_number, worker), { lang, confirmLabel: t.confirmLabel }))) return false;
     setSaving(true);
     try {
       const response = await fetch('/api/hr/hire-revert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caseId: record.id }) });
@@ -368,7 +385,7 @@ export default function HrManagement({ actor }) {
   async function deleteMember(member) {
     const pending = !member.role;
     const name = member.display_name;
-    if (!(await hrConfirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }), { lang }))) return;
+    if (!(await hrConfirm(memberTrashText(pending ? 'confirmDeletePending' : 'confirmTrash', lang, { name }), { lang, confirmLabel: translateHrText(pending ? '刪除申請' : '刪除帳號', lang) }))) return;
     setSaving(true);
     try {
       const response = await fetch(`/api/hr?type=member&id=${encodeURIComponent(member.id)}`, { method: 'DELETE' });
@@ -444,20 +461,20 @@ export default function HrManagement({ actor }) {
     <aside className={`${styles.sidebar} ${mobileNav ? styles.sidebarOpen : ''}`}>
       <div className={styles.brand}><span className={styles.brandMark}>K</span><span>克雷迅<strong>人力管理</strong></span><HrLanguageTools inline /></div>
       <div className={styles.workspaceLabel}>工作區</div>
-      <nav className={`${styles.nav}${visibleNav.length <= 6 ? ' nav-show-all' : ''}`}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id==='workspaces'?workspaceView:id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{id==='pending'&&pendingTotal>0&&<b className={styles.navBadge} aria-label={`待處理 ${pendingTotal} 列`}>{pendingTotal>99?'99+':pendingTotal}</b>}{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore total={visibleNav.length} activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
+      <nav className={`${styles.nav}${visibleNav.length <= 6 ? ' nav-show-all' : ''}`}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id==='workspaces'?workspaceView:id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{id==='pending'&&pendingTotal>0&&<b className={styles.navBadge} aria-label={`待處理 ${pendingTotal} 列`}>{pendingTotal>99?'99+':pendingTotal}</b>}{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore total={visibleNav.length} activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
       <div className={styles.sidebarBottom}><div className={styles.signedIn}><span className={styles.avatar}>{(actor.name||'管').slice(0,1)}</span><span><strong>{actor.name}</strong><small>{actor.email}</small></span></div><button className={styles.signout} onClick={()=>signOut({callbackUrl:'/'})}><LogOut size={17}/>登出</button></div>
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
     <main className={styles.main}>
       <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data&&<HrReminders variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
       <div className={styles.content}>
-        {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
+        {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`} role={message.type==='error'?'alert':'status'}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
         <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='pending'?'只看需要人處理的例外，一列一個對象、點了直接處理；文件審核在上方切換。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':active==='workspaces'?'台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
         {loading&&!data?<div className={styles.loading}>正在讀取管理資料…</div>:!data?<div className={styles.errorState}><h2>目前無法連接資料庫</h2><p>{message?.text||'請確認 Docker PostgreSQL 與網站服務正在執行。'}</p><button className={styles.primaryButton} onClick={()=>void load()}>重新連線</button></div>:<>
           <div className={styles.workspaceCanvas}>
           {active==='pending'&&<>
             <SubViewTabs tabs={PENDING_VIEW_TABS} view={pendingView} setView={switchPendingView} label="待處理檢視" counts={{documents:data.requirements.filter(row=>row.status==='submitted').length}}/>
-            {pendingView==='queue'?<><PendingQueue data={data} chatRooms={chatRooms} lang={lang} openMember={openMemberRequest} openDocuments={openPendingDocuments} selectCase={setSelectedCase} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openChat={reminderProps.onOpenChat}/><QueueFooter data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/></>:<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch} focusWorkerId={docFocus?.workerId ?? null} focusKey={docFocus?.key || 0}/>}
+            {pendingView==='queue'?<><PendingQueue data={data} chatRooms={chatRooms} lang={lang} openMember={openMemberRequest} openDocuments={openPendingDocuments} selectCase={setSelectedCase} open={openQueueSection} openChat={reminderProps.onOpenChat}/><QueueFooter data={data} open={openQueueSection} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/></>:<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch} focusWorkerId={docFocus?.workerId ?? null} focusKey={docFocus?.key || 0}/>}
           </>}
           {active==='cases'&&<>
             <CaseViewTabs view={caseView} setView={switchCaseView} counts={{cases:(data.cases||[]).length,tasks:(data.tasks||[]).filter(row=>row.status!=='done').length,orders:(data.jobOrders||[]).length}}/>
@@ -562,7 +579,7 @@ function PendingQueue({data,chatRooms,lang,openMember,openDocuments,selectCase,o
     </div></section>:<section className={styles.panel}>
       <div className={styles.queueFilterRow} role="group" aria-label={pickLang(lang,'依問題類型篩選','Filter by issue type','I-filter ayon sa uri ng isyu')}>
         <button type="button" aria-pressed={filter==='all'} className={filter==='all'?styles.filterChipActive:styles.filterChip} onClick={()=>{setFilter('all');setExpanded(false);}}>{pickLang(lang,'全部','All','Lahat')}（{rows.length}）</button>
-        {filters.map(item=><button key={item.key} type="button" aria-pressed={filter===item.key} className={filter===item.key?styles.filterChipActive:styles.filterChip} onClick={()=>{setFilter(item.key);setExpanded(false);}}>{item.label}（{item.count}）</button>)}{filter!=='all'&&QUEUE_VIEW_ALL[filter]&&<button type="button" className={styles.linkButton} onClick={()=>{const view=QUEUE_VIEW_ALL[filter];if(view.target==='documents')openDocuments('');else open(view.target,view.filter);}}>{pickLang(lang,'查看全部（帶篩選）','View all (filtered)','Tingnan lahat (naka-filter)')}<ChevronRight size={15}/></button>}
+        {filters.map(item=><button key={item.key} type="button" aria-pressed={filter===item.key} className={filter===item.key?styles.filterChipActive:styles.filterChip} onClick={()=>{setFilter(item.key);setExpanded(false);}}>{item.label}（{item.key==='chat'?`${item.count} 間`:item.count}）</button>)}{filter!=='all'&&QUEUE_VIEW_ALL[filter]&&<button type="button" className={styles.linkButton} onClick={()=>{const view=QUEUE_VIEW_ALL[filter];if(view.target==='documents')openDocuments('');else open(view.target,view.filter);}}>{pickLang(lang,'查看全部（帶篩選）','View all (filtered)','Tingnan lahat (naka-filter)')}<ChevronRight size={15}/></button>}
       </div>
       <div className={styles.attentionList}>{shown.map(row=>{
         const views=row.issues.map(issueView);
@@ -576,19 +593,16 @@ function PendingQueue({data,chatRooms,lang,openMember,openDocuments,selectCase,o
   </div>;
 }
 function CaseList({rows,requirements=[],initialStatus,initialAssignee=null,initialMissingOnly=false,search,setSearch,selectCase,add,clearQuickFilter,tasks,agencies}) {
-  const [stageFilter,setStageFilter]=useState('all');
-  const [statusFilter,setStatusFilter]=useState(initialStatus);
-  const [assigneeFilter,setAssigneeFilter]=useState('all');
-  const [agencyFilter,setAgencyFilter]=useState('all');
-  const [overdueOnly,setOverdueOnly]=useState(false);
-  const [missingOnly,setMissingOnly]=useState(initialMissingOnly);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
-  useEffect(()=>setStatusFilter(initialStatus),[initialStatus]);
+  const [stageFilter,setStageFilter]=useListMemoryState('admin-cases-stage','all');
+  const [statusFilter,setStatusFilter]=useListMemoryState('admin-cases-status',initialStatus);
+  const [assigneeFilter,setAssigneeFilter]=useListMemoryState('admin-cases-assignee','all');
+  const [agencyFilter,setAgencyFilter]=useListMemoryState('admin-cases-agency','all');
+  const [overdueOnly,setOverdueOnly]=useListMemoryState('admin-cases-overdue',false);
+  const [missingOnly,setMissingOnly]=useListMemoryState('admin-cases-missing',initialMissingOnly);
+  useEffect(()=>{if(initialStatus&&initialStatus!=='all')setStatusFilter(initialStatus);},[initialStatus,setStatusFilter]); // 只套佇列帶入的篩選，不蓋掉記憶
   // 佇列「查看全部」帶入的篩選（未指派／缺件）：initial 值變化時同步，之後使用者可自行改。
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上，外部定位參數同步
-  useEffect(()=>{if(initialAssignee!==null)setAssigneeFilter(initialAssignee);},[initialAssignee]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 同上，外部定位參數同步
-  useEffect(()=>setMissingOnly(initialMissingOnly),[initialMissingOnly]);
+  useEffect(()=>{if(initialAssignee!==null)setAssigneeFilter(initialAssignee);},[initialAssignee,setAssigneeFilter]);
+  useEffect(()=>{if(initialMissingOnly)setMissingOnly(true);},[initialMissingOnly,setMissingOnly]); // 同上
   const today=new Date().toLocaleDateString('en-CA');
   const overdueCaseIds=new Set(tasks.filter(task=>task.status!=='done'&&task.due_date&&String(task.due_date).slice(0,10)<today).map(task=>Number(task.case_id)));
   const assignees=[...new Map(rows.filter(row=>row.assigned_member_id).map(row=>[String(row.assigned_member_id),row.assigned_member_name])).entries()];
@@ -600,13 +614,13 @@ function CaseList({rows,requirements=[],initialStatus,initialAssignee=null,initi
     &&(!overdueOnly||overdueCaseIds.has(Number(row.id))));
   const filtersActive=stageFilter!=='all'||statusFilter!=='all'||assigneeFilter!=='all'||agencyFilter!=='all'||overdueOnly||missingOnly||Boolean(search);
   function clearFilters(){setSearch('');setStageFilter('all');setStatusFilter('all');setAssigneeFilter('all');setAgencyFilter('all');setOverdueOnly(false);setMissingOnly(false);clearQuickFilter();}
-  return <section className={styles.panel}><div className={`${styles.listToolbar} ${styles.filterToolbar}`}><SearchBar value={search} onChange={setSearch} placeholder="搜尋案件編號、人員或職類"/><label className={styles.filterField}>案件階段<select className={styles.inlineSelect} value={stageFilter} onChange={event=>setStageFilter(event.target.value)}><option value="all">全部階段</option>{STAGES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className={styles.filterField}>案件狀態<select className={styles.inlineSelect} value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">全部狀態</option>{CASE_STATUSES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className={styles.filterField}>負責業務<select className={styles.inlineSelect} value={assigneeFilter} onChange={event=>setAssigneeFilter(event.target.value)}><option value="all">全部負責人</option><option value="">未指派</option>{assignees.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label className={styles.filterField}>仲介<select className={styles.inlineSelect} value={agencyFilter} onChange={event=>setAgencyFilter(event.target.value)}><option value="all">全部仲介</option>{agenciesInCases.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label className={styles.filterField}><input type="checkbox" checked={overdueOnly} onChange={event=>setOverdueOnly(event.target.checked)}/>有逾期待辦</label><label className={styles.filterField}><input type="checkbox" checked={missingOnly} onChange={event=>setMissingOnly(event.target.checked)}/>有缺件待補</label>{filtersActive&&<button type="button" className={styles.smallButton} onClick={clearFilters}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 筆案件</span></div>{visible.length?<><div className={`${styles.tableWrap} ${styles.caseTable}`}><table><thead><tr><th>案件編號</th><th>工作者</th><th>雇主</th><th>負責業務</th><th>階段</th><th>狀態</th><th>待辦</th><th>操作</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{row.employer_name}</td><td>{row.assigned_member_name||'未指派'}</td><td>{stageLabel(row.stage)}</td><td><Status value={row.status} options={CASE_STATUSES}/></td><td>{row.open_task_count}/{row.task_count}</td><td><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></td></tr>)}</tbody></table></div><div className={styles.caseMobileList}>{visible.map(row=><article className={styles.caseMobileCard} key={`mobile-${row.id}`}><header><strong>{row.case_number}</strong><Status value={row.status} options={CASE_STATUSES}/></header><dl><div><dt>工作者</dt><dd>{row.worker_name}</dd></div><div><dt>雇主</dt><dd>{row.employer_name}</dd></div><div><dt>階段</dt><dd>{stageLabel(row.stage)}</dd></div><div><dt>負責業務</dt><dd>{row.assigned_member_name||'未指派'}</dd></div><div><dt>未完成待辦</dt><dd>{row.open_task_count}/{row.task_count}</dd></div></dl><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></article>)}</div></>:<Empty title={filtersActive?'找不到符合的案件':'尚無案件資料'} text={filtersActive?'請調整搜尋條件或清除篩選。':'建立雇主與工作者資料後，即可新增案件。'} action={!filtersActive?'新增案件':null} onClick={add}/>}</section>
+  return <section className={styles.panel}><div className={`${styles.listToolbar} ${styles.filterToolbar}`}><SearchBar value={search} onChange={setSearch} placeholder="搜尋案件編號、人員或職類"/><label className={styles.filterField}>案件階段<select className={styles.inlineSelect} value={stageFilter} onChange={event=>setStageFilter(event.target.value)}><option value="all">全部階段</option>{STAGES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className={styles.filterField}>案件狀態<select className={styles.inlineSelect} value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">全部狀態</option>{CASE_STATUSES.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className={styles.filterField}>負責業務<select className={styles.inlineSelect} value={assigneeFilter} onChange={event=>setAssigneeFilter(event.target.value)}><option value="all">全部負責人</option><option value="">未指派</option>{assignees.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label className={styles.filterField}>仲介<select className={styles.inlineSelect} value={agencyFilter} onChange={event=>setAgencyFilter(event.target.value)}><option value="all">全部仲介</option>{agenciesInCases.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label className={styles.filterField}><input type="checkbox" checked={overdueOnly} onChange={event=>setOverdueOnly(event.target.checked)}/>有逾期待辦</label><label className={styles.filterField}><input type="checkbox" checked={missingOnly} onChange={event=>setMissingOnly(event.target.checked)}/>有缺件待補</label>{filtersActive&&<button type="button" className={styles.smallButton} onClick={clearFilters}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 筆案件</span></div>{visible.length?<><div className={`${styles.tableWrap} ${styles.caseTable}`}><table><thead><tr><th>案件編號</th><th>工作者</th><th>雇主</th><th>負責業務</th><th>階段</th><th>狀態</th><th>待辦</th><th>操作</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{row.employer_name}</td><td>{row.assigned_member_name||'未指派'}</td><td>{stageLabel(row.stage)}</td><td><Status value={row.status} options={CASE_STATUSES}/></td><td>{row.open_task_count}/{row.task_count}</td><td><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></td></tr>)}</tbody></table></div><div className={styles.caseMobileList}>{visible.map(row=><article className={styles.caseMobileCard} key={`mobile-${row.id}`}><header><strong>{row.case_number}</strong><Status value={row.status} options={CASE_STATUSES}/></header><dl><div><dt>工作者</dt><dd>{row.worker_name}</dd></div><div><dt>雇主</dt><dd>{row.employer_name}</dd></div><div><dt>階段</dt><dd>{stageLabel(row.stage)}</dd></div><div><dt>負責業務</dt><dd>{row.assigned_member_name||'未指派'}</dd></div><div><dt>未完成待辦</dt><dd>{row.open_task_count}/{row.task_count}</dd></div></dl><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></article>)}</div></>:<Empty title={filtersActive?'找不到符合的案件':'尚無案件資料'} text={filtersActive?'請調整搜尋條件或清除篩選。':'建立雇主與工作者資料後，即可新增案件。'} action={filtersActive?'清除全部篩選':'新增案件'} onClick={filtersActive?clearFilters:add}/>}</section>
 }
 function JobOrderList({orders,assignments,routes,candidates,admin,agencies,agencyContacts,submit,update,onCreate,onEdit,onDelete,onChanged}) {
-  const [search,setSearch]=useState('');
+  const [search,setSearch]=useListMemoryState('admin-orders-search','');
   const orderStatusNames={open:['媒合中','open matching'],filled:['已額滿','filled'],cancelled:['已取消','cancelled']};
   const visibleOrders=orders.filter(order=>{const oa=assignments.filter(row=>Number(row.job_order_id)===Number(order.id));const routeRows=routes.filter(row=>oa.some(dispatch=>Number(dispatch.id)===Number(row.order_agency_id)));const people=candidates.filter(row=>Number(row.job_order_id)===Number(order.id));return matchesSearch([order.id,`#${order.id}`,order.employer_name,order.job_type,order.description,order.status,...(orderStatusNames[order.status]||[]),orderTitle(order,people),...oa.flatMap(row=>[row.taiwan_agency_name,row.broker_name]),...routeRows.map(row=>row.philippines_agency_name),...people.map(person=>person.worker_name)],search)});
-  return <section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋需求單編號、雇主、工作類型、仲介或人選"/><span className={styles.rowCount}>{visibleOrders.length} 張需求單</span>{admin&&<span className={styles.cellNote}>管理者可直接指派台灣仲介與菲律賓仲介，並指定台灣業務</span>}{admin&&<button type="button" className={styles.primaryButton} onClick={onCreate}><Plus size={16}/>新增需求單</button>}</div>{orders.length&&!visibleOrders.length?<Empty title="找不到符合的需求單" text="請調整關鍵字或清除搜尋。"/>:orders.length?<><div className={`${styles.tableWrap} ${styles.jobOrderWrap}`}><table className={styles.jobOrderTable}><thead><tr><th>需求單</th><th>雇主／工作類型</th><th>人數</th><th>台灣仲介機構／業務</th><th>菲律賓仲介</th><th>指定人選與面試</th><th>狀態</th>{admin&&<th>操作</th>}</tr></thead><tbody>{visibleOrders.map(order=>{const oa=assignments.filter(row=>Number(row.job_order_id)===Number(order.id));const routeRows=routes.filter(row=>oa.some(dispatch=>Number(dispatch.id)===Number(row.order_agency_id)));const people=candidates.filter(row=>Number(row.job_order_id)===Number(order.id));const manage=admin&&orderJourney(order,oa,routeRows,people).actionable;return <Fragment key={order.id}><tr className={manage?styles.jobOrderHasManage:undefined}><td>#{order.id}<small className={styles.cellNote}>{dateLabel(order.created_at)}</small></td><td><strong>{orderTitle(order,people)}</strong><small className={styles.cellNote}>{order.job_type}</small><small className={styles.cellNote}>{order.description||'未填工作條件'}</small></td><td>{order.headcount}</td><td>{oa.length?oa.map(row=><div key={row.id}>{row.taiwan_agency_name}<small className={styles.cellNote}>{row.broker_name?`業務：${row.broker_name}`:'未指定業務'}</small></div>):'尚未指派台灣仲介'}</td><td>{routeRows.length?routeRows.map(row=><div key={row.id}>{row.philippines_agency_name}</div>):'尚未指派菲律賓仲介'}</td><td>{people.length?people.map(person=><div key={person.id}>{person.worker_name} · {recommendationStatus(person)}{person.case_id?` · 案件 #${person.case_id}`:''}<HrCandidateDeposit candidate={person}/></div>):'尚無指定'}</td><td>{admin?<select className={styles.inlineSelect} value={order.status} onChange={event=>update({type:'job-order-admin-status',id:order.id,status:event.target.value})}><option value="open">媒合中</option><option value="filled">已額滿</option><option value="cancelled">已取消</option></select>:({open:'媒合中',filled:'已額滿',cancelled:'已取消'})[order.status]||order.status}</td>{admin&&<td><div className={styles.rowActions}><button type="button" className={styles.smallButton} onClick={()=>onEdit(order)}>編輯</button><button type="button" className={styles.smallButton} onClick={()=>onDelete(order)}>刪除</button></div></td>}</tr>{manage&&<tr className={styles.jobOrderManageRow}><td colSpan={8}><div className={styles.jobOrderManage}><OrderMatchingControls key={`${order.id}:${order.employer_agency_id||''}`} order={order} assignments={oa} routes={routeRows} agencies={agencies} agencyContacts={agencyContacts} submit={submit}/><HrOrderAssist order={order} assignments={oa} routes={routeRows} candidates={people} onChanged={onChanged}/></div></td></tr>}</Fragment>})}</tbody></table></div><div className={styles.jobOrderMobileList}>{visibleOrders.map(order=><JobOrderMobileCard key={order.id} order={order} assignments={assignments.filter(row=>Number(row.job_order_id)===Number(order.id))} routes={routes.filter(row=>Number(row.job_order_id)===Number(order.id))} candidates={candidates.filter(row=>Number(row.job_order_id)===Number(order.id))} admin={admin} agencies={agencies} agencyContacts={agencyContacts} submit={submit} update={update} onEdit={onEdit} onDelete={onDelete} onChanged={onChanged}/>)}</div></>:<Empty title="尚無媒合需求單" text="雇主建立需求並分派仲介後，需求單會顯示在這裡。" action={admin?'新增需求單':undefined} onClick={onCreate}/>}</section>}
+  return <section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋需求單編號、雇主、工作類型、仲介或人選"/><span className={styles.rowCount}>{visibleOrders.length} 張需求單</span>{admin&&<span className={styles.cellNote}>管理者可直接指派台灣仲介與菲律賓仲介，並指定台灣業務</span>}{admin&&<button type="button" className={styles.primaryButton} onClick={onCreate}><Plus size={16}/>新增需求單</button>}</div>{orders.length&&!visibleOrders.length?<Empty title="找不到符合的需求單" text="請調整關鍵字或清除搜尋。" action="清除搜尋" onClick={()=>setSearch('')}/>:orders.length?<><div className={`${styles.tableWrap} ${styles.jobOrderWrap}`}><table className={styles.jobOrderTable}><thead><tr><th>需求單</th><th>雇主／工作類型</th><th>人數</th><th>台灣仲介機構／業務</th><th>菲律賓仲介</th><th>指定人選與面試</th><th>狀態</th>{admin&&<th>操作</th>}</tr></thead><tbody>{visibleOrders.map(order=>{const oa=assignments.filter(row=>Number(row.job_order_id)===Number(order.id));const routeRows=routes.filter(row=>oa.some(dispatch=>Number(dispatch.id)===Number(row.order_agency_id)));const people=candidates.filter(row=>Number(row.job_order_id)===Number(order.id));const manage=admin&&orderJourney(order,oa,routeRows,people).actionable;return <Fragment key={order.id}><tr className={manage?styles.jobOrderHasManage:undefined}><td>#{order.id}<small className={styles.cellNote}>{dateLabel(order.created_at)}</small></td><td><strong>{orderTitle(order,people)}</strong><small className={styles.cellNote}>{order.job_type}</small><small className={styles.cellNote}>{order.description||'未填工作條件'}</small></td><td>{order.headcount}</td><td>{oa.length?oa.map(row=><div key={row.id}>{row.taiwan_agency_name}<small className={styles.cellNote}>{row.broker_name?`業務：${row.broker_name}`:'未指定業務'}</small></div>):'尚未指派台灣仲介'}</td><td>{routeRows.length?routeRows.map(row=><div key={row.id}>{row.philippines_agency_name}</div>):'尚未指派菲律賓仲介'}</td><td>{people.length?people.map(person=><div key={person.id}>{person.worker_name} · {recommendationStatus(person)}{person.case_id?` · 案件 #${person.case_id}`:''}<HrCandidateDeposit candidate={person}/></div>):'尚無指定'}</td><td>{admin?<select className={styles.inlineSelect} value={order.status} onChange={event=>update({type:'job-order-admin-status',id:order.id,status:event.target.value})}><option value="open">媒合中</option><option value="filled">已額滿</option><option value="cancelled">已取消</option></select>:({open:'媒合中',filled:'已額滿',cancelled:'已取消'})[order.status]||order.status}</td>{admin&&<td><div className={styles.rowActions}><button type="button" className={styles.smallButton} onClick={()=>onEdit(order)}>編輯</button><button type="button" className={styles.smallButton} onClick={()=>onDelete(order)}>刪除</button></div></td>}</tr>{manage&&<tr className={styles.jobOrderManageRow}><td colSpan={8}><div className={styles.jobOrderManage}><OrderMatchingControls key={`${order.id}:${order.employer_agency_id||''}`} order={order} assignments={oa} routes={routeRows} agencies={agencies} agencyContacts={agencyContacts} submit={submit}/><HrOrderAssist order={order} assignments={oa} routes={routeRows} candidates={people} onChanged={onChanged}/></div></td></tr>}</Fragment>})}</tbody></table></div><div className={styles.jobOrderMobileList}>{visibleOrders.map(order=><JobOrderMobileCard key={order.id} order={order} assignments={assignments.filter(row=>Number(row.job_order_id)===Number(order.id))} routes={routes.filter(row=>Number(row.job_order_id)===Number(order.id))} candidates={candidates.filter(row=>Number(row.job_order_id)===Number(order.id))} admin={admin} agencies={agencies} agencyContacts={agencyContacts} submit={submit} update={update} onEdit={onEdit} onDelete={onDelete} onChanged={onChanged}/>)}</div></>:<Empty title="尚無媒合需求單" text="雇主建立需求並分派仲介後，需求單會顯示在這裡。" action={admin?'新增需求單':undefined} onClick={onCreate}/>}</section>}
 function JobOrderMobileCard({order,assignments,routes,candidates,admin,agencies,agencyContacts,submit,update,onEdit,onDelete,onChanged}) {
   return <article className={styles.jobOrderCard}>
     <header className={styles.jobOrderCardHeader}><div><span>需求單 #{order.id} · {dateLabel(order.created_at)}</span><h3>{orderTitle(order,candidates)}</h3></div>{admin?<select className={styles.inlineSelect} aria-label="需求狀態" value={order.status} onChange={event=>update({type:'job-order-admin-status',id:order.id,status:event.target.value})}><option value="open">媒合中</option><option value="filled">已額滿</option><option value="cancelled">已取消</option></select>:<strong>{({open:'媒合中',filled:'已額滿',cancelled:'已取消'})[order.status]||order.status}</strong>}</header>
@@ -643,7 +657,7 @@ function ContactList({kind,rows,search,setSearch,update,add,edit,remove,document
         </summary>
         <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'employer',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{documents&&<button className={styles.smallButton} onClick={()=>documents(row)}>核准函</button>}{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
       </details></li>)}</ul>
-    </> : <Empty title={`尚無${kind}資料`} text="建立資料後可在新增案件時選用。" action={`新增${kind}`} onClick={add}/>}
+    </> : search.trim() ? <Empty title={`找不到符合的${kind}`} text="請調整關鍵字或清除搜尋。" action="清除搜尋" onClick={()=>setSearch('')}/> : <Empty title={`尚無${kind}資料`} text="建立資料後可在新增案件時選用。" action={`新增${kind}`} onClick={add}/>}
   </section>;
 }
 function WorkerLogModal({worker,close}) {
@@ -654,7 +668,7 @@ function WorkerLogModal({worker,close}) {
 
 function WorkerList({rows:allRows,search,setSearch,update,add,edit,resume,download,downloadingId,showLog,interview,consent,remove}) {
   const { lang } = useLanguage();
-  const [incompleteOnly,setIncompleteOnly]=useState(false);
+  const [incompleteOnly,setIncompleteOnly]=useListMemoryState('admin-workers-incomplete',false);
   // 履歷未完整：只看啟用中的工作者（停用的不用催）。待補欄位與右上角鈴鐺提醒用同一份規則。
   const missingOf=row=>row.status==='active'?workerMissingFields(row):[];
   const incompleteCount=allRows.filter(row=>missingOf(row).length).length;
@@ -673,7 +687,7 @@ function WorkerList({rows:allRows,search,setSearch,update,add,edit,resume,downlo
         </summary>
         <div className={styles.mobileRecordActions}><button className={styles.smallButton} onClick={()=>resume(row)}>履歷</button>{downloadButton(row)}{toolButtons(row)}{consent&&<button className={styles.smallButton} onClick={()=>consent(row)}>同意書</button>}{interview&&<button className={styles.smallButton} onClick={()=>interview(row)}>面試通知</button>}<button className={styles.smallButton} onClick={()=>edit(row)}>編輯</button><button className={styles.smallButton} onClick={()=>update({type:'worker',id:row.id,status:row.status==='active'?'inactive':'active'})}>{row.status==='active'?'停用':'啟用'}</button>{remove&&<button className={styles.smallButton} onClick={()=>remove(row)}>刪除</button>}</div>
       </details></li>)}</ul>
-    </> : <Empty title="尚無工作者資料" text="新增工作者後可建立案件並追蹤進度。" action="新增工作者" onClick={add}/>}
+    </> : (search.trim()||incompleteOnly) ? <Empty title="找不到符合的工作者" text="請調整關鍵字或清除篩選。" action="清除全部篩選" onClick={()=>{setSearch('');setIncompleteOnly(false);}}/> : <Empty title="尚無工作者資料" text="新增工作者後可建立案件並追蹤進度。" action="新增工作者" onClick={add}/>}
   </section>;
 }
 // 系統管理者直接發送面試通知給工作者（LINE／Email，語言依工作者設定）。時間一律以台灣時間輸入。
@@ -767,7 +781,7 @@ function WorkerResumeModal({worker,update,close}) {
     if(succeeded)close();
   }
   async function clearResume() {
-    if(!(await hrConfirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang),{lang})))return;
+    if(!(await hrConfirm(translateHrText(`確定清除「${worker.name}」的整份履歷？工作者資料與案件紀錄不會刪除。`,lang),{lang,confirmLabel:translateHrText('清除履歷',lang)})))return;
     setSaving(true);setError('');
     const succeeded=await update({type:'worker-resume',id:worker.id,clear:true});
     setSaving(false);
@@ -790,9 +804,9 @@ function WorkerResumeModal({worker,update,close}) {
   </section></div>;
 }
 function TaskList({rows,cases,search,setSearch,update,saving,add}) {
-  const [statusFilter,setStatusFilter]=useState('open');
-  const [categoryFilter,setCategoryFilter]=useState('all');
-  const [dueFilter,setDueFilter]=useState('all');
+  const [statusFilter,setStatusFilter]=useListMemoryState('admin-tasks-status','open');
+  const [categoryFilter,setCategoryFilter]=useListMemoryState('admin-tasks-category','all');
+  const [dueFilter,setDueFilter]=useListMemoryState('admin-tasks-due','all');
   const today=new Date().toLocaleDateString('en-CA');
   const visible=rows.filter(row=>{
     const due=row.due_date?String(row.due_date).slice(0,10):'';
@@ -801,11 +815,15 @@ function TaskList({rows,cases,search,setSearch,update,saving,add}) {
       &&(categoryFilter==='all'||row.category===categoryFilter)&&matchesDue;
   });
   const filtersActive=Boolean(search)||statusFilter!=='open'||categoryFilter!=='all'||dueFilter!=='all';
-  return <section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋待辦、案件編號或工作者"/><label className={styles.filterField}>狀態<select className={styles.inlineSelect} value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="open">未完成</option>{TASK_STATUSES.map(([value,label])=><option value={value} key={value}>{label}</option>)}<option value="all">全部狀態</option></select></label><label className={styles.filterField}>分類<select className={styles.inlineSelect} value={categoryFilter} onChange={event=>setCategoryFilter(event.target.value)}><option value="all">全部分類</option>{TASK_CATEGORIES.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label><label className={styles.filterField}>期限<select className={styles.inlineSelect} value={dueFilter} onChange={event=>setDueFilter(event.target.value)}><option value="all">所有期限</option><option value="overdue">已逾期</option><option value="today">今天到期</option><option value="upcoming">未來到期</option><option value="unscheduled">未設定期限</option></select></label>{filtersActive&&<button type="button" className={styles.smallButton} onClick={()=>{setSearch('');setStatusFilter('open');setCategoryFilter('all');setDueFilter('all')}}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 筆待辦</span><button className={styles.primaryButton} disabled={!cases.length} onClick={add}><Plus size={16}/>新增待辦</button></div>{visible.length?<div className={styles.tableWrap}><table><thead><tr><th>待辦事項</th><th>案件</th><th>工作者</th><th>分類</th><th>期限</th><th>狀態</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td><strong>{row.title}</strong>{row.notes&&<small className={styles.cellNote}>{row.notes}</small>}</td><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{statusLabel(row.category,TASK_CATEGORIES)}</td><td>{dateLabel(row.due_date)}</td><td><select className={styles.inlineSelect} value={row.status} disabled={saving} onChange={event=>update({type:'task',id:row.id,status:event.target.value})}>{TASK_STATUSES.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></td></tr>)}</tbody></table></div>:<Empty title={filtersActive?'找不到符合的待辦':'尚無工作待辦'} text={filtersActive?'請調整搜尋條件或清除篩選。':'在案件中新增文件、體檢、訓練或其他待辦。'} action={!filtersActive&&cases.length?'新增待辦':null} onClick={add}/>}</section>
+  return <section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋待辦、案件編號或工作者"/><label className={styles.filterField}>狀態<select className={styles.inlineSelect} value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="open">未完成</option>{TASK_STATUSES.map(([value,label])=><option value={value} key={value}>{label}</option>)}<option value="all">全部狀態</option></select></label><label className={styles.filterField}>分類<select className={styles.inlineSelect} value={categoryFilter} onChange={event=>setCategoryFilter(event.target.value)}><option value="all">全部分類</option>{TASK_CATEGORIES.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label><label className={styles.filterField}>期限<select className={styles.inlineSelect} value={dueFilter} onChange={event=>setDueFilter(event.target.value)}><option value="all">所有期限</option><option value="overdue">已逾期</option><option value="today">今天到期</option><option value="upcoming">未來到期</option><option value="unscheduled">未設定期限</option></select></label>{filtersActive&&<button type="button" className={styles.smallButton} onClick={()=>{setSearch('');setStatusFilter('open');setCategoryFilter('all');setDueFilter('all')}}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 筆待辦</span><button className={styles.primaryButton} disabled={!cases.length} onClick={add}><Plus size={16}/>新增待辦</button></div>{visible.length?<div className={styles.tableWrap}><table><thead><tr><th>待辦事項</th><th>案件</th><th>工作者</th><th>分類</th><th>期限</th><th>狀態</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td><strong>{row.title}</strong>{row.notes&&<small className={styles.cellNote}>{row.notes}</small>}</td><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{statusLabel(row.category,TASK_CATEGORIES)}</td><td>{dateLabel(row.due_date)}</td><td><select className={styles.inlineSelect} value={row.status} disabled={saving} onChange={event=>update({type:'task',id:row.id,status:event.target.value})}>{TASK_STATUSES.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></td></tr>)}</tbody></table></div>:<Empty title={filtersActive?'找不到符合的待辦':'尚無工作待辦'} text={filtersActive?'請調整搜尋條件或清除篩選。':'在案件中新增文件、體檢、訓練或其他待辦。'} action={filtersActive?'清除全部篩選':cases.length?'新增待辦':null} onClick={filtersActive?()=>{setSearch('');setStatusFilter('open');setCategoryFilter('all');setDueFilter('all');}:add}/>}</section>
 }
 function DocumentList({rows,submissions,cases,review,addSubmission,addRequirement,search,setSearch,focusWorkerId=null,focusKey=0}) {
-  const [previewItems,setPreviewItems]=useState(null);
+  // 連續審核工作台（第三輪第 8 項）：預覽開啟時記下待審佇列（id 順序快照），
+  // 在 modal 內核准／退回後直接跳下一份，不用關掉再開下一份。
+  const [previewQueue,setPreviewQueue]=useState(null); // { ids, index }
   const [previewIndex,setPreviewIndex]=useState(0);
+  const [reviewingId,setReviewingId]=useState(null);
+  const [batchApproveIds,setBatchApproveIds]=useState({});
   const [rejectRow,setRejectRow]=useState(null);
   const [rejectReason,setRejectReason]=useState('');
   const [rejectError,setRejectError]=useState('');
@@ -814,7 +832,7 @@ function DocumentList({rows,submissions,cases,review,addSubmission,addRequiremen
   const rejectDialogRef=useRef(null);
   const previewDialogRef=useRef(null);
   const handleRejectKeyDown=useHrDialog(rejectDialogRef,()=>{setRejectRow(null);setRejectError('')});
-  const handlePreviewKeyDown=useHrDialog(previewDialogRef,()=>setPreviewItems(null));
+  const handlePreviewKeyDown=useHrDialog(previewDialogRef,()=>setPreviewQueue(null));
   useEffect(()=>{
     if(rejectRow)reasonInput.current?.focus();
     else if(rejectTrigger.current){rejectTrigger.current.focus();rejectTrigger.current=null;}
@@ -830,14 +848,38 @@ function DocumentList({rows,submissions,cases,review,addSubmission,addRequiremen
       {row.review_reason&&row.applicable&&row.status==='returned'&&<p className="return-note">補件原因：{row.review_reason}</p>}
       {row.status==='submitted'&&history[0]?.precheck&&<HrDocumentPrecheck submissionId={history[0].id} check={history[0].precheck}/>}
       {history.length>0&&<div className="document-history">{history.slice(0,1).map(historyRow)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(historyRow)}</details>}</div>}
+      {canBatchApprove(row)&&<label className="batch-approve-check"><input type="checkbox" checked={Boolean(batchApproveIds[row.id])} disabled={reviewingId!=null} onChange={event=>setBatchApproveIds(current=>({...current,[row.id]:event.target.checked}))}/> 預檢通過，加入批次核准</label>}
       <div className="document-actions">
-        {history[0]?.original_filename&&<><button type="button" className="table-action" onClick={()=>{setPreviewItems(history);setPreviewIndex(0)}}>預覽 ({history.length})</button><button type="button" className="table-action" onClick={()=>{window.location.assign(`/api/hr/documents/${history[0].id}`)}}>下載</button></>}
+        {history[0]?.original_filename&&<><button type="button" className="table-action" onClick={()=>openPreview(row)}>預覽 ({history.length})</button><button type="button" className="table-action" onClick={()=>{window.location.assign(`/api/hr/documents/${history[0].id}`)}}>下載</button></>}
         {row.status!=='approved'&&row.applicable&&<button type="button" className="table-action" onClick={()=>addSubmission(row)}>{row.status==='submitted'?'新增版本':'上傳文件'}</button>}
-        {row.status==='submitted'&&<><button type="button" className="table-action" onClick={()=>decide(row,'approved')}>核准文件</button><button type="button" className="table-action" onClick={event=>decide(row,'returned',event.currentTarget)}>退回補件</button></>}
+        {row.status==='submitted'&&<><button type="button" className="table-action" disabled={reviewingId!=null} onClick={()=>decide(row,'approved')}>{reviewingId===row.id?'儲存中…':'核准文件'}</button><button type="button" className="table-action" disabled={reviewingId!=null} onClick={event=>decide(row,'returned',event.currentTarget)}>退回補件</button></>}
       </div>
     </div>;
   };
   const filtersActive=Boolean(search);
+  const openPreview=row=>{
+    const ids=row.status==='submitted'?visible.filter(item=>item.status==='submitted').map(item=>item.id):[row.id];
+    setPreviewQueue({ids,index:Math.max(0,ids.indexOf(row.id))});
+    setPreviewIndex(0);
+  };
+  const previewRow=previewQueue?rows.find(row=>Number(row.id)===Number(previewQueue.ids[previewQueue.index])):null;
+  const previewItems=previewRow?submissions.filter(item=>Number(item.requirement_id)===Number(previewRow.id)):null;
+  const rowsById=new Map(rows.map(row=>[Number(row.id),row]));
+  // 審完一份往下一份待審走；沒有下一份就關閉預覽。回傳是否還有下一份。
+  const advancePreview=()=>{
+    if(!previewQueue)return false;
+    const next=nextPendingIndex(previewQueue.ids,previewQueue.index,rowsById);
+    if(next<0){setPreviewQueue(null);return false;}
+    setPreviewQueue({...previewQueue,index:next});
+    setPreviewIndex(0);
+    return true;
+  };
+  const approveRow=async row=>{
+    if(reviewingId!=null)return false;
+    setReviewingId(row.id);
+    try{return Boolean(await review({type:'review',submissionId:row.latest_submission_id,decision:'approved',reason:''}));}
+    finally{setReviewingId(null);}
+  };
   const decide=(row,decision,trigger)=>{
     if(decision==='returned'){
       rejectTrigger.current=trigger;
@@ -846,17 +888,36 @@ function DocumentList({rows,submissions,cases,review,addSubmission,addRequiremen
       setRejectError('');
       return;
     }
-    void review({type:'review',submissionId:row.latest_submission_id,decision,reason:''});
+    void approveRow(row);
   };
   async function returnForCorrection(event) {
     event.preventDefault();
     const reason=rejectReason.trim();
     if(!reason){setRejectError('請填寫補件原因。');return;}
-    const saved=await review({type:'review',submissionId:rejectRow.latest_submission_id,decision:'returned',reason});
-    if(saved){setRejectRow(null);setRejectReason('');setRejectError('');}
+    if(reviewingId!=null)return;
+    setReviewingId(rejectRow.id);
+    let saved=false;
+    try{saved=Boolean(await review({type:'review',submissionId:rejectRow.latest_submission_id,decision:'returned',reason}));}
+    finally{setReviewingId(null);}
+    if(saved){
+      const fromPreview=previewRow&&Number(previewRow.id)===Number(rejectRow.id);
+      setRejectRow(null);setRejectReason('');setRejectError('');
+      if(fromPreview)advancePreview();
+    }
+  }
+  const batchCandidates=batchApproveCandidates(visible);
+  const batchSelected=visible.filter(row=>batchApproveIds[row.id]&&canBatchApprove(row));
+  async function batchApprove(){
+    if(!batchSelected.length||reviewingId!=null)return;
+    const failed={};
+    for(const row of batchSelected){
+      const ok=await approveRow(row);
+      if(!ok)failed[row.id]=true;
+    }
+    setBatchApproveIds(failed);
   }
   const commonReasons=['檔案模糊，請重新上傳清晰版本','資料不完整，請補齊缺漏內容','檔案格式錯誤，請重新上傳 PDF、JPG 或 PNG','文件已過期，請提供有效文件'];
-  return <><section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋文件、案件、人員或退回原因"/>{filtersActive&&<button type="button" className={styles.smallButton} onClick={()=>setSearch('')}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 項文件要求</span><button className={styles.primaryButton} disabled={!cases.length} onClick={addRequirement}><Plus size={16}/>新增文件要求</button></div>{visible.length?<><PortalStyles/><div className="hr-member-shell hr-embedded"><div className="hr-member-card"><HrDocumentReviewList workers={reviewWorkers} requirements={visible} renderItem={renderItem} focusWorkerId={focusWorkerId} focusFilter={focusWorkerId!=null?'submitted':null} focusKey={focusKey}/></div></div></>:<Empty title={filtersActive?'找不到符合條件的文件':'目前沒有文件項目'} text={filtersActive?'請調整篩選條件或清除全部篩選。':'案件建立時會新增完整收件清單；其他文件可在這裡新增。'} action={!filtersActive&&cases.length?'新增文件要求':null} onClick={addRequirement}/>}</section>{rejectRow&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget){setRejectRow(null);setRejectError('');}}}><section ref={rejectDialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="return-document-title" onKeyDown={handleRejectKeyDown}><header className={styles.modalHeader}><div><span className={styles.kicker}>文件審核</span><h2 id="return-document-title">退回文件並要求補件</h2><p className={styles.formHint}>{rejectRow.case_number} · {rejectRow.worker_name} · {rejectRow.name}</p></div><button type="button" className={styles.iconButton} onClick={()=>{setRejectRow(null);setRejectError('');}} aria-label="關閉">×</button></header><form onSubmit={returnForCorrection}><p className={styles.formHint}>工作者會看到這段說明，請具體指出需要修正或補交的內容。</p><div className={styles.reasonChoices} aria-label="常用補件原因">{commonReasons.map(reason=><button type="button" key={reason} className={styles.smallButton} onClick={()=>{setRejectReason(reason);setRejectError('');}}>{reason}</button>)}</div><label className={styles.field} htmlFor="document-return-reason">補件原因（必填）<textarea ref={reasonInput} id="document-return-reason" rows="4" maxLength={1000} required value={rejectReason} onChange={event=>{setRejectReason(event.target.value);setRejectError('');}}/></label>{rejectError&&<p className={styles.formError} role="alert">{rejectError}</p>}<div className={styles.modalActions}><button type="button" className={styles.secondaryButton} onClick={()=>{setRejectRow(null);setRejectError('');}}>取消</button><button type="submit" className={styles.primaryButton}>退回並通知</button></div></form></section></div>}{previewItems&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)setPreviewItems(null)}}><section ref={previewDialogRef} tabIndex={-1} className={`${styles.modal} ${styles.documentPreview}`} role="dialog" aria-modal="true" aria-label="文件預覽" onKeyDown={handlePreviewKeyDown}><header className={styles.modalHeader}><div><h2>文件預覽</h2><p className={styles.previewFilename}>{previewItems[previewIndex]?.original_filename} · 第 {previewItems[previewIndex]?.version_number} 版</p></div><button className={styles.iconButton} onClick={()=>setPreviewItems(null)} aria-label="關閉"><X size={18}/></button></header><nav className={styles.previewVersions} aria-label="文件版本">{previewItems.map((item,index)=><button key={item.id} className={index===previewIndex?styles.previewVersionActive:''} onClick={()=>setPreviewIndex(index)}>第 {item.version_number} 版{item.original_filename&&<small>{item.original_filename}</small>}</button>)}</nav>{/^(application\/pdf|image\/)/i.test(previewItems[previewIndex]?.content_type||'')?<iframe className={styles.documentFrame} title={`預覽 ${previewItems[previewIndex]?.original_filename}`} src={`/api/hr/documents/${previewItems[previewIndex].id}?preview=1`}/>:<div className={styles.previewUnsupported}>此檔案格式無法直接預覽。<a className={styles.smallButton} href={`/api/hr/documents/${previewItems[previewIndex].id}`}>下載文件</a></div>}</section></div>}</>;
+  return <><section className={styles.panel}><div className={styles.listToolbar}><SearchBar value={search} onChange={setSearch} placeholder="搜尋文件、案件、人員或退回原因"/>{filtersActive&&<button type="button" className={styles.smallButton} onClick={()=>setSearch('')}>清除全部篩選</button>}<span className={styles.rowCount}>{visible.length} 項文件要求</span><button className={styles.primaryButton} disabled={!cases.length} onClick={addRequirement}><Plus size={16}/>新增文件要求</button></div>{visible.length?<><PortalStyles/><div className="hr-member-shell hr-embedded"><div className="hr-member-card"><HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} busy={reviewingId!=null} onSelectAll={()=>setBatchApproveIds(Object.fromEntries(batchCandidates.map(row=>[row.id,true])))} onClear={()=>setBatchApproveIds({})} onApprove={batchApprove}/><HrDocumentReviewList workers={reviewWorkers} requirements={visible} renderItem={renderItem} focusWorkerId={focusWorkerId} focusFilter={focusWorkerId!=null?'submitted':null} focusKey={focusKey}/></div></div></>:<Empty title={filtersActive?'找不到符合條件的文件':'目前沒有文件項目'} text={filtersActive?'請調整篩選條件或清除全部篩選。':'案件建立時會新增完整收件清單；其他文件可在這裡新增。'} action={filtersActive?'清除全部篩選':cases.length?'新增文件要求':null} onClick={filtersActive?()=>setSearch(''):addRequirement}/>}</section>{rejectRow&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget){setRejectRow(null);setRejectError('');}}}><section ref={rejectDialogRef} tabIndex={-1} className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="return-document-title" onKeyDown={handleRejectKeyDown}><header className={styles.modalHeader}><div><span className={styles.kicker}>文件審核</span><h2 id="return-document-title">退回文件並要求補件</h2><p className={styles.formHint}>{rejectRow.case_number} · {rejectRow.worker_name} · {rejectRow.name}</p></div><button type="button" className={styles.iconButton} onClick={()=>{setRejectRow(null);setRejectError('');}} aria-label="關閉">×</button></header><form onSubmit={returnForCorrection}><p className={styles.formHint}>工作者會看到這段說明，請具體指出需要修正或補交的內容。</p><div className={styles.reasonChoices} aria-label="常用補件原因">{commonReasons.map(reason=><button type="button" key={reason} className={styles.smallButton} onClick={()=>{setRejectReason(reason);setRejectError('');}}>{reason}</button>)}</div><label className={styles.field} htmlFor="document-return-reason">補件原因（必填）<textarea ref={reasonInput} id="document-return-reason" rows="4" maxLength={1000} required value={rejectReason} onChange={event=>{setRejectReason(event.target.value);setRejectError('');}}/></label>{rejectError&&<p className={styles.formError} role="alert">{rejectError}</p>}<div className={styles.modalActions}><button type="button" className={styles.secondaryButton} onClick={()=>{setRejectRow(null);setRejectError('');}}>取消</button><button type="submit" className={styles.primaryButton} disabled={reviewingId!=null}>{reviewingId!=null?'儲存中…':'退回並通知'}</button></div></form></section></div>}{previewItems&&previewRow&&<div className={styles.modalBackdrop} onMouseDown={event=>{if(event.target===event.currentTarget)setPreviewQueue(null)}}><section ref={previewDialogRef} tabIndex={-1} className={`${styles.modal} ${styles.documentPreview}`} role="dialog" aria-modal="true" aria-label="文件預覽" onKeyDown={handlePreviewKeyDown}><header className={styles.modalHeader}><div><h2>文件預覽</h2><p className={styles.previewFilename}>{previewRow.worker_name} · {previewRow.name} · {previewItems[previewIndex]?.original_filename} · 第 {previewItems[previewIndex]?.version_number} 版{previewQueue.ids.length>1?` · 待審第 ${previewQueue.index+1} / ${previewQueue.ids.length} 份`:''}</p></div><button className={styles.iconButton} onClick={()=>setPreviewQueue(null)} aria-label="關閉"><X size={18}/></button></header><nav className={styles.previewVersions} aria-label="文件版本">{previewItems.map((item,index)=><button key={item.id} className={index===previewIndex?styles.previewVersionActive:''} onClick={()=>setPreviewIndex(index)}>第 {item.version_number} 版{item.original_filename&&<small>{item.original_filename}</small>}</button>)}</nav>{/^(application\/pdf|image\/)/i.test(previewItems[previewIndex]?.content_type||'')?<iframe className={styles.documentFrame} title={`預覽 ${previewItems[previewIndex]?.original_filename}`} src={`/api/hr/documents/${previewItems[previewIndex].id}?preview=1`}/>:<div className={styles.previewUnsupported}>此檔案格式無法直接預覽。<a className={styles.smallButton} href={`/api/hr/documents/${previewItems[previewIndex].id}`}>下載文件</a></div>}{previewRow.status==='submitted'&&previewItems[0]?.precheck&&<HrDocumentPrecheck submissionId={previewItems[0].id} check={previewItems[0].precheck}/>}<div className={styles.modalActions}>{previewRow.status==='submitted'?<><button type="button" className={styles.secondaryButton} disabled={reviewingId!=null} onClick={event=>decide(previewRow,'returned',event.currentTarget)}>退回補件</button><button type="button" className={styles.primaryButton} disabled={reviewingId!=null} onClick={async()=>{if(await approveRow(previewRow))advancePreview();}}>{reviewingId!=null?'儲存中…':'核准並看下一份'}</button></>:<span className={styles.formHint}>這份文件目前不是待審核狀態。</span>}<button type="button" className={styles.secondaryButton} disabled={reviewingId!=null||nextPendingIndex(previewQueue.ids,previewQueue.index,rowsById)<0} onClick={advancePreview}>下一份</button><button type="button" className={styles.secondaryButton} onClick={()=>setPreviewQueue(null)}>關閉</button></div></section></div>}</>;
 }
 // 案件進度：必要文件備齊 → 訓練中心排訓練 → 菲律賓仲介辦 OEC 與簽證 → 抵台後台灣仲介排體檢並辦在台文件。
 function WorkflowList({rows,requirements,steps,enrollments,certifications,update,saving,search,setSearch}) {
@@ -865,10 +926,9 @@ function WorkflowList({rows,requirements,steps,enrollments,certifications,update
 function MemberList({rows,trashed=[],update,review,edit,manageAdmin,isRootAdmin,deleteMember,restoreMember,purgeMember,saving,search,setSearch,initialTypeFilter=null}) {
   const {lang}=useLanguage();
   const roleNames=MEMBER_ROLE_NAMES;
-  const [typeFilter,setTypeFilter]=useState('all');
+  const [typeFilter,setTypeFilter]=useListMemoryState('admin-members-type','all');
   // 佇列「待審核會員申請」查看全部帶入待審篩選。
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- 外部定位參數同步
-  useEffect(()=>{if(initialTypeFilter)setTypeFilter(initialTypeFilter);},[initialTypeFilter]);
+  useEffect(()=>{if(initialTypeFilter)setTypeFilter(initialTypeFilter);},[initialTypeFilter,setTypeFilter]);
   const activeFilter=MEMBER_TYPE_FILTERS.find(item=>item.key===typeFilter)||MEMBER_TYPE_FILTERS[0];
   const visibleRows=rows.filter(activeFilter.match);
   const pending=visibleRows.filter(row=>!row.role).length;
@@ -885,7 +945,7 @@ function MemberList({rows,trashed=[],update,review,edit,manageAdmin,isRootAdmin,
         <span className={styles.mobileRecordDetails}><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>登入 Email</span><span className={styles.mobileRecordValue}>{row.email||'LINE 登入'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>申請類型</span><span className={styles.mobileRecordValue}>{roleNames[row.requested_role]||'—'}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>會員類型</span><span className={styles.mobileRecordValue}>{memberTypeLabel(row)}</span></span><span className={styles.mobileRecordField}><span className={styles.mobileRecordLabel}>所屬仲介</span><span className={styles.mobileRecordValue}>{memberUnitLabel(row)}</span></span></span>
       </summary>
       <div className={styles.mobileRecordActions}>{(isRootAdmin||!(row.role==='system_admin'||row.admin_scope==='system'))&&<button className={styles.smallButton} onClick={()=>edit(row)}>編輯資料</button>}{manageAdmin&&(isRootAdmin||!(row.role==='system_admin'||row.admin_scope==='system'))&&<button className={styles.smallButton} onClick={()=>edit({...row,modalType:'member-admin-scope'})}>管理權限</button>}{manageAdmin&&(isRootAdmin||!(row.role==='system_admin'||row.admin_scope==='system'))&&<button className={styles.smallButton} onClick={()=>review(row)}>{row.role?'變更類型':'審核／指派'}</button>}{(isRootAdmin||!(row.role==='system_admin'||row.admin_scope==='system'))&&<button className={styles.smallButton} onClick={()=>update({type:'member',id:row.id,active:!row.active})}>{lang==='en'?(row.active?'Deactivate account':'Activate account'):(row.active?'停用帳號':'啟用帳號')}</button>}{manageAdmin&&!row.protected_admin&&<button className={styles.smallButton} disabled={saving} onClick={()=>deleteMember(row)}>刪除帳號</button>}</div>
-    </details></li>)}</ul></>:(search.trim()||typeFilter!=='all')?<Empty title="找不到符合的會員帳號" text="請調整關鍵字或清除搜尋。"/>:<Empty title="尚無一般會員帳號" text="會員登入並申請類型後會列於此，管理者可審核並指派所屬仲介。"/>}
+    </details></li>)}</ul></>:(search.trim()||typeFilter!=='all')?<Empty title="找不到符合的會員帳號" text="請調整關鍵字或清除篩選。" action="清除全部篩選" onClick={()=>{setSearch('');setTypeFilter('all');}}/>:<Empty title="尚無一般會員帳號" text="會員登入並申請類型後會列於此，管理者可審核並指派所屬仲介。"/>}
   </section>
   {trashedRows.length>0&&<section className={styles.panel}><div className={styles.panelHeader}><div><h2>已刪除帳號</h2><p>這些帳號已停止登入，資料（履歷、文件、進度）都還保留。可以還原，或永久刪除；永久刪除後無法復原。</p></div><span className={styles.rowCount}>{trashedRows.length}</span></div><div className={`${styles.tableWrap} ${styles.desktopRecordTable}`}><table><thead><tr><th>會員</th><th>登入 Email</th><th>會員類型</th><th>刪除時間</th><th>操作</th></tr></thead><tbody>{trashedRows.map(row=><tr key={row.id}><td><strong>{row.display_name}</strong></td><td>{row.email||'LINE 登入'}</td><td>{memberTypeLabel(row)}</td><td>{new Date(row.deleted_at).toLocaleString(localeFor(lang))}</td><td><div className={styles.rowActions}><button className={styles.smallButton} disabled={saving} onClick={()=>restoreMember(row)}>還原</button>{!row.protected_admin&&<button className={styles.smallButton} style={{color:'#b42318',borderColor:'#f1c0bb'}} disabled={saving} onClick={()=>purgeMember(row)}>永久刪除</button>}</div></td></tr>)}</tbody></table></div><ul className={styles.mobileRecords}>{trashedRows.map(row=><li className={styles.mobileRecordItem} key={`deleted-mobile-${row.id}`}><details className={styles.mobileRecordCard}>
     <summary className={styles.mobileRecordSummary}><span className={styles.mobileRecordHeader}><span className={styles.mobileRecordName}>{row.display_name}</span><span className={styles.deletedTag}>已刪除</span><span aria-hidden="true" className={styles.mobileDisclosureIcon}>⌄</span></span>
@@ -896,7 +956,7 @@ function MemberList({rows,trashed=[],update,review,edit,manageAdmin,isRootAdmin,
 }
 function MemberStatus({row}) {return <span className={`${styles.status} ${!row.role?styles.statusWarn:row.active?styles.statusOpen:styles.statusNeutral}`}>{memberStatusLabel(row)}</span>}
 function Status({value,options}) {return <span className={`${styles.status} ${value==='closed'||value==='done'||value==='active'||value==='approved'?styles.statusOpen:value==='returned'?styles.statusDanger:value==='blocked'||value==='on_hold'?styles.statusWarn:styles.statusNeutral}`}>{statusLabel(value,options)}</span>}
-function Empty({title,text,action,onClick}) {return <div className={styles.empty}><span><ClipboardList size={21}/></span><strong>{title}</strong><p>{text}</p>{action&&<button className={styles.primaryButton} onClick={onClick}><Plus size={16}/>{action}</button>}</div>}
+function Empty({title,text,action,onClick}) {return <div className={styles.empty}><span><ClipboardList size={21}/></span><strong>{title}</strong><p>{text}</p>{action&&<button type="button" className={styles.primaryButton} onClick={onClick}>{!action.startsWith('清除')&&<Plus size={16}/>}{action}</button>}</div>}
 
 function EntryModal({type,data,record,defaultCaseId,isRootAdmin,close,submit,saving}) {
   const dialogRef=useRef(null);

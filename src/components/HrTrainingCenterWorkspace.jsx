@@ -15,6 +15,7 @@ import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
 import { pickLang } from '@/lib/language';
+import { formatMoney } from '@/lib/hr-money';
 import { tlText } from '@/lib/language';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import HrMobileNavMore from '@/components/HrMobileNavMore';
@@ -29,10 +30,10 @@ import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-cent
 const GROUP_ICONS = { today: ClipboardCheck, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, more: Ellipsis };
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
-// 課程費用顯示：幣別代碼 + 千分位，例如「PHP 35,000」；沒填費用顯示「—」。
+// 課程費用顯示：全站統一金額格式（₱35,000／NT$35,000）；沒填費用顯示「—」。
 const PAYMENT_METHOD_OPTIONS = [['cash', '現金'], ['bank_transfer', '銀行轉帳'], ['gcash', 'GCash'], ['other', '其他']];
-const moneyText = (amount, currency) => `${currency || 'PHP'} ${Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-const feeText = row => row.fee == null ? '—' : `${row.currency || 'PHP'} ${Number(row.fee).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+const moneyText = (amount, currency) => formatMoney(amount, currency || 'PHP');
+const feeText = row => row.fee == null ? '—' : formatMoney(row.fee, row.currency || 'PHP');
 // 例句每行一句：「中文 | 拼音 | 英文」。拼音與英文可省略。
 const exampleLines = text => String(text || '').split('\n').map(line => line.trim()).filter(Boolean).map(line => line.split(/\s*[|｜]\s*/));
 const dateText = value => value ? String(value).slice(0, 10) : '—';
@@ -215,7 +216,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     finally { setSaving(false); }
   }
   async function remove(resource, id, label) {
-    if (!(await hrConfirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang), { lang }))) return;
+    if (!(await hrConfirm(translateHrText(`確定刪除「${label}」？此操作無法復原。`, lang), { lang, confirmLabel: pickLang(lang, '刪除', 'Delete', 'Tanggalin') }))) return;
     setSaving(true);
     try { await request('DELETE', null, `?resource=${resource}&id=${encodeURIComponent(id)}`); await load(centerId); setMessage({ type: 'success', text: `已刪除「${label}」` }); }
     catch (error) { setMessage({ type: 'error', text: error.message }); }

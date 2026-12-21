@@ -51,7 +51,8 @@ test('首頁數字一致：仲介看到已排定的面試；工作者的待辦�
 test('來台程序：案件清單可開合、可搜尋，只有一件時直接展開', () => {
   assert.ok(portal.includes('const open=openProcessCases[caseItem.id]??workerCases.length===1;'));
   assert.ok(portal.includes('className="process-case-toggle" aria-expanded={open}'));
-  assert.ok(portal.includes('{workerCases.length>3&&<label className="process-case-search">'));
+  // 第三輪第 12 項：搜尋欄常駐，不再依案件筆數消失。
+  assert.ok(portal.includes('<HrSearchBar value={processCaseQuery}'));
   assert.ok(portal.includes('<h2>來台程序</h2>'));
 });
 

@@ -15,6 +15,7 @@ import { applyAutoStep, deriveAutoSteps } from '@/lib/hr-worker-progress-auto';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { ensureWorkerProgressSchema } from '@/lib/hr-schema';
 import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
+import { syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 
 // 菲律賓仲介（與系統管理者）管理「底下工作者」的文件審核與進度安排；訓練中心只能更新「訓練」狀態。
 // 文件的審核、適用性切換、上傳與預覽沿用既有 API（/api/hr、/api/hr/documents）；
@@ -91,6 +92,20 @@ export async function GET(request, { params }) {
       optionalRows(`SELECT to_char(c.training_start_date,'YYYY-MM-DD') AS start, to_char(c.training_end_date,'YYYY-MM-DD') AS "end"
         FROM hr_tc_enrollments e JOIN hr_tc_classes c ON c.id=e.class_id WHERE e.worker_id=$1`, [workerId]),
     ]);
+    // 核准函發文日（單一來源）：需求單發文日優先，其次雇主文件核准日期。
+    const approvalRows = await optionalRows(`SELECT to_char(COALESCE(
+        (SELECT o.issue_date FROM hr_job_order_candidates cand
+           JOIN hr_job_order_routes r ON r.id=cand.route_id
+           JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+           JOIN hr_job_orders o ON o.id=oa.job_order_id
+           JOIN hr_cases c ON c.id=cand.case_id
+          WHERE c.worker_id=$1 AND c.status<>'closed' AND o.issue_date IS NOT NULL
+          ORDER BY o.updated_at DESC LIMIT 1),
+        (SELECT d.approval_date FROM hr_employer_documents d
+           JOIN hr_cases c ON c.employer_id=d.employer_id
+          WHERE c.worker_id=$1 AND c.status<>'closed' AND d.doc_type='approval_letter' AND d.approval_date IS NOT NULL
+          ORDER BY d.created_at DESC LIMIT 1)
+      ),'YYYY-MM-DD') AS approval_date`, [workerId]);
 
     // OCR 預檢提示（審核用）：訓練中心看不到
     const { submissions: checkedSubmissions } = await attachDocumentChecks(pool, { principal, submissions, workerAgencyOf: () => access.worker.agency_id });
@@ -115,14 +130,16 @@ export async function GET(request, { params }) {
       const key = Number(item.requirement_id);
       if (!approvedAt.has(key) || new Date(item.reviewed_at) > new Date(approvedAt.get(key))) approvedAt.set(key, item.reviewed_at);
     }
+    const workerStepMap = new Map(workerSteps.map(item => [item.step_key, item]));
+    const caseStepMap = new Map(caseSteps.map(item => [item.step_key, item]));
+    const medicalStep = pickLatestStep(workerStepMap.get('medical'), caseStepMap.get('medical'));
     const autoSteps = deriveAutoSteps({
       documents: documents.map(item => ({ name: item.name, required: item.required, applicable: item.applicable, status: item.status, approved_at: approvedAt.get(Number(item.id)) || null })),
       caseCreatedAt: caseDates.map(item => item.created_at),
       classes: enrolledClasses,
+      medicalOn: medicalStep?.completed_on || '',
+      approvalDate: approvalRows[0]?.approval_date || '',
     });
-
-    const workerStepMap = new Map(workerSteps.map(item => [item.step_key, item]));
-    const caseStepMap = new Map(caseSteps.map(item => [item.step_key, item]));
     const steps = WORKER_PROGRESS_STEPS.filter(([stepKey]) => !isHiddenStep(stepKey)).map(([stepKey, label]) => {
       const picked = pickLatestStep(workerStepMap.get(stepKey), caseStepMap.get(stepKey));
       return applyAutoStep({
@@ -190,43 +207,61 @@ export async function PATCH(request, { params }) {
       await auditWorkerChange(principal, session, workerId, '更新了台灣 SIM 卡號碼', 'Updated the Taiwan SIM number');
       return NextResponse.json({ ok: true });
     }
-    if (body.type === 'step') {
-      const stepKey = clean(body.stepKey, 60);
-      const step = WORKER_PROGRESS_STEPS.find(([key]) => key === stepKey);
-      const startedOn = clean(body.startedOn, 10), completedOn = clean(body.completedOn, 10);
-      if (!step || !isValidDateText(startedOn) || !isValidDateText(completedOn)) return NextResponse.json({ error: '申請程序日期或項目不正確。' }, { status: 400 });
-      // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
-      if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({ error: `「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]] || '指定單位'}辦理。` }, { status: 403 });
-      if (startedOn && completedOn && completedOn < startedOn) return NextResponse.json({ error: '完成日不能早於開始日。' }, { status: 400 });
-      // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
-      const tdosMessage = await visaStepBlockedByTdos(pool, workerId, stepKey, startedOn, completedOn);
-      if (tdosMessage) return NextResponse.json({ error: tdosMessage, code: 'tdos_required' }, { status: 409 });
-      const note = clean(body.note, 1000);
-      // 簽證類型、OWWA 雇主、機票資訊：只有這幾個項目有額外欄位，其他項目一律存空字串。
-      const detail = cleanStepDetail(stepKey, body.detail);
-      if (!detail.ok) return NextResponse.json({ error: '欄位內容不正確。' }, { status: 400 });
+    if (body.type === 'step' || body.type === 'steps') {
+      // 單步與多步一次儲存（第三輪第 9 項）共用同一套驗證與權限，整批在同一 transaction。
+      const entries = body.type === 'steps'
+        ? (Array.isArray(body.steps) ? body.steps : [])
+        : [{ stepKey: body.stepKey, startedOn: body.startedOn, completedOn: body.completedOn, note: body.note, detail: body.detail }];
+      if (!entries.length || entries.length > 40) return NextResponse.json({ error: '申請程序日期或項目不正確。' }, { status: 400 });
+      const prepared = [];
+      const seenKeys = new Set();
+      for (const entry of entries) {
+        const stepKey = clean(entry?.stepKey, 60);
+        const step = WORKER_PROGRESS_STEPS.find(([key]) => key === stepKey);
+        const startedOn = clean(entry?.startedOn, 10), completedOn = clean(entry?.completedOn, 10);
+        if (!step || seenKeys.has(stepKey) || !isValidDateText(startedOn) || !isValidDateText(completedOn)) return NextResponse.json({ error: '申請程序日期或項目不正確。' }, { status: 400 });
+        seenKeys.add(stepKey);
+        // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
+        if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({ error: `「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]] || '指定單位'}辦理。` }, { status: 403 });
+        if (startedOn && completedOn && completedOn < startedOn) return NextResponse.json({ error: '完成日不能早於開始日。' }, { status: 400 });
+        // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
+        const tdosMessage = await visaStepBlockedByTdos(pool, workerId, stepKey, startedOn, completedOn);
+        if (tdosMessage) return NextResponse.json({ error: tdosMessage, code: 'tdos_required' }, { status: 409 });
+        // 簽證類型、OWWA 雇主、機票資訊：只有這幾個項目有額外欄位，其他項目一律存空字串。
+        const detail = cleanStepDetail(stepKey, entry.detail);
+        if (!detail.ok) return NextResponse.json({ error: '欄位內容不正確。' }, { status: 400 });
+        prepared.push({ stepKey, step, startedOn, completedOn, note: clean(entry.note, 1000), detail });
+      }
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await client.query('SELECT id FROM hr_workers WHERE id=$1 FOR UPDATE', [workerId]);
-        await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,updated_by,detail,updated_at)
-          VALUES($1,$2,$3::date,$4::date,$5,$6,$7,NOW())
-          ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-        [workerId, stepKey, startedOn || null, completedOn || null, note, actor, detail.value]);
-        // 同步到這位工作者尚未結案的案件，讓案件頁（台灣仲介、雇主、工作者）看到同一份進度。
-        await client.query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
-          SELECT c.id,$2,$3,$4::date,$5::date,$6,$8,$7,NOW() FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'
-          ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-        [workerId, stepKey, step[1], startedOn || null, completedOn || null, note, actor, detail.value]);
-        await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
-          SELECT c.id,$2,'更新申請程序',$3 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`,
-        [workerId, actor, `${step[1]} · ${completedOn || startedOn || '更新備註'}`]);
+        for (const item of prepared) {
+          await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,updated_by,detail,updated_at)
+            VALUES($1,$2,$3::date,$4::date,$5,$6,$7,NOW())
+            ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
+              note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
+          [workerId, item.stepKey, item.startedOn || null, item.completedOn || null, item.note, actor, item.detail.value]);
+          // 同步到這位工作者尚未結案的案件，讓案件頁（台灣仲介、雇主、工作者）看到同一份進度。
+          await client.query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
+            SELECT c.id,$2,$3,$4::date,$5::date,$6,$8,$7,NOW() FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'
+            ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
+              note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
+          [workerId, item.stepKey, item.step[1], item.startedOn || null, item.completedOn || null, item.note, actor, item.detail.value]);
+          await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
+            SELECT c.id,$2,'更新申請程序',$3 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`,
+          [workerId, actor, `${item.step[1]} · ${item.completedOn || item.startedOn || '更新備註'}`]);
+        }
+        // 核准函日期單一來源：步驟發函日同步回需求單發文日與雇主文件核准日期。
+        const contractIssue = prepared.find(item => item.stepKey === 'contract_issue' && item.completedOn);
+        if (contractIssue) {
+          await syncApprovalDateFromWorker(async (sql, params) => (await client.query(sql, params)).rows, { workerId, date: contractIssue.completedOn, actor });
+        }
         await refreshWorkerCases(async (sql, params) => (await client.query(sql, params)).rows, workerId);
         await client.query('COMMIT');
-        await auditWorkerChange(principal, session, workerId, `更新了申請程序「${step[1]}」`, `Updated application step "${step[1]}"`);
-        return NextResponse.json({ ok: true });
+        const labels = prepared.map(item => item.step[1]).join('、');
+        await auditWorkerChange(principal, session, workerId, `更新了申請程序「${labels}」`, `Updated application steps "${labels}"`);
+        return NextResponse.json({ ok: true, updated: prepared.length });
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;

@@ -390,3 +390,24 @@
 .drawerReturnForm textarea{display:block;width:100%;margin-top:6px;padding:8px 10px;border:1px solid #dfe6e7;border-radius:8px;font:inherit}
 .drawerDanger{border-top-color:#f3c6c0}
 .drawerSection,.formGrid{scroll-margin-top:12px}
+
+/* 第三輪第 1 項：手機次要觸控目標補到 40px+（filterChip 約 29px、佇列動作鈕 32px、
+   viewTab 37px、smallButton 29–36px、iconButton 35px）。只在手機寬度，桌面密度不變。 */
+@media(max-width:720px){
+  .filterChip,.filterChipActive{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .viewTab,.viewTabActive{min-height:40px}
+  .smallButton,.smallPrimary{min-height:40px}
+  .queueActions .smallButton{min-height:40px}
+  .iconButton,.menuButton{width:40px;height:40px}
+  .linkButton{min-height:40px}
+  .searchBox{height:auto;min-height:44px}
+  .searchBox button{min-width:40px;min-height:40px}
+  .inlineSelect{min-height:40px}
+  .previewVersions button{min-height:40px}
+  .reasonChoices .smallButton{min-height:40px}
+  .message button{min-width:40px;min-height:40px}
+}
+/* 第三輪第 3 項：管理端訊息橫幅改 sticky toast（比照會員端 hr-portal-toast）：
+   長清單底部操作失敗時，錯誤固定在頂欄下方看得到，不再像「按了沒反應」。 */
+.message{position:sticky;top:76px;z-index:40;box-shadow:0 10px 28px rgba(20,35,29,.16)}
+@media(max-width:720px){.message{top:66px}}

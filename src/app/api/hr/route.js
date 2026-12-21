@@ -33,6 +33,8 @@ import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
 import { ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
+import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
+import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。
 const INTERVIEW_NOTICE_FAIL = {
@@ -292,7 +294,28 @@ export async function GET() {
     const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
       submissions: allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id))), requirements: visibleRequirements });
     const certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
-    const applicationSteps = visibleSteps(allApplicationSteps.filter(item => caseIds.has(Number(item.case_id))));
+    // 自動帶入與工作者進度頁一致（配工日、護照核准、文件全核准、體檢過期推算、核准函發文日）：
+    // 以前只在進度頁生效，來台程序同一步顯示「尚未開始」，兩邊狀態對不起來。
+    // 訓練班別日期不在這支 API 的資料範圍，training 步驟的自動帶入仍只在進度頁。
+    const approvedAtByRequirement = new Map();
+    for (const item of submissions) {
+      if (item.decision !== 'approved' || !item.reviewed_at) continue;
+      const key = Number(item.requirement_id);
+      if (!approvedAtByRequirement.has(key) || new Date(item.reviewed_at) > new Date(approvedAtByRequirement.get(key))) {
+        approvedAtByRequirement.set(key, item.reviewed_at);
+      }
+    }
+    const orderIssueById = new Map(jobOrders.map(order => [Number(order.id), order.issue_date]));
+    const approvalDateByCase = new Map();
+    for (const candidate of orderCandidates) {
+      if (!candidate.case_id) continue;
+      const issue = orderIssueById.get(Number(candidate.job_order_id));
+      if (issue) approvalDateByCase.set(Number(candidate.case_id), issue);
+    }
+    const applicationSteps = applyAutoToCaseSteps({
+      steps: visibleSteps(allApplicationSteps.filter(item => caseIds.has(Number(item.case_id)))),
+      cases, requirements, approvedAtByRequirement, approvalDateByCase,
+    });
     const acknowledgments = principal.role === 'worker' && caseIds.size ? await query('SELECT case_id,ack_key,confirmed_at FROM hr_case_acknowledgments WHERE case_id = ANY($1::bigint[])', [[...caseIds]]) : [];
     const relatedActivity = allActivity.filter(item => privateCaseIds.has(Number(item.case_id)));
     const activity = principal.role === 'admin' ? relatedActivity : relatedActivity.map(({ actor_email, ...item }) => item);
@@ -423,6 +446,8 @@ async function handlePatch(request) {
         }
         const updated=await client.query('UPDATE hr_job_orders SET job_type=$2,headcount=$3,description=$4,expected_start_date=$5,monthly_salary=$6,care_recipient=$7::jsonb,work_months=$8,work_days=$9,issue_date=$10,status=COALESCE($11,status),updated_at=NOW() WHERE id=$1 RETURNING *',[id,v.jobType,v.headcount,v.description,v.expectedStartDate,v.salary,JSON.stringify(v.care),v.work.months,v.work.days,v.issue,body.status??null]);
         if(body.brokerMemberId!==undefined)await client.query('UPDATE hr_job_order_agencies SET broker_member_id=$3 WHERE job_order_id=$1 AND taiwan_agency_id=$2',[id,order.rows[0].agency_id,brokerMemberId]);
+        // 核准函日期單一來源：需求單發文日同步到進度步驟與雇主文件。
+        await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:id,date:v.issue,actor});
         if(body.status==='cancelled')await closeCasesForCancelledOrder(client,id);
         await client.query('COMMIT');
         return NextResponse.json(updated.rows[0]);
@@ -453,6 +478,8 @@ async function handlePatch(request) {
         }
         const updated=await client.query(`UPDATE hr_job_orders SET job_type=$2,headcount=$3,description=$4,expected_start_date=$5,monthly_salary=$6,care_recipient=$7::jsonb,work_months=$8,work_days=$9,issue_date=$10,updated_at=NOW() WHERE id=$1 RETURNING *`,[orderId,jobType,headcount,clean(body.description,3000),body.expectedStartDate||null,orderSalary.value,JSON.stringify(orderCare),orderWorkPeriod.months,orderWorkPeriod.days,orderIssueDate.value]);
         const assignment=await client.query('UPDATE hr_job_order_agencies SET broker_member_id=$3 WHERE job_order_id=$1 AND taiwan_agency_id=$2 RETURNING id',[orderId,order.rows[0].agency_id,brokerMemberId]);
+        // 核准函日期單一來源：需求單發文日同步到進度步驟與雇主文件。
+        await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId,date:orderIssueDate.value,actor});
         if(!assignment.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'需求單的仲介資料已變更，請重新整理後再試。'},{status:409});}
         await client.query('COMMIT');
         return NextResponse.json(updated.rows[0]);
@@ -730,8 +757,8 @@ async function handlePatch(request) {
         .catch(error => console.error('hr_member_status_notice_failed', String(error?.message || error).slice(0, 120)));
       return NextResponse.json(result[0]);
     }
-    if (principal.role !== 'admin' && !principal.is_agency_admin && !['requirement-applicability','application-step','review','workflow','case','certification'].includes(body.type)) return NextResponse.json({ error: 'HR admin access required' }, { status: 403 });
-    if (principal.is_agency_admin && !['member-profile','member','requirement-applicability','application-step','review','workflow','case','certification'].includes(body.type)) return NextResponse.json({ error: '仲介管理者無權執行此操作。' }, { status: 403 });
+    if (principal.role !== 'admin' && !principal.is_agency_admin && !['requirement-applicability','application-step','application-steps','review','workflow','case','certification'].includes(body.type)) return NextResponse.json({ error: 'HR admin access required' }, { status: 403 });
+    if (principal.is_agency_admin && !['member-profile','member','requirement-applicability','application-step','application-steps','review','workflow','case','certification'].includes(body.type)) return NextResponse.json({ error: '仲介管理者無權執行此操作。' }, { status: 403 });
     if (body.type === 'requirement-applicability') {
       if (principal.role === 'agency' && principal.agency_type !== 'philippines') return NextResponse.json({error:'此申請流程僅開放菲律賓仲介會員。'},{status:403});
       const requirementId=Number(body.requirementId);
@@ -759,38 +786,61 @@ async function handlePatch(request) {
       await refreshCaseStage(saved[0].case_id);
       return NextResponse.json(saved[0]);
     }
-    if (body.type === 'application-step') {
-      const caseId=Number(body.caseId), stepKey=clean(body.stepKey,60), step=APPLICATION_STEPS.find(([key])=>key===stepKey);
-      if (!validId(caseId)||!step||!validDate(body.startedOn)||!validDate(body.completedOn)) return NextResponse.json({error:'申請程序日期或項目不正確。'},{status:400});
-      // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
-      if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({error:`「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]]||'指定單位'}辦理。`},{status:403});
-      // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
-      const visaWorker=stepKey==='visa'?(await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]))[0]?.worker_id:null;
-      const tdosMessage=visaWorker?await visaStepBlockedByTdos(pool,visaWorker,stepKey,body.startedOn,body.completedOn):null;
-      if (tdosMessage) return NextResponse.json({error:tdosMessage,code:'tdos_required'},{status:409});
-      // detail（簽證類型、OWWA 雇主、機票資訊）沒傳就保留原值；有傳才依該項目的規則檢查後儲存。
-      const hasDetail=body.detail!==undefined, detail=cleanStepDetail(stepKey,body.detail);
-      if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});
-      const saved=await query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
-        SELECT c.id,$2,$3,$4,$5,$6,$11,$7,NOW() FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id
-        JOIN hr_employers e ON e.id=c.employer_id
-        WHERE c.id=$1 AND ($8::text='admin' OR ($8::text='agency' AND (($10::text='philippines' AND w.agency_id=$9) OR ($10::text='taiwan' AND ${caseTaiwanAgencySql()}=$9))))
-        ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-          note=EXCLUDED.note,detail=CASE WHEN $12::boolean THEN EXCLUDED.detail ELSE hr_application_steps.detail END,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING *`,
-        [caseId,stepKey,step[1],body.startedOn||null,body.completedOn||null,clean(body.note,1000),actor,principal.role,principal.agency_id||null,principal.agency_type||null,detail.value,hasDetail]);
-      if (!saved.length) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
-      // 進度以工作者層級為準：尚未結案的案件存檔時，同一份進度也寫到工作者層級
-      // （資料庫 trigger 會再同步到這位工作者其他尚未結案的案件，見 hr-worker-status-sync.js）。已結案的案件只改歷史，不影響工作者。
-      await query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
-        SELECT c.worker_id,s.step_key,s.started_on,s.completed_on,s.note,s.detail,s.updated_by,NOW()
-        FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id WHERE s.id=$1 AND c.status<>'closed'
-        ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-          note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,[saved[0].id]);
-      await recordActivity(caseId,actor,'更新申請程序',`${step[1]} · ${body.completedOn||body.startedOn||'更新備註'}`);
+    if (body.type === 'application-step' || body.type === 'application-steps') {
+      // 單步與多步一次儲存（第三輪第 9 項）共用同一套驗證與權限：
+      // application-steps 帶 steps 陣列（同案件多步套同一日期），逐項檢查
+      // canManageStep／TDOS 擋簽證，全部通過才逐項儲存，任一項不合格整批不存。
+      const caseId=Number(body.caseId);
+      const entries=body.type==='application-steps'
+        ? (Array.isArray(body.steps)?body.steps:[])
+        : [{stepKey:body.stepKey,startedOn:body.startedOn,completedOn:body.completedOn,note:body.note,detail:body.detail}];
+      if (!validId(caseId)||!entries.length||entries.length>40) return NextResponse.json({error:'申請程序日期或項目不正確。'},{status:400});
+      const prepared=[];
+      const seenKeys=new Set();
+      for (const entry of entries) {
+        const stepKey=clean(entry?.stepKey,60), step=APPLICATION_STEPS.find(([key])=>key===stepKey);
+        if (!step||seenKeys.has(stepKey)||!validDate(entry.startedOn)||!validDate(entry.completedOn)) return NextResponse.json({error:'申請程序日期或項目不正確。'},{status:400});
+        seenKeys.add(stepKey);
+        // OEC、簽證由菲律賓仲介辦理；實際入境、入國通報、加保、居留證由台灣仲介辦理。
+        if (!canManageStep(principal.role, principal.agency_type, stepKey)) return NextResponse.json({error:`「${step[1]}」由${OWNER_LABELS[STEP_OWNERS[stepKey]]||'指定單位'}辦理。`},{status:403});
+        // 辦簽證之前要先有 TDOS 文件（核准後才能填簽證日期）。
+        const visaWorker=stepKey==='visa'?(await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]))[0]?.worker_id:null;
+        const tdosMessage=visaWorker?await visaStepBlockedByTdos(pool,visaWorker,stepKey,entry.startedOn,entry.completedOn):null;
+        if (tdosMessage) return NextResponse.json({error:tdosMessage,code:'tdos_required'},{status:409});
+        // detail（簽證類型、OWWA 雇主、機票資訊）沒傳就保留原值；有傳才依該項目的規則檢查後儲存。
+        const hasDetail=entry.detail!==undefined, detail=cleanStepDetail(stepKey,entry.detail);
+        if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});
+        prepared.push({stepKey,step,startedOn:entry.startedOn||null,completedOn:entry.completedOn||null,note:clean(entry.note,1000),detail,hasDetail});
+      }
+      const savedRows=[];
+      for (const item of prepared) {
+        const saved=await query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
+          SELECT c.id,$2,$3,$4,$5,$6,$11,$7,NOW() FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id
+          JOIN hr_employers e ON e.id=c.employer_id
+          WHERE c.id=$1 AND ($8::text='admin' OR ($8::text='agency' AND (($10::text='philippines' AND w.agency_id=$9) OR ($10::text='taiwan' AND ${caseTaiwanAgencySql()}=$9))))
+          ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
+            note=EXCLUDED.note,detail=CASE WHEN $12::boolean THEN EXCLUDED.detail ELSE hr_application_steps.detail END,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING *`,
+          [caseId,item.stepKey,item.step[1],item.startedOn,item.completedOn,item.note,actor,principal.role,principal.agency_id||null,principal.agency_type||null,item.detail.value,item.hasDetail]);
+        if (!saved.length) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
+        // 進度以工作者層級為準：尚未結案的案件存檔時，同一份進度也寫到工作者層級
+        // （資料庫 trigger 會再同步到這位工作者其他尚未結案的案件，見 hr-worker-status-sync.js）。已結案的案件只改歷史，不影響工作者。
+        await query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
+          SELECT c.worker_id,s.step_key,s.started_on,s.completed_on,s.note,s.detail,s.updated_by,NOW()
+          FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id WHERE s.id=$1 AND c.status<>'closed'
+          ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
+            note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,[saved[0].id]);
+        await recordActivity(caseId,actor,'更新申請程序',`${item.step[1]} · ${item.completedOn||item.startedOn||'更新備註'}`);
+        savedRows.push(saved[0]);
+      }
       const workerCases=await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]);
+      // 核准函日期單一來源：步驟發函日同步回需求單發文日與雇主文件核准日期。
+      const contractIssue=prepared.find(item=>item.stepKey==='contract_issue'&&item.completedOn);
+      if(contractIssue&&workerCases[0]?.worker_id){
+        await syncApprovalDateFromWorker(query,{workerId:workerCases[0].worker_id,date:contractIssue.completedOn,actor});
+      }
       if (workerCases[0]?.worker_id) await refreshWorkerCases(workerCases[0].worker_id);
       else await refreshCaseStage(caseId);
-      return NextResponse.json(saved[0]);
+      return NextResponse.json(body.type==='application-steps'?{ok:true,updated:savedRows.length,steps:savedRows}:savedRows[0]);
     }
     if (body.type === 'agency') {
       if (!validId(body.id)) return NextResponse.json({ error: '資料編號不正確。' }, { status: 400 });

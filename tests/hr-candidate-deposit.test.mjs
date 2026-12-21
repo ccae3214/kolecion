@@ -23,7 +23,7 @@ test('已錄用且有付款登記才是「已結單」；取消登記回到「�
 });
 
 test('金額與日期顯示（日期以台灣時間）', () => {
-  assert.equal(formatDeposit(12500), 'NT$ 12,500');
+  assert.equal(formatDeposit(12500), 'NT$12,500');
   assert.equal(depositDateLabel('2026-11-20T17:00:00Z'), '2026-11-21');
   assert.equal(depositDateLabel('not a date'), '');
 });
@@ -97,7 +97,7 @@ test('登記成功：寫入金額、記錄操作紀錄、COMMIT，回傳 closed'
   const update = pool.calls.find(call => call.sql.startsWith('UPDATE'));
   assert.deepEqual(update.params, [7, 12500, 5]);
   const activity = pool.calls.find(call => call.sql.startsWith('INSERT INTO hr_case_activity'));
-  assert.deepEqual(activity.params, [3, 'broker@example.com', '登記雇主已付訂金（結單）', 'NT$ 12,500']);
+  assert.deepEqual(activity.params, [3, 'broker@example.com', '登記雇主已付訂金（結單）', 'NT$12,500']);
   assert.ok(pool.calls.some(call => call.sql === 'COMMIT'));
 });
 

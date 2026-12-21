@@ -19,7 +19,7 @@ const COPY = {
     certTitle: '仲介證書', certLead: '上傳仲介許可證、公司／營業登記證等文件（PDF、JPG 或 PNG，單檔 10 MB 以內）。檔案加密保存，只有貴機構成員與系統管理者可以查看與下載。',
     certNone: '尚未上傳任何證書。', certType: '證書類型', expiresOn: '到期日（選填）', note: '備註（選填）', notePlaceholder: '例如：許可字號、核發日期',
     upload: '上傳證書', uploading: '上傳中…', uploaded: '證書已上傳。', deleted: '證書已刪除。', preview: '預覽', download: '下載', remove: '刪除',
-    confirm: name => `確定刪除「${name}」？此操作無法復原。`, expires: '到期日', expired: '已過期', by: '上傳者', pickFirst: '請先選擇要上傳的檔案。',
+    confirm: name => `確定刪除「${name}」？此操作無法復原。`, confirmLabel: '刪除證書', expires: '到期日', expired: '已過期', by: '上傳者', pickFirst: '請先選擇要上傳的檔案。',
     types: { license: '仲介許可證', registration: '公司／營業登記證', guarantee: '銀行保證金保證書', professional: '就業服務專業人員證書', recognition: '外國人力仲介公司認可證明', clearance: '無違反當地勞工法令證明（含中譯本）', other: '其他證書' },
     legalTitleTw: '法定資格資料（台灣仲介）', legalLeadTw: '依《私立就業服務機構許可及管理辦法》整理，全部選填。只有貴機構成員與系統管理者看得到。',
     legalTitlePh: '外國人力仲介公司認可資料（菲律賓仲介）', legalLeadPh: '依《私立就業服務機構許可及管理辦法》第 16 條整理，全部選填。只有貴機構成員與系統管理者看得到。',
@@ -56,7 +56,7 @@ const COPY = {
     certTitle: 'Agency certificates', certLead: 'Upload the agency license, business registration certificate and similar documents (PDF, JPG or PNG, up to 10 MB per file). Files are stored encrypted and can be viewed and downloaded only by your agency’s members and system administrators.',
     certNone: 'No certificates have been uploaded yet.', certType: 'Certificate type', expiresOn: 'Expiry date (optional)', note: 'Note (optional)', notePlaceholder: 'For example: license number or issue date',
     upload: 'Upload certificate', uploading: 'Uploading…', uploaded: 'Certificate uploaded.', deleted: 'Certificate deleted.', preview: 'Preview', download: 'Download', remove: 'Delete',
-    confirm: name => `Delete “${name}”? This cannot be undone.`, expires: 'Expires', expired: 'Expired', by: 'Uploaded by', pickFirst: 'Please choose a file to upload first.',
+    confirm: name => `Delete “${name}”? This cannot be undone.`, confirmLabel: 'Delete certificate', expires: 'Expires', expired: 'Expired', by: 'Uploaded by', pickFirst: 'Please choose a file to upload first.',
     types: { license: 'Agency license', registration: 'Business registration certificate', guarantee: 'Bank guarantee certificate', professional: 'Employment service professional certificate', recognition: 'Foreign agency recognition certificate', clearance: 'Local labor-law compliance certificate (with translation)', other: 'Other certificate' },
     legalTitleTw: 'Legal qualification details (Taiwan agency)', legalLeadTw: 'Compiled from the Regulations on Permission and Administration of Private Employment Service Institutions. All fields are optional and visible only to your agency’s members and system administrators.',
     legalTitlePh: 'Foreign agency recognition details (Philippine agency)', legalLeadPh: 'Compiled from Article 16 of the Regulations on Permission and Administration of Private Employment Service Institutions. All fields are optional and visible only to your agency’s members and system administrators.',
@@ -159,7 +159,7 @@ export default function HrAgencyProfile({ onSaved, agencyId = null }) {
   }
 
   async function remove(cert) {
-    if (!(await hrConfirm(t.confirm(cert.original_filename), { lang }))) return;
+    if (!(await hrConfirm(t.confirm(cert.original_filename), { lang, confirmLabel: t.confirmLabel }))) return;
     setBusyId(`d${cert.id}`); setMessage(null);
     try {
       const response = await fetch(`/api/hr/agency-certificates?id=${encodeURIComponent(cert.id)}${agencyId ? `&agencyId=${encodeURIComponent(agencyId)}` : ''}`, { method: 'DELETE' });

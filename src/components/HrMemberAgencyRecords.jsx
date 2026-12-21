@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from 'react';
+import HrSearchBar from '@/components/HrSearchBar';
+import { useListMemoryState } from '@/lib/hr-list-memory';
 
 import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
@@ -17,12 +18,16 @@ const statusColumn = { label: '狀態', as: 'badge', cell: statusText, cardCell:
 const wrap = 'hr-member-table-wrap';
 
 export function HrAgencyEmployerRecords({ data, onEdit, onAct }) {
-  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>所屬雇主</h2></div>{data.employers.length ? <HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
+  // 搜尋記憶與工作者清單各自獨立（第三輪第 12 項），切換清單不互相套用。
+  const [query, setQuery] = useListMemoryState('member-agency-employers', '');
+  const q = query.trim().toLowerCase();
+  const employers = q ? data.employers.filter(item => [item.name, item.contact_name, item.phone, item.email].some(value => String(value || '').toLowerCase().includes(q))) : data.employers;
+  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>所屬雇主</h2></div><HrSearchBar value={query} onChange={setQuery} placeholder="搜尋雇主姓名、聯絡人、電話或 Email…" ariaLabel="搜尋雇主" style={{ marginBottom: 12 }} />{employers.length ? <HrRecordTable wrapClassName={wrap} rows={employers} columns={[
     { label: '雇主', as: 'title', cell: item => item.name },
     { label: '類型', cell: typeText },
     { label: '聯絡人', cell: item => item.contact_name || '—' },
     { label: '電話', cell: item => item.phone || '—' },
-  ]} actions={item => Number(item.agency_id) === Number(data.agencyId) && <>{onAct && <button className="table-action" onClick={() => onAct(item)}>代操作</button>}<button className="table-action" onClick={() => onEdit(item)}>編輯</button></>} /> : <p>目前尚無所屬雇主。</p>}</section>;
+  ]} actions={item => Number(item.agency_id) === Number(data.agencyId) && <>{onAct && <button className="table-action" onClick={() => onAct(item)}>代操作</button>}<button className="table-action" onClick={() => onEdit(item)}>編輯</button></>} /> : <p>{q ? '沒有符合搜尋的雇主。' : '目前尚無所屬雇主。'}</p>}</section>;
 }
 
 export function HrAgencyCaseRecords({ data, onStatus, onProgress }) {
@@ -42,7 +47,7 @@ export function HrAgencyCaseRecords({ data, onStatus, onProgress }) {
 
 export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onProgress, onResume, resumeLoading, onEdit, onToggle, onDelete }) {
   const { lang } = useLanguage();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useListMemoryState('member-agency-workers', '');
   const q = query.trim().toLowerCase();
   const workers = q ? data.workers.filter(item => [item.name, item.nationality, item.job_preference, item.email, item.phone].some(value => String(value || '').toLowerCase().includes(q))) : data.workers;
   const caseCount = item => data.cases.filter(row => Number(row.worker_id) === Number(item.id)).length;
@@ -61,7 +66,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
       </>}
     </>;
   };
-  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button style={{ minHeight: '36px', padding: '0 14px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => onAdd()}>新增工作者</button>}</div><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜尋工作者姓名、國籍、工作意向、電話或 Email…" aria-label="搜尋工作者" style={{ width: '100%', minHeight: '40px', padding: '8px 12px', marginBottom: '12px', borderRadius: '10px', border: '1px solid var(--line,#dce6df)', background: '#fff', font: 'inherit', fontSize: '13.5px', boxSizing: 'border-box' }} />{workers.length ? <HrRecordTable wrapClassName={wrap} rows={workers} columns={[
+  return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>{philippines ? '所屬工作者與申辦進度' : '案件相關工作者'}</h2>{philippines && <button style={{ minHeight: '36px', padding: '0 14px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} onClick={() => onAdd()}>新增工作者</button>}</div><HrSearchBar value={query} onChange={setQuery} placeholder="搜尋工作者姓名、國籍、工作意向、電話或 Email…" ariaLabel="搜尋工作者" style={{ marginBottom: 12 }} />{workers.length ? <HrRecordTable wrapClassName={wrap} rows={workers} columns={[
     { label: '姓名', as: 'title', cell: item => <button className="worker-link" onClick={() => onProfile(item)}>{item.name}</button>, cardCell: item => item.name },
     { label: '國籍', cell: item => item.nationality || '—' },
     { label: '工作意向', cell: item => item.job_preference || '—' },

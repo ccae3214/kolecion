@@ -16,7 +16,8 @@ test('新增需求單、挑選區、返回都走 setWorkspaceUrl；切換分頁�
   const source = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(source.includes("onClick={()=>setWorkspaceUrl('/hr/matching/new')}"));
   assert.ok(source.includes("onClick={()=>setWorkspaceUrl('/hr/matching')}"));
-  assert.ok(source.includes("setWorkspaceUrl('/hr/matching');}setOrderSubmitting(false);"), '送出需求單後回到列表');
+  // 第三輪第 5 項：建單成功直達該單挑選區（同樣走 setWorkspaceUrl 不換頁）。
+  assert.ok(source.includes('/hr/matching/pick/${Number(result.id)}'), '送出需求單後直達挑選區');
   assert.ok(source.includes('setWorkspaceUrl(workspacePathForTab(activeWorkspaceTab));'), '切換分頁要更新網址列');
 });
 

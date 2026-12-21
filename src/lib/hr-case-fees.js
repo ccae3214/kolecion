@@ -1,3 +1,5 @@
+import { formatMoney } from './hr-money.js';
+
 // 案件費用紀錄（僅系統管理員）：認證費、中文訓練費、體檢費、複檢費、Placement fee。
 // 幣別一律為菲律賓披索（PHP）。工人與雇主的頁面與 API 完全不會讀到這份資料。
 export const FAMILY_JOB_TYPES = ['家庭看護', '家庭幫傭'];
@@ -140,6 +142,12 @@ export function summarizeFees(rows) {
     total: 0, paid: 0, outstanding: 0,
     byPayer: { employer: { total: 0, paid: 0, outstanding: 0 }, worker: { total: 0, paid: 0, outstanding: 0 } },
     byCurrency: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
+    // 雇主／工人分攤要分幣別：認證費（雇主）是 TWD、其餘（工人）是 PHP，
+    // byPayer 直接相加會把兩種幣別混在一起，只能當舊介面保留，UI 用 byPayerCurrency。
+    byPayerCurrency: {
+      employer: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
+      worker: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
+    },
   };
   for (const row of rows || []) {
     if (row?.voided_at) continue;
@@ -152,18 +160,16 @@ export function summarizeFees(rows) {
     if (paid) out.paid += amount; else out.outstanding += amount;
     if (bucket) { bucket.total += amount; if (paid) bucket.paid += amount; else bucket.outstanding += amount; }
     cb.total += amount; if (paid) cb.paid += amount; else cb.outstanding += amount;
+    const pc = out.byPayerCurrency[row.payer]?.[currency];
+    if (pc) { pc.total += amount; if (paid) pc.paid += amount; else pc.outstanding += amount; }
   }
   return out;
 }
 
 export const currencyForFeeType = feeType => CASE_FEE_CURRENCY[feeType] || 'PHP';
-export const formatFeeAmount = (amount, feeType) => {
-  const currency = currencyForFeeType(feeType);
-  const symbol = currency === 'TWD' ? 'NT$' : '₱';
-  return `${symbol}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-};
-// 依幣別格式化（TWD → NT$、PHP → ₱），月報的合計用。
-export const formatMoney = (amount, currency) => `${currency === 'TWD' ? 'NT$' : '₱'}${Number(amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+// 金額格式全站共用 hr-money.js（NT$6,000／₱20,000，不加空白）。
+export { formatMoney };
+export const formatFeeAmount = (amount, feeType) => formatMoney(amount, currencyForFeeType(feeType));
 
 // 每月應收：只看仍有未收費用的案件。
 export const filterMonthlyRowsUnpaid = rows => (rows || []).filter(row => (row.fees || []).some(fee => fee.status !== 'paid'));
@@ -204,6 +210,22 @@ export function taipeiMonth(date = new Date()) {
 }
 
 const cents = value => Math.round((Number(value) || 0) * 100) / 100;
+const roundBucket = bucket => ({ total: cents(bucket?.total), paid: cents(bucket?.paid), outstanding: cents(bucket?.outstanding) });
+function byPayerCurrency(fees) {
+  const summary = summarizeFees(fees).byPayerCurrency;
+  return Object.fromEntries(['employer', 'worker'].map(payer => [
+    payer, Object.fromEntries(REPORT_CURRENCIES.map(currency => [currency, roundBucket(summary[payer]?.[currency])])),
+  ]));
+}
+
+// 月結畫面篩選後（例如只看未收）的合計：跟著可見列重算，統計卡與 CSV 才會與清單一致。
+// rows 是 assembleMonthlyFeeReport 的列（fees 為 camelCase）。
+export function summarizeMonthlyRows(rows = []) {
+  const fees = (rows || []).flatMap(row => (row.fees || []).map(fee => ({
+    fee_type: fee.feeType, payer: fee.payer, amount: fee.amount, status: fee.status,
+  })));
+  return { hired: (rows || []).length, byCurrency: byCurrency(fees), byPayerCurrency: byPayerCurrency(fees) };
+}
 function byCurrency(fees) {
   const summary = summarizeFees(fees).byCurrency;
   return Object.fromEntries(REPORT_CURRENCIES.map(currency => {
@@ -248,6 +270,6 @@ export function assembleMonthlyFeeReport({ cases = [], fees = [], month = null, 
       };
     });
   const monthFees = rows.flatMap(row => feesByCase.get(row.caseId) || []);
-  return { month: selected, months, rows, summary: { hired: rows.length, byCurrency: byCurrency(monthFees) } };
+  return { month: selected, months, rows, summary: { hired: rows.length, byCurrency: byCurrency(monthFees), byPayerCurrency: byPayerCurrency(monthFees) } };
 }
 

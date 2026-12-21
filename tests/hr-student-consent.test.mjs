@@ -204,7 +204,7 @@ test('路由與頁面接線：同源檢查、不提供修改／刪除、工人�
   assert.ok(route.includes('requestIsSameOrigin(request)'));
   assert.ok(!/export async function (PATCH|PUT|DELETE)/.test(route));
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("<><HrStudentConsent/><HrWorkerTraining courses={data.trainingCourses||[]}/></>"));
+  assert.ok(portal.includes("<HrWorkerTraining courses={data.trainingCourses||[]} consent={<HrStudentConsent/>}/>"));
   assert.ok(portal.includes("activeWorkspaceTab==='start'&&data.role==='worker'&&<><HrStudentConsentNotice onOpen={()=>navigateWorkspaceTab('training')}/>"));
   const management = await read('../src/components/HrManagement.jsx');
   assert.equal((management.match(/consent&&<button className=\{styles\.smallButton\} onClick=\{\(\)=>consent\(row\)\}>同意書<\/button>/g) || []).length, 2, '桌面與手機版都有按鈕');

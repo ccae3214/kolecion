@@ -1,3 +1,5 @@
+import { formatMoney } from './hr-money.js';
+
 // 雇主錄用後的「訂金」與「結單」（純函式與訊息，不碰資料庫，方便測試）。
 //
 // 流程：雇主錄用人選（status=passed）→ 雇主付完訂金，由台灣仲介（或管理者）登記金額 → 此人選視為「已結單」。
@@ -28,7 +30,7 @@ export function isCandidateClosed(candidate) {
 }
 
 export function formatDeposit(amount) {
-  return `NT$ ${Number(amount).toLocaleString('en-US')}`;
+  return formatMoney(amount, 'TWD');
 }
 
 // 付款登記日期，以台灣時間顯示（YYYY-MM-DD）。

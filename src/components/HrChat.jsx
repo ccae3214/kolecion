@@ -12,6 +12,7 @@ import HrChatAssistant, { AssistantRoomButton } from '@/components/HrChatAssista
 import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { chatRoomFromUrl, stripChatLinkParams } from '@/lib/hr-chat-link';
 import { caseStageLabel } from '@/lib/hr-case-stage-labels';
+import { isCoarsePointer, readChatDrafts, shouldSendChatOnEnter, sortChatRooms, writeChatDrafts } from '@/lib/hr-chat-ui';
 
 const EMPTY_THREAD={messages:[],members:[]};
 
@@ -43,7 +44,14 @@ export default function HrChat() {
   // 從網址／通知／私訊打開某個聊天室時，離開小幫手。
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與選取的聊天室同步
   useEffect(()=>{setAssistantOpen(false);setShowCase(false);},[selectedRoomId]);
-  const [draft,setDraft]=useState('');
+  // 分房草稿（第三輪第 4 項）：每間房各自保留，切房不帶走、回來還在；
+  // 存 sessionStorage，重新整理保留、關分頁清除。draft 是目前房間的那一份。
+  const [drafts,setDrafts]=useState({});
+  // 掛載後才讀 sessionStorage，避免伺服器／瀏覽器第一次畫面不一致。
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 掛載後與 sessionStorage 同步
+  useEffect(()=>{setDrafts(current=>({...readChatDrafts(),...current}));},[]);
+  const draft=selectedRoomId!=null?(drafts[selectedRoomId]||''):'';
+  const setDraft=value=>{if(selectedRoomId==null)return;setDrafts(current=>{const next={...current};if(value)next[selectedRoomId]=value;else delete next[selectedRoomId];writeChatDrafts(next);return next;});};
   const [roomQuery,setRoomQuery]=useState('');
   const draftRef=useRef(null);
   const [loading,setLoading]=useState(true);
@@ -173,7 +181,8 @@ export default function HrChat() {
   const caseStatusText=status=>status==='closed'?text.caseClosed:status==='on_hold'?text.caseOnHold:text.caseOpen;
   const keyword=roomQuery.trim().toLowerCase();
   const matchesKeyword=(...parts)=>!keyword||parts.some(part=>String(part||'').toLowerCase().includes(keyword));
-  const visibleRooms=keyword?rooms.filter(room=>matchesKeyword(displayRoomTitle(room),room.title,room.caseNumber,room.workerName,room.employerName,room.agencyName,room.centerName,room.lastMessage,localizeMessage(room.lastMessage))):rooms;
+  // 未讀優先（第三輪第 4 項）：有未讀的房間排前面，其次依最後訊息時間；搜尋結果同樣排序。
+  const visibleRooms=sortChatRooms(keyword?rooms.filter(room=>matchesKeyword(displayRoomTitle(room),room.title,room.caseNumber,room.workerName,room.employerName,room.agencyName,room.centerName,room.lastMessage,localizeMessage(room.lastMessage))):rooms);
   const localFriends=keyword?friends.filter(friend=>matchesKeyword(friend.name,friend.agencyName,friendRole(friend))):friends;
   // 系統管理員：好友列表之外，另外加上伺服器搜尋到的所有會員（已在好友列表的不重複列出）。
   const knownKeys=new Set(localFriends.map(friend=>friend.key));
@@ -208,7 +217,7 @@ export default function HrChat() {
           </>;})()}</>}</div>}
           {showMembers&&selectedRoom?.roomType!=='direct'&&<div className={styles.memberList}><strong>{text.members}</strong>{members.length?members.map(member=><div className={styles.member} key={member.id}><span><b>{member.name}</b><small>{member.role==='agency'?(member.agencyName||'仲介'):member.role==='worker'?'工作者':member.role==='employer'?'雇主':member.role==='training_center'?'訓練中心':member.role||''}</small></span><button type="button" onClick={()=>void openDirectChat(member.id)}>{text.privateChat}</button></div>):<p className={styles.empty}>—</p>}</div>}
           <div className={styles.messageList} aria-live="polite" ref={messageListRef} onScroll={event=>{const panel=event.currentTarget;followLatestRef.current=panel.scrollHeight-panel.scrollTop-panel.clientHeight<80;}}>{messages.length?messages.map(message=><article className={`${styles.message} ${message.isMine?styles.messageMine:''}`} key={message.id}><div className={styles.messageMeta}><strong>{message.sender_name}</strong><span>{new Date(message.created_at).toLocaleString(localeFor(lang),{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><p>{localizeMessage(message.body)}</p></article>):<div className={styles.empty}>{text.empty}</div>}</div>
-          <form className={styles.composer} onSubmit={send}><HrEmojiPicker lang={lang} onPick={emoji=>pickInto(draftRef,draft,setDraft,emoji)} disabled={sending}/><textarea ref={draftRef} aria-label={text.placeholder} value={draft} onChange={event=>setDraft(event.target.value)} maxLength={3000} rows={2} placeholder={text.placeholder}/><button type="submit" disabled={sending||!draft.trim()} aria-label={text.send}><Send size={16}/><span className={styles.sendLabel}>{sending?text.sending:text.send}</span></button></form>
+          <form className={styles.composer} onSubmit={send}><HrEmojiPicker lang={lang} onPick={emoji=>pickInto(draftRef,draft,setDraft,emoji)} disabled={sending}/><textarea ref={draftRef} aria-label={text.placeholder} value={draft} onChange={event=>setDraft(event.target.value)} onKeyDown={event=>{if(shouldSendChatOnEnter(event,{coarsePointer:isCoarsePointer()})){event.preventDefault();event.currentTarget.form?.requestSubmit();}}} maxLength={3000} rows={2} placeholder={text.placeholder}/><button type="submit" disabled={sending||!draft.trim()} aria-label={text.send}><Send size={16}/><span className={styles.sendLabel}>{sending?text.sending:text.send}</span></button></form>
           </>}
         </div>
       </div>}

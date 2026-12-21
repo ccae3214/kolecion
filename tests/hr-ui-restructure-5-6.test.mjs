@@ -44,7 +44,8 @@ test('舊分頁值相容：sessionStorage 與 setActive 跳轉集中映射', () 
   assert.ok(management.includes("sessionStorage.getItem('hr-admin-active')"), '讀回記住的分頁');
   assert.ok(management.includes("sessionStorage.setItem('hr-admin-active', value)"), '存回原始值，重新整理再映射');
   // 既有跳轉呼叫點不需改、仍傳舊值，由映射接住。
-  assert.ok(management.includes("setActive('members')"), '會員申請跳轉');
+  // 第三輪第 5 項：會員審核留在佇列，不再跳名冊；'members' 舊值映射仍由 resolveAdminNav 接住。
+  assert.ok(management.includes('審核留在佇列'), '會員審核留在佇列');
   assert.ok(management.includes("setActive('workers')") && management.includes("setActive('employers')") && management.includes("setActive('agencies')"), '提醒跳轉');
   assert.ok(read('src/components/HrAgencyDirectory.jsx').includes("navigate('members')"), '仲介目錄跳轉會員帳號');
   // 總覽統計卡已退役（第二輪第 8 項）；舊值跳轉仍由 resolveAdminNav 映射接住（見 restructure-9 行為測試）。

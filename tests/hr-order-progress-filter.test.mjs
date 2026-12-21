@@ -61,9 +61,10 @@ test('選項依序為：全部、四個進度、已取消，且 key 不重複', 
 
 test('雇主需求單列表有進度篩選列，並用篩選後的清單渲染', async () => {
   const source = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(source.includes("const [orderProgressFilter,setOrderProgressFilter]=useState('all');"));
+  // 第三輪第 12 項：進度篩選存 sessionStorage，重新整理保留。
+  assert.ok(source.includes("useListMemoryState('member-employer-orders-progress','all')"));
   assert.ok(source.includes('aria-label="需求單進度篩選"'));
-  assert.ok(source.includes('filterOrdersByProgress(data.jobOrders,orderProgressFilter,data.orderAgencies,data.orderRoutes,data.orderCandidates).map(order=>{'));
+  assert.ok(source.includes('filterOrdersByProgress(data.jobOrders,orderProgressFilter,data.orderAgencies,data.orderRoutes,data.orderCandidates).filter(order=>{')); // 之後再套搜尋關鍵字才 map
   assert.ok(source.includes('目前沒有符合的需求單。'));
   assert.ok(source.includes('顯示全部需求單'));
 });

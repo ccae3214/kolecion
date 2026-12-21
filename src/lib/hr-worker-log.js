@@ -87,7 +87,7 @@ async function resolveWorkerTarget({ method, type, body, id, principal }) {
         return requirementId ? await one(`SELECT r.worker_id, w.name AS worker_name, r.name AS item_name FROM hr_worker_documents r
           JOIN hr_workers w ON w.id=r.worker_id WHERE r.id=$1`, [requirementId]) : null;
       }
-      case 'workflow': case 'application-step': case 'case': {
+      case 'workflow': case 'application-step': case 'application-steps': case 'case': {
         const caseId = type === 'case' ? idOf(body.id) : idOf(body.caseId);
         return caseId ? await one(`SELECT c.worker_id, w.name AS worker_name, c.case_number AS item_name FROM hr_cases c
           JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [caseId]) : null;

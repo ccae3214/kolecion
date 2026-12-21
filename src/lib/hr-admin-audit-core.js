@@ -11,7 +11,7 @@ const TYPE_LABELS = { employer: '雇主', worker: '工作者', agency: '仲介�
 export const idOf = value => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : null; };
 
 // 各操作對象的編號放在 body 的不同欄位。
-const TARGET_ID_FIELD = { review: 'submissionId', 'requirement-applicability': 'requirementId', workflow: 'caseId', 'application-step': 'caseId' };
+const TARGET_ID_FIELD = { review: 'submissionId', 'requirement-applicability': 'requirementId', workflow: 'caseId', 'application-step': 'caseId', 'application-steps': 'caseId' };
 export const targetIdOf = (type, body) => idOf(body[Object.hasOwn(TARGET_ID_FIELD, type) ? TARGET_ID_FIELD[type] : 'id']);
 
 const entry = (action, name, phrase) => ({ action, name, phrase });
@@ -72,6 +72,7 @@ const UPDATE = {
   workflow: (name, body) => entry('更新', name, `更新了案件 ${name} 的${body.workflowType === 'medical' ? '體檢' : '訓練'}狀態`),
   certification: name => entry('更新', name, `更新了案件 ${name} 的證照取證進度`),
   'application-step': name => entry('更新', name, `更新了案件 ${name} 的申請程序`),
+  'application-steps': name => entry('更新', name, `一次更新了案件 ${name} 的多項申請程序`),
   'requirement-applicability': name => entry('更新', name, `調整了${name}的適用設定`),
   'worker-resume': name => entry('編輯', name, `更新了${name}工作者的履歷`),
   'job-order-admin-update': name => entry('編輯', name, `編輯了媒合需求單 ${name} 的內容`),

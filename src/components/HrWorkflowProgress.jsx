@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { medicalRecheckNeeded, taipeiToday } from '@/lib/hr-expiry-reminders';
 import { isHiddenStep } from '@/lib/hr-case-flow';
+import { taipeiTodayText } from '@/components/HrStepDateFields';
 
 // 「案件進度」：每位工作者一個小元件，點開後同時看到【訓練中心的訓練】與【仲介的進度】。
 // 一次只展開一位（點別人會收起原本的）。訓練中心的班別資料唯讀，訓練狀態與仲介的各項日期可直接在這裡編輯。
@@ -69,6 +70,26 @@ export default function HrWorkflowProgress({
     };
   });
 
+  // 多步一次儲存（第三輪第 9 項）：改好的日期一次送出，不用逐列按儲存。
+  async function saveAllSteps(row, stepMap) {
+    const changed = AGENCY_STEPS
+      .map(([key]) => ({ key, stepRow: stepMap[key], value: drafts[stepKeyOf(row.id, key)] }))
+      .filter(item => item.value !== undefined && item.value !== dateText(item.stepRow?.completed_on));
+    if (!changed.length) return;
+    const ok = await update({
+      type: 'application-steps', caseId: row.id,
+      steps: changed.map(item => ({
+        stepKey: item.key, startedOn: dateText(item.stepRow?.started_on),
+        completedOn: item.value, note: item.stepRow?.note || '',
+      })),
+    });
+    if (ok) setDrafts(current => {
+      const next = { ...current };
+      for (const item of changed) delete next[stepKeyOf(row.id, item.key)];
+      return next;
+    });
+  }
+
   async function saveStep(caseId, key, stepRow) {
     const draftKey = stepKeyOf(caseId, key);
     const completedOn = drafts[draftKey] ?? dateText(stepRow?.completed_on);
@@ -86,7 +107,7 @@ export default function HrWorkflowProgress({
       <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜尋案件編號、工作者、雇主或進度狀態" aria-label="搜尋工作者" />
     </label>
     {view.length === 0
-      ? <p className="doc-review-empty">{needle ? '找不到符合的案件，請調整關鍵字或清除搜尋。' : '尚無案件，建立案件後可追蹤案件進度。'}</p>
+      ? <div className="doc-review-empty"><p>{needle ? '找不到符合的案件，請調整關鍵字或清除搜尋。' : '尚無案件，建立案件後可追蹤案件進度。'}</p>{needle && <button type="button" onClick={() => setSearch('')}>清除搜尋</button>}</div>
       : <div className="doc-worker-grid">
         {view.map(({ row, stepMap, doneMap, docs, missing, documentsReady, classes, certs }) => {
           const expanded = (openId === undefined ? defaultId : openId) === row.id;
@@ -155,6 +176,8 @@ export default function HrWorkflowProgress({
                     <input className="wf-input" type="date" value={value} disabled={saving}
                       aria-label={label}
                       onChange={event => setDrafts(current => ({ ...current, [draftKey]: event.target.value }))} />
+                    <button type="button" className="wf-save" disabled={saving}
+                      onClick={() => setDrafts(current => ({ ...current, [draftKey]: taipeiTodayText() }))}>今天</button>
                     <button type="button" className="wf-save" disabled={saving || !changed}
                       onClick={() => saveStep(row.id, key, stepRow)}>儲存</button>
                   </div>;
@@ -167,6 +190,14 @@ export default function HrWorkflowProgress({
                     {medicalStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </div>
+                {(() => {
+                  const changedCount = AGENCY_STEPS.filter(([key]) => {
+                    const draft = drafts[stepKeyOf(row.id, key)];
+                    return draft !== undefined && draft !== dateText(stepMap[key]?.completed_on);
+                  }).length;
+                  return changedCount > 1 ? <button type="button" className="wf-save" disabled={saving}
+                    onClick={() => saveAllSteps(row, stepMap)}>一次儲存 {changedCount} 步</button> : null;
+                })()}
                 {recheckDue && <p className="wf-warn">體檢結果已滿三個月，請安排複檢；複檢費為 ₱2,000。</p>}
                 {recheckDue && row.medical_status !== 'retest' && <button type="button" className="wf-save" disabled={saving}
                   onClick={() => update({ type: 'workflow', caseId: row.id, workflowType: 'medical', status: 'retest' })}>排複檢</button>}

@@ -10,6 +10,7 @@ import { parseOrderFields } from '../_order-fields';
 import { isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
+import { syncApprovalDateFromOrder } from '@/lib/hr-approval-date-sync';
 
 // 雇主本人，或雇主所屬台灣仲介代雇主建立（body.employerId 指定雇主，下方驗證 agency_id 相符）。
 export const createJobOrder = {
@@ -51,6 +52,8 @@ export const createJobOrder = {
       if(Number(employer.rows[0].agency_id)!==agencyIds[0]||(onBehalf&&Number(employer.rows[0].agency_id)!==Number(principal.agency_id))){await client.query('ROLLBACK');return NextResponse.json({error:'雇主所屬仲介已變更，請重新整理後再建立需求單。'},{status:409});}
       const order=await client.query(`INSERT INTO hr_job_orders(employer_id,job_type,headcount,description,expected_start_date,monthly_salary,care_recipient,work_months,work_days,issue_date) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING *`,[employerId,jobType,headcount,clean(body.description,3000),body.expectedStartDate||null,orderSalary.value,JSON.stringify(orderCare),orderWorkPeriod.months,orderWorkPeriod.days,orderIssueDate.value]);
       for(const assignment of agencyAssignments) await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)',[order.rows[0].id,assignment.agencyId,assignment.brokerMemberId]);
+      // 核准函日期單一來源：建單填的發文日同步到雇主文件（還沒有案件時先同步這處）。
+      await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:order.rows[0].id,date:orderIssueDate.value,actor});
       await client.query('COMMIT'); return NextResponse.json(order.rows[0],{status:201});
     } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
   },
@@ -79,6 +82,7 @@ export const adminCreateJobOrder = {
       }
       const order = await client.query('INSERT INTO hr_job_orders(employer_id,job_type,headcount,description,expected_start_date,monthly_salary,care_recipient,work_months,work_days,issue_date) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING *', [employerId, v.jobType, v.headcount, v.description, v.expectedStartDate, v.salary, JSON.stringify(v.care), v.work.months, v.work.days, v.issue]);
       await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)', [order.rows[0].id, employer.rows[0].agency_id, brokerMemberId]);
+      await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:order.rows[0].id,date:v.issue});
       await client.query('COMMIT');
       return NextResponse.json({ ...order.rows[0], name: `${employer.rows[0].name}的${v.jobType}` }, { status: 201 });
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }

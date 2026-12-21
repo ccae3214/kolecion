@@ -4,6 +4,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { overviewList } from '@/lib/hr-employer-overview';
 import { NEXT_STEPS_COPY } from '@/components/HrNextSteps';
 import { copyFor } from '@/lib/language';
+import { formatMoney } from '@/lib/hr-money';
 
 // 雇主案件總覽：同一個雇主的需求單、來台案件、訂金放在同一處，不用在分頁間來回切。只是整理已載入的資料，不改動任何資料。
 const COPY = {
@@ -12,13 +13,13 @@ const COPY = {
     orders: '需求單', cases: '來台案件', deposits: '訂金', noOrders: '沒有需求單。', noCases: '沒有來台案件。', noDeposits: '沒有已錄用的人選。',
     steps: ['需求建立', '挑選／指定人選', '面試確認', '錄用辦件'], filled: '已額滿', cancelled: '已取消', hired: (a, b) => `已錄用 ${a}/${b} 人`,
     idle: n => `${n} 天沒進度`, state: '下一步狀態：', progress: (a, b) => `程序 ${a}/${b}`, onHold: '暫停中', closed: '已結案',
-    paid: amount => `已登記 NT$ ${amount}`, unpaid: '尚未登記訂金', goOrders: '前往需求與配對', goProcess: '前往赴台申請程序', request: '需求', caseLabel: '案件' },
+    paid: amount => `已登記 ${amount}`, unpaid: '尚未登記訂金', goOrders: '前往需求與配對', goProcess: '前往赴台申請程序', request: '需求', caseLabel: '案件' },
   en: { title: 'Employer case overview', lead: 'Open an employer to see their requests, in-Taiwan cases and deposits in one place. Employers with the longest-stuck cases come first.', empty: 'No employers yet.',
     open: (orders, cases) => `${orders} open requests | ${cases} open cases`, stalled: n => `${n} stuck`,
     orders: 'Requests', cases: 'In-Taiwan cases', deposits: 'Deposits', noOrders: 'No requests.', noCases: 'No cases.', noDeposits: 'No hired candidates yet.',
     steps: ['Request created', 'Choosing / proposing candidates', 'Interview confirmed', 'Hired, processing'], filled: 'Filled', cancelled: 'Cancelled', hired: (a, b) => `Hired ${a}/${b}`,
     idle: n => `${n} days idle`, state: 'Next-step status: ', progress: (a, b) => `Steps ${a}/${b}`, onHold: 'On hold', closed: 'Closed',
-    paid: amount => `Recorded NT$ ${amount}`, unpaid: 'Deposit not recorded yet', goOrders: 'Go to Requests & matching', goProcess: 'Go to the Taiwan application process', request: 'Request', caseLabel: 'Case' },
+    paid: amount => `Recorded ${amount}`, unpaid: 'Deposit not recorded yet', goOrders: 'Go to Requests & matching', goProcess: 'Go to the Taiwan application process', request: 'Request', caseLabel: 'Case' },
 };
 
 export default function HrEmployerOverview({ data, onOpenTab }) {
@@ -39,7 +40,7 @@ export default function HrEmployerOverview({ data, onOpenTab }) {
       {overview.cases.length ? <ul>{overview.cases.map(row => <li key={row.id}>{t.caseLabel} {row.caseNumber}{row.workerName ? ` · ${row.workerName}` : ''} · {t.progress(row.done, row.total)}
         {row.status === 'on_hold' ? ` · ${t.onHold}` : row.status === 'closed' ? ` · ${t.closed}` : ''}{row.stateId && <> · {t.state}{guide.states[row.stateId]}</>}{row.days !== null && row.stalled && <b> · {t.idle(row.days)}</b>}</li>)}</ul> : <p>{t.noCases}</p>}
       {overview.deposits.length > 0 || overview.orders.some(row => row.hired > 0) ? <><h4>{t.deposits}</h4>
-        {overview.deposits.length ? <ul>{overview.deposits.map((row, index) => <li key={`${row.orderId}-${index}`}>{t.request} #{row.orderId}{row.workerName ? ` · ${row.workerName}` : ''} · {row.amount === null ? t.unpaid : t.paid(row.amount.toLocaleString('en-US'))}</li>)}</ul> : <p>{t.noDeposits}</p>}</> : null}
+        {overview.deposits.length ? <ul>{overview.deposits.map((row, index) => <li key={`${row.orderId}-${index}`}>{t.request} #{row.orderId}{row.workerName ? ` · ${row.workerName}` : ''} · {row.amount === null ? t.unpaid : t.paid(formatMoney(row.amount, 'TWD'))}</li>)}</ul> : <p>{t.noDeposits}</p>}</> : null}
       <div className="card-actions"><button type="button" className="table-action" onClick={() => onOpenTab('matching')}>{t.goOrders}</button><button type="button" className="table-action" onClick={() => onOpenTab('process')}>{t.goProcess}</button></div>
     </details>)}
   </section>;

@@ -63,7 +63,7 @@ const result = (action, zh, en) => ({ action, zh, en });
 
 // 這個 type 的操作是否可能跟某位工人有關（先用它快速略過不相關的操作，避免多餘的資料庫查詢）。
 const WORKER_RELATED_TYPES = new Set([
-  'worker', 'worker-resume', 'worker-acknowledge', 'review', 'requirement-applicability', 'workflow', 'application-step', 'case',
+  'worker', 'worker-resume', 'worker-acknowledge', 'review', 'requirement-applicability', 'workflow', 'application-step', 'application-steps', 'case',
   'certification', 'member', 'member-profile', 'member-admin-scope', 'member-restore', 'job-order-candidate',
   'job-order-candidate-interview', 'job-order-candidate-withdraw',
 ]);
@@ -140,6 +140,7 @@ const PATCH_DESCRIBERS = {
   'requirement-applicability': describeApplicability,
   workflow: describeWorkflow,
   'application-step': () => result('update', '更新了來台申請程序', 'Updated the application steps'),
+  'application-steps': () => result('update', '一次更新了多項來台申請程序', 'Updated several application steps at once'),
   case: ({ body }) => result('update', `將案件狀態變更為${pick(CASE_STATUS, body.status, 0)}`, `Changed the case status to ${pick(CASE_STATUS, body.status, 1)}`),
   certification: () => result('update', '更新了證照取證進度', 'Updated the certification progress'),
   member: describeMember,

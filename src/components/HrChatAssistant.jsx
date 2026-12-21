@@ -6,6 +6,7 @@ import styles from './HrChat.module.css';
 import assistantStyles from './HrChatAssistant.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { readJson } from '@/lib/hr-read-json';
+import { isCoarsePointer, shouldSendChatOnEnter } from '@/lib/hr-chat-ui';
 
 // 聊天室裡的「Kolecion 小幫手」：像跟一個人聊天，把 LINE bot 的查詢功能
 // （案件進度、文件、待辦、體檢／訓練、我的身分）放進網站。回答由 /api/hr/assistant 產生，
@@ -65,7 +66,7 @@ export default function HrChatAssistant({ log, setLog, onBack }) {
       <div className={assistantStyles.chips}>{Object.entries(text.chips).map(([command, label]) => <button type="button" key={command} disabled={busy} onClick={() => void ask({ command }, label)}>{label}</button>)}</div>
     </div>
     <form className={styles.composer} onSubmit={submit}>
-      <textarea aria-label={text.placeholder} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event); }} maxLength={100} rows={2} placeholder={text.placeholder} />
+      <textarea aria-label={text.placeholder} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (shouldSendChatOnEnter(event, { coarsePointer: isCoarsePointer() })) submit(event); }} maxLength={100} rows={2} placeholder={text.placeholder} />
       <button type="submit" disabled={busy || !draft.trim()} aria-label={text.send}><Send size={16} /><span className={styles.sendLabel}>{busy ? text.sending : text.send}</span></button>
     </form>
   </>;

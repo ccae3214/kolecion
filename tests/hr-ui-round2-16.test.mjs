@@ -81,7 +81,7 @@ test('第二輪16：來台程序不再唯讀，兩邊共用同一套步驟編輯
   assert.match(tabs, /canEditStep=\{step => isAdmin \|\| canManageStep\('agency', agencyType, step\.step_key\)\}/);
   assert.match(tabs, /onSave=\{handlers\.saveApplicationStep\}/);
   assert.match(admin, /type: 'application-step', caseId: step\.case_id, stepKey: step\.step_key/);
-  assert.match(portal, /saveApplicationStep, stepSaving \}\} act=/);
+  assert.match(portal, /saveApplicationStep, saveApplicationSteps, stepSaving \}\} act=/);
   // 搜尋與下一步標示管理員版也有（以前搜尋框與下一步小字都排除管理員）。
   assert.ok(!tabs.includes("!isAdmin && (data.cases || []).length > 3"));
   assert.ok(!tabs.includes("const query = isAdmin ? ''"));

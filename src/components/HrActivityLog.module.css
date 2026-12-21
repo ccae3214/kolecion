@@ -49,3 +49,6 @@
   .field { flex: 1 1 100%; }
   .head time { margin-left: 0; width: 100%; }
 }
+
+/* 第三輪第 3 項：篩選無結果空狀態的清除鈕 */
+.empty button { min-height: 40px; margin-top: 10px; padding: 8px 16px; border: 1px solid #cfdad4; border-radius: 10px; background: #fff; color: #176b54; font: inherit; font-weight: 700; cursor: pointer; }

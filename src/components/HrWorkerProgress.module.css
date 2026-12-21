@@ -95,3 +95,6 @@ details.group > summary { cursor: pointer; }
 .routeGroup > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #e3ebe6; border-radius: 12px; background: #fff; font-weight: 800; cursor: pointer; }
 .routeGroup[open] > summary { margin-bottom: 10px; }
 .routeBadge { padding: 2px 10px; border-radius: 999px; background: #e8f3ed; color: #176b54; font-size: 0.8rem; font-weight: 800; }
+.batchCheck{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13.5px;color:#176b54;font-weight:600;cursor:pointer}
+.batchCheck input{width:20px;height:20px}
+.stepBatchCheck{width:20px;height:20px;flex:none;cursor:pointer}

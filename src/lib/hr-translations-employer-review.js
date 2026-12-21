@@ -6,6 +6,7 @@ export const EMPLOYER_REVIEW_EN = {
   '申請時間': 'Requested on',
   '核准': 'Approve',
   '拒絕': 'Reject',
+  '拒絕申請': 'Reject application',
   '確定拒絕這位雇主的申請？申請會被移除，對方會收到未通過通知。': 'Reject this employer’s request? The request will be removed and the applicant will be notified.',
   '只有台灣仲介可以審核所屬的新雇主。': 'Only Taiwan agencies can review their own new employers.',
   '找不到這筆待審核的雇主申請，可能已被處理，或不是申請加入貴仲介。': 'This pending employer request was not found. It may already have been handled, or it is not a request to join your agency.',

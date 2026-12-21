@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, defaultFeePlan, formatFeeAmount, summarizeFees } from '@/lib/hr-case-fees';
+import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, defaultFeePlan, formatFeeAmount, formatMoney, summarizeFees } from '@/lib/hr-case-fees';
+import { hrConfirm } from '@/components/HrConfirmDialog';
 import styles from './HrCaseFees.module.css';
 
 // 案件費用（僅系統管理員；只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
@@ -17,6 +18,12 @@ const COPY = {
     editTitle: '修改金額', voidTitle: '作廢原因（紀錄仍會保留）', saveEdit: '儲存',
     planMismatch: types => `目前職類的預設費用缺：${types.join('、')}`, planFix: '補齊缺項',
     batch: '批次收款', batchPaidAll: '全部標為已收', batchPaidOn: '套用收款日', batchDone: n => `已更新 ${n} 筆費用的收款狀態。`,
+    batchPaidAllConfirm: (n, paid) => `確定把這個案件未收的 ${n} 筆費用全部標為已收？已收款的 ${paid} 筆不會被改動。`,
+    batchPaidOnConfirm: (n, date) => `確定把這個案件未收的 ${n} 筆費用標為已收，收款日套用 ${date}？已收款的收款日不會被覆寫。`,
+    markPaidConfirm: (label, amount) => `確定把「${label}」${amount} 標為已收？`,
+    markUnpaidConfirm: (label, amount) => `確定把「${label}」${amount} 改回未收？收款日會被清除。`,
+    editAmountConfirm: (label, from, to) => `確定把「${label}」金額從 ${from} 改為 ${to}？`,
+    payerShare: '分攤',
     recheckDue: '此案件已排複檢，請收取複檢費 ₱2,000。', addRecheck: '新增複檢費', recheckAdded: '已新增複檢費 ₱2,000。',
     planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
     labels: CASE_FEE_LABELS.zh, payers: { employer: '雇主', worker: '工人' },
@@ -30,9 +37,34 @@ const COPY = {
     editTitle: 'Edit amount', voidTitle: 'Reason for voiding (the record is kept)', saveEdit: 'Save',
     planMismatch: types => `Missing default fees for this job type: ${types.join(', ')}`, planFix: 'Add missing fees',
     batch: 'Batch receipt', batchPaidAll: 'Mark all paid', batchPaidOn: 'Apply paid date', batchDone: n => `Updated payment status for ${n} fee(s).`,
+    batchPaidAllConfirm: (n, paid) => `Mark all ${n} unpaid fee(s) on this case as paid? The ${paid} already-paid fee(s) will not be changed.`,
+    batchPaidOnConfirm: (n, date) => `Mark the ${n} unpaid fee(s) on this case as paid with paid date ${date}? Paid dates already recorded will not be overwritten.`,
+    markPaidConfirm: (label, amount) => `Mark “${label}” (${amount}) as paid?`,
+    markUnpaidConfirm: (label, amount) => `Mark “${label}” (${amount}) as unpaid again? Its paid date will be cleared.`,
+    editAmountConfirm: (label, from, to) => `Change the amount of “${label}” from ${from} to ${to}?`,
+    payerShare: 'Share',
     recheckDue: 'A recheck was scheduled for this case. Collect the ₱2,000 recheck fee.', addRecheck: 'Add recheck fee', recheckAdded: 'Added the ₱2,000 recheck fee.',
     planDone: n => n ? `Created ${n} default fee(s).` : 'Default fees already exist.',
     labels: CASE_FEE_LABELS.en, payers: { employer: 'Employer', worker: 'Worker' },
+  },
+  tl: {
+    title: 'Mga bayarin sa kaso', lead: 'Mga system administrator lang ang nakakakita nito. Hindi ito ipinapakita sa mga pahina ng manggagawa o employer. Hindi maaaring burahin ang bayarin; gamitin ang “I-void” kung may maling naitala.', loading: 'Naglo-load…', failRead: 'Hindi ma-load ang mga bayarin sa kaso.', failSave: 'Hindi na-save',
+    plan: 'Gumawa ng default na bayarin para sa uri ng trabaho', more: 'Iba pang aksyon', add: 'Magdagdag ng bayarin', cancel: 'Kanselahin', save: 'Idagdag', none: 'Wala pang naitalang bayarin.',
+    summary: { total: 'Kabuuang dapat bayaran', paid: 'Natanggap na', outstanding: 'Hindi pa bayad' }, employer: 'Binayaran ng employer', worker: 'Binayaran ng manggagawa',
+    feeType: 'Uri ng bayarin', amount: 'Halaga', note: 'Tala (opsyonal)', paidOn: 'Petsa ng bayad',
+    paid: 'Bayad na', unpaid: 'Hindi pa bayad', markPaid: 'Markahang bayad na', markUnpaid: 'Markahang hindi pa bayad', edit: 'Baguhin ang halaga', voidAction: 'I-void', voided: 'Na-void na', reason: 'Dahilan',
+    editTitle: 'Baguhin ang halaga', voidTitle: 'Dahilan ng pag-void (mananatili ang tala)', saveEdit: 'I-save',
+    planMismatch: types => `Kulang ang default na bayarin para sa uri ng trabahong ito: ${types.join(', ')}`, planFix: 'Idagdag ang kulang',
+    batch: 'Batch na resibo', batchPaidAll: 'Markahan lahat na bayad na', batchPaidOn: 'Ilapat ang petsa ng bayad', batchDone: n => `Na-update ang status ng bayad ng ${n} bayarin.`,
+    batchPaidAllConfirm: (n, paid) => `Markahan ang lahat ng ${n} hindi pa bayad na bayarin sa kasong ito bilang bayad na? Hindi babaguhin ang ${paid} bayad na.`,
+    batchPaidOnConfirm: (n, date) => `Markahan ang ${n} hindi pa bayad na bayarin sa kasong ito bilang bayad na, petsa ng bayad ${date}? Hindi papalitan ang mga naitalang petsa ng bayad.`,
+    markPaidConfirm: (label, amount) => `Markahan ang “${label}” (${amount}) bilang bayad na?`,
+    markUnpaidConfirm: (label, amount) => `Markahan muli ang “${label}” (${amount}) bilang hindi pa bayad? Buburahin ang petsa ng bayad nito.`,
+    editAmountConfirm: (label, from, to) => `Baguhin ang halaga ng “${label}” mula ${from} tungo sa ${to}?`,
+    payerShare: 'bahagi',
+    recheckDue: 'May naka-iskedyul na recheck para sa kasong ito. Singilin ang ₱2,000 recheck fee.', addRecheck: 'Idagdag ang recheck fee', recheckAdded: 'Naidagdag ang ₱2,000 recheck fee.',
+    planDone: n => n ? `Nakagawa ng ${n} default na bayarin.` : 'May default na bayarin na.',
+    labels: CASE_FEE_LABELS.en, payers: { employer: 'Employer', worker: 'Manggagawa' },
   },
 };
 
@@ -90,12 +122,41 @@ export default function HrCaseFees({ caseId }) {
   const submitEditor = async event => {
     event.preventDefault();
     if (!editor || !editor.value.trim()) return;
+    if (editor.mode === 'amount') {
+      const fee = state.fees.find(item => item.id === editor.id);
+      const label = fee ? (t.labels[fee.fee_type] || fee.fee_type) : '';
+      const from = fee ? formatFeeAmount(fee.amount, fee.fee_type) : '';
+      const to = fee ? formatFeeAmount(Number(editor.value.replace(/[,\s]/g, '')) || 0, fee.fee_type) : editor.value;
+      if (!(await hrConfirm(t.editAmountConfirm(label, from, to), { lang, confirmLabel: t.saveEdit, danger: false }))) return;
+    }
     const payload = editor.mode === 'amount' ? { id: editor.id, amount: editor.value } : { type: 'void-fee', id: editor.id, reason: editor.value };
     if (await send('PATCH', payload)) setEditor(null);
   };
   const runBatch = async payload => {
     const body = await send('PATCH', { type: 'batch', caseId, ...payload });
     if (body) setMessage({ type: 'success', text: t.batchDone(body.updated) });
+  };
+  // 費用防呆（第三輪第 6 項）：標收／改金額先確認，寫明筆數與範圍。
+  const confirmAction = (message, confirmLabel) => hrConfirm(message, { lang, confirmLabel, danger: false });
+  const paidCount = () => activeFees.filter(fee => fee.status === 'paid').length;
+  const runBatchAllPaid = async () => {
+    if (!unpaidFees.length) return;
+    if (!(await confirmAction(t.batchPaidAllConfirm(unpaidFees.length, paidCount()), t.batchPaidAll))) return;
+    await runBatch({ status: 'paid', ids: unpaidFees.map(fee => fee.id) });
+  };
+  const runBatchPaidOn = async () => {
+    if (!batchDate || !unpaidFees.length) return;
+    if (!(await confirmAction(t.batchPaidOnConfirm(unpaidFees.length, batchDate), t.batchPaidOn))) return;
+    // 只套未收：已收款的收款日不覆寫（伺服器端也會再擋一次）。
+    await runBatch({ status: 'paid', paidOn: batchDate, ids: unpaidFees.map(fee => fee.id) });
+  };
+  const togglePaid = async fee => {
+    const label = t.labels[fee.fee_type] || fee.fee_type;
+    const amount = formatFeeAmount(fee.amount, fee.fee_type);
+    const toPaid = fee.status !== 'paid';
+    const message = toPaid ? t.markPaidConfirm(label, amount) : t.markUnpaidConfirm(label, amount);
+    if (!(await confirmAction(message, toPaid ? t.markPaid : t.markUnpaid))) return;
+    await send('PATCH', { id: fee.id, status: toPaid ? 'paid' : 'unpaid' });
   };
 
   const activeFees = state.fees.filter(fee => !fee.voided_at);
@@ -125,7 +186,7 @@ export default function HrCaseFees({ caseId }) {
         {['TWD','PHP'].map(cur => {
           const b = summary.byCurrency?.[cur] || { total: 0, paid: 0, outstanding: 0 };
           if (!b.total && !b.paid && !b.outstanding) return null;
-          const fmt = n => cur === 'TWD' ? `NT$${Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}` : `₱${Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}`;
+          const fmt = n => formatMoney(n, cur);
           return <div key={cur} className={styles.statCurrency}>
             <div><span>{t.summary.total} ({cur})</span><strong>{fmt(b.total)}</strong></div>
             <div><span>{t.summary.paid}</span><strong>{fmt(b.paid)}</strong></div>
@@ -133,11 +194,20 @@ export default function HrCaseFees({ caseId }) {
           </div>;
         })}
       </div>
+      {['employer', 'worker'].map(payer => {
+        const shares = ['TWD', 'PHP'].map(cur => ({ cur, bucket: summary.byPayerCurrency?.[payer]?.[cur] }))
+          .filter(({ bucket }) => bucket && (bucket.total || bucket.paid || bucket.outstanding));
+        if (!shares.length) return null;
+        return <p key={payer} className={styles.payerShare}>
+          <strong>{t.payers[payer]}{t.payerShare}</strong>
+          {shares.map(({ cur, bucket }) => <span key={cur}>{t.summary.total} {formatMoney(bucket.total, cur)} · {t.summary.paid} {formatMoney(bucket.paid, cur)} · {t.summary.outstanding} {formatMoney(bucket.outstanding, cur)}</span>)}
+        </p>;
+      })}
       {activeFees.length > 0 && <div className={styles.batch}>
         <strong>{t.batch}</strong>
-        <button type="button" className={styles.btn} disabled={busy || !unpaidFees.length} onClick={() => runBatch({ status: 'paid' })}>{t.batchPaidAll}</button>
+        <button type="button" className={styles.btn} disabled={busy || !unpaidFees.length} onClick={runBatchAllPaid}>{t.batchPaidAll}</button>
         <label>{t.paidOn}<input type="date" value={batchDate} onChange={event => setBatchDate(event.target.value)}/></label>
-        <button type="button" className={styles.btn} disabled={busy || !batchDate || !activeFees.length} onClick={() => runBatch({ status: 'paid', paidOn: batchDate, ids: activeFees.map(fee => fee.id) })}>{t.batchPaidOn}</button>
+        <button type="button" className={styles.btn} disabled={busy || !batchDate || !unpaidFees.length} onClick={runBatchPaidOn}>{t.batchPaidOn}</button>
       </div>}
       {adding && <form className={styles.form} onSubmit={submitAdd}>
         <label>{t.feeType}<select value={form.feeType} onChange={event => pickType(event.target.value)}>{CASE_FEE_TYPES.map(type => <option key={type} value={type}>{t.labels[type]}</option>)}</select></label>
@@ -150,7 +220,7 @@ export default function HrCaseFees({ caseId }) {
         <span className={styles.amount}>{formatFeeAmount(fee.amount, fee.fee_type)}</span>
         <span className={fee.voided_at ? styles.voided : fee.status === 'paid' ? styles.paid : styles.unpaid}>{fee.voided_at ? t.voided : fee.status === 'paid' ? t.paid : t.unpaid}</span>
         {!fee.voided_at && <div className={styles.rowActions}>
-          <button type="button" className={styles.link} disabled={busy} onClick={() => send('PATCH', { id: fee.id, status: fee.status === 'paid' ? 'unpaid' : 'paid' })}>{fee.status === 'paid' ? t.markUnpaid : t.markPaid}</button>
+          <button type="button" className={styles.link} disabled={busy} onClick={() => togglePaid(fee)}>{fee.status === 'paid' ? t.markUnpaid : t.markPaid}</button>
           <button type="button" className={styles.link} disabled={busy} onClick={() => setEditor({ id: fee.id, mode: 'amount', value: String(fee.amount) })}>{t.edit}</button>
           <button type="button" className={`${styles.link} ${styles.linkDanger}`} disabled={busy} onClick={() => setEditor({ id: fee.id, mode: 'void', value: '' })}>{t.voidAction}</button>
         </div>}

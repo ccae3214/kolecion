@@ -13,7 +13,8 @@
 .eyebrow { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: #6b7280; }
 
 .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
-.summary div { padding: 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; text-align: center; }
+.summary div, .summary button { padding: 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; text-align: center; font: inherit; color: inherit; cursor: pointer; }
+.summary button:hover { border-color: #2f9d7c; }
 .summary strong { display: block; font-size: 1.4rem; }
 .summary span { font-size: 0.82rem; color: #6b7280; }
 
@@ -85,3 +86,12 @@ details.group > summary { cursor: pointer; }
   .twoColumns { grid-template-columns: 1fr; }
   .hero { flex-direction: column; }
 }
+
+.anchorNav { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; background: #f4f7f5; }
+.anchorNav button { padding: 7px 14px; border: 1px solid #d3dfd8; border-radius: 999px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.anchorNav button:hover { border-color: #2f9d7c; color: #176b54; }
+.section, .group { scroll-margin-top: 56px; }
+.routeGroup { margin: 12px 0; }
+.routeGroup > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #e3ebe6; border-radius: 12px; background: #fff; font-weight: 800; cursor: pointer; }
+.routeGroup[open] > summary { margin-bottom: 10px; }
+.routeBadge { padding: 2px 10px; border-radius: 999px; background: #e8f3ed; color: #176b54; font-size: 0.8rem; font-weight: 800; }

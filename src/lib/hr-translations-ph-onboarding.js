@@ -1,4 +1,4 @@
-// 菲律賓仲介上手流程（申請類型說明、工作者資料分頁、工作起點）的英文翻譯。
+// 菲律賓仲介上手流程（申請類型說明、工作者資料分頁、今天要推）的英文翻譯。
 export const PH_ONBOARDING_EN = {
   // 註冊：申請類型
   '工作者（來台工作的菲律賓移工）': 'Worker (Filipino worker coming to Taiwan)',
@@ -7,7 +7,6 @@ export const PH_ONBOARDING_EN = {
   '你在台灣的仲介公司工作，負責雇主、選工與來台後的文件。': 'You work for a recruitment agency in Taiwan and handle employers, worker selection and documents after arrival.',
   // 工作區
   '工作者資料': 'Worker records',
-  '工作者工作起點': 'Worker start',
   '先補齊仲介機構資料': 'Complete your agency profile first',
   '填寫聯絡人、電話並上傳仲介證書，合作仲介與管理者才能確認你的機構，也才能辦理相互認證。': 'Enter a contact person and phone number and upload your agency license so partner agencies and administrators can verify your agency and complete mutual certification.',
   '前往機構資料': 'Go to agency profile',

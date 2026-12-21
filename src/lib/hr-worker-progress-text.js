@@ -4,6 +4,17 @@ import { tlText } from './language.js';
 
 const EN = {
   "入境文件": "Entry documents",
+  "頁面區塊": "Page sections",
+  "前置": "Prep",
+  "前置作業": "Preparation",
+  "VISA 路線（簽證）": "VISA route",
+  "OEC 路線（出境許可）": "OEC route (exit clearance)",
+  "入境": "Arrival",
+  "入境與在台文件": "Arrival and Taiwan documents",
+  "配工、雇主核准函（送件、收到、寄送菲律賓）、護照與個人文件、體檢；簽證與 OEC 兩條路線都會用到。": "Matching, employer approval letter, passport and personal documents, medical exam — shared by both the VISA and OEC routes.",
+  "ACCR 引進權、核准函與合約、工資切結書認證，以及簽證。": "ACCR clearance, approval letter and contract, wage affidavit authentication, and the visa.",
+  "OEC 路線的項目：訓練、PDOS、OWWA、OEC，以及機票與出境。": "OEC route items: training, PDOS, OWWA, OEC, ticket and departure.",
+  "預定與實際入境日期，以及入國通報、勞健保加保與居留證。": "Expected and actual entry dates, entry notification, labor/health insurance and ARC.",
   "台灣 SIM 卡號碼": "Taiwan SIM number",
   "台灣 SIM 卡號碼已儲存。": "Taiwan SIM number saved.",
   "台灣 SIM 卡號碼格式不正確。": "The Taiwan SIM number format is invalid.",

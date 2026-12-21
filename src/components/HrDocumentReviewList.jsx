@@ -1,14 +1,17 @@
 "use client";
 
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { WORKER_STAGES, DOCUMENT_STATUS_FILTERS, documentGroup, stageOfRequirement } from '@/lib/hr-worker-stages';
 
-// 仲介／雇主查看多位工作者的必要文件。
-// 目標是減少手機上的捲動：依「需要處理」排序工作者、預設收合、可用狀態篩選。
-// 每位工作者是一個小元件（tile）；點選才會列出該工作者的全部文件，點另一位會自動收起前一位（同一時間只展開一位）。
-// 每位工作者的文件和工人頁面一樣依 A–G 階段分組；點開工作者後，各階段預設全部收起；點階段標題才展開，且一次只展開一個階段（點 D 會收起 A）。
-// 卡片內容由 renderItem 提供（沿用工作者頁面的文件卡片）。
+// 仲介／雇主查看多位工作者的必要文件（UI 第二輪第 12 項壓平）。
+// 「待審核」篩選（有待審時的預設）直接平列每一份待審文件，核准／退回不用再展開
+// 工作者→階段→文件三層；列上保留工作者名與 A–G 階段資訊。其他篩選維持原本的
+// 工作者 tile＋階段摺疊（查全部文件時才需要分組）。
+// focusWorkerId／focusFilter／focusKey：外部清單列（今天要推、待處理佇列）帶定位
+// 進來時套用篩選、展開該工作者並捲到他的文件；focusKey 每次遞增才重套用，
+// 使用者之後手動改篩選／收合不會被拉回。
+// 卡片內容由 renderItem 提供（沿用工作者頁面的文件卡片，審核動作與權限不變）。
 
 const STATUS_ORDER = { submitted: 0, returned: 1, missing: 2, approved: 3, na: 4 };
 
@@ -39,7 +42,7 @@ function StageGroup({ stage, items, approved, applicable, pending, open, onToggl
   </section>;
 }
 
-export default function HrDocumentReviewList({ workers, requirements, renderItem }) {
+export default function HrDocumentReviewList({ workers, requirements, renderItem, focusWorkerId = null, focusFilter = null, focusKey = 0 }) {
   const [filter, setFilter] = useState(null); // null＝尚未手動選擇，改用預設
   const [query, setQuery] = useState('');
   // undefined＝使用者尚未點選，改用預設（只有一位工作者時直接展開）；null＝全部收起。
@@ -85,6 +88,26 @@ export default function HrDocumentReviewList({ workers, requirements, renderItem
     && (!needle || String(row.person.name || '').toLowerCase().includes(needle)));
   const matchesFilter = item => activeFilter === 'all' || documentGroup(item) === activeFilter;
 
+  // 外部定位：套篩選＋展開該工作者，下一幀捲到他的區塊（平列時捲到第一份文件）。
+  useEffect(() => {
+    if (!focusKey) return;
+    if (focusFilter) { setFilter(focusFilter); setOpenStage(null); }
+    if (focusWorkerId != null) setOpenId(focusWorkerId);
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(`doc-focus-${focusWorkerId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在 focusKey 遞增（新的定位請求）時套用
+  }, [focusKey]);
+
+  // 待審平列：依工作者排序（同 tile 順序）攤開所有待審文件，保留分組資訊。
+  const flatSubmitted = activeFilter === 'submitted'
+    ? visible.flatMap(({ person, rows }) => rows
+        .filter(item => documentGroup(item) === 'submitted')
+        .sort((x, y) => itemRank(x) - itemRank(y))
+        .map(item => ({ person, item })))
+    : null;
+
   return <div className="doc-review">
     <div className="doc-filter-bar" role="group" aria-label="文件狀態篩選">
       {DOCUMENT_STATUS_FILTERS.map(([key, label]) => <button type="button" key={key}
@@ -98,6 +121,15 @@ export default function HrDocumentReviewList({ workers, requirements, renderItem
     </label>}
     {visible.length === 0
       ? <p className="doc-review-empty">目前沒有符合的文件。</p>
+      : flatSubmitted
+      ? <div className="doc-flat-list">{flatSubmitted.map(({ person, item }, index) => {
+          const stage = WORKER_STAGES.find(row => row.key === stageOfRequirement(item.name));
+          const firstOfWorker = index === 0 || flatSubmitted[index - 1].person.id !== person.id;
+          return <section key={item.id} className="doc-flat-item" id={firstOfWorker ? `doc-focus-${person.id}` : undefined}>
+            <p className="doc-flat-meta"><strong>{person.name}</strong>{stage&&<span><span className="stage-badge">{stage.key}</span>{stage.title}</span>}</p>
+            {renderItem(item)}
+          </section>;
+        })}</div>
       : <div className="doc-worker-grid">
         {visible.map(({ person, rows, counts, applicable }) => {
           const defaultId = summaries.length === 1 ? summaries[0].person.id : null;
@@ -115,7 +147,7 @@ export default function HrDocumentReviewList({ workers, requirements, renderItem
             };
           }).filter(row => row.items.length) : [];
           return <Fragment key={person.id}>
-            <button type="button" className={`doc-worker-tile${expanded ? ' is-open' : ''}${pending === 0 ? ' is-done' : ''}`}
+            <button type="button" id={`doc-focus-${person.id}`} className={`doc-worker-tile${expanded ? ' is-open' : ''}${pending === 0 ? ' is-done' : ''}`}
               aria-expanded={expanded} aria-controls={`doc-worker-panel-${person.id}`}
               onClick={() => { setOpenId(expanded ? null : person.id); setOpenStage(null); }}>
               <span className="doc-worker-name">{person.name}</span>

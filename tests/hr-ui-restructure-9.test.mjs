@@ -30,26 +30,27 @@ test('改版9：管理員導航 9→6，文件與三個工作區收進子檢視'
   assert.ok(management.includes('<HrTrainingCenterWorkspace/>'), '訓練中心工作區原元件');
 });
 
-test('改版9：待處理首頁是例外佇列，文件審核與舊總覽並行保留為切換檢視', () => {
-  for (const [id, label] of [['queue', '例外佇列'], ['documents', '文件審核'], ['overview', '總覽']]) {
+test('改版9＋第二輪8：待處理首頁是例外佇列，文件審核為切換檢視，舊總覽退役', () => {
+  for (const [id, label] of [['queue', '例外佇列'], ['documents', '文件審核']]) {
     assert.ok(management.includes(`{ id: '${id}', label: '${label}' }`), `待處理檢視 ${label}`);
   }
   assert.ok(management.includes("useState('pending')"), '首頁預設待處理');
-  assert.ok(management.includes("pendingView==='queue'?<PendingQueue"), '例外佇列為預設檢視');
-  assert.ok(management.includes("pendingView==='documents'?<DocumentList"), '文件審核原元件併入待處理');
-  // 舊總覽不刪：統計卡＋總覽佇列原樣保留在總覽檢視。
-  assert.ok(management.includes('<OverviewStatCards counts={data.counts}'), '總覽統計卡保留');
-  assert.ok(management.includes('<Overview data={data}'), '總覽佇列保留');
+  assert.ok(management.includes("pendingView==='queue'?<><PendingQueue"), '例外佇列為預設檢視（加頁尾）');
+  assert.ok(management.includes(":<DocumentList rows={quickFilter==='pendingDocuments'"), '文件審核原元件併入待處理');
+  // 舊總覽退役（第二輪第 8 項）：統計卡與鏡像佇列刪除，行事曆／最近更新併入佇列頁尾。
+  assert.ok(!management.includes('OverviewStatCards') && !management.includes('<Overview '), '總覽統計卡與鏡像佇列刪除');
+  assert.ok(!management.includes("{ id: 'overview', label: '總覽' }"), '待處理不再有總覽子檢視');
+  assert.ok(management.includes('<QueueFooter data={data}'), '行事曆／最近更新併入佇列頁尾');
   assert.ok(!management.includes("active==='overview'") && !management.includes("active==='documents'"), '不再有獨立總覽／文件分頁');
   // 統計降為小字，佇列每列直接處理。
   assert.ok(management.includes('styles.queueStats'), '統計小字');
-  assert.ok(management.includes('collectAdminExceptions(data,{chatRooms})'), '佇列資料來自現有 data');
+  assert.ok(management.includes('collectAdminQueueRows(data,{chatRooms,includeMemberRequests:'), '佇列資料來自現有 data，去重成一列一對象');
   assert.ok(management.includes("fetch('/api/hr/chat'"), '聊天未讀沿用既有 API，不新造');
   assert.ok(management.includes('openPendingDocuments'), '待審文件列直達文件審核檢視');
 });
 
 test('改版9：舊分頁記憶相容映射（sessionStorage hr-admin-active）', () => {
-  assert.deepEqual(resolveAdminNav('overview'), { active: 'pending', pendingView: 'overview' });
+  assert.deepEqual(resolveAdminNav('overview'), { active: 'pending', pendingView: 'queue' }, '舊總覽記憶映射到待處理佇列');
   assert.deepEqual(resolveAdminNav('documents'), { active: 'pending', pendingView: 'documents' });
   assert.deepEqual(resolveAdminNav('pending'), { active: 'pending', pendingView: 'queue' });
   assert.deepEqual(resolveAdminNav('taiwanAgencyWorkspace'), { active: 'workspaces', workspaceView: 'taiwanAgencyWorkspace' });
@@ -69,8 +70,8 @@ test('改版9：舊分頁記憶相容映射（sessionStorage hr-admin-active）'
   assert.ok(management.includes('const resolved = resolveAdminNav(value);'), 'setActive 集中映射');
   assert.ok(management.includes("if (saved && resolveAdminNav(saved)) setActive(saved);"), '舊記憶讀回映射');
   assert.ok(management.includes("sessionStorage.setItem('hr-admin-active', view === 'queue' ? 'pending' : view)"), '待處理子檢視持久化');
-  // 總覽統計卡的舊跳轉（documents／tasks／employers／workers）仍由映射接住。
-  assert.ok(management.includes("'documents','pendingDocuments'"), '總覽待審文件卡跳轉');
+  // 舊跳轉（documents／tasks／employers／workers）仍由映射接住。
+  assert.ok(management.includes("openPendingDocuments"), '待審文件列直達文件審核');
 });
 
 test('改版9：例外佇列只列需要人處理的事，一列一事', () => {

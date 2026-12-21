@@ -74,3 +74,26 @@ export function splitNoticeText(text) {
   const title = (lines.shift() || '').trim().slice(0, 120);
   return { title, body: lines.join('\n').trim().slice(0, 1000) };
 }
+
+// 鈴鐺收件匣列點下去要去的地方（第二輪第 5 項）：payload.url 是站內路徑才跳，
+// 外部網址或缺 url（例如面試通知）回 null，畫面只標已讀不跳轉。
+export function inboxTargetUrl(item) {
+  const url = String(item?.payload?.url || '').trim();
+  return url.startsWith('/') && !url.startsWith('//') ? url : null;
+}
+
+// 到期事件在鈴鐺裡只留一列（第二輪第 5 項）：即時到期列（expiryReminders，
+// 點了開工作者進度）與收件匣列（排程推播時寫入，tag=hr-expiry-<kind>）是同一件事。
+// 即時列還在時，收件匣列視為重複、畫面不列（也不計未讀徽章）；到期解除後
+// 即時列消失，收件匣列回到清單當歷史紀錄。payload 沒存 workerId，用三語文字
+// 都含的工作者名＋到期日對照同一 kind 的即時列，避免誤刪別人的到期通知。
+export function isLiveExpiryInboxDuplicate(item, expiryReminders = []) {
+  const tag = String(item?.payload?.tag || '');
+  if (!tag.startsWith('hr-expiry-')) return false;
+  const kind = tag.slice('hr-expiry-'.length);
+  const texts = Object.values(item?.payload?.texts || {}).join('\n');
+  if (!texts) return false;
+  return (expiryReminders || []).some(reminder => reminder.kind === kind
+    && reminder.workerName && reminder.dueOn
+    && texts.includes(reminder.workerName) && texts.includes(reminder.dueOn));
+}

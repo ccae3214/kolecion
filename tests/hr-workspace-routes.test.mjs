@@ -105,8 +105,8 @@ test('會員頁：被併入的分頁內容還在，只是換入口', () => {
   assert.ok(portal.includes('繼續學習'), '下一步有課程繼續學入口');
   // 工作者我的資料：仲介／雇主資料與操作紀錄併入
   assert.ok(portal.includes("{activeWorkspaceTab==='basic'&&data.role==='worker'&&<HrWorkerActivityLog self/>}"), '工作者操作紀錄併入我的資料');
-  // 雇主我的需求：需求媒合進度＋下一步卡在最上方，人選與進度同列
-  assert.ok(portal.includes("{activeWorkspaceTab==='matching'&&data.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome"), '雇主工作起點併入我的需求');
+  // 雇主我的需求三併一：摘要卡在最上方，需求只在下方清單列一次，人選與進度同列
+  assert.ok(portal.includes("{activeWorkspaceTab==='matching'&&data.role==='employer'&&!isEmployerSubPage&&<MemberRoleHome"), '雇主摘要併入我的需求');
   // 更多頁列出收納的分頁
   assert.ok(portal.includes("{activeWorkspaceTab==='more'&&<section className=\"hr-member-card\"><h2>更多</h2>"), '更多頁存在');
 });

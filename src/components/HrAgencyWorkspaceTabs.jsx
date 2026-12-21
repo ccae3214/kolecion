@@ -23,7 +23,7 @@
 //   來台程序步驟編輯、雇主編輯表單），管理員版不傳。
 // 聊天室分頁只有成員端有（管理員聊天在管理頁），不進共用元件。
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LayoutDashboard, Building2, UsersRound, FileText, Route, MessagesSquare, History, ChevronDown } from 'lucide-react';
 import HrAgencyToday from '@/components/HrAgencyToday';
 import HrAgencyProfile from '@/components/HrAgencyProfile';
@@ -50,7 +50,7 @@ import { workerJobTypeMatchesOrder } from '@/lib/hr-job-type-match';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 // 分頁定義（名稱／順序維持現況）：成員端與管理員版的差異只有
-// 管理員版多「仲介機構資料」（成員端基本資料在標題列圖示）、菲律賓管理員版多
+// 管理員版多「仲介機構資料」（成員端基本資料在「更多」）、菲律賓管理員版多
 // 「進度管理」、成員端多「聊天室」。成員端實際顯示哪些分頁仍由
 // workspaceTabsFor（hr-workspace-routes.js）決定，這裡只是名稱與圖示對照。
 export function agencyWorkspaceTabs({ agencyType, mode }) {
@@ -58,7 +58,7 @@ export function agencyWorkspaceTabs({ agencyType, mode }) {
   const recordsTab = ['agencyEmployer', isTaiwan ? '雇主資料' : '工作者資料', isTaiwan ? Building2 : UsersRound];
   if (mode === 'admin') {
     return [
-      ['start', '工作起點', LayoutDashboard],
+      ['start', '今天要推', LayoutDashboard],
       ['matching', '需求與配對', Building2],
       recordsTab,
       ...(!isTaiwan ? [['progressManage', '進度管理', Route]] : []),
@@ -69,7 +69,7 @@ export function agencyWorkspaceTabs({ agencyType, mode }) {
     ];
   }
   return [
-    ['start', '工作起點', LayoutDashboard],
+    ['start', '今天要推', LayoutDashboard],
     ['matching', '需求與配對', Building2],
     recordsTab,
     ['documents', '必要文件', FileText],
@@ -190,11 +190,18 @@ function ActForEmployerPanel({ mode, employers, jobOrders, matchingData, act, on
 // 管理員版有搜尋與收合、列出該機構全部派工／路線；成員端顯示負責業務、
 // 被照顧人與下一步，菲律賓成員端只列進行中需求且指定工作者的資格較嚴
 // （職類相符、未建案件、未重複指定），並可撤回指定。差異以 mode 區分，行為不變。
-function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handlers }) {
+function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handlers, focusOrderId = null, focusKey = 0 }) {
   const isAdmin = mode === 'admin';
   const isTaiwan = agencyType === 'taiwan';
   const [matchingQuery, setMatchingQuery] = useState('');
   const [collapsedOrders, setCollapsedOrders] = useState({});
+  // 今天要推的停滯需求列定位：搜尋只留該需求單並展開（管理員版預設收合）。
+  useEffect(() => {
+    if (!focusKey || focusOrderId == null) return;
+    setMatchingQuery(String(focusOrderId));
+    setCollapsedOrders(current => ({ ...current, [focusOrderId]: false }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在新的定位請求時套用
+  }, [focusKey]);
   const orderOf = row => (matchingData.jobOrders || []).find(item => Number(item.id) === Number(row.job_order_id));
 
   const header = isAdmin
@@ -340,14 +347,36 @@ export default function HrAgencyWorkspaceTabs({
   const tabStyle = isAdmin ? { marginTop: 20 } : undefined;
   const [openProcessCases, setOpenProcessCases] = useState({});
   const [processCaseQuery, setProcessCaseQuery] = useState('');
+  // 今天要推列的落點定位（第二輪第 6 項）：target 帶工作者／案件／需求單／文件篩選，
+  // key 每次點擊遞增，子清單只在 key 變化時套用，使用者之後手動操作不被拉回。
+  const [focus, setFocus] = useState(null);
+  const navigateWithTarget = (tab, target) => {
+    if (target) {
+      setFocus({ ...target, key: Date.now() });
+      if (target.caseId != null) {
+        setOpenProcessCases(current => ({ ...current, [target.caseId]: true }));
+        const caseItem = (data.cases || []).find(row => Number(row.id) === Number(target.caseId));
+        if (caseItem) setProcessCaseQuery(caseItem.case_number || '');
+      }
+    }
+    onNavigate(tab, target);
+  };
+  // 來台程序定位：切到分頁後捲到該案件（已在 navigateWithTarget 展開並以案件編號篩選）。
+  useEffect(() => {
+    if (activeTab !== 'process' || focus?.caseId == null) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(`process-case-${focus.caseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, focus]);
 
   const ownEmployers = (data.employers || []).filter(item => Number(item.agency_id) === Number(agencyId));
   const ownEmployerIds = new Set(ownEmployers.map(item => Number(item.id)));
 
   return <>
     {activeTab === 'start' && (isAdmin
-      ? <div style={tabStyle}><HrAgencyToday data={data} onNavigate={onNavigate} /></div>
-      : <HrAgencyToday data={data} onNavigate={onNavigate} />)}
+      ? <div style={tabStyle}><HrAgencyToday data={data} onNavigate={navigateWithTarget} /></div>
+      : <HrAgencyToday data={data} onNavigate={navigateWithTarget} />)}
 
     {activeTab === 'basic' && <>
       {slots.basicHeader}
@@ -361,7 +390,7 @@ export default function HrAgencyWorkspaceTabs({
 
     {activeTab === 'matching' && <>
       {isTaiwan && <ActForEmployerPanel mode={mode} employers={ownEmployers} jobOrders={data.jobOrders || []} matchingData={matchingData} act={act} onNavigate={onNavigate} onEditEmployer={handlers.editEmployer} />}
-      <MatchingOrders mode={mode} agencyType={agencyType} agencyId={agencyId} data={data} matchingData={matchingData} handlers={handlers} />
+      <MatchingOrders mode={mode} agencyType={agencyType} agencyId={agencyId} data={data} matchingData={matchingData} handlers={handlers} focusOrderId={focus?.orderId ?? null} focusKey={focus?.key || 0} />
       {slots.matchingHistory}
     </>}
 
@@ -391,7 +420,7 @@ export default function HrAgencyWorkspaceTabs({
         {slots.documentsExtra}
       </> : isAdmin ? <div className="hr-member-card">
         <h2>必要文件與審核</h2>
-        <HrDocumentReviewList workers={(data.workers || []).filter(person => (data.requirements || []).some(item => Number(item.worker_id) === Number(person.id)))} requirements={data.requirements || []} renderItem={item => <div className="document-item" key={item.id}><div className="document-heading"><div><strong>{item.name}</strong></div><span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : ({ missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' }[item.status] || item.status)}</span></div></div>} />
+        <HrDocumentReviewList focusWorkerId={focus?.workerId ?? null} focusFilter={focus?.docFilter ?? null} focusKey={focus?.key || 0} workers={(data.workers || []).filter(person => (data.requirements || []).some(item => Number(item.worker_id) === Number(person.id)))} requirements={data.requirements || []} renderItem={item => <div className="document-item" key={item.id}><div className="document-heading"><div><strong>{item.name}</strong></div><span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : ({ missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' }[item.status] || item.status)}</span></div></div>} />
       </div> : slots.documentsExtra}
     </div>}
 
@@ -410,7 +439,7 @@ export default function HrAgencyWorkspaceTabs({
             const doneCount = caseSteps.filter(step => step.completed_on).length;
             const nextStep = caseSteps.find(step => !step.completed_on);
             const open = openProcessCases[caseItem.id] ?? data.cases.length === 1;
-            return <div className={`worker-case process-case${open ? '' : ' is-collapsed'}`} key={caseItem.id}>
+            return <div className={`worker-case process-case${open ? '' : ' is-collapsed'}`} key={caseItem.id} id={`process-case-${caseItem.id}`}>
               <h3>
                 <button type="button" className="process-case-toggle" aria-expanded={open} onClick={() => setOpenProcessCases(current => ({ ...current, [caseItem.id]: !open }))}>
                   <span className="process-case-title"><span>{[caseItem.case_number, caseItem.worker_name, caseItem.employer_name].filter(Boolean).join(' · ')}</span>{!isAdmin && <small>{nextStep ? <><span>下一步：</span><span>{nextStep.label}</span></> : '所有步驟已完成'}</small>}</span>

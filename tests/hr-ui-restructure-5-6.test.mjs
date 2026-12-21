@@ -47,8 +47,8 @@ test('舊分頁值相容：sessionStorage 與 setActive 跳轉集中映射', () 
   assert.ok(management.includes("setActive('members')"), '會員申請跳轉');
   assert.ok(management.includes("setActive('workers')") && management.includes("setActive('employers')") && management.includes("setActive('agencies')"), '提醒跳轉');
   assert.ok(read('src/components/HrAgencyDirectory.jsx').includes("navigate('members')"), '仲介目錄跳轉會員帳號');
-  assert.ok(management.includes("'tasks','pendingTasks'") && management.includes("'employers',''") && management.includes("'workers',''"), '總覽統計卡跳轉');
-  assert.ok(management.includes("open('tasks')"), '總覽所有待辦跳轉');
+  // 總覽統計卡已退役（第二輪第 8 項）；舊值跳轉仍由 resolveAdminNav 映射接住（見 restructure-9 行為測試）。
+  assert.ok(!management.includes('OverviewStatCards'), '總覽統計卡退役');
   // 子分頁切換也存回舊值格式，重新整理回到同一子檢視。
   assert.ok(management.includes("sessionStorage.setItem('hr-admin-active', view)"), '名冊子分頁持久化');
 });

@@ -115,7 +115,8 @@ function WorkerResumeSections({ profile }) {
   if (!groups.length) return <p className="resume-empty">尚未填寫履歷資料。</p>;
   return <div className="worker-resume-sections">{groups.map(group=><section className="worker-resume-section" key={group.title}><h3>{group.title}</h3><dl className="resume-fields">{group.fields.map(([field,label])=><div className={['education','languages','hobby','address','cookingSkills','applianceOptions','childcareSkills','experienceNewborn','experienceChildren','experienceElderly','experienceDisabled','employmentExperiences','overseasExperiences'].includes(field)?'resume-value-wide':''} key={field}><dt>{label}</dt><dd>{field==='languages'?formatLanguageLevels(resume.languageOptions,resume.languages):field==='overseasExperiences'||field==='employmentExperiences'?normalizeExperienceRows(resume,field,field==='overseasExperiences'?'overseasWorkDetails':'employmentHistory').filter(row=>row.workplace||row.period||row.title||row.content).map((row,index)=><div className="resume-experience-view" key={`${field}-view-${index}`}><strong>{index+1}. {row.workplace}</strong>{row.period&&<span>{row.period}</span>}{row.title&&<span>{row.title}</span>}{row.content&&<p>{row.content}</p>}</div>):resume[field]}</dd></div>)}</dl></section>)}</div>;
 }
-function canEditEmployerOrder(order, routes, candidates) {
+// 需求單還能不能編輯／刪除（open 且仲介尚未開始處理）；管理員台灣仲介工作區的代雇主面板共用同一判斷。
+export function canEditEmployerOrder(order, routes, candidates) {
   return order.status === 'open'
     && !routes.some(route => Number(route.job_order_id) === Number(order.id))
     && !candidates.some(candidate => Number(candidate.job_order_id) === Number(order.id));
@@ -1028,7 +1029,8 @@ function TrainingCenterRoster({ roster, refresh }) {
   </section>;
 }
 
-function EmployerOrderForm({ data, activeTaiwanAgencies, orderForm, setOrderForm, submitOrder, orderSubmitting, orderFormError, clearOrderFormError }) {
+// 建立需求單表單：雇主本人、台灣仲介代雇主、系統管理員代雇主三處共用同一份，不要複製表單邏輯。
+export function EmployerOrderForm({ data, activeTaiwanAgencies, orderForm, setOrderForm, submitOrder, orderSubmitting, orderFormError, clearOrderFormError }) {
   const employer = data.employers[0];
   const agencyId = Number(employer?.agency_id || 0);
   const employerAgency = activeTaiwanAgencies.find(item => Number(item.id) === agencyId);
@@ -1057,7 +1059,7 @@ function EmployerOrderForm({ data, activeTaiwanAgencies, orderForm, setOrderForm
 }
 
 // 需求單驗證失敗時，捲動並聚焦到第一個有問題的被照顧人欄位（錯誤訊息另外顯示在送出按鈕旁）。
-function focusOrderField(form, field) {
+export function focusOrderField(form, field) {
   const target = form?.querySelector(`[data-care-field="${field}"]`);
   if (!target) return;
   target.scrollIntoView({ block: 'center', behavior: 'smooth' });

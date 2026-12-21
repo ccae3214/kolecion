@@ -46,6 +46,20 @@ async function notifyAgencies(client, agencyIds, principal, message, withActorPr
   }
 }
 
+// 管理者把需求單改成已取消時，連動把這張需求單錄用建立、還沒結案的案件結案（保留資料，不刪除）。
+// 雇主/仲介取消走 cancelOrder，有錄用會被擋下，所以只有管理者路徑會走到這裡。
+export async function closeCasesForCancelledOrder(client, orderId) {
+  const closed = await client.query(`UPDATE hr_cases SET status='closed',updated_at=NOW(),
+      notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
+    WHERE status<>'closed' AND id IN (
+      SELECT c.case_id FROM hr_job_order_candidates c
+      JOIN hr_job_order_routes r ON r.id=c.route_id
+      JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+      WHERE oa.job_order_id=$1 AND c.case_id IS NOT NULL)
+    RETURNING id`, [orderId, `需求單 #${orderId} 已取消，案件自動結案。`]);
+  return closed.rows.map(row => row.id);
+}
+
 export async function cancelOrder(pool, principal, body) {
   const orderId = body?.orderId;
   if (!validId(orderId)) return fail(400, RETRACT_ERRORS.badOrder);

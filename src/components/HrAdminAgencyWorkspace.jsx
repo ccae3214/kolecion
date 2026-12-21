@@ -14,7 +14,10 @@ import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import HrChat from '@/components/HrChat';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
-import { PortalStyles } from '@/components/HrMemberPortal';
+import { PortalStyles, EmployerOrderForm, canEditEmployerOrder, focusOrderField } from '@/components/HrMemberPortal';
+import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
+import { hrConfirm } from '@/components/HrConfirmDialog';
+import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import { WorkspaceStart, OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
@@ -50,10 +53,21 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const t = copyFor(COPY, lang);
   const [agencyId, setAgencyId] = useState('');
   const [activeTab, setActiveTabState] = useState('start');
+  // 代雇主操作（台灣工作區）：選定的雇主、需求單表單與編輯狀態，比照仲介成員端 HrMemberPortal。
+  const [actEmployerId, setActEmployerIdState] = useState('');
+  const [actShowLog, setActShowLog] = useState(false);
+  const [orderForm, setOrderForm] = useState({ jobType: '家庭看護', headcount: 1, description: '', expectedStartDate: '', brokerMemberId: '', monthlySalary: '', workMonths: '', workDays: '', issueDate: '', careRecipient: { ...EMPTY_CARE_RECIPIENT } });
+  const [orderEditForm, setOrderEditForm] = useState({ jobType: '', headcount: 1, description: '', expectedStartDate: '', brokerMemberId: '', monthlySalary: '', workMonths: '', workDays: '', issueDate: '', careRecipient: { ...EMPTY_CARE_RECIPIENT } });
+  const [orderFormError, setOrderFormError] = useState(null);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState(null);
+  // 代操作雇主也記在 sessionStorage：建立／編輯／刪除後整頁重新整理，回到面板時還選著同一位雇主。
+  const actEmployerStorageKey = `hr-agency-workspace-act-employer-${type}`;
+  const setActEmployerId = value => { setActEmployerIdState(value); setActShowLog(false); try { sessionStorage.setItem(actEmployerStorageKey, value); } catch {} };
   // 記住工作區分頁與選的仲介：去工作者進度頁再返回時回到剛剛的工作者資料，不要跳回工作起點。
   const tabStorageKey = `hr-agency-workspace-tab-${type}`;
   const setActiveTab = value => { setActiveTabState(value); try { sessionStorage.setItem(tabStorageKey, value); } catch {} };
-  useEffect(() => { try { const saved = sessionStorage.getItem(tabStorageKey); if (saved) setActiveTabState(saved); const savedAgency = sessionStorage.getItem(`hr-agency-workspace-agency-${type}`); if (savedAgency) setAgencyId(savedAgency); } catch {} }, [tabStorageKey, type]);
+  useEffect(() => { try { const saved = sessionStorage.getItem(tabStorageKey); if (saved) setActiveTabState(saved); const savedAgency = sessionStorage.getItem(`hr-agency-workspace-agency-${type}`); if (savedAgency) setAgencyId(savedAgency); const savedActEmployer = sessionStorage.getItem(`hr-agency-workspace-act-employer-${type}`); if (savedActEmployer) setActEmployerIdState(savedActEmployer); } catch {} }, [tabStorageKey, type]);
   const [editingEmployer, setEditingEmployer] = useState(null);
   const [employerForm, setEmployerForm] = useState({ name: '', employerType: 'home_care', contactName: '', phone: '', email: '', address: '', notes: '', employerProfile: {} });
   const [workerEditorOpen, setWorkerEditorOpen] = useState(false);
@@ -171,6 +185,63 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       setEditingEmployer(null); await refresh();
     } catch (err) { setError(err.message); } finally { setEmployerSaving(false); }
   }
+  // 開雇主編輯 modal（雇主資料列表與代雇主面板共用）。
+  function beginEmployerEdit(record) {
+    setEditingEmployer(record);
+    setEmployerForm({ name: record.name, employerType: record.employer_type || 'home_care', contactName: record.contact_name || '', phone: record.phone || '', email: record.email || '', address: record.address || '', notes: record.notes || '', employerProfile: record.employer_profile || {} });
+  }
+  // 代雇主建立需求單：管理員不能走雇主／台灣仲介的 job-order（allow 不含 admin），走管理員既有的 job-order-admin-create。
+  async function submitOrderForEmployer(event, employer) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const careMissing = needsCareRecipient(orderForm.jobType) ? careRecipientMissing(orderForm.careRecipient) : [];
+    if (careMissing.length) { setOrderFormError({ message: careRecipientMissingMessage(careMissing), fields: careMissing }); focusOrderField(form, careMissing[0]); return; }
+    const orderError = jobOrderExtrasError({ jobType: orderForm.jobType, monthlySalary: orderForm.monthlySalary, workMonths: orderForm.workMonths, workDays: orderForm.workDays, issueDate: orderForm.issueDate, careRecipient: orderForm.careRecipient });
+    if (orderError) { setOrderFormError({ message: orderError, fields: [] }); return; }
+    setOrderFormError(null); setOrderSubmitting(true); setError('');
+    try {
+      const response = await fetch('/api/hr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-admin-create', employerId: Number(employer.id), jobType: orderForm.jobType, headcount: Number(orderForm.headcount), monthlySalary: orderForm.monthlySalary, workMonths: orderForm.workMonths, workDays: orderForm.workDays, issueDate: orderForm.issueDate, careRecipient: needsCareRecipient(orderForm.jobType) ? orderForm.careRecipient : {}, description: orderForm.description, expectedStartDate: orderForm.expectedStartDate, brokerMemberId: orderForm.brokerMemberId || null }) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '建立需求單失敗');
+      setOperationMessage(`已幫雇主「${employer.name}」建立需求單。`);
+      await refresh();
+    } catch (err) { setOrderFormError({ message: err.message, fields: [] }); }
+    finally { setOrderSubmitting(false); }
+  }
+  function editOrder(order) {
+    const dispatch = (data.orderAgencies || []).find(item => Number(item.job_order_id) === Number(order.id));
+    setOrderEditForm({ jobType: order.job_type, headcount: order.headcount, monthlySalary: order.monthly_salary ? String(order.monthly_salary) : '', workMonths: order.work_months != null ? String(order.work_months) : '', workDays: order.work_days != null ? String(order.work_days) : '', issueDate: order.issue_date ? String(order.issue_date).slice(0, 10) : '', careRecipient: { ...EMPTY_CARE_RECIPIENT, ...(order.care_recipient || {}) }, description: order.description || '', expectedStartDate: order.expected_start_date ? String(order.expected_start_date).slice(0, 10) : '', brokerMemberId: dispatch?.broker_member_id ? String(dispatch.broker_member_id) : '' });
+    setEditingOrderId(Number(order.id));
+  }
+  // 代雇主編輯需求單：job-order-update 只開放雇主與台灣仲介，管理員走既有的 job-order-admin-update（不帶 status，狀態不變）。
+  async function submitOrderEdit(event, order) {
+    event.preventDefault();
+    const orderError = jobOrderExtrasError({ jobType: orderEditForm.jobType, monthlySalary: orderEditForm.monthlySalary, workMonths: orderEditForm.workMonths, workDays: orderEditForm.workDays, issueDate: orderEditForm.issueDate, careRecipient: orderEditForm.careRecipient });
+    if (orderError) { setError(orderError); return; }
+    setOrderSubmitting(true); setError('');
+    try {
+      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-admin-update', id: order.id, ...orderEditForm, careRecipient: needsCareRecipient(orderEditForm.jobType) ? orderEditForm.careRecipient : {}, headcount: Number(orderEditForm.headcount), brokerMemberId: orderEditForm.brokerMemberId || null }) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '修改需求單失敗');
+      setEditingOrderId(null);
+      setOperationMessage('需求單已修改。');
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setOrderSubmitting(false); }
+  }
+  // 刪除需求單：DELETE ?type=job-order 本來就開放系統管理員（orderAdmin）。
+  async function deleteOrder(order) {
+    if (!(await hrConfirm(`確定刪除需求單 #${order.id}？刪除後無法復原。`, { lang }))) return;
+    setError('');
+    try {
+      const response = await fetch(`/api/hr?id=${order.id}&type=job-order`, { method: 'DELETE' });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '刪除需求單失敗');
+      if (Number(editingOrderId) === Number(order.id)) setEditingOrderId(null);
+      setOperationMessage('已刪除需求單。');
+      await refresh();
+    } catch (err) { setError(err.message); }
+  }
   async function toggleWorker(worker) {
     const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'worker', id: worker.id, status: worker.status === 'active' ? 'inactive' : 'active' }) });
     const resBody = await response.json().catch(() => ({}));
@@ -203,7 +274,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       <div className="hr-member-header-actions">
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontSize: 13, fontWeight: 700 }}>
           {t.pick}
-          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); try { sessionStorage.setItem(`hr-agency-workspace-agency-${type}`, event.target.value); } catch {} setActiveTab('start'); }} style={{ minWidth: 200, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.9)', color: '#14231d', fontWeight: 600 }}>
+          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); try { sessionStorage.setItem(`hr-agency-workspace-agency-${type}`, event.target.value); } catch {} setActEmployerId(''); setEditingOrderId(null); setActiveTab('start'); }} style={{ minWidth: 200, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.9)', color: '#14231d', fontWeight: 600 }}>
             <option value="">{isTaiwan ? t.taiwan : t.philippines}</option>
             {agencies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
@@ -218,6 +289,50 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
         {activeTab === 'start' && <div style={{ marginTop: 20 }}>
           <WorkspaceStart data={{ role: 'agency', agencyType: type, agencyId: agency.id, ...own }} onNavigate={setActiveTab}/>
         </div>}
+
+        {activeTab === 'matching' && isTaiwan && (() => {
+          const actEmployer = own.employers.find(item => Number(item.id) === Number(actEmployerId)) || null;
+          const actOrders = actEmployer ? own.jobOrders.filter(order => Number(order.employer_id) === Number(actEmployer.id)) : [];
+          // 表單要認得雇主所屬仲介；目前選的機構就算停用也算數（管理員建立需求單的 API 不擋停用機構）。
+          const formAgencies = (data.agencies || []).filter(item => item.agency_type === 'taiwan' && (item.active || Number(item.id) === Number(agency.id)));
+          return <section className="hr-member-card" style={{ marginTop: 20 }}>
+            <h2>代雇主操作</h2>
+            <p>選一位這間機構所屬的雇主，以系統管理員身分幫他建立／編輯／刪除需求單；雇主文件在「必要文件」分頁上傳。所有代操作都會留下操作紀錄。</p>
+            <label className={styles.actEmployerSelect}>選擇雇主
+              <select value={actEmployerId} onChange={event => setActEmployerId(event.target.value)}>
+                <option value="">請選擇所屬雇主</option>
+                {own.employers.map(item => <option key={item.id} value={item.id}>{item.name}{item.status !== 'active' ? '（已停用）' : ''}</option>)}
+              </select>
+            </label>
+            {!own.employers.length && <p>目前尚無所屬雇主。</p>}
+            {actEmployer && <>
+              <p role="status" className={styles.actEmployerBanner}>正在幫雇主「{actEmployer.name}」操作，請確認雇主已同意。</p>
+              <div className="candidate-actions">
+                <button type="button" onClick={() => beginEmployerEdit(actEmployer)}>編輯雇主資料</button>
+                <button type="button" onClick={() => setActiveTab('documents')}>上傳雇主文件</button>
+                <button type="button" onClick={() => setActShowLog(current => !current)}>{actShowLog ? '收起活動紀錄' : '查看雇主活動紀錄'}</button>
+              </div>
+              {actShowLog && <HrEmployerActivityLog key={actEmployer.id} employerId={actEmployer.id} />}
+              <h3>幫「{actEmployer.name}」建立需求單</h3>
+              <EmployerOrderForm data={{ ...data, employers: [actEmployer], agencyContacts: data.agencyContacts || [] }} activeTaiwanAgencies={formAgencies} orderForm={orderForm} setOrderForm={setOrderForm} submitOrder={event => submitOrderForEmployer(event, actEmployer)} orderSubmitting={orderSubmitting} orderFormError={orderFormError} clearOrderFormError={() => setOrderFormError(null)} />
+              <h3>「{actEmployer.name}」的需求單（{actOrders.length} 張）</h3>
+              {actOrders.length ? actOrders.map(order => <article className="worker-case" key={order.id}>
+                <strong>{`需求 #${order.id} · ${order.job_type} · ${order.headcount} 人 · ${matchingOrderStatus(order)}`}</strong>
+                {canEditEmployerOrder(order, data.orderRoutes || [], data.orderCandidates || []) && editingOrderId !== Number(order.id) && <div className="candidate-actions">
+                  <button type="button" onClick={() => editOrder(order)}>代雇主編輯需求</button>
+                  <button type="button" className="candidate-reject" onClick={() => void deleteOrder(order)}>代雇主刪除需求</button>
+                </div>}
+                {editingOrderId === Number(order.id) && <form className="worker-form order-form" onSubmit={event => submitOrderEdit(event, order)}>
+                  <label>工作類型<select value={orderEditForm.jobType} onChange={event => setOrderEditForm(current => ({ ...current, jobType: event.target.value }))}><option value="家庭看護">家庭看護</option><option value="家庭幫傭">家庭幫傭</option><option value="機構看護工">機構看護工</option><option value="工廠技術工">工廠技術工</option><option value="農工">農工</option></select></label>
+                  <label>需求人數<input type="number" min="1" max="100" required value={orderEditForm.headcount} onChange={event => setOrderEditForm(current => ({ ...current, headcount: event.target.value }))} /></label>
+                  <label>預計到職日期<input type="date" value={orderEditForm.expectedStartDate} onChange={event => setOrderEditForm(current => ({ ...current, expectedStartDate: event.target.value }))} /></label>
+                  <label className="form-wide">工作內容／條件<textarea rows="3" value={orderEditForm.description} onChange={event => setOrderEditForm(current => ({ ...current, description: event.target.value }))} /></label>
+                  <div className="candidate-actions"><button type="submit" disabled={orderSubmitting}>儲存修改</button><button type="button" onClick={() => setEditingOrderId(null)}>取消</button></div>
+                </form>}
+              </article>) : <p>這位雇主目前還沒有需求單。</p>}
+            </>}
+          </section>;
+        })()}
 
         {activeTab === 'matching' && <div style={{ marginTop: 20 }} className="hr-member-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -311,7 +426,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
 
         {activeTab === 'agencyEmployer' && <div style={{ marginTop: 20 }}>
           {isTaiwan ? <>
-            <HrAgencyEmployerRecords data={{ ...own, agencyId: agency.id }} onEdit={record => { setEditingEmployer(record); setEmployerForm({ name: record.name, employerType: record.employer_type || 'home_care', contactName: record.contact_name || '', phone: record.phone || '', email: record.email || '', address: record.address || '', notes: record.notes || '', employerProfile: record.employer_profile || {} }); }} />
+            <HrAgencyEmployerRecords data={{ ...own, agencyId: agency.id }} onEdit={beginEmployerEdit} onAct={item => { setActEmployerId(String(item.id)); setActiveTab('matching'); }} />
             <HrAgencyCaseRecords data={{ ...own, workers: own.workers }} onStatus={updateCaseStatus} onProgress={openWorker} />
             <HrPostArrival key={`post-arrival-${agency.id}`} agencyId={agency.id} />
           </> : <>
@@ -392,6 +507,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     </section>
 
     {/* 台灣／菲律賓仲介工作區的工作菜單：放在工作區內容最底下，手機版會顯示在系統管理員底部選單上方。 */}
+    {operationMessage && <p role="status" style={{ margin: '12px 0', padding: '12px 16px', borderRadius: 12, background: '#e8f3ed', color: '#176b54', fontWeight: 700 }}>{operationMessage}</p>}
     {error && <p role="alert" style={{ margin: '12px 0', padding: '12px 16px', borderRadius: 12, background: '#fdf1f0', color: '#c0392b', fontWeight: 700 }}>{error}</p>}
     {workerEditorOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) setWorkerEditorOpen(false); }}>
       <form onSubmit={saveWorker} style={{ width: 'min(560px,100%)', maxHeight: '92vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22, display: 'grid', gap: 14 }}>

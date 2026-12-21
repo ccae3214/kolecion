@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { signOut } from 'next-auth/react';
-import { BriefcaseBusiness, Building2, Check, ChevronRight, CircleAlert, ClipboardList, FileCheck2, History, Lightbulb, LogOut, Menu, MessageCircle, Plus, Search, UserRound, UsersRound, X } from 'lucide-react';
+import { BriefcaseBusiness, Building2, Check, ChevronRight, CircleAlert, ClipboardList, History, Lightbulb, LogOut, Menu, MessageCircle, Plus, Search, UsersRound, X } from 'lucide-react';
 import styles from './HrManagement.module.css';
 import { useLanguage } from '@/context/LanguageContext';
 import { HrLanguageTools, translateHrText } from '@/lib/hr-translations';
@@ -19,7 +19,6 @@ import HrMobileNavMore from '@/components/HrMobileNavMore';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
-import HrMemberRequestNotifications from '@/components/HrMemberRequestNotifications';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
 import HrAdminAgencyWorkspace from '@/components/HrAdminAgencyWorkspace';
 import HrEmployerRequestReview from '@/components/HrEmployerRequestReview';
@@ -55,10 +54,11 @@ import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
 import { hrConfirm } from '@/components/HrConfirmDialog';
-import { collectAdminExceptions, resolveAdminNav } from '@/lib/hr-admin-pending';
+import { collectAdminQueueRows, resolveAdminNav } from '@/lib/hr-admin-pending';
 
-// 導航 9→6（UI 改版第 9 項）：待處理（例外佇列首頁，文件審核與舊總覽併入頁內切換）／
-// 案件／聊天／名冊／工作區（台／菲仲介、訓練中心進去才選）／操作紀錄。
+// 導航 9→6（UI 改版第 9 項）：待處理（例外佇列首頁，文件審核併入頁內切換；
+// 舊總覽已退役，行事曆／最近更新併入佇列頁尾）／案件／聊天／名冊／
+// 工作區（台／菲仲介、訓練中心進去才選）／操作紀錄。
 const NAV = [
   { id: 'pending', label: '待處理', icon: ClipboardList },
   { id: 'cases', label: '案件', icon: BriefcaseBusiness },
@@ -67,11 +67,11 @@ const NAV = [
   { id: 'workspaces', label: '工作區', icon: Building2, adminOnly: true },
   { id: 'activity', label: '操作紀錄', icon: History },
 ];
-// 待處理頁內的檢視：例外佇列是首頁，文件審核與舊總覽並行保留為切換檢視（不刪）。
+// 待處理頁內的檢視：例外佇列是首頁，文件審核為切換檢視（舊總覽已退役，
+// 舊分頁記憶 overview 由 resolveAdminNav 映射回佇列）。
 const PENDING_VIEW_TABS = [
   { id: 'queue', label: '例外佇列' },
   { id: 'documents', label: '文件審核' },
-  { id: 'overview', label: '總覽' },
 ];
 // 工作區頁內的子分頁，沿用原 NAV 的舊 id，sessionStorage 舊值直接對應。
 const WORKSPACE_VIEW_TABS = [
@@ -187,6 +187,23 @@ export default function HrManagement({ actor }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
+  // 聊天未讀房間：待處理導航徽章與例外佇列共用同一份（與聊天徽章同一支 API），
+  // 徽章總數才會等於佇列實際列數。
+  const [chatRooms, setChatRooms] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    async function refresh() {
+      try {
+        const response = await fetch('/api/hr/chat', { cache: 'no-store' });
+        if (!response.ok) return;
+        const chat = await response.json();
+        if (alive) setChatRooms(chat.rooms || []);
+      } catch { /* 下次重新整理時會再同步 */ }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, []);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -214,7 +231,7 @@ export default function HrManagement({ actor }) {
   // 頁內子分頁切換：清搜尋／快速篩選，並把子檢視存回 hr-admin-active（舊值格式），重新整理回到同一子檢視。
   function switchRosterView(view) { setRosterView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
   function switchCaseView(view) { setCaseView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'workflow' || view === 'tasks' ? view : 'cases'); } catch {} }
-  // 待處理子檢視存回舊值格式（queue→pending、documents／overview 沿用舊 id），重新整理回到同一檢視。
+  // 待處理子檢視存回舊值格式（queue→pending、documents 沿用舊 id），重新整理回到同一檢視；舊 overview 記憶讀回時映射到佇列。
   function switchPendingView(view) { setPendingView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view === 'queue' ? 'pending' : view); } catch {} }
   function switchWorkspaceView(view) { setWorkspaceView(view); setQuickFilter(''); setSearch(''); try { sessionStorage.setItem('hr-admin-active', view); } catch {} }
   // 例外佇列的待審文件列：直接跳到文件審核檢視，只看待審、並以工作者名篩選。
@@ -410,6 +427,8 @@ export default function HrManagement({ actor }) {
   // 目前角色可見的 NAV（手機底部列前 5 項＋更多與桌機側欄共用同一份，前 5 項即新導航順序）。
   // 仲介管理者原本看不到三個工作區與「操作紀錄」：工作區入口同樣隱藏（adminOnly），
   // 名冊內的仲介機構子分頁也隱藏（見 RosterViewTabs）。
+  // 待處理總數徽章＝佇列去重後的列數（與佇列小字、標籤篩選計數同一單位）。
+  const pendingTotal = data ? collectAdminQueueRows(data, { chatRooms, includeMemberRequests: data.role === 'admin' }).length : 0;
   const visibleNav = NAV.filter(item => !(data?.role === 'agency' && data.isAgencyAdmin && item.id === 'activity') && !(item.adminOnly && data?.role !== 'admin'));
   // 頁首鈴鐺裡的提醒點選後要前往的頁面。
   const reminderProps = {
@@ -426,25 +445,20 @@ export default function HrManagement({ actor }) {
     <aside className={`${styles.sidebar} ${mobileNav ? styles.sidebarOpen : ''}`}>
       <div className={styles.brand}><span className={styles.brandMark}>K</span><span>克雷迅<strong>人力管理</strong></span><HrLanguageTools inline /></div>
       <div className={styles.workspaceLabel}>工作區</div>
-      <nav className={`${styles.nav}${visibleNav.length <= 6 ? ' nav-show-all' : ''}`}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id==='workspaces'?workspaceView:id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore total={visibleNav.length} activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
+      <nav className={`${styles.nav}${visibleNav.length <= 6 ? ' nav-show-all' : ''}`}>{visibleNav.map(({id,label,icon:Icon}) => <button key={id} data-tour={`nav-${id}`} className={active===id?styles.navActive:''} onClick={()=>{setActive(id==='workspaces'?workspaceView:id);if(id==='cases')setCaseView('cases');setQuickFilter('');setMobileNav(false);setSearch('');}}><Icon size={18}/><span>{label}</span>{id==='pending'&&pendingTotal>0&&<b className={styles.navBadge} aria-label={`待處理 ${pendingTotal} 列`}>{pendingTotal>99?'99+':pendingTotal}</b>}{id==='chat'&&<HrChatUnreadBadge/>}{active===id&&<ChevronRight size={15} className={styles.navArrow}/>}</button>)}<HrMobileNavMore total={visibleNav.length} activeIndex={visibleNav.findIndex(item=>item.id===active)}/></nav>
       <div className={styles.sidebarBottom}><div className={styles.signedIn}><span className={styles.avatar}>{(actor.name||'管').slice(0,1)}</span><span><strong>{actor.name}</strong><small>{actor.email}</small></span></div><button className={styles.signout} onClick={()=>signOut({callbackUrl:'/'})}><LogOut size={17}/>登出</button></div>
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
     <main className={styles.main}>
-      <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data?.role==='admin'&&<HrMemberRequestNotifications onOpen={openMemberRequest} blocked={saving||Boolean(modal)||Boolean(selectedCase)||Boolean(resumeWorker)}/>}{data&&<HrReminders variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
+      <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data&&<HrReminders variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
       <div className={styles.content}>
         {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
-        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='pending'?'只看需要人處理的例外，點一列直接處理；文件審核與總覽在上方切換。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':active==='workspaces'?'台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
+        <div className={styles.pageHeading} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='pending'?'只看需要人處理的例外，一列一個對象、點了直接處理；文件審核在上方切換。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':active==='workspaces'?'台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
         {loading&&!data?<div className={styles.loading}>正在讀取管理資料…</div>:!data?<div className={styles.errorState}><h2>目前無法連接資料庫</h2><p>{message?.text||'請確認 Docker PostgreSQL 與網站服務正在執行。'}</p><button className={styles.primaryButton} onClick={()=>void load()}>重新連線</button></div>:<>
           <div className={styles.workspaceCanvas}>
           {active==='pending'&&<>
             <SubViewTabs tabs={PENDING_VIEW_TABS} view={pendingView} setView={switchPendingView} label="待處理檢視" counts={{documents:data.requirements.filter(row=>row.status==='submitted').length}}/>
-            {pendingView==='queue'?<PendingQueue data={data} openMember={openMemberRequest} openDocuments={openPendingDocuments} selectCase={setSelectedCase} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openChat={reminderProps.onOpenChat}/>:pendingView==='documents'?<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>:<>
-            <div className={styles.overviewIntro}>
-              <OverviewStatCards counts={data.counts} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}}/>
-            </div>
-            <Overview data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/>
-            </>}
+            {pendingView==='queue'?<><PendingQueue data={data} chatRooms={chatRooms} lang={lang} openMember={openMemberRequest} openDocuments={openPendingDocuments} selectCase={setSelectedCase} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openChat={reminderProps.onOpenChat}/><QueueFooter data={data} open={(section,filter='')=>{setActive(section);setQuickFilter(filter);setSearch('');}} openOrders={goOrders} selectCase={setSelectedCase} addCase={()=>openModal('case')}/></>:<DocumentList rows={quickFilter==='pendingDocuments'?data.requirements.filter(row=>row.status==='submitted'):data.requirements} submissions={data.submissions} cases={data.cases} review={update} addSubmission={row=>openModal('submission',row)} addRequirement={()=>openModal('requirement')} search={search} setSearch={setSearch}/>}
           </>}
           {active==='cases'&&<>
             <CaseViewTabs view={caseView} setView={switchCaseView} counts={{cases:(data.cases||[]).length,tasks:(data.tasks||[]).filter(row=>row.status!=='done').length,orders:(data.jobOrders||[]).length}}/>
@@ -478,31 +492,14 @@ export default function HrManagement({ actor }) {
   </div>;
 }
 
-function OverviewStatCards({counts,open}) {
-  const cards=[['進行中案件',counts.open_cases,'目前進行中的案件','cases','openCases'],['待審文件',counts.pending_documents,'等待文件審核','documents','pendingDocuments'],['待處理工作',counts.pending_tasks,'尚未完成的工作待辦','tasks','pendingTasks'],['雇主',counts.employers,'已建立的客戶資料','employers',''],['工作者',counts.workers,'已建立的工作者資料','workers','']];
-  return <div className={styles.statGrid}>{cards.map(([label,value,caption,section,filter],i)=><button type="button" className={styles.statCard} key={label} onClick={()=>open(section,filter)} aria-label={`前往${label}清單，共 ${value} 筆`}><span className={`${styles.statIcon} ${styles[`statIcon${i}`]}`}>{[<BriefcaseBusiness size={19}/>,<FileCheck2 size={19}/>,<ClipboardList size={19}/>,<Building2 size={19}/>,<UserRound size={19}/>][i]}</span><p>{label}</p><strong>{value}</strong><small>{caption}</small></button>)}</div>;
-}
-
-function Overview({data,open,openOrders,selectCase,addCase}) {
-  const now=new Date();
-  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-  const attention=data.tasks.filter(task=>task.status!=='done'&&(task.status==='blocked'||(task.due_date&&String(task.due_date).slice(0,10)<=today)))
-    .sort((a,b)=>{
-      const priority=task=>{const due=task.due_date?String(task.due_date).slice(0,10):'';return due&&due<today?0:due===today?1:2;};
-      return priority(a)-priority(b);
-    }).slice(0,6);
-  const recent=data.cases.slice(0,7);
-  const needsAttentionCases=(data.cases||[]).filter(item=>item.status==='open'&&(
-    !item.assigned_member_id||(data.requirements||[]).some(requirement=>Number(requirement.worker_id)===Number(item.worker_id)&&requirement.required&&requirement.applicable&&['missing','returned'].includes(requirement.status))
-  )).slice(0,5);
-  return <>
-    <div className={styles.dashboardQueues}>
-      <section className={styles.panel}><div className={styles.panelHeader}><div><h2>今日工作佇列</h2><p>逾期、今天到期或受阻的待辦，選取後可直接開啟案件</p></div><button className={styles.linkButton} onClick={()=>open('tasks')}>所有待辦 <ChevronRight size={15}/></button></div>{attention.length?<div className={styles.attentionList}>{attention.map(task=>{const due=task.due_date?String(task.due_date).slice(0,10):'';const daysLate=due&&due<today?Math.floor((Date.parse(`${today}T00:00:00Z`)-Date.parse(`${due}T00:00:00Z`))/86400000):0;const dueText=due===today?'今天到期':daysLate?`逾期 ${daysLate} 天`:'';const dueLabel=task.status==='blocked'?(dueText?`受阻 · ${dueText}`:'受阻'):dueText;return <article className={styles.attentionItem} key={task.id}><span className={task.status==='blocked'?styles.alertDot:styles.warnDot}/><div><strong>{task.title}</strong><small>{task.case_number} · {task.worker_name}</small></div><span>{dueLabel}</span><button type="button" className={styles.smallButton} onClick={()=>{const item=data.cases.find(row=>Number(row.id)===Number(task.case_id));if(item)selectCase(item);}}>查看案件</button></article>})}</div>:<p className={styles.queueEmpty}>今天沒有逾期、到期或受阻的待辦。</p>}</section>
-      <section className={styles.panel}><div className={styles.panelHeader}><div><h2>待補資料或指派案件</h2><p>先處理缺少必要文件或尚未指派負責業務的案件</p></div><button className={styles.linkButton} onClick={()=>open('cases')}>查看案件 <ChevronRight size={15}/></button></div>{needsAttentionCases.length?<div className={styles.attentionList}>{needsAttentionCases.map(item=>{const missing=(data.requirements||[]).filter(row=>Number(row.case_id)===Number(item.id)&&row.required&&row.applicable&&['missing','returned'].includes(row.status)).length;return <article className={styles.attentionItem} key={item.id}><span className={missing?styles.warnDot:styles.alertDot}/><div><strong>{item.case_number} · {item.worker_name}</strong><small>{missing?`必要文件待補 ${missing} 份`:'尚未指派負責業務'}</small></div><button type="button" className={styles.smallButton} onClick={()=>selectCase(item)}>處理案件</button></article>})}</div>:<p className={styles.queueEmpty}>目前沒有缺件或未指派的進行中案件。</p>}</section>
-    </div>
+// 佇列頁尾（第二輪第 8 項，舊總覽退役）：總覽的統計卡與鏡像佇列刪除，
+// 只留行事曆與最近更新案件，併在例外佇列下方。
+function QueueFooter({data,open,openOrders,selectCase,addCase}) {
+  const recent=(data.cases||[]).slice(0,7);
+  return <div className={styles.pendingQueue}>
     <HrAdminCalendar data={data} onOpenCase={selectCase} onOpenOrders={openOrders}/>
     <section className={styles.panel}><div className={styles.panelHeader}><div><h2>最近更新案件</h2><p>依最後更新時間排序</p></div><button className={styles.linkButton} onClick={()=>open('cases')}>查看全部 <ChevronRight size={15}/></button></div>{recent.length?<div className={styles.tableWrap}><table><thead><tr><th>案件編號</th><th>工作者</th><th>雇主</th><th>案件階段</th><th>狀態</th><th>操作</th></tr></thead><tbody>{recent.map(row=><tr key={row.id}><td className={styles.caseNumber}>{row.case_number}</td><td>{row.worker_name}</td><td>{row.employer_name}</td><td>{stageLabel(row.stage)}</td><td><Status value={row.status} options={CASE_STATUSES}/></td><td><button type="button" className={styles.smallButton} onClick={()=>selectCase(row)}>查看案件</button></td></tr>)}</tbody></table></div>:<Empty title="尚未建立案件" text="新增第一筆案件後，案件進度會顯示在這裡。" action="新增案件" onClick={addCase}/>}</section>
-  </>;
+  </div>;
 }
 
 function SearchBar({value,onChange,placeholder}) {return <label className={styles.searchBox}><Search size={17}/><input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>{value&&<button type="button" onClick={()=>onChange('')} aria-label="清除搜尋"><X size={15}/></button>}</label>}
@@ -521,49 +518,61 @@ function SubViewTabs({tabs,view,setView,counts={},label}) {
     {tabs.map(({id,label:tabLabel})=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?styles.viewTabActive:styles.viewTab} onClick={()=>setView(id)}><span>{tabLabel}</span>{counts[id]!==undefined&&<b>{counts[id]}</b>}</button>)}
   </div>;
 }
-// 待處理例外佇列：只列需要人處理的例外，一列一事、點了直接處理（審核申請開審核視窗、
-// 待審文件跳文件審核檢視、案件列開案件抽屜、聊天列開該聊天室）。資料來自 /api/hr
-// 已載入的 data，聊天未讀另讀 /api/hr/chat（與聊天徽章、提醒同一支 API）。
-// 統計降為標題下小字；完整統計卡與佇列在「總覽」檢視並行保留。
-function PendingQueue({data,openMember,openDocuments,selectCase,open,openChat}) {
-  const [chatRooms,setChatRooms]=useState([]);
-  useEffect(()=>{
-    let alive=true;
-    async function refresh(){
-      try{
-        const response=await fetch('/api/hr/chat',{cache:'no-store'});
-        if(!response.ok)return;
-        const chat=await response.json();
-        if(alive)setChatRooms(chat.rooms||[]);
-      }catch{/* 下次重新整理時會再同步 */}
-    }
-    void refresh();
-    const timer=window.setInterval(refresh,30000);
-    return ()=>{alive=false;window.clearInterval(timer);};
-  },[]);
-  // 會員申請審核只有系統管理者能處理（openMemberRequest 會擋），仲介管理者不列這一組。
-  const groups=collectAdminExceptions(data,{chatRooms}).filter(group=>group.key!=='memberRequests'||data.role==='admin');
-  const total=groups.reduce((sum,group)=>sum+group.items.length,0);
+// 待處理例外佇列（第二輪第 3／7 項）：一列一個對象，同一案件的多個問題併列
+// 標籤、組別改標籤篩選；每列保留直接處理的動作（審核申請／審核文件／處理案件／
+// 開啟聊天，同列同落點只留一顆）。統計小字每個數字都標單位：佇列算「列」
+// （與導航徽章、標籤計數一致），文件算「份」、待辦與案件算「件」。
+// 聊天未讀由上層共用同一份 chatRooms（與聊天徽章同一支 API）。
+const QUEUE_FILTERS = [['memberRequests','待審核會員申請'],['pendingDocuments','待審文件'],['overdue','逾期與受阻'],['unassigned','未指派案件'],['missing','缺件待補'],['chat','聊天未讀']];
+function PendingQueue({data,chatRooms,lang,openMember,openDocuments,selectCase,open,openChat}) {
+  const [filter,setFilter]=useState('all');
+  const [expanded,setExpanded]=useState(false);
+  // 會員申請審核只有系統管理者能處理（openMemberRequest 會擋），仲介管理者不列。
+  const rows=collectAdminQueueRows(data,{chatRooms,includeMemberRequests:data.role==='admin'});
+  const issueTotal=rows.reduce((sum,row)=>sum+row.issues.length,0);
   const counts=data.counts||{};
+  const filters=QUEUE_FILTERS.map(([key,label])=>({key,label,count:rows.filter(row=>row.groups.includes(key)).length})).filter(item=>item.count>0);
+  const visible=filter==='all'?rows:rows.filter(row=>row.groups.includes(filter));
+  const shown=expanded?visible:visible.slice(0,20);
   const openCaseById=caseId=>{const item=(data.cases||[]).find(row=>Number(row.id)===Number(caseId));if(item)selectCase(item);else open('cases');};
   const openCaseByWorker=workerId=>{const item=(data.cases||[]).find(row=>Number(row.worker_id)===Number(workerId));if(item)selectCase(item);else open('cases');};
-  const viewAll={memberRequests:()=>open('members'),pendingDocuments:()=>openDocuments(''),overdue:()=>open('tasks','pendingTasks'),unassigned:()=>open('cases'),missing:()=>open('cases'),chat:()=>open('chat')};
-  const rowFor=(group,item)=>{
-    if(item.kind==='member')return{title:item.name,detail:`申請${MEMBER_ROLE_NAMES[item.requestedRole]||'會員'}${item.agencyName?` · ${item.agencyName}`:''}`,badge:'待審核',action:'審核申請',run:()=>openMember(item.memberId)};
-    if(item.kind==='documents')return{title:item.workerName,detail:item.docNames.join('、'),badge:`${item.count} 份待審`,action:'審核文件',run:()=>openDocuments(item.workerName)};
-    if(item.kind==='task')return{title:item.title,detail:`${item.caseNumber} · ${item.workerName}`,badge:item.blocked?(item.daysLate?`受阻 · 逾期 ${item.daysLate} 天`:'受阻'):item.daysLate?`逾期 ${item.daysLate} 天`:'今天到期',action:'查看案件',run:()=>openCaseById(item.caseId)};
-    if(item.kind==='expiry')return{title:`${item.workerName} · 到期逾期`,detail:item.dueOn,badge:`逾期 ${item.daysLate} 天`,action:'查看案件',run:()=>openCaseByWorker(item.workerId)};
-    if(item.kind==='chat')return{title:item.title,detail:item.lastMessage||'有新訊息',badge:`${item.unreadCount} 則未讀`,action:'開啟聊天',run:()=>openChat(item.roomId)};
-    if(group.key==='missing')return{title:`${item.caseNumber} · ${item.workerName}`,detail:item.docNames.join('、'),badge:`待補 ${item.count} 份`,action:'處理案件',run:()=>openCaseById(item.caseId)};
-    return{title:`${item.caseNumber} · ${item.workerName}`,detail:item.employerName,badge:'尚未指派',action:'處理案件',run:()=>openCaseById(item.caseId)};
+  const issueView=issue=>{
+    if(issue.kind==='member')return{tag:'待審核',detail:`申請${MEMBER_ROLE_NAMES[issue.requestedRole]||'會員'}${issue.agencyName?` · ${issue.agencyName}`:''}`,actionKey:'member',action:'審核申請',run:()=>openMember(issue.memberId)};
+    if(issue.kind==='documents')return{tag:`待審文件 ${issue.count} 份`,detail:issue.docNames.join('、'),actionKey:'documents',action:'審核文件',run:()=>openDocuments(issue.workerName)};
+    if(issue.kind==='task')return{tag:issue.blocked?(issue.daysLate?`受阻 · 逾期 ${issue.daysLate} 天`:'受阻'):issue.daysLate?`逾期 ${issue.daysLate} 天`:'今天到期',detail:issue.title,actionKey:'case',action:'處理案件',run:()=>openCaseById(issue.caseId)};
+    if(issue.kind==='expiry')return{tag:`到期逾期 ${issue.daysLate} 天`,detail:issue.dueOn,actionKey:'case',action:'處理案件',run:()=>openCaseByWorker(issue.workerId)};
+    if(issue.kind==='chat')return{tag:`聊天未讀 ${issue.unreadCount} 則`,detail:issue.lastMessage||'有新訊息',actionKey:'chat',action:'開啟聊天',run:()=>openChat(issue.roomId)};
+    if(issue.group==='missing')return{tag:`缺件待補 ${issue.count} 份`,detail:issue.docNames.join('、'),actionKey:'case',action:'處理案件',run:()=>openCaseById(issue.caseId)};
+    return{tag:'尚未指派',detail:issue.employerName,actionKey:'case',action:'處理案件',run:()=>openCaseById(issue.caseId)};
   };
+  const stats=pickLang(lang,
+    `${rows.length?`共 ${rows.length} 列需要處理（${issueTotal} 個問題）`:'目前沒有需要處理的例外'} · 進行中案件 ${counts.open_cases??0} 件 · 待審文件 ${counts.pending_documents??0} 份 · 未完成待辦 ${counts.pending_tasks??0} 件 · 雇主 ${counts.employers??0} 家 · 工作者 ${counts.workers??0} 人`,
+    `${rows.length?`${rows.length} rows to handle (${issueTotal} issues)`:'No exceptions need handling right now'} · ${counts.open_cases??0} open cases · ${counts.pending_documents??0} documents awaiting review · ${counts.pending_tasks??0} open tasks · ${counts.employers??0} employers · ${counts.workers??0} workers`,
+    `${rows.length?`${rows.length} hanay na aasikasuhin (${issueTotal} isyu)`:'Walang kailangang asikasuhin ngayon'} · ${counts.open_cases??0} bukas na kaso · ${counts.pending_documents??0} dokumentong naghihintay ng review · ${counts.pending_tasks??0} bukas na gawain · ${counts.employers??0} employer · ${counts.workers??0} manggagawa`);
   return <div className={styles.pendingQueue}>
-    <p className={styles.queueStats}>{total?`共 ${total} 列需要處理`:'目前沒有需要處理的例外'} · 進行中案件 {counts.open_cases??0} · 待審文件 {counts.pending_documents??0} · 待處理工作 {counts.pending_tasks??0} · 雇主 {counts.employers??0} · 工作者 {counts.workers??0}</p>
-    {groups.map(group=><section className={styles.panel} key={group.key}>
-      <div className={styles.panelHeader}><div><h2>{group.label} <span className={styles.queueCount}>{group.items.length}</span></h2></div><button className={styles.linkButton} onClick={viewAll[group.key]}>查看全部 <ChevronRight size={15}/></button></div>
-      <div className={styles.attentionList}>{group.items.slice(0,8).map(item=>{const row=rowFor(group,item);return <article className={styles.attentionItem} key={item.key}><span className={group.key==='unassigned'||group.key==='missing'?styles.warnDot:styles.alertDot}/><div><strong>{row.title}</strong><small>{row.detail}</small></div><span>{row.badge}</span><button type="button" className={styles.smallButton} onClick={row.run}>{row.action}</button></article>})}</div>
-      {group.items.length>8&&<p className={styles.queueMore}>還有 {group.items.length-8} 列，點「查看全部」處理。</p>}
-    </section>)}
+    <p className={styles.queueStats}>{stats}</p>
+    {rows.length===0?<section className={styles.panel}><div className={styles.queueEmptyPanel}>
+      <strong>{pickLang(lang,'目前沒有需要處理的例外','No exceptions need handling right now','Walang kailangang asikasuhin ngayon')}</strong>
+      <p>{pickLang(lang,'新的會員申請、待審文件、逾期或聊天未讀會出現在這裡。先看進行中的案件，或往下看行事曆與最近更新。','New membership applications, documents to review, overdue items and unread chats will appear here. Check open cases, or scroll down for the calendar and recent updates.','Dito lalabas ang bagong aplikasyon, dokumentong ire-review, overdue at hindi pa nababasang chat. Tingnan ang bukas na kaso, o mag-scroll para sa kalendaryo at kamakailang update.')}</p>
+      <div className={styles.queueEmptyActions}>
+        <button type="button" className={styles.smallButton} onClick={()=>open('cases')}>{pickLang(lang,'查看進行中案件','View open cases','Tingnan ang bukas na kaso')}</button>
+        <button type="button" className={styles.smallButton} onClick={()=>openDocuments('')}>{pickLang(lang,'文件審核','Document review','Review ng dokumento')}</button>
+        <button type="button" className={styles.smallButton} onClick={()=>open('members')}>{pickLang(lang,'會員帳號','Member accounts','Mga account ng miyembro')}</button>
+      </div>
+    </div></section>:<section className={styles.panel}>
+      <div className={styles.queueFilterRow} role="group" aria-label={pickLang(lang,'依問題類型篩選','Filter by issue type','I-filter ayon sa uri ng isyu')}>
+        <button type="button" aria-pressed={filter==='all'} className={filter==='all'?styles.filterChipActive:styles.filterChip} onClick={()=>{setFilter('all');setExpanded(false);}}>{pickLang(lang,'全部','All','Lahat')}（{rows.length}）</button>
+        {filters.map(item=><button key={item.key} type="button" aria-pressed={filter===item.key} className={filter===item.key?styles.filterChipActive:styles.filterChip} onClick={()=>{setFilter(item.key);setExpanded(false);}}>{item.label}（{item.count}）</button>)}
+      </div>
+      <div className={styles.attentionList}>{shown.map(row=>{
+        const views=row.issues.map(issueView);
+        const actions=[...new Map(views.map(view=>[view.actionKey,view])).values()];
+        const title=row.entity==='member'?row.name:row.entity==='chat'?row.title:row.entity==='worker'?row.workerName:`${row.caseNumber} · ${row.workerName}`;
+        const detail=[...new Set(views.map(view=>view.detail).filter(Boolean))].join(' · ');
+        return <article className={styles.queueItem} key={row.key}><span className={row.groups.some(group=>group==='unassigned'||group==='missing')&&!row.groups.includes('overdue')?styles.warnDot:styles.alertDot}/><div><strong>{title}</strong>{detail&&<small>{detail}</small>}<span className={styles.queueTags}>{views.map((view,index)=><span key={index} className={styles.queueTag}>{view.tag}</span>)}</span></div><span className={styles.queueActions}>{actions.map(view=><button key={view.actionKey} type="button" className={styles.smallButton} onClick={view.run}>{view.action}</button>)}</span></article>;
+      })}</div>
+      {visible.length>20&&<p className={styles.queueMore}>{expanded?pickLang(lang,`共 ${visible.length} 列。`,`${visible.length} rows in total.`,`${visible.length} hanay lahat.`):pickLang(lang,`還有 ${visible.length-20} 列。`,`${visible.length-20} more rows.`,`May ${visible.length-20} pang hanay.`)}<button type="button" className={styles.linkButton} aria-expanded={expanded} onClick={()=>setExpanded(current=>!current)}>{expanded?pickLang(lang,'收合','Show fewer','I-collapse'):pickLang(lang,'查看全部','View all','Tingnan lahat')}</button></p>}
+    </section>}
   </div>;
 }
 function CaseList({rows,initialStatus,search,setSearch,selectCase,add,clearQuickFilter,tasks,agencies}) {

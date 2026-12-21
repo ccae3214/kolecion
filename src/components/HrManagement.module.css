@@ -360,3 +360,23 @@
 .queueStats{margin:0;color:#839097;font-size:12px}
 .queueCount{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fdecea;color:#b03a2e;font-size:11px;font-weight:800;vertical-align:2px}
 .queueMore{margin:0;padding:10px 18px;color:#929da2;font-size:11px;border-top:1px solid #f0f2f3}
+
+/* 第二輪第 3／7 項：待處理導航徽章、佇列標籤篩選與空狀態面板。 */
+.navBadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:800;line-height:1}
+.queueFilterRow{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px;border-bottom:1px solid #edf0f1}
+.queueItem{min-height:56px;display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid #f0f2f3;padding:8px 0}
+.queueItem:last-child{border-bottom:0}
+.queueItem>div{min-width:0}
+.queueItem strong,.queueItem small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queueItem strong{font-size:13px}
+.queueItem small{font-size:12px;color:#929da2;margin-top:3px}
+.queueTags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.queueTag{border-radius:999px;background:#fdecea;color:#b03a2e;font-size:11px;font-weight:700;padding:2px 8px;white-space:nowrap}
+.queueActions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.queueActions .smallButton{min-height:32px}
+.queueEmptyPanel{padding:28px 22px;text-align:center}
+.queueEmptyPanel strong{font-size:14px}
+.queueEmptyPanel p{margin:8px auto 16px;max-width:520px;color:#839097;font-size:12px;line-height:1.7}
+.queueEmptyActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.queueMore{display:flex;align-items:center;gap:8px}
+@media(max-width:720px){.queueItem{grid-template-columns:9px minmax(0,1fr)}.queueActions{grid-column:2/-1;justify-content:flex-start}}

@@ -491,7 +491,7 @@ const FLOW_EN = {
   "名冊": "Roster", "名冊檢視": "Roster views",
   "聊天": "Chat", "例外佇列": "Exception queue", "文件審核": "Document review",
   "待處理檢視": "To-do views", "工作區檢視": "Workspace views",
-  "只看需要人處理的例外，點一列直接處理；文件審核與總覽在上方切換。": "Only exceptions that need a person. Tap a row to handle it; document review and the overview are in the tabs above.",
+  "只看需要人處理的例外，一列一個對象、點了直接處理；文件審核在上方切換。": "Only exceptions that need a person — one row per case or person, tap to handle it; document review is in the tabs above.",
   "台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。": "Taiwan agency, Philippines agency and training center workspaces — pick one inside.",
   "待審核會員申請": "Membership applications to review", "逾期與受阻": "Overdue & blocked",
   "未指派案件": "Unassigned cases", "缺件待補": "Missing documents", "聊天未讀": "Unread chats",

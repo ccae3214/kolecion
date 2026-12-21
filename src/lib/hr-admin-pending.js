@@ -1,22 +1,24 @@
-// 管理員「待處理」例外佇列（UI 改版第 9 項）：首頁只剩需要人處理的例外，
-// 一列一事、點了直接處理。純函式、只讀 /api/hr 已回傳的欄位（聊天未讀由
-// 元件另外讀 /api/hr/chat 後傳入，與聊天徽章／提醒同一支 API），不新增後端。
-// 統計數字不進佇列，由畫面降為小字顯示。
+// 管理員「待處理」例外佇列（UI 改版第 9 項、第二輪第 3／7／8 項）：首頁只剩
+// 需要人處理的例外，一列一個對象（同一案件的多個問題併列標籤）、點了直接處理。
+// 純函式、只讀 /api/hr 已回傳的欄位（聊天未讀由元件另外讀 /api/hr/chat 後傳入，
+// 與聊天徽章／提醒同一支 API），不新增後端。統計數字不進佇列，由畫面降為小字
+// 顯示，且每個數字都標單位（列／件／份），與實際列數一致。
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const dateText = value => String(value || '').slice(0, 10);
 const daysBetween = (from, to) => Math.floor((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
 // 舊分頁值 → 新導航（9→6）映射，sessionStorage hr-admin-active 舊值與既有
-// setActive 跳轉（總覽統計卡、提醒、會員申請、仲介目錄）都走這裡集中相容：
-// overview／documents 併入待處理的子檢視，三個工作區併入工作區子分頁，
+// setActive 跳轉（提醒、會員申請、仲介目錄）都走這裡集中相容：documents 併入
+// 待處理的文件審核子檢視，舊總覽 overview 已退役、映射到待處理佇列（第二輪
+// 第 8 項，行事曆／最近更新併入佇列頁尾），三個工作區併入工作區子分頁，
 // 名冊四舊值與 workflow／tasks 沿用改版 5-6 的映射。未知值回 null。
 const ROSTER_VIEWS = ['employers', 'workers', 'agencies', 'members'];
 const WORKSPACE_VIEWS = ['taiwanAgencyWorkspace', 'philippinesAgencyWorkspace', 'training'];
 export function resolveAdminNav(value) {
   if (ROSTER_VIEWS.includes(value)) return { active: 'roster', rosterView: value };
   if (value === 'workflow' || value === 'tasks') return { active: 'cases', caseView: value };
-  if (value === 'overview') return { active: 'pending', pendingView: 'overview' };
+  if (value === 'overview') return { active: 'pending', pendingView: 'queue' };
   if (value === 'documents') return { active: 'pending', pendingView: 'documents' };
   if (value === 'pending') return { active: 'pending', pendingView: 'queue' };
   if (WORKSPACE_VIEWS.includes(value)) return { active: 'workspaces', workspaceView: value };
@@ -146,4 +148,75 @@ export function collectAdminExceptions(data = {}, { today, chatRooms = [] } = {}
   if (unreadChats.length) groups.push({ key: 'chat', label: '聊天未讀', items: unreadChats });
 
   return groups;
+}
+
+// 佇列去重（第二輪第 7 項）：6 組例外併成「一列一個對象」。
+// 同一案件的待審文件（依工作者）、逾期待辦、到期逾期、未指派、缺件併成一列，
+// 每個問題保留在 issues 裡當標籤，畫面逐一給直接處理的動作；沒有進行中案件的
+// 工作者（待審文件／到期逾期）併成工作者列；會員申請與聊天室各自一列。
+// 組別不再是版面分段，改由畫面用 groups 當標籤篩選；篩選計數＝含該標籤的列數，
+// 與總列數、導航徽章同一個單位（列），不再混文件份數／待辦數。
+// includeMemberRequests=false 時不列會員申請（仲介管理者不能審核，與舊行為相同）。
+export function collectAdminQueueRows(data = {}, { today, chatRooms = [], includeMemberRequests = true } = {}) {
+  const groups = collectAdminExceptions(data, { today, chatRooms })
+    .filter(group => includeMemberRequests || group.key !== 'memberRequests');
+  const cases = data.cases || [];
+  const caseById = new Map(cases.map(item => [String(item.id), item]));
+  // 工作者 → 進行中案件（待審文件／到期逾期要併入哪一列）；多筆取第一筆進行中。
+  const openCaseByWorker = new Map();
+  for (const item of cases) {
+    if (item.status === 'open' && item.worker_id != null && !openCaseByWorker.has(String(item.worker_id))) {
+      openCaseByWorker.set(String(item.worker_id), item);
+    }
+  }
+  const rows = [];
+  const rowByKey = new Map();
+  const ensureRow = (key, seed) => {
+    if (!rowByKey.has(key)) {
+      const row = { key, issues: [], groups: [], ...seed };
+      rowByKey.set(key, row);
+      rows.push(row);
+    }
+    return rowByKey.get(key);
+  };
+  const caseRow = caseId => {
+    const item = caseById.get(String(caseId));
+    return ensureRow(`case:${caseId}`, {
+      entity: 'case',
+      caseId,
+      workerId: item?.worker_id ?? null,
+      caseNumber: item?.case_number || '',
+      workerName: item?.worker_name || '',
+      employerName: item?.employer_name || '',
+    });
+  };
+  const workerRow = (workerId, workerName) => {
+    const item = workerId != null ? openCaseByWorker.get(String(workerId)) : null;
+    if (item) return caseRow(item.id);
+    return ensureRow(`worker:${workerId}`, { entity: 'worker', workerId, workerName: workerName || '' });
+  };
+
+  for (const group of groups) {
+    for (const item of group.items) {
+      let row;
+      if (item.kind === 'member') {
+        row = ensureRow(`member:${item.memberId}`, { entity: 'member', memberId: item.memberId, name: item.name });
+      } else if (item.kind === 'chat') {
+        row = ensureRow(`chat:${item.roomId}`, { entity: 'chat', roomId: item.roomId, title: item.title });
+      } else if (item.kind === 'documents' || item.kind === 'expiry') {
+        row = workerRow(item.workerId, item.workerName);
+      } else if (item.caseId != null) {
+        row = caseRow(item.caseId);
+      } else {
+        row = ensureRow(item.key, { entity: 'case', caseId: null, caseNumber: item.caseNumber || '', workerName: item.workerName || '' });
+      }
+      // 列標題缺欄位時用問題本身補（例如待辦帶的案件編號／工作者名）。
+      if (!row.caseNumber && item.caseNumber) row.caseNumber = item.caseNumber;
+      if (!row.workerName && item.workerName) row.workerName = item.workerName;
+      if (!row.employerName && item.employerName) row.employerName = item.employerName;
+      row.issues.push({ group: group.key, groupLabel: group.label, ...item });
+      if (!row.groups.includes(group.key)) row.groups.push(group.key);
+    }
+  }
+  return rows;
 }

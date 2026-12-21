@@ -3,12 +3,13 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { medicalRecheckNeeded, taipeiToday } from '@/lib/hr-expiry-reminders';
+import { isHiddenStep } from '@/lib/hr-case-flow';
 
 // 「訓練與來台進度」：每位工作者一個小元件，點開後同時看到【訓練中心的訓練】與【仲介的進度】。
 // 一次只展開一位（點別人會收起原本的）。訓練中心的班別資料唯讀，訓練狀態與仲介的各項日期可直接在這裡編輯。
 
 // 仲介辦理的項目：OEC、簽證由菲律賓仲介；實際入境、入國通報、勞健保、居留證由台灣仲介。
-const AGENCY_STEPS = [
+const ALL_AGENCY_STEPS = [
   ['oec', 'OEC（出境許可）', '菲律賓仲介'],
   ['visa', '簽證 VISA', '菲律賓仲介'],
   ['actual_entry', '實際入境', '台灣仲介'],
@@ -16,6 +17,8 @@ const AGENCY_STEPS = [
   ['insurance', '勞健保加保', '台灣仲介'],
   ['arc', '居留證 ARC', '台灣仲介'],
 ];
+// 台灣仲介事項隱藏期間不顯示在台文件（資料也已被 visibleSteps 濾掉，顯示了也存不到下一步）；實際入境保留。
+const AGENCY_STEPS = ALL_AGENCY_STEPS.filter(([key]) => !isHiddenStep(key));
 const TRAINING_BADGES = { not_scheduled: '訓練未安排', scheduled: '訓練已安排', in_progress: '訓練進行中' };
 const BATCH_LABELS = { preparing: '籌備中', submitted: '已送件', issued: '已核發' };
 const dateText = value => (value ? String(value).slice(0, 10) : '');

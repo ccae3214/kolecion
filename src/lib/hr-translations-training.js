@@ -263,6 +263,7 @@ export const TRAINING_CENTER_EN = {
   '訓練狀態由訓練中心或管理者管理。': 'Training status is managed by the training center or an administrator.',
   '抵台體檢狀態由台灣仲介或管理者管理。': 'Arrival medical exam status is managed by the Taiwan agency or an administrator.',
   '請先由台灣仲介登錄實際入境日期，才能安排抵台體檢。': 'The Taiwan agency must record the actual entry date before the arrival medical exam can be scheduled.',
+  '請先登錄實際入境日期，才能安排抵台體檢。': 'Record the actual entry date before the arrival medical exam can be scheduled.',
   '由訓練中心安排訓練': 'Training to be scheduled by the training center',
   '由菲律賓仲介辦理 OEC 與簽證': 'OEC and visa to be handled by the Philippines agency',
   '由台灣仲介安排抵台體檢並辦理在台文件': 'Arrival medical exam and Taiwan documents to be handled by the Taiwan agency',

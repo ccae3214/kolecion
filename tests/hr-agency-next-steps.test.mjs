@@ -41,8 +41,8 @@ test('case: walks through the stages in order', () => {
   assert.equal(n.caseGuideId(done('visa', 'oec')), 'visa_oec_done');
   assert.equal(n.caseGuideId(done('visa', 'oec', 'expected_entry')), 'flight_set');
   assert.equal(n.caseGuideId(done('visa', 'oec', 'ticket')), 'flight_set');
-  assert.equal(n.caseGuideId(done('visa', 'oec', 'ticket', 'actual_entry')), 'arrived');
-  assert.equal(n.caseGuideId(done('actual_entry', 'entry_notification', 'insurance')), 'arrived');
+  assert.equal(n.caseGuideId(done('visa', 'oec', 'ticket', 'actual_entry')), 'all_done'); // 在台文件隱藏期間，入境後無下一步
+  assert.equal(n.caseGuideId(done('actual_entry', 'entry_notification', 'insurance')), 'all_done');
   assert.equal(n.caseGuideId(done('actual_entry', 'entry_notification', 'insurance', 'arc')), 'all_done');
 });
 
@@ -60,7 +60,7 @@ test('case: once OEC and visa are done, Taiwan confirms entry with employer, Phi
 });
 
 test('case: after arrival Taiwan handles the in-Taiwan documents; finished cases have no actions', () => {
-  assert.deepEqual(n.caseNextSteps(done('actual_entry'), 'taiwan').actions, [{ id: 'post_arrival_docs', with: ['notification'] }]);
+  assert.deepEqual(n.caseNextSteps(done('actual_entry'), 'taiwan').actions, []); // 在台文件隱藏期間不提示辦理
   assert.deepEqual(n.caseNextSteps(done('actual_entry', 'entry_notification', 'insurance', 'arc'), 'taiwan').actions, []);
   assert.equal(n.caseNextSteps(done('visa'), 'employer'), null);
 });

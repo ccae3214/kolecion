@@ -25,7 +25,7 @@ import { LinkedRecordError, updateLinkedRecord, updateLinkedMemberProfile } from
 import { normalizePersonName } from '@/lib/person-name';
 import { parseOrderFields } from './_order-fields';
 import { canActOnOrder, isOrderActor, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
-import { cancelOrder, isEmployerWithdrawn, withdrawCandidate } from '@/lib/hr-order-retract';
+import { cancelOrder, closeCasesForCancelledOrder, isEmployerWithdrawn, withdrawCandidate } from '@/lib/hr-order-retract';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
@@ -395,9 +395,16 @@ async function handlePatch(request) {
     }
     if(body.type==='job-order-admin-status'&&principal.role==='admin'){
       if(!validId(id)||!['open','filled','cancelled'].includes(body.status))return NextResponse.json({error:'媒合需求狀態不正確。'},{status:400});
-      const changed=await query('UPDATE hr_job_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *',[id,body.status]);
-      if(!changed.length)return NextResponse.json({error:'找不到媒合需求單。'},{status:404});
-      return NextResponse.json(changed[0]);
+      const client=await pool.connect();
+      try{
+        await client.query('BEGIN');
+        const changed=await client.query('UPDATE hr_job_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *',[id,body.status]);
+        if(!changed.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到媒合需求單。'},{status:404});}
+        // 管理者取消需求單：連動結案這張單錄用建立的案件，避免雇主案件還掛著進行中。
+        if(body.status==='cancelled')await closeCasesForCancelledOrder(client,id);
+        await client.query('COMMIT');
+        return NextResponse.json(changed.rows[0]);
+      }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
     if(body.type==='job-order-admin-update'&&principal.role==='admin'){
       const brokerMemberId=body.brokerMemberId?Number(body.brokerMemberId):null;
@@ -416,6 +423,7 @@ async function handlePatch(request) {
         }
         const updated=await client.query('UPDATE hr_job_orders SET job_type=$2,headcount=$3,description=$4,expected_start_date=$5,monthly_salary=$6,care_recipient=$7::jsonb,work_months=$8,work_days=$9,issue_date=$10,status=COALESCE($11,status),updated_at=NOW() WHERE id=$1 RETURNING *',[id,v.jobType,v.headcount,v.description,v.expectedStartDate,v.salary,JSON.stringify(v.care),v.work.months,v.work.days,v.issue,body.status??null]);
         if(body.brokerMemberId!==undefined)await client.query('UPDATE hr_job_order_agencies SET broker_member_id=$3 WHERE job_order_id=$1 AND taiwan_agency_id=$2',[id,order.rows[0].agency_id,brokerMemberId]);
+        if(body.status==='cancelled')await closeCasesForCancelledOrder(client,id);
         await client.query('COMMIT');
         return NextResponse.json(updated.rows[0]);
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}

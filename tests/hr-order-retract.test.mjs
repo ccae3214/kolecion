@@ -60,3 +60,16 @@ test('撤回後可以再挑／再指定同一個人：雇主撤回與仲介撤�
   assert.match(jobOrders, /status='proposed',interview_at=NULL,proposed_by=CASE WHEN hr_job_order_candidates\.status='rejected'/);
 });
 
+
+test('管理者取消需求單連動結案關聯案件（保留資料）', async () => {
+  const { closeCasesForCancelledOrder } = await import('../src/lib/hr-order-retract.js');
+  const calls = [];
+  const client = { query: async (sql, params) => { calls.push([sql, params]); return { rows: [{ id: 7 }, { id: 8 }] }; } };
+  const closed = await closeCasesForCancelledOrder(client, 42);
+  assert.deepEqual(closed, [7, 8]);
+  assert.match(calls[0][0], /UPDATE hr_cases SET status='closed'/);
+  assert.match(calls[0][0], /status<>'closed'/);
+  assert.match(calls[0][0], /oa\.job_order_id=\$1/);
+  assert.equal(calls[0][1][0], 42);
+  assert.match(calls[0][1][1], /需求單 #42 已取消/);
+});

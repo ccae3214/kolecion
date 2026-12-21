@@ -178,3 +178,8 @@
   }
   .overview { padding: 26px 30px; }
 }
+
+/* 代雇主操作面板（台灣工作區「需求與配對」分頁）：黃色標示與成員端一致。 */
+.actEmployerSelect{display:grid;gap:6px;max-width:420px;font-size:13px;font-weight:700;color:var(--ink-2,#425449)}
+.actEmployerSelect select{min-height:40px;padding:8px 12px;border:1px solid #d3dfd8;border-radius:10px;background:#fff;font:inherit;font-weight:600}
+.actEmployerBanner{margin:14px 0;padding:10px 14px;border:1px solid #e8c87a;border-radius:10px;background:#fff7e6;font-weight:700}

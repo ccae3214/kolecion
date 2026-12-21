@@ -78,6 +78,16 @@ export const MIGRATION_STEPS = [
     const updated = await refreshDefaultCourseContent(pool);
     if (updated) console.info('tc_course_content_refresh', updated);
   }],
+  // 已取消需求單的殘留案件：管理者取消需求單時連動結案上線前，案件還掛進行中，啟動時補結案（保留資料）。
+  ['close-cases-of-cancelled-orders', async () => {
+    await pool.query(`UPDATE hr_cases c SET status='closed',updated_at=NOW()
+      WHERE c.status<>'closed' AND EXISTS (
+        SELECT 1 FROM hr_job_order_candidates cand
+        JOIN hr_job_order_routes r ON r.id=cand.route_id
+        JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+        JOIN hr_job_orders o ON o.id=oa.job_order_id
+        WHERE cand.case_id=c.id AND o.status='cancelled')`);
+  }],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];
 

@@ -31,9 +31,13 @@ test('快速勝利2：全站統一名稱', () => {
 });
 
 test('快速勝利3：手機底部列前 5 項＋更多，各角色導航都套用', () => {
-  for (const file of ['src/components/HrManagement.jsx', 'src/components/HrTrainingCenterWorkspace.jsx', 'src/components/HrAdminAgencyWorkspace.jsx']) {
+  for (const file of ['src/components/HrManagement.jsx', 'src/components/HrTrainingCenterWorkspace.jsx']) {
     assert.ok(read(file).includes('HrMobileNavMore'), `${file} 有更多按鈕`);
   }
+  // 管理員代入仲介工作區（第二輪16）主導航已收斂成 4 項含真「更多」分頁，不再疊展開按鈕。
+  const adminAgency = read('src/components/HrAdminAgencyWorkspace.jsx');
+  assert.ok(!adminAgency.includes('HrMobileNavMore'), '代入工作區用更多分頁，不用展開按鈕');
+  assert.ok(adminAgency.includes('agencyWorkspaceMoreTabs'), '代入工作區更多收納由共用定義推導');
   // 會員端主導航已是第 10 項的 4–5 項＋「更多」分頁，不再疊手機展開按鈕。
   const portal = read('src/components/HrMemberPortal.jsx');
   assert.ok(!portal.includes('HrMobileNavMore'), '會員端用更多分頁，不用展開按鈕');
@@ -53,10 +57,12 @@ test('更多只剩一項時拿掉：總數 <= 6 全部直接排，不多點一�
   const management = read('src/components/HrManagement.jsx');
   assert.ok(management.includes('<HrMobileNavMore total={visibleNav.length}'), '管理員傳入導航總數');
   assert.ok(management.includes("visibleNav.length <= 6 ? ' nav-show-all'"), '管理員 6 項全部直接排');
-  // 訓練中心（9 項）與代入仲介工作區（7–8 項）更多裡是多項，保留更多。
-  assert.ok(read('src/components/HrTrainingCenterWorkspace.jsx').includes('<HrMobileNavMore total={allTabs.length}'));
-  assert.ok(read('src/components/HrAdminAgencyWorkspace.jsx').includes('<HrMobileNavMore total={tabs.length}'));
-  for (const css of ['src/components/hr-admin-mobile-nav.css', 'src/components/hr-member-mobile-nav.css', 'src/components/HrAdminAgencyWorkspace.module.css']) {
+  // 訓練中心第二輪第 13 項後 5 組＋更多共 6 項，底部列全部直接排；
+  // 代入仲介工作區（第二輪16）已收斂成主導航 4 項＋更多分頁，不再需要展開式更多。
+  assert.ok(read('src/components/HrTrainingCenterWorkspace.jsx').includes('<HrMobileNavMore total={navGroups.length}'));
+  assert.ok(read('src/components/HrTrainingCenterWorkspace.jsx').includes("navGroups.length <= 6 ? ' nav-show-all'"), '訓練中心 6 項全部直接排');
+  assert.ok(!read('src/components/HrAdminAgencyWorkspace.module.css').includes('nav-show-all'), '代入工作區主導航 4 項全排，不需 nav-show-all');
+  for (const css of ['src/components/hr-admin-mobile-nav.css', 'src/components/hr-member-mobile-nav.css']) {
     assert.ok(read(css).includes('nav-show-all'), `${css} nav-show-all 不隱藏第 6 項`);
   }
 });

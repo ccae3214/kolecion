@@ -89,9 +89,15 @@ test('接線：兩張操作紀錄表都加了欄位並寫入、讀取，畫面�
   assert.match(agency, /summary_zh,summary_en,before_data,after_data\)/);
   assert.match(agency, /summary_en,before_data,after_data,created_at/);
   assert.match(adminRoute, /before_data,after_data,details_data/);
-  assert.match(management, /<HrAuditChanges before=\{event\.before_data\} after=\{event\.after_data\} details=\{event\.details_data\}\/>/);
+  // 第二輪第 14 項：變更明細改由共用清單渲染，管理頁只掛統一入口。
+  assert.match(management, /<HrAdminActivityLog/);
+  const unified = await read('../src/components/HrActivityLog.jsx');
+  assert.match(unified, /<HrAuditChanges before=\{entry\.changes\.before\} after=\{entry\.changes\.after\} details=\{entry\.changes\.details\}/);
+  const shared = await read('../src/lib/hr-activity-log-shared.js');
+  assert.match(shared, /changes: \{ before: row\.before_data, after: row\.after_data, details: row\.details_data \}/);
   const changes = await read('../src/components/HrAuditChanges.jsx');
   assert.match(changes, /details\.filter\(item => item && typeof item === 'object'\)/);
   assert.match(changes, /fieldLines\(item\.before, t\)/);
-  assert.match(agencyLog, /<HrAuditChanges before=\{row\.before_data\} after=\{row\.after_data\}/);
+  assert.match(agencyLog, /normalizeAgencyAuditRow/);
+  assert.match(shared, /changes: \{ before: row\.before_data, after: row\.after_data \}/);
 });

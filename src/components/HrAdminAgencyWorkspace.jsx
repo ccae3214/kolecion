@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { PortalStyles, focusOrderField } from '@/components/HrMemberPortal';
-import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs } from '@/components/HrAgencyWorkspaceTabs';
+import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs } from '@/components/HrAgencyWorkspaceTabs';
+import { resolveAdminAgencyTab } from '@/lib/hr-workspace-routes';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
-import HrMobileNavMore from '@/components/HrMobileNavMore';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 const COPY = {
@@ -47,10 +47,12 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   // 代操作雇主也記在 sessionStorage：建立／編輯／刪除後整頁重新整理，回到面板時還選著同一位雇主。
   const actEmployerStorageKey = `hr-agency-workspace-act-employer-${type}`;
   const setActEmployerId = value => { setActEmployerIdState(value); setActShowLog(false); try { sessionStorage.setItem(actEmployerStorageKey, value); } catch {} };
-  // 記住工作區分頁與選的仲介：去工作者進度頁再返回時回到剛剛的工作者資料，不要跳回工作起點。
+  // 記住工作區分頁與選的仲介：去工作者進度頁再返回時回到剛剛的分頁，不要跳回今天要推。
+  // 舊版全攤分頁的記憶（documents／process／auditLog／basic／progressManage）現在收在「更多」裡，
+  // resolveAdminAgencyTab 保留這些 id 照樣落在對應內容，認不得的才回今天要推。
   const tabStorageKey = `hr-agency-workspace-tab-${type}`;
   const setActiveTab = value => { setActiveTabState(value); try { sessionStorage.setItem(tabStorageKey, value); } catch {} };
-  useEffect(() => { try { const saved = sessionStorage.getItem(tabStorageKey); if (saved) setActiveTabState(saved); const savedAgency = sessionStorage.getItem(`hr-agency-workspace-agency-${type}`); if (savedAgency) setAgencyId(savedAgency); const savedActEmployer = sessionStorage.getItem(`hr-agency-workspace-act-employer-${type}`); if (savedActEmployer) setActEmployerIdState(savedActEmployer); } catch {} }, [tabStorageKey, type]);
+  useEffect(() => { try { const saved = sessionStorage.getItem(tabStorageKey); if (saved) setActiveTabState(resolveAdminAgencyTab(saved, type)); const savedAgency = sessionStorage.getItem(`hr-agency-workspace-agency-${type}`); if (savedAgency) setAgencyId(savedAgency); const savedActEmployer = sessionStorage.getItem(`hr-agency-workspace-act-employer-${type}`); if (savedActEmployer) setActEmployerIdState(savedActEmployer); } catch {} }, [tabStorageKey, type]);
   const [editingEmployer, setEditingEmployer] = useState(null);
   const [employerForm, setEmployerForm] = useState({ name: '', employerType: 'home_care', contactName: '', phone: '', email: '', address: '', notes: '', employerProfile: {} });
   const [workerEditorOpen, setWorkerEditorOpen] = useState(false);
@@ -59,6 +61,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   const [resumeLoading, setResumeLoading] = useState(false);
   const [workerSaving, setWorkerSaving] = useState(false);
   const [employerSaving, setEmployerSaving] = useState(false);
+  const [stepSaving, setStepSaving] = useState('');
   const [operationMessage, setOperationMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -93,10 +96,29 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     };
   }, [data, agencyId]);
 
+  // 主導航比照成員端收斂（今天要推／需求與配對／雇主或工作者／更多）；
+  // 文件／來台程序／進度管理（菲）／操作紀錄／機構資料收在「更多」頁。
   const tabs = agencyWorkspaceTabs({ agencyType: type, mode: 'admin' });
+  const moreTabs = agencyWorkspaceMoreTabs({ agencyType: type, mode: 'admin' });
 
   async function refresh() {
     window.location.reload();
+  }
+
+  // 來台程序步驟編輯（第二輪第 16 項）：與成員端同一支 application-step API，
+  // 管理員可編全部步驟（API canManageStep 對 admin 全開），不再唯讀、不用鑽工作者頁。
+  async function saveApplicationStep(event, step) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setStepSaving(`${step.case_id}:${step.step_key}`); setError('');
+    try {
+      const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'application-step', caseId: step.case_id, stepKey: step.step_key, startedOn: form.get('startedOn'), completedOn: form.get('completedOn'), note: form.get('note') }) });
+      const resBody = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(resBody.error || '儲存申請程序失敗');
+      setOperationMessage('申請程序已儲存。');
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setStepSaving(''); }
   }
 
   async function updateCaseStatus(caseItem, status) {
@@ -250,6 +272,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
             refresh,
             editEmployer: beginEmployerEdit,
             caseStatus: updateCaseStatus,
+            saveApplicationStep,
+            stepSaving,
             openWorkerProfile: openWorker,
             openWorkerProgress: openWorker,
             downloadResume,
@@ -323,8 +347,11 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
         </div>
       </form>
     </div>}
-    <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}${tabs.length <= 6 ? ' nav-show-all' : ''}`} aria-label="仲介工作區分頁">
-      {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}<HrMobileNavMore total={tabs.length} activeIndex={tabs.findIndex(([tab]) => tab === activeTab)} />
+    <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}`} aria-label="仲介工作區分頁">
+      {tabs.map(([tab, label, Icon]) => {
+        const active = activeTab === tab || (tab === 'more' && moreTabs.some(([moreTab]) => moreTab === activeTab));
+        return <button key={tab} type="button" className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>;
+      })}
     </nav>
   </div></>;
 }

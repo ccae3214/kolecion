@@ -429,6 +429,7 @@ const FLOW_EN = {
   "需求轉介與追蹤": "Request forwarding & tracking",
   "完善本人履歷": "Complete my resume",
   "今天要推": "Push today",
+  "聊天在管理頁「聊天」處理（不分機構）；仲介相互認證在管理頁「名冊」的「仲介機構」處理。": "Chat is handled under “Chat” on the admin page (not split by agency); agency mutual certification is handled under “Agencies” in the admin “Roster”.",
   "查看必要文件與來台程序": "View required documents and application process",
   "目前沒有需求單。": "No job orders yet.",
   "我的需求": "My requests",

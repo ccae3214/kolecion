@@ -45,8 +45,7 @@ import HrInstallApp from '@/components/HrInstallApp';
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { WORKER_STAGES, DOCUMENT_GUIDE, STAGE_NOTICE, STAGE_HELP, DOCUMENT_STATUS_FILTERS, workerDocumentGroup, workerNeedsUpload, stageOfRequirement, stageOfStep } from '@/lib/hr-worker-stages';
 import { WORKER_RESUME_YES_NO, parseResumePdf, resumeImportDoneText, resumeImportErrorText } from '@/lib/hr-resume-import';
-import { SINGLE_DATE_STEPS, STEP_DATE_LABELS, PROCESS_ROUTES, routeOfStep } from '@/lib/hr-worker-progress';
-import { OWNER_LABELS, STEP_OWNERS, canManageStep } from '@/lib/hr-case-flow';
+import { canManageStep } from '@/lib/hr-case-flow';
 import { WORKER_RESUME_CHOICES, WORKER_RESUME_LANGUAGES, WORKER_RESUME_SELECTS, readLanguageLevels, resumeChoiceList } from '@/lib/hr-resume-fields';
 import { pickLang } from '@/lib/language';
 import { isSupportedLanguage } from '@/lib/language';
@@ -55,6 +54,7 @@ import { WORKER_RESUME_GROUPS, downloadWorkerResumePdf, normalizeExperienceRows,
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import HrAgencyWorkspaceTabs, { EmployerOrderForm, canEditEmployerOrder, focusOrderField } from '@/components/HrAgencyWorkspaceTabs';
+import HrProcessRoutes from '@/components/HrProcessRoutes';
 // 需求單表單與判斷已搬到共用分頁元件，保留 re-export 供既有引用。
 export { EmployerOrderForm, canEditEmployerOrder, focusOrderField };
 
@@ -239,65 +239,6 @@ function WorkerStageDocuments({ workerName, caseItem, requirements, steps, ackno
         </section>;
       })}
     </div>
-  </div>;
-}
-
-// 赴台申請程序的單一步驟：預設只顯示一行（步驟、備註、日期、狀態），點開才出現日期與備註的編輯欄位。
-function ApplicationStepRow({ step, canEdit, saving, onSave }) {
-  const [open, setOpen] = useState(false);
-  const singleDate = SINGLE_DATE_STEPS.has(step.step_key);
-  const day = value => (value ? String(value).slice(0, 10) : '');
-  const state = step.completed_on ? 'approved' : step.started_on ? 'submitted' : 'missing';
-  const statusText = step.completed_on ? '已完成' : step.started_on ? '進行中' : '尚未開始';
-  const when = day(step.completed_on) || day(step.started_on);
-  const owner = STEP_OWNERS[step.step_key];
-  const training = step.step_key === 'training';
-  return <div className={`step-compact${open ? ' is-open' : ''}`}>
-    <button type="button" className="step-compact-toggle" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      <span className="step-compact-name">{step.label}{owner&&<small> · {`${OWNER_LABELS[owner]}辦理`}</small>}</span>
-      {step.note&&<span className="step-compact-note">{step.note}</span>}
-      {when&&<time>{when}</time>}
-      <span className={`doc-status doc-${state}`}>{statusText}</span>
-      <ChevronDown size={16} aria-hidden="true" className="step-compact-chevron" />
-    </button>
-    {open&&<form className="step-compact-form" onSubmit={onSave}>
-      {singleDate
-        ? <label>{STEP_DATE_LABELS[step.step_key]||'辦理日期'}<input type="date" name="completedOn" defaultValue={day(step.completed_on)} disabled={!canEdit}/></label>
-        : <>
-          <label>{training?'訓練開始日':'辦件／開始日'}<input type="date" name="startedOn" defaultValue={day(step.started_on)} disabled={!canEdit}/></label>
-          <label>{training?'訓練完成日':'完成／出件日'}<input type="date" name="completedOn" defaultValue={day(step.completed_on)} disabled={!canEdit}/></label>
-        </>}
-      <input className="step-compact-note-input" name="note" placeholder="狀態／備註" defaultValue={step.note||''} disabled={!canEdit}/>
-      {canEdit&&<button disabled={saving}>{saving?'儲存中…':'儲存'}</button>}
-    </form>}
-  </div>;
-}
-
-// 申請程序依 VISA／OEC 兩條路線分組（前置與入境後各一組）；預設只展開目前進行到的那一組，其餘收合並顯示完成進度。
-function ProcessRoutes({ steps, canEditStep, stepSaving, onSave }) {
-  const groups = PROCESS_ROUTES.map(route => {
-    const items = steps.filter(step => routeOfStep(step.step_key) === route.key);
-    return { route, items, done: items.filter(step => step.completed_on).length };
-  }).filter(group => group.items.length);
-  const currentKey = (groups.find(group => group.done < group.items.length) || {}).route?.key || '';
-  const [initialKey] = useState(currentKey);
-  const [toggled, setToggled] = useState({});
-  return <div className="route-list">
-    {groups.map(({ route, items, done }) => {
-      const isOpen = route.key in toggled ? toggled[route.key] : route.key === initialKey;
-      return <section key={route.key} className={`route-card route-${route.key}${done === items.length ? ' route-done' : ''}`}>
-        <button type="button" className="route-toggle" aria-expanded={isOpen} onClick={() => setToggled(current => ({ ...current, [route.key]: !isOpen }))}>
-          <span className="route-badge">{route.badge}</span>
-          <strong className="route-heading">{route.title}</strong>
-          <span className="route-count" title="已完成">{done}/{items.length}</span>
-          <ChevronDown size={16} aria-hidden="true" className="route-chevron" />
-        </button>
-        {isOpen&&<div className="route-body">
-          <p className="route-summary">{route.summary}</p>
-          {items.map(step => <ApplicationStepRow key={step.id} step={step} canEdit={canEditStep(step)} saving={stepSaving === `${step.case_id}:${step.step_key}`} onSave={event => onSave(event, step)} />)}
-        </div>}
-      </section>;
-    })}
   </div>;
 }
 
@@ -1538,7 +1479,7 @@ export default function HrMemberPortal({ actor }) {
   }
 
   if (data.role === 'training_center') {
-    return <main className="hr-member-shell" data-hr-translatable-root><PortalStyles /><HrOnboardingTour tourId="training_center" /><header className="hr-member-header hr-member-header-with-reminders"><div><span>克雷迅人力管理</span><h1>訓練中心工作區</h1><p>{actor.name}</p></div><div className="hr-member-header-actions"><HrReminders variant="bell" onOpenTraining={()=>window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'arrangement'}}))} onOpenChat={roomId=>{window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'chat'}}));window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} /><HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}>登出</button></div></header><HrTrainingCenterWorkspace self extraTabs={[{ id: 'arrangement', label: '訓練安排', render: () => <TrainingCenterRoster roster={data.trainingRoster || []} refresh={refresh} /> }, { id: 'chat', label: '聊天室', position: 'end', keepMounted: true, render: () => <section className="workspace-chat-page"><HrChat /></section> }]} /><section className="hr-member-card"><h2>訓練中心會員</h2><p>此角色只能查看文件已備齊、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。</p></section></main>;
+    return <main className="hr-member-shell" data-hr-translatable-root><PortalStyles /><HrOnboardingTour tourId="training_center" /><header className="hr-member-header hr-member-header-with-reminders"><div><span>克雷迅人力管理</span><h1>訓練中心工作區</h1><p>{actor.name}</p></div><div className="hr-member-header-actions"><HrReminders variant="bell" onOpenTraining={()=>window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'arrangement'}}))} onOpenChat={roomId=>{window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'chat'}}));window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} /><HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}>登出</button></div></header><HrTrainingCenterWorkspace self extraTabs={[{ id: 'arrangement', label: '訓練安排', render: () => <TrainingCenterRoster roster={data.trainingRoster || []} refresh={refresh} /> }, { id: 'chat', label: '聊天', keepMounted: true, render: () => <section className="workspace-chat-page"><HrChat /></section> }]} /><section className="hr-member-card"><h2>訓練中心會員</h2><p>此角色只能查看文件已備齊、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。</p></section></main>;
   }
 
   const viewedWorker = data.role === 'worker' ? data.workers[0] : null;
@@ -1575,7 +1516,6 @@ export default function HrMemberPortal({ actor }) {
     matchingHistory: <section className="hr-member-card"><h2>需求追蹤與歷史</h2><p>進行中需求依目前分工處理；已額滿或取消只保留紀錄。</p>{data.jobOrders.filter(order=>!orderJourney(order,data.orderAgencies,data.orderRoutes,data.orderCandidates).actionable).map(order=><article className="worker-case" key={order.id}><h3>需求 #{order.id} · {order.job_type} · {order.status==='cancelled'?'已取消':'已額滿'}</h3><OrderJourney order={order} data={data}/><HrNextSteps kind="order" order={order} data={data} agencyType={data.role==='agency'?data.agencyType:null}/><HrRecommendationHistory candidates={orderJourney(order,data.orderAgencies,data.orderRoutes,data.orderCandidates).candidates} readOnly/></article>)}</section>,
     recordsHeader: <HrEmployerOverview data={data} onOpenTab={navigateWorkspaceTab}/>,
     employerEditForm,
-    processCaseExtra: (caseItem, caseSteps) => <ProcessRoutes steps={caseSteps} canEditStep={step=>canManageCaseProgress&&canManageStep('agency',data.agencyType,step.step_key)} stepSaving={stepSaving} onSave={saveApplicationStep}/>,
   } : {};
   // 主導航與「更多」共用的標籤／圖示；順序由 workspaceTabsFor／workspaceMoreTabsFor 決定。
   const workspaceTabMeta = {
@@ -1602,7 +1542,7 @@ export default function HrMemberPortal({ actor }) {
     {/* 操作多半在頁面下方按，訊息放在頁首會被捲出畫面；改成黏在頁首下方的提示列。 */}
     {error&&<p className="hr-request-error hr-portal-toast" role="alert"><span>{error}</span><button type="button" className="hr-portal-toast-close" aria-label="關閉訊息" onClick={()=>setError('')}><X size={16} aria-hidden="true"/></button></p>}
     {operationMessage&&<p className="hr-request-success hr-portal-toast" role="status"><span>{operationMessage}</span><button type="button" className="hr-portal-toast-close" aria-label="關閉訊息" onClick={()=>setOperationMessage('')}><X size={16} aria-hidden="true"/></button></p>}
-    {data.role==='agency'&&<HrAgencyWorkspaceTabs mode="member" agencyType={data.agencyType} agencyId={data.agencyId} data={data} activeTab={activeWorkspaceTab} onNavigate={navigateWorkspaceTab} isAgencyAdmin={data.isAgencyAdmin} editingEmployer={!!editingEmployer} handlers={{ refresh, editEmployer: beginEmployerEdit, caseStatus: updateCaseStatus, openWorkerProfile: setProfileWorker, openWorkerProgress: setProgressWorker, downloadResume: downloadWorkerResume, resumeLoading: resumePdfLoading, addWorker: beginWorkerEdit, editWorker: beginWorkerEdit, toggleWorker, deleteWorker, submitCandidate: (route, workerId, notes) => submitWorkflow({type:'job-order-candidate',routeId:route.id,workerId,notes}), withdrawCandidate, withdrawing }} act={{ employerId: actEmployerId, onEmployerChange: value => { setActEmployerId(value); setActShowLog(false); }, showLog: actShowLog, onToggleLog: () => setActShowLog(current => !current), orderForm, setOrderForm, orderEditForm, setOrderEditForm, orderSubmitting, orderFormError, clearOrderFormError: () => setOrderFormError(null), submitOrderForEmployer, editOrder, editingOrderId, cancelOrderEdit, submitOrderEdit, deleteOrder, formAgencies: activeTaiwanAgencies }} slots={agencySlots} />}
+    {data.role==='agency'&&<HrAgencyWorkspaceTabs mode="member" agencyType={data.agencyType} agencyId={data.agencyId} data={data} activeTab={activeWorkspaceTab} onNavigate={navigateWorkspaceTab} isAgencyAdmin={data.isAgencyAdmin} editingEmployer={!!editingEmployer} handlers={{ refresh, editEmployer: beginEmployerEdit, caseStatus: updateCaseStatus, openWorkerProfile: setProfileWorker, openWorkerProgress: setProgressWorker, downloadResume: downloadWorkerResume, resumeLoading: resumePdfLoading, addWorker: beginWorkerEdit, editWorker: beginWorkerEdit, toggleWorker, deleteWorker, submitCandidate: (route, workerId, notes) => submitWorkflow({type:'job-order-candidate',routeId:route.id,workerId,notes}), withdrawCandidate, withdrawing, saveApplicationStep, stepSaving }} act={{ employerId: actEmployerId, onEmployerChange: value => { setActEmployerId(value); setActShowLog(false); }, showLog: actShowLog, onToggleLog: () => setActShowLog(current => !current), orderForm, setOrderForm, orderEditForm, setOrderEditForm, orderSubmitting, orderFormError, clearOrderFormError: () => setOrderFormError(null), submitOrderForEmployer, editOrder, editingOrderId, cancelOrderEdit, submitOrderEdit, deleteOrder, formAgencies: activeTaiwanAgencies }} slots={agencySlots} />}
     {activeWorkspaceTab==='matching'&&data.role==='employer'&&(isEmployerOrderCreatePage?<section className="hr-member-card employer-orders employer-order-create-page">
       <div className="order-create-heading"><button type="button" className="order-create-back" onClick={()=>setWorkspaceUrl('/hr/matching')}><ArrowLeft size={18} aria-hidden="true"/>返回我的需求</button><span className="orders-eyebrow">EMPLOYER PORTAL</span><h2>建立需求單</h2><p>填寫需求內容，送出後即可開始媒合並追蹤指定人選。</p></div>
       <EmployerOrderForm data={data} activeTaiwanAgencies={activeTaiwanAgencies} orderForm={orderForm} setOrderForm={setOrderForm} submitOrder={submitOrder} orderSubmitting={orderSubmitting} orderFormError={orderFormError} clearOrderFormError={()=>setOrderFormError(null)}/>
@@ -1630,7 +1570,7 @@ export default function HrMemberPortal({ actor }) {
     {activeWorkspaceTab==='documents'&&data.role==='employer'&&<HrEmployerDocuments employers={data.employers}/>}
     {((activeWorkspaceTab==='documents'&&data.role!=='agency')||(activeWorkspaceTab==='start'&&data.role==='worker'))&&documentsExtra}
     {activeWorkspaceTab==='training'&&data.role==='worker'&&<><HrStudentConsent/><HrWorkerTraining courses={data.trainingCourses||[]}/></>}
-    {activeWorkspaceTab==='process'&&data.role!=='agency'&&<section className="hr-member-card"><h2>來台程序</h2>{workerCases.length>3&&<label className="process-case-search"><input type="search" aria-label="搜尋案件" value={processCaseQuery} onChange={event=>setProcessCaseQuery(event.target.value)} placeholder="搜尋案件編號、工作者或雇主"/></label>}{workerCases.length?(()=>{const query=processCaseQuery.trim().toLowerCase();const shown=query?workerCases.filter(caseItem=>[caseItem.case_number,caseItem.worker_name,caseItem.employer_name].some(value=>String(value||'').toLowerCase().includes(query))):workerCases;if(!shown.length)return <p className="process-case-empty">找不到符合的案件。</p>;return shown.map(caseItem=>{const caseSteps=data.applicationSteps.filter(step=>Number(step.case_id)===Number(caseItem.id));const doneCount=caseSteps.filter(step=>step.completed_on).length;const nextStep=caseSteps.find(step=>!step.completed_on);/* 案件多時先列清單，點開才顯示 26 個步驟；只有一件時直接展開。 */const open=openProcessCases[caseItem.id]??workerCases.length===1;return <div className={`worker-case process-case${open?'':' is-collapsed'}`} key={caseItem.id}><h3><button type="button" className="process-case-toggle" aria-expanded={open} onClick={()=>setOpenProcessCases(current=>({...current,[caseItem.id]:!open}))}><span className="process-case-title"><span>{[caseItem.case_number,data.role!=='worker'&&caseItem.worker_name,caseItem.employer_name].filter(Boolean).join(' · ')}</span><small>{nextStep?<><span>下一步：</span><span>{nextStep.label}</span></>:'所有步驟已完成'}</small></span><b className="process-case-count" title="已完成">{doneCount}/{caseSteps.length}</b><ChevronDown className="process-case-chevron" size={18} aria-hidden="true"/></button></h3>{open&&<>{data.role==='agency'&&<HrNextSteps kind="case" steps={caseSteps} agencyType={data.agencyType}/>}<ProcessRoutes steps={caseSteps} canEditStep={step=>canManageCaseProgress&&canManageStep('agency',data.agencyType,step.step_key)} stepSaving={stepSaving} onSave={saveApplicationStep}/></>}</div>})})():<p>目前沒有來台申請程序。</p>}</section>}
+    {activeWorkspaceTab==='process'&&data.role!=='agency'&&<section className="hr-member-card"><h2>來台程序</h2>{workerCases.length>3&&<label className="process-case-search"><input type="search" aria-label="搜尋案件" value={processCaseQuery} onChange={event=>setProcessCaseQuery(event.target.value)} placeholder="搜尋案件編號、工作者或雇主"/></label>}{workerCases.length?(()=>{const query=processCaseQuery.trim().toLowerCase();const shown=query?workerCases.filter(caseItem=>[caseItem.case_number,caseItem.worker_name,caseItem.employer_name].some(value=>String(value||'').toLowerCase().includes(query))):workerCases;if(!shown.length)return <p className="process-case-empty">找不到符合的案件。</p>;return shown.map(caseItem=>{const caseSteps=data.applicationSteps.filter(step=>Number(step.case_id)===Number(caseItem.id));const doneCount=caseSteps.filter(step=>step.completed_on).length;const nextStep=caseSteps.find(step=>!step.completed_on);/* 案件多時先列清單，點開才顯示 26 個步驟；只有一件時直接展開。 */const open=openProcessCases[caseItem.id]??workerCases.length===1;return <div className={`worker-case process-case${open?'':' is-collapsed'}`} key={caseItem.id}><h3><button type="button" className="process-case-toggle" aria-expanded={open} onClick={()=>setOpenProcessCases(current=>({...current,[caseItem.id]:!open}))}><span className="process-case-title"><span>{[caseItem.case_number,data.role!=='worker'&&caseItem.worker_name,caseItem.employer_name].filter(Boolean).join(' · ')}</span><small>{nextStep?<><span>下一步：</span><span>{nextStep.label}</span></>:'所有步驟已完成'}</small></span><b className="process-case-count" title="已完成">{doneCount}/{caseSteps.length}</b><ChevronDown className="process-case-chevron" size={18} aria-hidden="true"/></button></h3>{open&&<>{data.role==='agency'&&<HrNextSteps kind="case" steps={caseSteps} agencyType={data.agencyType}/>}<HrProcessRoutes steps={caseSteps} canEditStep={step=>canManageCaseProgress&&canManageStep('agency',data.agencyType,step.step_key)} stepSaving={stepSaving} onSave={saveApplicationStep}/></>}</div>})})():<p>目前沒有來台申請程序。</p>}</section>}
     {activeWorkspaceTab==='basic'&&data.role==='worker'&&!!data.employers.length && <HrWorkerEmployerRecords data={data} />}
     {activeWorkspaceTab==='basic'&&!!data.agencies.length && data.role === 'worker' && <section className="hr-member-card"><h2>所屬仲介</h2><ul>{data.agencies.map(item => <li key={item.id}>{item.name}（{item.country || (item.agency_type === 'taiwan' ? '台灣' : '菲律賓')}）</li>)}</ul></section>}
     {profileWorker && <div className="progress-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileWorker(null)}}><section ref={profileDialogRef} tabIndex={-1} onKeyDown={handleProfileKeyDown} className="progress-modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><header className="progress-modal-header"><div><span>工作者資料</span><h2 id="profile-modal-title">{profileWorker.name}</h2></div><div className="profile-modal-actions"><button type="button" className="profile-edit-action" disabled={resumePdfLoading} onClick={()=>void downloadWorkerResume(profileWorker)}>{resumePdfLoading?'產生中…':'下載履歷 PDF'}</button>{isPhilippinesOperator&&Number(profileWorker.agency_id)===Number(data.agencyId)&&<button type="button" className="profile-edit-action" onClick={()=>{setProfileWorker(null);beginWorkerEdit(profileWorker)}}>編輯資料</button>}<button type="button" className="progress-modal-close" aria-label="關閉工作者資料" onClick={()=>setProfileWorker(null)}>×</button></div></header><div className="progress-modal-body"><div className="worker-detail"><p>姓名：{profileWorker.name}</p><p>國籍：{profileWorker.nationality||'—'}</p><p>電話：{profileWorker.phone||'—'}</p><p>Email：{profileWorker.email||'—'}</p><p>工作意向：{profileWorker.job_preference||'—'}</p><p>狀態：{profileWorker.status==='active'?'啟用':'停用'}</p></div>{resumeViewPhoto&&<img className="resume-profile-photo" src={resumeViewPhoto} alt="履歷照片"/>}<WorkerResumeSections profile={profileWorker.resume_profile}/>{profileWorker.notes&&<div className="profile-notes"><strong>備註</strong><p>{profileWorker.notes}</p></div>}</div></section></div>}

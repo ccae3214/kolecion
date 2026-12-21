@@ -9,7 +9,7 @@ const admin = read('src/components/HrAdminAgencyWorkspace.jsx');
 
 test('改版11：成員端與管理員代入版共用同一套分頁元件，不再各寫一份', () => {
   assert.match(portal, /import HrAgencyWorkspaceTabs, \{ EmployerOrderForm, canEditEmployerOrder, focusOrderField \} from '@\/components\/HrAgencyWorkspaceTabs'/);
-  assert.match(admin, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs \} from '@\/components\/HrAgencyWorkspaceTabs'/);
+  assert.match(admin, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs, agencyWorkspaceMoreTabs \} from '@\/components\/HrAgencyWorkspaceTabs'/);
   assert.match(portal, /<HrAgencyWorkspaceTabs mode="member"/);
   assert.match(admin, /<HrAgencyWorkspaceTabs\s+mode="admin"/);
   // 分頁內容只在共用元件出現一份，兩個父層不再複製。
@@ -20,24 +20,29 @@ test('改版11：成員端與管理員代入版共用同一套分頁元件，不
   }
 });
 
-test('改版11：分頁定義共用，差異只有管理員版的進度管理／機構資料與成員端的聊天室', () => {
-  assert.match(tabs, /export function agencyWorkspaceTabs\(\{ agencyType, mode \}\)/);
-  // 管理員版
-  assert.match(tabs, /\['progressManage', '進度管理', Route\]/);
-  assert.match(tabs, /\['basic', '仲介機構資料', Building2\]/);
-  // 成員端
-  assert.match(tabs, /\['chat', '聊天室', MessagesSquare\]/);
-  // 兩邊同名分頁
-  for (const label of ['今天要推', '需求與配對', '必要文件', '來台程序', '操作紀錄']) {
+test('改版11＋第二輪16：分頁定義共用，管理員版主導航／更多由成員端推導、名稱一致', () => {
+  assert.match(tabs, /export function agencyWorkspacePrimaryTabs\(\{ agencyType, mode \}\)/);
+  assert.match(tabs, /export function agencyWorkspaceMoreTabs\(\{ agencyType, mode \}\)/);
+  // 順序與收納不另寫一份：管理員版走 hr-workspace-routes 的推導函式。
+  assert.match(tabs, /adminAgencyPrimaryTabsFor\(agencyType\)/);
+  assert.match(tabs, /adminAgencyMoreTabsFor\(agencyType\)/);
+  // 管理員專屬進度管理保留在菲版「更多」；成員端聊天管理員版沒有（在管理頁）。
+  assert.match(tabs, /progressManage: \['進度管理', Route\]/);
+  assert.match(tabs, /chat: \['聊天', MessagesSquare\]/);
+  // 兩邊同名分頁（與成員端 workspaceTabMeta 逐字一致，不再有雇主資料／必要文件／仲介機構資料）。
+  for (const label of ['今天要推', '需求與配對', '雇主', '工作者', '文件', '來台程序', '操作紀錄', '機構資料', '更多']) {
     assert.ok(tabs.includes(`'${label}'`), `分頁「${label}」在共用定義`);
   }
+  for (const oldLabel of ['雇主資料', '工作者資料', '必要文件', '仲介機構資料', '聊天室']) {
+    assert.ok(!tabs.includes(`'${oldLabel}'`), `舊分頁名「${oldLabel}」已對齊成員端`);
+  }
   // 成員端看得到哪些分頁由第 10 項 workspaceTabsFor 決定（仲介 5 項＋更多收納），
-  // 共用元件的 agencyWorkspaceTabs 舊集合只給管理員代入版用，成員端不拿它顯示。
+  // 共用元件的 agencyWorkspaceTabs 只給管理員代入版 nav 用，成員端不拿它顯示。
   const routes = read('src/lib/hr-workspace-routes.js');
   assert.match(routes, /export function workspaceTabsFor/);
   assert.match(portal, /workspaceTabsFor\(\{ role: data\.role, agencyType: data\.agencyType \}\)/);
   assert.ok(portal.includes('{visibleWorkspaceTabs.map(tab=>'), '成員端主導航直接依 workspaceTabsFor 顯示');
-  assert.ok(!portal.includes('agencyWorkspaceTabs'), '成員端不用共用元件的舊分頁集合顯示');
+  assert.ok(!portal.includes('agencyWorkspaceTabs'), '成員端不用共用元件的分頁集合顯示');
 });
 
 test('改版11：權限紅線——成員端不帶 agencyId，管理員版才帶選定機構', () => {

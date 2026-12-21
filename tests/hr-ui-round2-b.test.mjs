@@ -19,7 +19,7 @@ test('第2項 死碼與舊名：HrPendingDocuments／AgencyList 刪除、工作�
   assert.ok(!existsSync(new URL('../src/components/HrPendingDocuments.jsx', import.meta.url)), 'HrPendingDocuments 死檔已刪');
   assert.ok(!read('src/components/HrManagement.jsx').includes('AgencyList'), 'AgencyList 死碼已刪');
   const tabs = read('src/components/HrAgencyWorkspaceTabs.jsx');
-  assert.ok(!tabs.includes('工作起點') && tabs.includes("['start', '今天要推'"), '管理員分頁改今天要推');
+  assert.ok(!tabs.includes('工作起點') && tabs.includes("start: ['今天要推'"), '管理員分頁改今天要推');
   const workflow = read('src/lib/hr-workflow.js');
   assert.ok(!workflow.includes('工作起點'), '下一步卡標題不再用工作起點');
   assert.ok(read('src/lib/hr-agency-today.js').includes("task.title === '今天要推'"), '通用開場過濾同步新名');

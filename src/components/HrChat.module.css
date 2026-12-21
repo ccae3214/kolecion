@@ -45,6 +45,35 @@
 .member b{color:#14231d;font-size:13px}
 .member small{margin-top:3px;color:#72837a;font-size:12px}
 .member button{flex:none;padding:7px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,#176b54,#1f8366);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.headerText{flex:1;min-width:0}
+.caseTitleButton{display:flex;align-items:center;gap:5px;max-width:100%;padding:2px 4px;margin:-2px -4px;border:0;border-radius:8px;background:transparent;color:#176b54;cursor:pointer;text-align:left}
+.caseTitleButton:hover{background:#e4f3ec}
+.caseTitleButton strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caseTitleButton svg{flex:none;transition:transform .16s}
+.caseChevronOpen{transform:rotate(180deg)}
+.casePanel{max-height:320px;overflow:auto;padding:12px 18px;background:#f6faf7;border-bottom:1px solid #e8eeea}
+.casePanelNote{margin:4px 0;color:#72837a;font-size:13px}
+.caseRetry{padding:4px 10px;border:1px solid #cfe8dc;border-radius:8px;background:#fff;color:#176b54;font-size:12.5px;font-weight:700;cursor:pointer}
+.caseSummary{display:grid;gap:3px}
+.caseSummary strong{color:#14231d;font-size:14px}
+.caseStage{color:#176b54;font-size:12.5px;font-weight:800}
+.caseMeta{color:#72837a;font-size:12px}
+.caseSection{display:grid;gap:5px;margin-top:12px;padding-top:10px;border-top:1px solid #e8eeea}
+.caseSection>strong{color:#425449;font-size:12.5px}
+.caseSteps{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.caseSteps li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:#72837a;font-size:12.5px}
+.caseSteps li small{flex:none;color:#8a998f}
+.caseStepDone{color:#176b54!important;font-weight:700}
+.caseDocs{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.caseDocs li{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #eef3f0;color:#263a32;font-size:13px}
+.caseDocs li>span{min-width:0;overflow-wrap:anywhere}
+.caseDocs small{color:#8a998f}
+.caseDocReason{display:block;margin-top:2px;color:#b42318!important}
+.caseDocStatus{flex:none;padding:2px 9px;border-radius:999px;background:#eef3f0;color:#5f7a6d;font-size:11.5px;font-style:normal;font-weight:800}
+.caseDoc_approved{background:#e4f3ec;color:#176b54}
+.caseDoc_submitted{background:#fdf3e0;color:#9a6a12}
+.caseDoc_returned{background:#fdecea;color:#b42318}
+.caseDoc_missing{background:#eef3f0;color:#5f7a6d}
 .messageList{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:18px;overflow-y:auto;max-height:470px;background:linear-gradient(180deg,#f9fcfa,#f2f7f4)}
 .message{width:max-content;max-width:80%;min-width:120px;padding:11px 14px;margin:0 0 12px;border:1px solid #e1e9e4;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:0 1px 2px rgba(15,45,33,.05);align-self:flex-start}
 .messageMine{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;border-radius:16px 4px 16px 16px;background:#e4f3ec;border-color:#b9dccb}
@@ -93,6 +122,7 @@
 .headerActions button{justify-content:center;min-width:40px;min-height:40px;padding:0 10px;border-radius:12px}
 .actionLabel{display:none}
 .memberList{flex:none;max-height:40dvh;padding:10px 12px}
+.casePanel{flex:none;max-height:40dvh;padding:10px 12px}
 .messageList{flex:1;min-height:0;max-height:none;padding:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .message{max-width:90%;padding:9px 12px;margin-bottom:10px}
 .composer{flex:none;gap:8px;padding:8px 10px}

@@ -109,7 +109,7 @@
   }
 
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
-    /* 平分寬度、不設 min-width：前 5 項＋「更多」在 360px 窄螢幕全部排得下，不被切掉 */
+    /* 平分寬度、不設 min-width：主導航 4 項（含「更多」）在 360px 窄螢幕全部排得下，不被切掉 */
     flex: 1 1 0;
     flex-direction: column;
     gap: 3px;
@@ -185,20 +185,3 @@
 .actEmployerSelect{display:grid;gap:6px;max-width:420px;font-size:13px;font-weight:700;color:var(--ink-2,#425449)}
 .actEmployerSelect select{min-height:40px;padding:8px 12px;border:1px solid #d3dfd8;border-radius:10px;background:#fff;font:inherit;font-weight:600}
 .actEmployerBanner{margin:14px 0;padding:10px 14px;border:1px solid #e8c87a;border-radius:10px;background:#fff7e6;font-weight:700}
-
-/* 手機底部列只放前 5 項＋「更多」（HrMobileNavMore）；桌機不顯示更多按鈕。 */
-:global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:global(.hr-nav-more) { display: none; }
-@media (max-width: 720px) {
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:global(.hr-nav-more) { display: flex; }
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:not(:global(.nav-expanded)):not(:global(.nav-show-all)) button:nth-of-type(n+6):not(:global(.hr-nav-more)) { display: none; }
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:global(.nav-expanded) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    overflow: visible;
-  }
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:global(.nav-expanded) button { min-width: 0; }
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:global(.hr-nav-more.active) {
-    background: #e4f3ec;
-    color: #0f5a46;
-  }
-}

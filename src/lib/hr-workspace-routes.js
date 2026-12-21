@@ -86,3 +86,27 @@ export function resolveWorkspaceTab(tab, { role } = {}) {
   if (role === 'employer' && tab === 'start') return 'matching';
   return tab;
 }
+
+// 系統管理員代入仲介工作區（第二輪第 16 項）：主導航／「更多」直接由成員端
+// workspaceTabsFor／workspaceMoreTabsFor 推導，兩邊結構不會再漂移。
+// 差異只有兩處：聊天在管理頁（不分機構），主導航拿掉 chat（3 項＋更多）；
+// 操作紀錄管理員恆可看（成員端只給機構管理者，所以 isAgencyAdmin 傳 true），
+// 菲版「更多」多一項進度管理（管理員專屬的工作者視角總覽）。
+export function adminAgencyPrimaryTabsFor(agencyType) {
+  return workspaceTabsFor({ role: 'agency', agencyType }).filter(tab => tab !== 'chat');
+}
+
+export function adminAgencyMoreTabsFor(agencyType) {
+  const tabs = workspaceMoreTabsFor({ role: 'agency', isAgencyAdmin: true });
+  if (agencyType !== 'philippines') return tabs;
+  const processIndex = tabs.indexOf('process');
+  return [...tabs.slice(0, processIndex + 1), 'progressManage', ...tabs.slice(processIndex + 1)];
+}
+
+// 舊分頁記憶相容：舊版全攤的 7–8 項 id（documents／process／auditLog／basic／
+// progressManage）現在收在「更多」裡，id 不變、照樣落在對應內容；
+// 認不得的值（例如成員端才有的 chat）回今天要推，不讓畫面空白。
+export function resolveAdminAgencyTab(saved, agencyType) {
+  const known = [...adminAgencyPrimaryTabsFor(agencyType), ...adminAgencyMoreTabsFor(agencyType)];
+  return known.includes(saved) ? saved : 'start';
+}

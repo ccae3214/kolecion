@@ -195,7 +195,7 @@ async function buildRecord(resource, body, centerId, existing) {
       const teacher = await owned('hr_tc_teachers', body.teacherId, centerId);
       if (!teacher) throw new Refuse('請選擇這個訓練中心的老師。');
       const holds = await one('SELECT 1 FROM hr_tc_teacher_certifications WHERE teacher_id=$1 AND certification_id=$2', [teacher.id, certificationId]);
-      if (!holds) throw new Refuse(`${teacher.name}老師尚未持有這門課程的證照，請先到「老師與證照」登記。`);
+      if (!holds) throw new Refuse(`${teacher.name}老師尚未持有這門課程的證照，請先到「老師」登記。`);
       teacherId = teacher.id;
     }
     const start = dateOf(body.trainingStartDate), end = dateOf(body.trainingEndDate);

@@ -188,7 +188,7 @@
 :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:global(.hr-nav-more) { display: none; }
 @media (max-width: 720px) {
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button:global(.hr-nav-more) { display: flex; }
-  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:not(:global(.nav-expanded)) button:nth-of-type(n+6):not(:global(.hr-nav-more)) { display: none; }
+  :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:not(:global(.nav-expanded)):not(:global(.nav-show-all)) button:nth-of-type(n+6):not(:global(.hr-nav-more)) { display: none; }
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs:global(.nav-expanded) {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

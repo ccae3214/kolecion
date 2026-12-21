@@ -15,7 +15,7 @@ test('訓練中心不再顯示左下角的浮動導覽按鈕', () => {
 
 test('訓練中心會員頁的功能分頁是 nav.workspace-tabs；管理者頁面維持原本的按鈕列', async () => {
   const source = await read('../src/components/HrTrainingCenterWorkspace.jsx');
-  const nav = source.indexOf('{self && <nav className="workspace-tabs"');
+  const nav = source.indexOf("{self && <nav className={`workspace-tabs");
   const oldBar = source.indexOf("{!self && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 4px 4px' }}>");
   assert.ok(nav >= 0, '缺少 nav.workspace-tabs');
   assert.ok(oldBar > nav, '管理者的按鈕列必須只在 !self 時顯示');

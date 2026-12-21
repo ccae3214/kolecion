@@ -197,7 +197,9 @@
 div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: none; }
 @media (max-width: 720px) {
   div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: flex; }
-  div[data-hr-translatable-root] > aside > nav:not(.nav-expanded) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
+  div[data-hr-translatable-root] > aside > nav:not(.nav-expanded):not(.nav-show-all) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
+  /* 總數 <= 6 全部直接排（不放「更多」）：6 項平分寬度，操作紀錄這類 4 字標籤也放得下。 */
+  div[data-hr-translatable-root] > aside > nav.nav-show-all > button { flex: 1 1 0; min-width: 0; padding: 6px 2px; }
   div[data-hr-translatable-root] > aside > nav.nav-expanded {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

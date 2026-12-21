@@ -59,7 +59,7 @@ test('名冊文案三語與手機底部列同步新 NAV', () => {
   assert.ok(translations.includes('"名冊檢視": "Roster views"'));
   // 手機底部列與側欄共用 visibleNav，前 5 項為待處理／案件／聊天／名冊／工作區。
   assert.ok(management.includes('visibleNav.map'), '側欄用 visibleNav');
-  assert.ok(management.includes('<HrMobileNavMore activeIndex={visibleNav.findIndex'), '手機更多按鈕用同一份 NAV');
+  assert.ok(management.includes('<HrMobileNavMore total={visibleNav.length} activeIndex={visibleNav.findIndex'), '手機更多按鈕用同一份 NAV');
   assert.deepEqual(navIds.slice(0, 5), ['pending', 'cases', 'chat', 'roster', 'workspaces']);
   // 導覽 tour 指向新入口。
   assert.ok(read('src/lib/hr-onboarding.js').includes('[data-tour="nav-roster"]'));

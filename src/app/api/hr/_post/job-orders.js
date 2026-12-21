@@ -11,11 +11,13 @@ import { isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 
+// 雇主本人，或雇主所屬台灣仲介代雇主建立（body.employerId 指定雇主，下方驗證 agency_id 相符）。
 export const createJobOrder = {
   types: ["job-order"],
-  allow: principal => principal.role === 'employer',
+  allow: principal => principal.role === 'employer' || (principal.role === 'agency' && principal.agency_type === 'taiwan'),
   async run({ principal, session, body, actor }) {
-    const employerId = Number(principal.employer_id);
+    const onBehalf = principal.role === 'agency';
+    const employerId = onBehalf ? Number(body.employerId) : Number(principal.employer_id);
     const agencyAssignments = Array.isArray(body.taiwanAgencyAssignments)
       ? body.taiwanAgencyAssignments.map(item => ({ agencyId:Number(item.agencyId), brokerMemberId:item.brokerMemberId ? Number(item.brokerMemberId) : null }))
       : (Array.isArray(body.taiwanAgencyIds) ? body.taiwanAgencyIds.map(id=>({agencyId:Number(id),brokerMemberId:null})) : []);
@@ -32,6 +34,7 @@ export const createJobOrder = {
     if(!employerRecord.length)return NextResponse.json({error:'找不到雇主資料，請聯絡管理者確認會員指派。'},{status:404});
     if(employerRecord[0].status!=='active')return NextResponse.json({error:'雇主資料目前已停用，請聯絡管理者啟用後再建立工作需求單。'},{status:409});
     if(!employerRecord[0].agency_id)return NextResponse.json({error:'雇主資料尚未指派所屬台灣仲介，請聯絡管理者設定。'},{status:400});
+    if(onBehalf&&Number(employerRecord[0].agency_id)!==Number(principal.agency_id))return NextResponse.json({error:'只能幫自己機構所屬的雇主建立需求單。'},{status:403});
     if(Number(employerRecord[0].agency_id)!==agencyIds[0])return NextResponse.json({error:'工作需求單只能送交雇主目前所屬的台灣仲介。'},{status:403});
     const validAgencies = await query("SELECT id FROM hr_agencies WHERE id=ANY($1::bigint[]) AND agency_type='taiwan' AND active=TRUE",[agencyIds]);
     if (validAgencies.length !== agencyIds.length) return NextResponse.json({error:'所選台灣仲介資料無效。'},{status:400});
@@ -45,7 +48,7 @@ export const createJobOrder = {
       const employer=await client.query('SELECT id,agency_id,status FROM hr_employers WHERE id=$1 FOR UPDATE',[employerId]);
       if(!employer.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到雇主資料。'},{status:404});}
       if(employer.rows[0].status!=='active'){await client.query('ROLLBACK');return NextResponse.json({error:'雇主資料目前已停用，請聯絡管理者啟用後再建立工作需求單。'},{status:409});}
-      if(Number(employer.rows[0].agency_id)!==agencyIds[0]){await client.query('ROLLBACK');return NextResponse.json({error:'雇主所屬仲介已變更，請重新整理後再建立需求單。'},{status:409});}
+      if(Number(employer.rows[0].agency_id)!==agencyIds[0]||(onBehalf&&Number(employer.rows[0].agency_id)!==Number(principal.agency_id))){await client.query('ROLLBACK');return NextResponse.json({error:'雇主所屬仲介已變更，請重新整理後再建立需求單。'},{status:409});}
       const order=await client.query(`INSERT INTO hr_job_orders(employer_id,job_type,headcount,description,expected_start_date,monthly_salary,care_recipient,work_months,work_days,issue_date) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING *`,[employerId,jobType,headcount,clean(body.description,3000),body.expectedStartDate||null,orderSalary.value,JSON.stringify(orderCare),orderWorkPeriod.months,orderWorkPeriod.days,orderIssueDate.value]);
       for(const assignment of agencyAssignments) await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)',[order.rows[0].id,assignment.agencyId,assignment.brokerMemberId]);
       await client.query('COMMIT'); return NextResponse.json(order.rows[0],{status:201});

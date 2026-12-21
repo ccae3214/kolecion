@@ -71,10 +71,13 @@ const POST_DESCRIBERS = {
     return createdName ? result('create', createdName, `新增了工作者${q(createdName)}`, `Added worker ${e(createdName)}`) : null;
   },
   'job-order-candidate': named(n => result('recommend', n, `指定了工作者${q(n)}給雇主的工作需求`, `Designated worker ${e(n)} for an employer job order`)),
+  'job-order': (n, body, created) => result('create', label(created?.job_type, body.jobType), `代雇主建立了需求單${q(label(created?.job_type, body.jobType))}`, `Created a job order ${e(label(created?.job_type, body.jobType))} on the employer's behalf`),
+  'job-order-employer-candidate': named(n => result('recommend', n, `代雇主挑選了工作者${q(n)}`, `Picked worker ${e(n)} on the employer's behalf`)),
 };
 
 const DELETE_DESCRIBERS = {
   worker: named(n => result('remove', n, `將工作者${q(n)}從本仲介機構移除`, `Removed worker ${e(n)} from this agency`)),
+  'job-order': named(n => result('delete', n, `代雇主刪除了需求單${q(n)}`, `Deleted job order ${e(n)} on the employer's behalf`)),
 };
 
 const workflowLabel = body => (body.workflowType === 'medical' ? ['體檢', 'medical exam'] : ['訓練', 'training']);
@@ -103,6 +106,10 @@ const PATCH_DESCRIBERS = {
     ? result('update', n, '取消了雇主已付訂金的登記', 'Cancelled the recorded employer deposit')
     : result('update', n, '登記了雇主已付訂金', 'Recorded an employer deposit as paid')),
   'job-order-candidate-withdraw': n => result('withdraw', n, '撤回了指定的工作者', 'Withdrew a designated worker'),
+  'job-order-update': named(n => result('edit', n, `代雇主修改了需求單${q(n)}`, `Edited job order ${e(n)} on the employer's behalf`)),
+  'job-order-employer-cancel': named(n => result('delete', n, `代雇主取消了需求單${q(n)}`, `Cancelled job order ${e(n)} on the employer's behalf`)),
+  'job-order-employer-withdraw': n => result('withdraw', n, '代雇主撤回了人選', "Withdrew a candidate on the employer's behalf"),
+  'job-order-candidate-interview': n => result('update', n, '代雇主處理了面試／錄用', "Handled interview/hiring on the employer's behalf"),
 };
 
 const DESCRIBERS_BY_METHOD = { POST: POST_DESCRIBERS, DELETE: DELETE_DESCRIBERS };

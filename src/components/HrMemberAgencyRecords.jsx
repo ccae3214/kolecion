@@ -16,13 +16,13 @@ const statusText = item => item.status === 'active' ? '啟用' : '停用';
 const statusColumn = { label: '狀態', as: 'badge', cell: statusText, cardCell: item => <span className={`${styles.status} ${item.status === 'active' ? styles.statusOpen : styles.statusNeutral}`}>{statusText(item)}</span> };
 const wrap = 'hr-member-table-wrap';
 
-export function HrAgencyEmployerRecords({ data, onEdit }) {
+export function HrAgencyEmployerRecords({ data, onEdit, onAct }) {
   return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>所屬雇主</h2></div>{data.employers.length ? <HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
     { label: '雇主／客戶', as: 'title', cell: item => item.name },
     { label: '類型', cell: typeText },
     { label: '聯絡人', cell: item => item.contact_name || '—' },
     { label: '電話', cell: item => item.phone || '—' },
-  ]} actions={item => Number(item.agency_id) === Number(data.agencyId) && <button className="table-action" onClick={() => onEdit(item)}>編輯</button>} /> : <p>目前尚無所屬雇主。</p>}</section>;
+  ]} actions={item => Number(item.agency_id) === Number(data.agencyId) && <>{onAct && <button className="table-action" onClick={() => onAct(item)}>代操作</button>}<button className="table-action" onClick={() => onEdit(item)}>編輯</button></>} /> : <p>目前尚無所屬雇主。</p>}</section>;
 }
 
 export function HrAgencyCaseRecords({ data, onStatus, onProgress }) {

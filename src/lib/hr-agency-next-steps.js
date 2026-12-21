@@ -4,6 +4,8 @@
 // 角色：taiwan = 台灣仲介、philippines = 菲律賓仲介。
 // with（要聯絡的對象）：employer 雇主、taiwan 台灣仲介、philippines 菲律賓仲介、notification 台灣入國通報流程。
 
+import { HIDE_TAIWAN_AGENCY_STEPS } from './hr-case-flow.js';
+
 const action = (id, withWhom = []) => ({ id, with: withWhom });
 
 // ---- 需求單（雇主下單到錄用）----
@@ -43,7 +45,8 @@ const TAIWAN_ARRIVAL = ['entry_notification', 'insurance', 'arc'];
 export function caseGuideId(steps = []) {
   const done = new Set((steps || []).filter(step => step && step.completed_on).map(step => step.step_key));
   const has = key => done.has(key);
-  if (has('actual_entry') && TAIWAN_ARRIVAL.every(has)) return 'all_done';
+  // 台灣仲介在台文件隱藏期間，實際入境後就沒有下一步，不再提示辦理隱藏中的文件。
+  if (has('actual_entry') && (HIDE_TAIWAN_AGENCY_STEPS || TAIWAN_ARRIVAL.every(has))) return 'all_done';
   if (has('actual_entry')) return 'arrived';
   const visaAndOec = has('visa') && has('oec');
   if (visaAndOec && (has('ticket') || has('expected_entry'))) return 'flight_set';

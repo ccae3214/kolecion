@@ -42,7 +42,7 @@ test('OEC／簽證只有菲律賓仲介與管理者能編輯；在台文件只�
     assert.equal(canManageStep('agency', 'philippines', key), true);
     assert.equal(canManageStep('agency', 'taiwan', key), false);
   }
-  for (const key of ['entry_notification', 'insurance', 'arc', 'actual_entry']) {
+  for (const key of ['entry_notification', 'insurance', 'arc']) {
     assert.equal(canManageStep('agency', 'taiwan', key), true);
     assert.equal(canManageStep('agency', 'philippines', key), false);
   }
@@ -51,7 +51,7 @@ test('OEC／簽證只有菲律賓仲介與管理者能編輯；在台文件只�
 });
 
 test('未指定負責單位的程序，兩種仲介都維持可編輯（不改變既有行為）', () => {
-  for (const key of ['match_date', 'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'accr_in', 'accr_out', 'national_id', 'training', 'owwa', 'expected_entry']) {
+  for (const key of ['match_date', 'passport', 'document_arrival', 'personal_documents', 'pdos', 'medical', 'accr_in', 'accr_out', 'national_id', 'training', 'owwa', 'expected_entry', 'actual_entry']) {
     assert.equal(canManageStep('agency', 'philippines', key), true, key);
     assert.equal(canManageStep('agency', 'taiwan', key), true, key);
   }
@@ -80,6 +80,7 @@ test('下一步提示指出負責單位', () => {
 
 test('台灣仲介的申請程序暫時隱藏，其他單位不受影響', () => {
   for (const key of Object.keys(STEP_OWNERS).filter(k => STEP_OWNERS[k] === 'taiwan')) assert.equal(isHiddenStep(key), true, key);
-  for (const key of ['oec', 'visa', 'match_date', 'passport', 'expected_entry']) assert.equal(isHiddenStep(key), false, key);
-  assert.deepEqual(visibleSteps([{ step_key: 'oec' }, { step_key: 'arc' }, { step_key: 'actual_entry' }]).map(s => s.step_key), ['oec']);
+  for (const key of ['oec', 'visa', 'match_date', 'passport', 'expected_entry', 'actual_entry']) assert.equal(isHiddenStep(key), false, key);
+  // 實際入境是抵台體檢/在職登記的門檻，不隨台灣仲介事項隱藏，否則來台程序無法進行下一步
+  assert.deepEqual(visibleSteps([{ step_key: 'oec' }, { step_key: 'arc' }, { step_key: 'actual_entry' }]).map(s => s.step_key), ['oec', 'actual_entry']);
 });

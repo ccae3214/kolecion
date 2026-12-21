@@ -121,6 +121,7 @@ const EN = {
   "抵台體檢由台灣仲介安排，這裡僅供查看。": "The arrival medical exam is arranged by the Taiwan agency. View only.",
   "初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）通過後，才能安排訓練。": "Training can be scheduled once the initial document review is passed (any two of LCR Form 1-A, PSA birth certificate and passport are approved).",
   "請先由台灣仲介登錄實際入境日期，才能安排抵台體檢。": "The Taiwan agency must record the actual arrival date before the arrival medical exam can be scheduled.",
+  "請先登錄實際入境日期，才能安排抵台體檢。": "Record the actual arrival date before the arrival medical exam can be scheduled.",
   "案件的訓練與抵台體檢狀態分別由訓練中心與台灣仲介維護，這裡僅供參考。": "Training status is maintained by the training center and the arrival medical status by the Taiwan agency. Shown here for reference only.",
   "訓練與抵台體檢安排已更新。": "Training and arrival medical schedule updated.",
   "訓練中心": "Training center",

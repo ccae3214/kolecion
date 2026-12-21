@@ -16,7 +16,8 @@ export const STEP_OWNERS = {
   approval_mailed_ph: 'taiwan',
   visa: 'philippines',
   oec: 'philippines',
-  actual_entry: 'taiwan',
+  // actual_entry（實際入境）不指定負責單位：它是入境事實、也是抵台體檢與在職登記的門檻，
+  // 兩種仲介與管理者都能登錄，且不隨台灣仲介事項一起隱藏（隱藏會讓下一步永遠進行不了）。
   entry_notification: 'taiwan',
   insurance: 'taiwan',
   arc: 'taiwan',
@@ -67,7 +68,7 @@ export const WORKFLOW_DENIED_MESSAGES = {
 export const TRAINING_GATE_MESSAGE = '初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）通過後，才能安排訓練。';
 export function workflowBlockReason(workflowType, { gateClosed, arrived }) {
   if (workflowType === 'training' && gateClosed) return TRAINING_GATE_MESSAGE;
-  if (workflowType === 'medical' && !arrived) return '請先由台灣仲介登錄實際入境日期，才能安排抵台體檢。';
+  if (workflowType === 'medical' && !arrived) return '請先登錄實際入境日期，才能安排抵台體檢。';
   return null;
 }
 

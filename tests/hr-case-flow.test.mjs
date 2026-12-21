@@ -14,8 +14,11 @@ test('階段依序推進：文件 → 訓練 → OEC／簽證 → 抵台 → 完
   assert.equal(computeCaseStage({ ...base, certificationOpen: true }), 'medical_training');
   assert.equal(computeCaseStage({ ...base, oecDone: false }), 'application');
   assert.equal(computeCaseStage({ ...base, visaDone: false }), 'application');
-  // 台灣仲介事項暫時隱藏：OEC／簽證完成後不檢查抵台與在台文件，直接完成
-  assert.equal(computeCaseStage({ ...base, arrived: false, medicalStatus: 'not_scheduled', arrivalDocsDone: false }), 'completed');
+  // 已錄用但還沒到台灣：階段是已錄用，不能完成/結案
+  assert.equal(computeCaseStage({ ...base, arrived: false, medicalStatus: 'not_scheduled', arrivalDocsDone: false }), 'hired');
+  assert.equal(computeCaseStage({ ...base, arrived: false }), 'hired');
+  // 已入境後，台灣仲介事項暫時隱藏：不檢查在台文件，直接完成
+  assert.equal(computeCaseStage({ ...base, medicalStatus: 'not_scheduled', arrivalDocsDone: false }), 'completed');
   assert.equal(computeCaseStage({ ...base, medicalStatus: 'scheduled' }), 'completed');
   assert.equal(computeCaseStage({ ...base, arrivalDocsDone: false }), 'completed');
   assert.equal(computeCaseStage(base), 'completed');

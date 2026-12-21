@@ -46,17 +46,27 @@ async function notifyAgencies(client, agencyIds, principal, message, withActorPr
   }
 }
 
-// 管理者把需求單改成已取消時，連動把這張需求單錄用建立、還沒結案的案件結案（保留資料，不刪除）。
+// 工人是否已確定到台灣：案件或工作者層級的實際入境（actual_entry）已登錄完成日。
+export const caseArrivedSql = alias => `(EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=${alias}.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+  OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=${alias}.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`;
+
+// 管理者把需求單改成已取消時，連動處理這張需求單錄用建立的案件（保留資料，不刪除）：
+// 只有確定工人已到台灣的才結案；還沒入境的已錄用案件維持已錄用（狀態不動），只在備註標示需求單已取消。
 // 雇主/仲介取消走 cancelOrder，有錄用會被擋下，所以只有管理者路徑會走到這裡。
 export async function closeCasesForCancelledOrder(client, orderId) {
-  const closed = await client.query(`UPDATE hr_cases SET status='closed',updated_at=NOW(),
-      notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
-    WHERE status<>'closed' AND id IN (
-      SELECT c.case_id FROM hr_job_order_candidates c
+  const linked = `SELECT c.case_id FROM hr_job_order_candidates c
       JOIN hr_job_order_routes r ON r.id=c.route_id
       JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
-      WHERE oa.job_order_id=$1 AND c.case_id IS NOT NULL)
-    RETURNING id`, [orderId, `需求單 #${orderId} 已取消，案件自動結案。`]);
+      WHERE oa.job_order_id=$1 AND c.case_id IS NOT NULL`;
+  const closed = await client.query(`UPDATE hr_cases SET status='closed',updated_at=NOW(),
+      notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
+    WHERE status<>'closed' AND id IN (${linked}) AND ${caseArrivedSql('hr_cases')}
+    RETURNING id`, [orderId, `需求單 #${orderId} 已取消，工人已入境台灣，案件自動結案。`]);
+  await client.query(`UPDATE hr_cases SET updated_at=NOW(),
+      notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
+    WHERE status<>'closed' AND id IN (${linked}) AND NOT ${caseArrivedSql('hr_cases')}
+      AND position($2 IN notes)=0`,
+    [orderId, `需求單 #${orderId} 已取消，工人尚未入境，案件維持已錄用。`]);
   return closed.rows.map(row => row.id);
 }
 

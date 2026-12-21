@@ -101,7 +101,7 @@ export const DOCUMENT_STATUS_LABELS = { missing: '待收件', submitted: '待審
 
 export const CASE_STAGE_LABELS = {
   intake: '建檔中', matching: '媒合中', documents: '文件準備', medical_training: '訓練',
-  application: 'OEC 與簽證', arrangement: '抵台體檢與在台文件', completed: '已完成',
+  application: 'OEC 與簽證', hired: '已錄用', arrangement: '抵台體檢與在台文件', completed: '已完成',
 };
 
 export function statusSetFor(kind) {

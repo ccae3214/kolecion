@@ -1141,6 +1141,13 @@ async function handlePatch(request) {
       if (principal.role !== 'admin' && (principal.role !== 'agency' || principal.agency_type !== 'taiwan')) return NextResponse.json({ error: '案件狀態由台灣仲介或管理者管理。' }, { status: 403 });
       const status = clean(body.status,40);
       if (!CASE_STATUSES.has(status)) return NextResponse.json({ error: '案件狀態不正確。' }, { status: 400 });
+      // 結案只能在確定工人已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
+      if (status === 'closed') {
+        const arrivedRows = await query(`SELECT 1 FROM hr_cases c WHERE c.id=$1 AND (
+          EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
+          OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`, [id]);
+        if (!arrivedRows.length) return NextResponse.json({ error: '工人尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。' }, { status: 409 });
+      }
       const assignedMemberProvided = Object.prototype.hasOwnProperty.call(body,'assignedMemberId');
       const assignedMemberId = body.assignedMemberId ? Number(body.assignedMemberId) : null;
       if (body.assignedMemberId && !validId(body.assignedMemberId)) return NextResponse.json({ error: '所屬業務格式不正確。' }, { status: 400 });

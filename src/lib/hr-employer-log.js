@@ -6,7 +6,7 @@ import {
   EMPLOYER_LOG_PAGE_SIZE, describeEmployerLogin, describeEmployerOperation, isEmployerRelatedType, shapeEmployerLogRow,
 } from './hr-employer-log-core.js';
 
-// 雇主會員的活動紀錄（資料庫的部分）。誰能看、怎麼描述操作在 hr-employer-log-core.js。
+// 雇主會員的操作紀錄（資料庫的部分）。誰能看、怎麼描述操作在 hr-employer-log-core.js。
 // 紀錄失敗只會寫 log，不會影響原本的操作；紀錄只新增、不提供修改或刪除的介面。
 // employer_id 刻意不設外鍵：雇主資料被刪除後，紀錄仍然保留。
 
@@ -34,7 +34,7 @@ const ACTOR_ROLES = new Set(['employer', 'agency', 'admin']);
 const idOf = value => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : null; };
 const one = async (sql, params) => (await query(sql, params))[0] || null;
 
-// 寫入一筆雇主活動紀錄。entry: { action, zh, en }；失敗只記 log。
+// 寫入一筆雇主操作紀錄。entry: { action, zh, en }；失敗只記 log。
 export async function recordEmployerLog({ employerId, employerName = '', principal = null, session = null, entry, targetType = '', targetName = '' }) {
   try {
     const id = idOf(employerId);
@@ -152,7 +152,7 @@ export async function writeEmployerLog(ctx, response) {
   await recordEmployerLog({ employerId: target.employer_id, employerName: target.employer_name || '', principal: ctx.principal, session: ctx.session, entry, targetType: ctx.type, targetName: target.item_name || '' });
 }
 
-// 讀取活動紀錄。scope: { employerId }：有值 → 只看這位雇主；沒有 → 全部（系統管理者）。
+// 讀取操作紀錄。scope: { employerId }：有值 → 只看這位雇主；沒有 → 全部（系統管理者）。
 // 範圍一律由呼叫端依登入者決定，不直接接受前端傳入。
 export async function readEmployerLog({ employerId = null, q = '', beforeId = null, limit = EMPLOYER_LOG_PAGE_SIZE, viewerRole }) {
   await ensureEmployerLogSchema();

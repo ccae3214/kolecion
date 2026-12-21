@@ -21,14 +21,14 @@ test('編輯／刪除需求單：台灣仲介須通過 canActOnOrder（雇主所
   assert.ok((src.match(/canActOnOrder\(principal,\{employerId:order\.rows\[0\]\.employer_id,employerAgencyId:order\.rows\[0\]\.agency_id\}\)/g) || []).length >= 2);
 });
 
-test('雇主活動紀錄：台灣仲介只能看所屬雇主', () => {
+test('雇主操作紀錄：台灣仲介只能看所屬雇主', () => {
   const src = read('src/app/api/hr/employer-log/route.js');
   assert.match(src, /principal\.agency_type === 'taiwan'/);
   assert.match(src, /SELECT id FROM hr_employers WHERE id=\$1 AND agency_id=\$2/);
-  assert.match(src, /只能查看自己機構所屬雇主的活動紀錄/);
+  assert.match(src, /只能查看自己機構所屬雇主的操作紀錄/);
 });
 
-test('代操作紀錄：仲介操作紀錄與雇主活動紀錄都標明代雇主', () => {
+test('代操作紀錄：仲介操作紀錄與雇主操作紀錄都標明代雇主', () => {
   const created = describeAgencyOperation({ method: 'POST', type: 'job-order', body: { jobType: '家庭看護' }, created: { job_type: '家庭看護' } });
   assert.match(created.zh, /代雇主建立了需求單/);
   const edited = describeAgencyOperation({ method: 'PATCH', type: 'job-order-update', name: '王小明的家庭看護' });

@@ -18,7 +18,7 @@ const wrap = 'hr-member-table-wrap';
 
 export function HrAgencyEmployerRecords({ data, onEdit, onAct }) {
   return <section className="hr-member-card" style={{ padding: '16px 20px' }}><div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}><h2 style={{ fontSize: '17px', margin: 0 }}>所屬雇主</h2></div>{data.employers.length ? <HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
-    { label: '雇主／客戶', as: 'title', cell: item => item.name },
+    { label: '雇主', as: 'title', cell: item => item.name },
     { label: '類型', cell: typeText },
     { label: '聯絡人', cell: item => item.contact_name || '—' },
     { label: '電話', cell: item => item.phone || '—' },
@@ -73,7 +73,7 @@ export function HrAgencyWorkerRecords({ data, philippines, onAdd, onProfile, onP
 
 export function HrWorkerEmployerRecords({ data }) {
   return <section className="hr-member-card"><h2>我的雇主</h2><HrRecordTable wrapClassName={wrap} rows={data.employers} columns={[
-    { label: '雇主／客戶', as: 'title', cell: item => item.name },
+    { label: '雇主', as: 'title', cell: item => item.name },
     { label: '類型', cell: typeText },
     { label: '聯絡人', cell: item => item.contact_name || '—' },
     statusColumn,

@@ -24,6 +24,7 @@ import HrNextSteps from '@/components/HrNextSteps';
 import { orderJourney, orderTitle } from '@/lib/hr-workflow';
 import HrOrderAssist from '@/components/HrOrderAssist';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
+import HrMobileNavMore from '@/components/HrMobileNavMore';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import { interviewTimeLabel } from '@/lib/hr-interview-time';
 import styles from './HrAdminAgencyWorkspace.module.css';
@@ -310,7 +311,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
               <div className="candidate-actions">
                 <button type="button" onClick={() => beginEmployerEdit(actEmployer)}>編輯雇主資料</button>
                 <button type="button" onClick={() => setActiveTab('documents')}>上傳雇主文件</button>
-                <button type="button" onClick={() => setActShowLog(current => !current)}>{actShowLog ? '收起活動紀錄' : '查看雇主活動紀錄'}</button>
+                <button type="button" onClick={() => setActShowLog(current => !current)}>{actShowLog ? '收起操作紀錄' : '查看雇主操作紀錄'}</button>
               </div>
               {actShowLog && <HrEmployerActivityLog key={actEmployer.id} employerId={actEmployer.id} />}
               <h3>幫「{actEmployer.name}」建立需求單</h3>
@@ -535,7 +536,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     {editingEmployer && <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,41,50,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onMouseDown={event => { if (event.target === event.currentTarget) setEditingEmployer(null); }}>
       <form onSubmit={saveEmployer} style={{ width: 'min(560px,100%)', maxHeight: '92vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22, display: 'grid', gap: 14 }}>
         <h2 style={{ margin: 0 }}>編輯雇主</h2>
-        {field('雇主／客戶名稱', 'name', employerForm, setEmployerForm, { required: true })}
+        {field('雇主名稱', 'name', employerForm, setEmployerForm, { required: true })}
         {field('聯絡人', 'contactName', employerForm, setEmployerForm)}
         {field('電話', 'phone', employerForm, setEmployerForm)}
         {field('Email', 'email', employerForm, setEmployerForm, { type: 'email' })}
@@ -548,7 +549,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       </form>
     </div>}
     <nav className={`workspace-tabs hr-admin-agency-tabs ${styles.adminAgencyTabs}`} aria-label="仲介工作區分頁">
-      {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}
+      {tabs.map(([tab, label, Icon]) => <button key={tab} type="button" className={activeTab === tab ? 'active' : ''} onClick={() => setActiveTab(tab)}><Icon size={17} aria-hidden="true" />{label}</button>)}<HrMobileNavMore activeIndex={tabs.findIndex(([tab]) => tab === activeTab)} />
     </nav>
   </div></>;
 }

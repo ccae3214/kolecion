@@ -37,7 +37,7 @@ test('建立／編輯走管理員既有 API（job-order 與 job-order-update 不
   assert.match(route, /body\.type==='job-order-admin-update'&&principal\.role==='admin'/);
 });
 
-test('刪除需求單與雇主活動紀錄：管理員本來就通', () => {
+test('刪除需求單與雇主操作紀錄：管理員本來就通', () => {
   assert.match(workspace, /fetch\(`\/api\/hr\?id=\$\{order\.id\}&type=job-order`, \{ method: 'DELETE' \}\)/);
   const route = read('src/app/api/hr/route.js');
   assert.match(route, /const orderAdmin=principal\.role==='admin';/);

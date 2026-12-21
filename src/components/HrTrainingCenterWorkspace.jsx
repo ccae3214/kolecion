@@ -17,6 +17,8 @@ import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
 import { pickLang } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { hrConfirm } from '@/components/HrConfirmDialog';
+import HrMobileNavMore from '@/components/HrMobileNavMore';
+import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
 import { isPaid } from '@/lib/hr-tc-payment';
 
 // 系統管理者的訓練中心工作區：老師與證照、課程、開班與日期、證照批次。
@@ -365,7 +367,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   // minmax(0, 1fr)：單欄 grid 預設會被最寬的內容（表格）撐開，手機上整頁就會超出螢幕。
     return <div className={styles.tcWorkspace} style={{ ...THEME, display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
     {self && <nav className="workspace-tabs" aria-label={pickLang(lang, '工作區分頁', 'Workspace tabs')}>
-      {allTabs.map(([id, label]) => { const Icon = TAB_ICONS[id]; return <button key={id} type="button" data-tour={`tc-tab-${id}`} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" />{id === 'audit' && lang !== 'zh' ? tlText('Activity log') : label}</button>; })}
+      {allTabs.map(([id, label]) => { const Icon = TAB_ICONS[id]; return <button key={id} type="button" data-tour={`tc-tab-${id}`} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" />{id === 'audit' && lang !== 'zh' ? tlText('Activity log') : label}{id === 'chat' && <HrChatUnreadBadge />}</button>; })}<HrMobileNavMore activeIndex={allTabs.findIndex(([id]) => id === tab)} />
     </nav>}
     <section className={styles.panel}>
       <div className={styles.panelHeader}>

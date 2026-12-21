@@ -10,15 +10,13 @@ import { employerMissingLabels } from '@/lib/hr-employer-profile';
 import { collectTrainingReminders, whenLabel } from '@/lib/hr-worker-training';
 import { readJson } from '@/lib/hr-read-json';
 import { useLanguage } from '@/context/LanguageContext';
-import { translateHrText } from '@/lib/hr-translations';
-import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
 import { isFilled, workerMissingFields } from '@/lib/hr-resume-completeness';
 import { inboxText } from '@/lib/hr-inbox';
 import HrCallNotify from '@/components/HrCallNotify';
 
 const DAYS_AHEAD = 7;
 const EMPLOYER_FIELDS = [
-  ['name', '雇主／客戶名稱'],
+  ['name', '雇主名稱'],
   ['contact_name', '聯絡人'],
   ['phone', '電話'],
   ['email', 'Email'],
@@ -59,7 +57,7 @@ function collectProfileReminders(data) {
       id: `employer:${employer.id}`,
       type: 'employer',
       entityId: Number(employer.id),
-      title: `${employer.name || '雇主／客戶'} · 基本資料未完成`,
+      title: `${employer.name || '雇主'} · 基本資料未完成`,
       detail: `待補：${missing.join('、')}`,
     });
   });
@@ -114,7 +112,7 @@ function collectDateReminders(data) {
 }
 
 // variant="panel"（預設）：直接顯示提醒視窗；variant="bell"：頁首的小鈴鐺，點開才出現提醒清單。
-export default function HrReminders({ onOpenChat: openChat, onOpenProgress: openProgress, onOpenProfile: openProfile, onOpenTraining: openTraining, wide = false, variant = 'panel' }) {
+export default function HrReminders({ onOpenProgress: openProgress, onOpenProfile: openProfile, onOpenTraining: openTraining, wide = false, variant = 'panel' }) {
   const { lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -122,7 +120,6 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   const popoverRef = useRef(null);
   const [popoverPosition, setPopoverPosition] = useState({ top: 72, left: 16, right: 16 });
   // 在鈴鐺的清單裡點選提醒後，先收起清單再前往對應頁面。
-  const onOpenChat = (...args) => { setOpen(false); return openChat?.(...args); };
   const onOpenProgress = (...args) => { setOpen(false); return openProgress?.(...args); };
   const onOpenProfile = (...args) => { setOpen(false); return openProfile?.(...args); };
   const onOpenTraining = (...args) => { setOpen(false); return openTraining?.(...args); };
@@ -130,7 +127,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   const [dateReminders, setDateReminders] = useState([]);
   const [expiryReminders, setExpiryReminders] = useState([]);
   const [profileReminders, setProfileReminders] = useState([]);
-  const [unreadRooms, setUnreadRooms] = useState([]);
+  const [expanded, setExpanded] = useState(false);
   const [inbox, setInbox] = useState({ items: [], unread: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -138,12 +135,9 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
     let active = true;
     async function refresh() {
       try {
-        const [hrResponse, chatResponse] = await Promise.all([
-          fetch('/api/hr', { cache: 'no-store' }),
-          fetch('/api/hr/chat', { cache: 'no-store' }),
-        ]);
-        const [hr, chat] = await Promise.all([readJson(hrResponse), readJson(chatResponse)]);
-        if (!hrResponse.ok || !chatResponse.ok) throw new Error('提醒暫時無法載入');
+        const hrResponse = await fetch('/api/hr', { cache: 'no-store' });
+        const hr = await readJson(hrResponse);
+        if (!hrResponse.ok) throw new Error('提醒暫時無法載入');
         const inboxData = await fetch('/api/hr/inbox', { cache: 'no-store' }).then(response => (response.ok ? response.json() : null)).catch(() => null);
         if (!active) return;
         if (inboxData && Array.isArray(inboxData.items)) setInbox({ items: inboxData.items, unread: Number(inboxData.unread) || 0 });
@@ -151,13 +145,11 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
         setExpiryReminders(hr.expiryReminders || []);
         setProfileReminders(collectProfileReminders(hr));
         setTrainingReminders(hr.role === 'worker' ? collectTrainingReminders(hr.trainingCourses) : []);
-        setUnreadRooms((chat.rooms || []).filter(room => Number(room.unreadCount) > 0));
       } catch {
         if (active) {
           setDateReminders([]);
           setProfileReminders([]);
           setTrainingReminders([]);
-          setUnreadRooms([]);
         }
       } finally {
         if (active) setLoading(false);
@@ -221,26 +213,33 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
   };
   const inboxCopy = lang === 'zh' ? { heading: '通知', markAll: '全部標為已讀', pushHint: '開啟手機推播後，面試通知、來電與訊息會直接跳出在這台裝置上，不用打開網站。' } : lang === 'tl' ? { heading: 'Mga abiso', markAll: 'Markahan lahat bilang nabasa', pushHint: 'Kapag naka-on ang push, lalabas agad sa device na ito ang mga abiso sa interview, tawag at mensahe, kahit hindi nakabukas ang website.' } : { heading: 'Notifications', markAll: 'Mark all as read', pushHint: 'Turn on phone push so interview notices, calls and messages pop up on this device without opening the site.' };
   const inboxRows = inbox.items.map(item => ({ item, text: inboxText(item.kind, item.payload, lang) })).filter(row => row.text);
-  const unreadCount = unreadRooms.reduce((sum, room) => sum + Number(room.unreadCount || 0), 0);
-  const reminderCount = unreadCount + inbox.unread + dateReminders.length + expiryReminders.length + trainingReminders.length + profileReminders.length;
+  const reminderCount = inbox.unread + dateReminders.length + expiryReminders.length + trainingReminders.length + profileReminders.length;
   const bell = variant === 'bell';
   // 一般模式：沒有任何提醒（或還在讀取）時不顯示整個提醒視窗；有提醒時才出現。鈴鐺模式一律顯示鈴鐺。
   if (!bell) {
     if (loading || reminderCount === 0) return null;
   }
   const shownCount = loading ? 0 : reminderCount;
+  const countLabel = shownCount > 99 ? '99+' : shownCount;
   // 開啟手機推播的開關：鈴鐺裡永遠要找得到，所以放在「沒有提醒」的判斷之外（以前沒有任何提醒時整個開關跟著消失）。
   const pushRow = <div className={styles.pushRow}><p>{inboxCopy.pushHint}</p><HrCallNotify /></div>;
+  // 提醒只留一個入口：聊天未讀改由聊天分頁的未讀徽章顯示，這裡不再重複列。
+  // 全部提醒依急迫程度排序（逾期到期→逾期/今天的案件日期→未讀通知→即將到期→近期日期→訓練日期→基本資料待補→已讀通知），先顯示最急 5 個，其餘按「查看全部提醒」展開。
+  const reminderItems = [
+    ...expiryReminders.map(item => ({ key: `expiry:${item.kind}:${item.workerId}`, group: '到期提醒', rank: item.overdue ? 0 : 3, sort: item.daysLeft, node: <button type="button" className={styles.item} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.overdue ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{(REMINDER_LABELS[item.kind] || POST_ARRIVAL_LABELS[item.kind])[item.overdue ? 'overdue' : 'upcoming']}</strong><small>{item.workerName} · {item.dueOn} · {item.overdue ? `逾期 ${Math.abs(item.daysLeft)} 天` : item.daysLeft === 0 ? '今天' : `剩 ${item.daysLeft} 天`}</small></span></button> })),
+    ...dateReminders.map(item => ({ key: `date:${item.id}`, group: '近期案件日期', rank: item.days <= 0 ? 1 : 4, sort: item.days, node: <button type="button" className={styles.item} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.days < 0 ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{item.days < 0 ? `逾期 ${Math.abs(item.days)} 天` : item.days === 0 ? '今天' : `${item.days} 天後`} · {item.step}</strong><small>{item.worker} · {item.caseNumber} · {item.date}</small></span></button> })),
+    ...inboxRows.map(({ item, text }, index) => ({ key: `inbox:${item.id}`, group: inboxCopy.heading, rank: item.read_at ? 7 : 2, sort: index, node: <button type="button" className={styles.item} onClick={() => { if (!item.read_at) void markInbox({ id: item.id }); }}><span className={item.read_at ? styles.dotRead : styles.dotChat}/><span className={styles.itemText}><strong>{text.title}</strong><small style={{ whiteSpace: 'pre-line', overflow: 'visible', textOverflow: 'clip' }}>{text.body}</small><small>{new Date(item.created_at).toLocaleString(lang === 'zh' ? 'zh-TW' : lang === 'tl' ? 'fil-PH' : 'en-US')}</small></span></button> })),
+    ...trainingReminders.map(item => ({ key: `training:${item.id}`, group: '訓練課程與證照日期', rank: 5, sort: item.days, node: <button type="button" className={styles.item} onClick={() => onOpenTraining?.()}><span className={styles.dotDate}/><span className={styles.itemText}><strong>{whenLabel(item.days)} · {item.title}</strong><small>{item.course} · {item.className} · {item.date}</small></span></button> })),
+    ...profileReminders.map((item, index) => ({ key: `profile:${item.id}`, group: '基本資料待補', rank: 6, sort: index, node: <button type="button" className={styles.item} onClick={() => onOpenProfile?.(item)}><span className={styles.dotProfile}/><span className={styles.itemText}><strong>{item.title}</strong><small>{item.detail}</small></span><b>補資料</b></button> })),
+  ].sort((a, b) => a.rank - b.rank || a.sort - b.sort);
+  const visibleItems = expanded ? reminderItems : reminderItems.slice(0, 5);
   const body = <>
-    {inboxRows.length > 0 && <div className={styles.group}><h3>{inboxCopy.heading}</h3>{inboxRows.map(({ item, text }) => <button type="button" className={styles.item} key={`inbox-${item.id}`} onClick={() => { if (!item.read_at) void markInbox({ id: item.id }); }}><span className={item.read_at ? styles.dotRead : styles.dotChat}/><span className={styles.itemText}><strong>{text.title}</strong><small style={{ whiteSpace: 'pre-line', overflow: 'visible', textOverflow: 'clip' }}>{text.body}</small><small>{new Date(item.created_at).toLocaleString(lang === 'zh' ? 'zh-TW' : lang === 'tl' ? 'fil-PH' : 'en-US')}</small></span></button>)}{inbox.unread > 0 && <button type="button" className={styles.markAll} onClick={() => void markInbox({ all: true })}>{inboxCopy.markAll}</button>}</div>}
-    {unreadRooms.length > 0 && <div className={styles.group}><h3>聊天室未讀</h3>{unreadRooms.map(room => <button type="button" className={styles.item} key={room.id} onClick={() => onOpenChat?.(Number(room.id))}><span className={styles.dotChat}/><span className={styles.itemText}><strong>{room.title}</strong><small>{translateChatSystemMessage(room.lastMessage, lang, text => translateHrText(text, 'en')) || '有新訊息'}</small></span><b>{room.unreadCount}</b></button>)}</div>}
-    {expiryReminders.length > 0 && <div className={styles.group}><h3>到期提醒</h3>{expiryReminders.map(item => <button type="button" className={styles.item} key={`${item.kind}:${item.workerId}`} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.overdue ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{(REMINDER_LABELS[item.kind] || POST_ARRIVAL_LABELS[item.kind])[item.overdue ? 'overdue' : 'upcoming']}</strong><small>{item.workerName} · {item.dueOn} · {item.overdue ? `逾期 ${Math.abs(item.daysLeft)} 天` : item.daysLeft === 0 ? '今天' : `剩 ${item.daysLeft} 天`}</small></span></button>)}</div>}
-    {trainingReminders.length > 0 && <div className={styles.group}><h3>訓練課程與證照日期</h3>{trainingReminders.map(item => <button type="button" className={styles.item} key={item.id} onClick={() => onOpenTraining?.()}><span className={styles.dotDate}/><span className={styles.itemText}><strong>{whenLabel(item.days)} · {item.title}</strong><small>{item.course} · {item.className} · {item.date}</small></span></button>)}</div>}
-    {dateReminders.length > 0 && <div className={styles.group}><h3>近期案件日期</h3>{dateReminders.map(item => <button type="button" className={styles.item} key={item.id} onClick={() => onOpenProgress?.(item.workerId)}><span className={item.days < 0 ? styles.dotOverdue : styles.dotDate}/><span className={styles.itemText}><strong>{item.days < 0 ? `逾期 ${Math.abs(item.days)} 天` : item.days === 0 ? '今天' : `${item.days} 天後`} · {item.step}</strong><small>{item.worker} · {item.caseNumber} · {item.date}</small></span></button>)}</div>}
-    {profileReminders.length > 0 && <div className={styles.group}><h3>基本資料待補</h3>{profileReminders.map(item => <button type="button" className={styles.item} key={item.id} onClick={() => onOpenProfile?.(item)}><span className={styles.dotProfile}/><span className={styles.itemText}><strong>{item.title}</strong><small>{item.detail}</small></span><b>補資料</b></button>)}</div>}
+    {visibleItems.map((entry, index) => <div key={entry.key} className={styles.reminderEntry}>{(index === 0 || visibleItems[index - 1].group !== entry.group) && <div className={styles.group}><h3>{entry.group}</h3></div>}{entry.node}</div>)}
+    {inbox.unread > 0 && <button type="button" className={styles.markAll} onClick={() => void markInbox({ all: true })}>{inboxCopy.markAll}</button>}
+    {reminderItems.length > 5 && <button type="button" className={styles.markAll} aria-expanded={expanded} onClick={() => setExpanded(current => !current)}>{expanded ? '收合提醒' : '查看全部提醒'}（{reminderItems.length}）</button>}
   </>;
   if (!bell) return <section className={`${styles.panel} ${wide ? styles.panelWide : ''}`} aria-label="提醒">
-    <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div><strong>{reminderCount}</strong></header>
+    <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div><strong>{countLabel}</strong></header>
     {pushRow}
     {body}
   </section>;
@@ -249,7 +248,7 @@ export default function HrReminders({ onOpenChat: openChat, onOpenProgress: open
       <Bell size={17} />{shownCount > 0 && <b className={styles.bellBadge}>{shownCount > 99 ? '99+' : shownCount}</b>}
     </button>
     {open && typeof document !== 'undefined' && createPortal(<section ref={popoverRef} className={styles.popover} style={{ position: 'fixed', top: popoverPosition.top, left: popoverPosition.left, right: popoverPosition.right, zIndex: 2147483000 }} role="dialog" aria-label="提醒">
-      <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div>{shownCount > 0 && <strong>{shownCount}</strong>}</header>
+      <header className={styles.header}><div><span>提醒</span><h2>需要留意</h2></div>{shownCount > 0 && <strong>{countLabel}</strong>}</header>
       {pushRow}
       {shownCount === 0 ? <p className={styles.empty}>{loading ? '正在讀取…' : '目前沒有提醒'}</p> : body}
     </section>, document.body)}

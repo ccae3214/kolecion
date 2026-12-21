@@ -6,7 +6,7 @@ import styles from './HrManagement.module.css';
 import { mapLeaves, tlText } from '@/lib/language';
 import { EMPLOYER_LOG_ACTOR_ROLES } from '@/lib/hr-employer-log-core';
 
-// 管理頁的「雇主活動紀錄」：版型與「仲介與訓練中心操作紀錄」一致（同一套 panel / 表格樣式）。
+// 管理頁的「雇主操作紀錄」：版型與「仲介與訓練中心操作紀錄」一致（同一套 panel / 表格樣式）。
 // 雇主本人看的版本是 HrEmployerActivityLog（會員頁面的卡片樣式）。
 export default function HrEmployerAuditLog() {
   const { lang } = useLanguage();
@@ -17,9 +17,9 @@ export default function HrEmployerAuditLog() {
     refresh: 'Search / refresh', more: 'Load earlier entries', loading: 'Loading…', empty: 'No matching activity.', failed: 'Unable to load activity. Please try again.',
     time: 'Time (Taiwan)', actor: 'Person', detail: 'Activity',
   } : {
-    title: '雇主活動紀錄', lead: '記錄雇主在系統中的操作，以及管理者、仲介對雇主資料所做的處理（包含代雇主挑選、安排面試、錄用）。',
+    title: '雇主操作紀錄', lead: '記錄雇主在系統中的操作，以及管理者、仲介對雇主資料所做的處理（包含代雇主挑選、安排面試、錄用）。',
     employer: '雇主', allEmployers: '全部雇主', search: '搜尋', placeholder: '雇主、人員或操作內容',
-    refresh: '搜尋／重新整理', more: '載入更早的紀錄', loading: '讀取中…', empty: '沒有符合條件的活動紀錄。', failed: '無法讀取活動紀錄，請稍後再試。',
+    refresh: '搜尋／重新整理', more: '載入更早的紀錄', loading: '讀取中…', empty: '沒有符合條件的操作紀錄。', failed: '無法讀取操作紀錄，請稍後再試。',
     time: '時間（台灣）', actor: '操作人員', detail: '操作內容',
   };
   const t = lang === 'tl' ? mapLeaves(textBase, tlText) : textBase;

@@ -23,7 +23,7 @@ export default async function HrPage() {
 
   const email = session.user.email || 'LINE 帳號';
   const principal = await getHrPrincipal(session);
-  // 工人活動紀錄已放進會員頁面的「活動紀錄」選單（HrMemberPortal）；後端另外驗證權限。
+  // 工人操作紀錄已放進會員頁面的「操作紀錄」選單（HrMemberPortal）；後端另外驗證權限。
   if (principal?.role !== 'admin') {
     return (
       <>

@@ -130,7 +130,7 @@ test('篩選條件會被整理', () => {
 
 // 防護：記錄工人活動的每個掛點都還在，之後有人改動時會被這個測試提醒。
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-test('各個掛點都有寫入工作者活動紀錄', () => {
+test('各個掛點都有寫入工作者操作紀錄', () => {
   assert.match(read('src/lib/hr-audit.js'), /prepareWorkerLog[\s\S]*writeWorkerLog/);
   assert.match(read('src/app/api/hr/documents/route.js'), /recordWorkerLog/);
   assert.match(read('src/app/api/hr/learning/route.js'), /recordWorkerLog[\s\S]*describeQuiz[\s\S]*describeLearningUnit/);
@@ -138,7 +138,7 @@ test('各個掛點都有寫入工作者活動紀錄', () => {
   assert.match(read('src/lib/hr-migrations.js'), /ensureWorkerLogSchema/);
 });
 
-test('活動紀錄的 API 只開放工作者本人與系統管理者，工作者的範圍由登入身分決定', () => {
+test('操作紀錄的 API 只開放工作者本人與系統管理者，工作者的範圍由登入身分決定', () => {
   const route = read('src/app/api/hr/worker-log/route.js');
   assert.match(route, /principal\.worker_id/);
   assert.doesNotMatch(route, /agency/);
@@ -146,18 +146,18 @@ test('活動紀錄的 API 只開放工作者本人與系統管理者，工作者
   assert.doesNotMatch(route, /request\.json|formData/);
 });
 
-test('仲介看不到任何工作者活動紀錄的畫面', () => {
+test('仲介看不到任何工作者操作紀錄的畫面', () => {
   const home = read('src/app/hr/page.jsx');
   assert.doesNotMatch(home, /isPhilippinesAgency/);
   assert.match(read('src/app/hr/workers/[id]/page.jsx'), /principal\?\.role === 'admin' && <HrWorkerActivityLog/);
 });
 
-test('工作者活動紀錄放在會員頁面的「活動紀錄」選單，且有英文翻譯', () => {
+test('工作者操作紀錄放在會員頁面的「操作紀錄」選單，且有英文翻譯', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
-  // 選單項目由 workspaceTabsFor 決定誰看得到；活動紀錄給工作者與雇主（見 hr-workspace-routes.test.mjs）。
-  assert.ok(portal.includes("['activityLog','活動紀錄',History]"));
+  // 選單項目由 workspaceTabsFor 決定誰看得到；操作紀錄給工作者與雇主（見 hr-workspace-routes.test.mjs）。
+  assert.ok(portal.includes("['activityLog','操作紀錄',History]"));
   assert.match(read('src/lib/hr-workspace-routes.js'), /role === 'worker' \|\| role === 'employer' \? \['activityLog'\]/);
   assert.match(portal, /activeWorkspaceTab==='activityLog'&&data\.role==='worker'&&<HrWorkerActivityLog self\/>/);
   assert.doesNotMatch(read('src/app/hr/page.jsx'), /HrWorkerActivityLog/);
-  assert.match(read('src/lib/hr-translations.jsx'), /'活動紀錄': 'Activity log'/);
+  assert.match(read('src/lib/hr-translations.jsx'), /'操作紀錄': 'Activity log'/);
 });

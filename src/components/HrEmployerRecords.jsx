@@ -4,7 +4,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
 import styles from './HrManagement.module.css';
 
-// 雇主工作區「仲介／雇主資料」的兩個列表：寬螢幕是表格，手機與平板是卡片。
+// 雇主工作區「雇主資料」的兩個列表：寬螢幕是表格，手機與平板是卡片。
 const CASE_STATUS = { open: '進行中', on_hold: '暫停', closed: '結案' };
 const Badge = ({ open, children }) => <span className={`${styles.status} ${open ? styles.statusOpen : styles.statusNeutral}`}>{children}</span>;
 

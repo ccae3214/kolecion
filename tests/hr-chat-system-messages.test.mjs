@@ -63,7 +63,7 @@ test('the server still writes messages that the patterns understand', async () =
   assert.equal(translateChatSystemPattern(adminWithdrew), 'A system administrator withdrew candidate Maria Santos from job order #5 (employer 測試雇主).', `管理者撤回訊息的句型已變更：${adminWithdrew}`);
 });
 
-test('chat and reminders show the translated text', async () => {
+test('chat shows the translated text; reminders no longer list chat unread', async () => {
   const chat = await read('../src/components/HrChat.jsx');
   assert.match(chat, /from '@\/lib\/hr-translations-chat'/);
   assert.ok(chat.includes('<p>{localizeMessage(message.body)}</p>'), '聊天訊息內文要經過 localizeMessage');
@@ -71,7 +71,6 @@ test('chat and reminders show the translated text', async () => {
   assert.ok(!chat.includes('<p>{message.body}</p>'), '不可直接輸出 message.body');
 
   const reminders = await read('../src/components/HrReminders.jsx');
-  assert.match(reminders, /from '@\/lib\/hr-translations-chat'/);
-  assert.ok(reminders.includes('translateChatSystemMessage(room.lastMessage, lang'), '未讀提醒預覽要經過翻譯');
+  assert.ok(!reminders.includes('聊天室未讀'), '提醒卡不再重複列聊天室未讀，改由聊天分頁徽章顯示');
   assert.ok(reminders.indexOf('useLanguage()') < reminders.indexOf('if (loading || reminderCount === 0) return null;'), 'hook 必須在提早 return 之前');
 });

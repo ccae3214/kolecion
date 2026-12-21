@@ -32,7 +32,7 @@ test('雇主撤回的人選顯示「雇主已撤回」，不是「未錄用」',
   assert.ok(!isEmployerWithdrawn({ status: 'proposed', notes: EMPLOYER_WITHDRAWAL_MARKER }));
 });
 
-test('雇主活動紀錄：取消與撤回會被記錄，代雇主時註明', () => {
+test('雇主操作紀錄：取消與撤回會被記錄，代雇主時註明', () => {
   assert.ok(isEmployerRelatedType('job-order-employer-cancel') && isEmployerRelatedType('job-order-employer-withdraw'));
   assert.equal(describeEmployerOperation({ method: 'PATCH', type: 'job-order-employer-cancel' }).zh, '取消了需求單');
   assert.equal(describeEmployerOperation({ method: 'PATCH', type: 'job-order-employer-cancel', onBehalf: true }).zh, '代雇主取消了需求單');

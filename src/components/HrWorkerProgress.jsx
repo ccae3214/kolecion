@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { HrLanguageTools } from '@/lib/hr-translations';
 import HrFilePicker from '@/components/HrFilePicker';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
+import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
 import { progressText } from '@/lib/hr-worker-progress-text';
 import {
   CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, HEALTH_TRAINING_STEP_KEYS, SINGLE_DATE_STEPS, STATUS_LABELS, STEP_DATE_LABELS, STEP_DETAILS, STEP_PAIR_LABELS, allowedNextStatuses,
@@ -148,7 +149,7 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
   );
 }
 
-export function WorkerProgressView({ data, message, busy, t, onReview, onApplicability, onUpload, onSaveStep, onStatus }) {
+export function WorkerProgressView({ data, message, busy, t, onReview, onApplicability, onUpload, onSaveStep, onStatus, onSaveSim }) {
   const { worker, documents, steps, cases, health, viewer } = data;
   const required = documents.filter(doc => doc.required && doc.applicable);
   const counts = {
@@ -189,6 +190,16 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
         <div><strong>{counts.missing}</strong><span>{t('待收件')}</span></div>
       </div>
       {message && <p className={message.type === 'error' ? styles.error : styles.success} role="status">{t(message.text)}</p>}
+
+      <section id="entry-documents" className={styles.section}>
+        <h2>{t('入境文件')}</h2>
+        <p className={styles.hint}>{t('一鍵打包護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書與台灣 SIM 卡號碼；缺件會在清單中標示。')}</p>
+        <form className={styles.uploadRow} onSubmit={event => onSaveSim?.(event)}>
+          <label>{t('台灣 SIM 卡號碼')}<input name="taiwanSimNumber" defaultValue={worker.taiwan_sim_number || ''} maxLength={30} placeholder="09xx-xxx-xxx" disabled={busy} /></label>
+          <button type="submit" disabled={busy}>{t('儲存')}</button>
+          <HrWorkerDocumentsZipLink workerId={worker.id} variant="entry" className={styles.primary} />
+        </form>
+      </section>
 
       <section id="documents" className={styles.section}>
         <h2>{t('文件審核')}</h2>
@@ -312,10 +323,16 @@ export default function HrWorkerProgress({ workerId }) {
       detail: form.get('detail') || '',
     }), '進度已儲存。', '儲存失敗，請稍後再試。');
   };
+  const onSaveSim = event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    return send(`/api/hr/agency-workers/${workerId}`, patchJson({ type: 'taiwan-sim', taiwanSimNumber: form.get('taiwanSimNumber') || '' }),
+      '台灣 SIM 卡號碼已儲存。', '儲存失敗，請稍後再試。');
+  };
   const onStatus = (kind, status) => send(`/api/hr/agency-workers/${workerId}`, patchJson({ type: 'status', workflowType: kind, status }),
     '訓練與抵台體檢安排已更新。', '儲存失敗，請稍後再試。');
 
   if (loadError) return <main className={styles.page}><p className={styles.error} role="alert">{t(loadError)}</p><BackLink t={t} /></main>;
   if (!data) return <main className={styles.page}><p className={styles.hint}>{t('載入中…')}</p></main>;
-  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onSaveStep={onSaveStep} onStatus={onStatus} /></main>;
+  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onSaveStep={onSaveStep} onStatus={onStatus} onSaveSim={onSaveSim} /></main>;
 }

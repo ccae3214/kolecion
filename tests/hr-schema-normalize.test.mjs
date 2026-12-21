@@ -13,7 +13,7 @@ test('每種文件都有固定代碼，代碼不重複且只用小寫英數字�
   assert.equal(new Set(keys).size, keys.length);
   assert.ok(keys.every(key => /^[a-z0-9_]+$/.test(key)));
   assert.equal(Object.keys(WORKER_DOCUMENT_KEYS).length, WORKER_DOCUMENTS.length);
-  assert.deepEqual(WORKER_DOCUMENT_TYPES.find(type => type.key === 'visa'), { key: 'visa', name: '簽證 Visa', applicability: '', required: false, sortOrder: 23 });
+  assert.deepEqual(WORKER_DOCUMENT_TYPES.find(type => type.key === 'visa'), { key: 'visa', name: '簽證 Visa', applicability: '', required: false, sortOrder: 24 });
   assert.equal(WORKER_DOCUMENT_TYPES.find(type => type.key === 'arc').applicability, '曾在台灣工作者');
 });
 

@@ -33,6 +33,7 @@ export const DOCUMENT_NAME_TEXT = {
     '合約 Contract（掃描檔）': 'Contract (scanned copy)',
     '簽證 Visa': 'Visa',
     'OEC 出國認證': 'OEC (Overseas Employment Certificate)',
+    '外國人入國工作費用及工資切結書': 'Affidavit of entry work fees and wages',
   },
   tl: {
     '新護照': 'Bagong pasaporte',
@@ -61,6 +62,7 @@ export const DOCUMENT_NAME_TEXT = {
     '合約 Contract（掃描檔）': 'Contract (na-scan)',
     '簽證 Visa': 'Visa',
     'OEC 出國認證': 'OEC (Overseas Employment Certificate)',
+    '外國人入國工作費用及工資切結書': 'Affidavit ng bayarin sa pagpasok at sahod',
   },
 };
 

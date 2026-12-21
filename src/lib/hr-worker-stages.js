@@ -178,7 +178,7 @@ export const WORKER_STAGE_EN = {
   [`費用與時間多為估計，實際以主管機關公告與你的合約為準；製造與漁撈類的海外招募費、機票等費用，未來可能改由雇主負擔。以上資訊不是法律意見。`]: 'Costs and timings are mostly estimates; the competent authorities\' announcements and your contract prevail. Overseas recruitment fees, plane tickets and similar costs for manufacturing and fishing may shift to employers in future. This information is not legal advice.',
   '遇到問題：台灣勞動部 1955 勞工諮詢申訴專線；菲律賓 OWWA 24 小時專線 1348。紅旗：要求先付大筆現金、不給收據、扣留護照、承諾保證出國時間、要你簽空白文件。': 'If you run into problems: Taiwan\'s Ministry of Labor 1955 hotline; OWWA 24-hour hotline 1348 in the Philippines. Red flags: demands for large upfront cash, no receipts, passport withheld, guaranteed departure dates, or being asked to sign blank documents.',
   // 新增的文件欄位、步驟與欄位名稱
-  '合約 Contract（掃描檔）': 'Contract (scan)', '簽證 Visa': 'Visa', 'OEC 出國認證': 'OEC (overseas employment certificate)',
+  '外國人入國工作費用及工資切結書': 'Affidavit of foreign worker entry work fees and wages', '合約 Contract（掃描檔）': 'Contract (scan)', '簽證 Visa': 'Visa', 'OEC 出國認證': 'OEC (overseas employment certificate)',
   '只有看護相關職業（家庭看護、機構看護工、家庭幫傭）需要，其他工種不需要。CAV 訓練必要文件：PSA 出生證明、畢業證書（Diploma）、Form 137（學校成績紀錄）。訓練分兩階段：① 面授訓練 7 天；② 線上訓練 3 週。': 'Only care-related jobs (home caregiver, institutional caregiver, domestic helper) need this; other job types do not. Documents required for CAV training: PSA birth certificate, diploma, and Form 137 (school records). Training has two stages: (1) face-to-face training, 7 days; (2) online training, 3 weeks.',
   '看護相關職業（家庭看護、機構看護工、家庭幫傭）': 'Care-related jobs (home caregiver, institutional caregiver, domestic helper)',
   'PDOS 台灣文化講習（1 日）': 'PDOS Taiwan culture seminar (1 day)', '體檢過期日': 'Medical exam expiry date', '合約到達菲律賓': 'Contract arrived in the Philippines',

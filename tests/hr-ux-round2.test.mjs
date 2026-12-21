@@ -52,9 +52,9 @@ test('錄用／未錄用改用站內確認框，並回傳與顯示新案件編�
   assert.equal(en('已將 Maria 標記為未錄用。'), 'Marked Maria as not hired.');
 });
 
-test('雇主首頁的進度條：目前步驟不再畫成已完成，用語與需求與配對頁一致', () => {
-  assert.ok(portal.includes('const steps=MATCH_STEPS;'));
-  assert.ok(portal.includes("className={index<journey.step||order.status==='filled'?'complete':index===journey.step&&order.status!=='cancelled'?'current':''}"));
+test('雇主首頁的進度條：三併一後進度在需求列上，展開看 OrderJourney', () => {
+  assert.ok(portal.includes('className="job-order-next"'), '收合列上就看得到下一步進度');
+  assert.ok(portal.includes('<OrderJourney order={order} data={data}/>'), '展開需求看完整進度條');
   assert.ok(!portal.includes("'需求已建立','收到指定','安排面試','完成錄用'"));
 });
 

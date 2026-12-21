@@ -109,15 +109,17 @@
   }
 
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
-    flex: 1 0 auto;
+    /* 平分寬度、不設 min-width：前 5 項＋「更多」在 360px 窄螢幕全部排得下，不被切掉 */
+    flex: 1 1 0;
     flex-direction: column;
     gap: 3px;
-    min-width: 72px;
+    min-width: 0;
     min-height: 50px;
-    padding: 6px 8px;
+    padding: 6px 2px;
     font-size: 11.5px;
     line-height: 1.2;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {

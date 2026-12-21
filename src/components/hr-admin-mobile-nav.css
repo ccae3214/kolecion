@@ -54,11 +54,12 @@
 
   div[data-hr-translatable-root] > aside > nav > button,
   div[data-hr-translatable-root] > aside > nav > button:hover {
-    flex: 1 0 auto;
+    /* 平分寬度、不設 min-width：6 項在 360px 窄螢幕也全部排得下，不橫滑切掉第 6 項 */
+    flex: 1 1 0;
     flex-direction: column;
     justify-content: center;
     gap: 3px;
-    min-width: 66px;
+    min-width: 0;
     min-height: 52px;
     padding: 6px 8px;
     border-radius: 12px;
@@ -199,7 +200,9 @@ div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: non
   div[data-hr-translatable-root] > aside > nav > button.hr-nav-more { display: flex; }
   div[data-hr-translatable-root] > aside > nav:not(.nav-expanded):not(.nav-show-all) > button:nth-of-type(n+6):not(.hr-nav-more) { display: none; }
   /* 總數 <= 6 全部直接排（不放「更多」）：6 項平分寬度，操作紀錄這類 4 字標籤也放得下。 */
+  div[data-hr-translatable-root] > aside > nav.nav-show-all { overflow-x: hidden; }
   div[data-hr-translatable-root] > aside > nav.nav-show-all > button { flex: 1 1 0; min-width: 0; padding: 6px 2px; }
+  div[data-hr-translatable-root] > aside > nav.nav-show-all > button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   div[data-hr-translatable-root] > aside > nav.nav-expanded {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

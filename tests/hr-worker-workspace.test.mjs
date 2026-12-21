@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 
 test('工作者首頁：履歷按鈕排在必要文件前面', () => {
   const source = read('src/components/HrJourney.jsx');
-  assert.ok(source.indexOf("onNavigate('basic')") < source.indexOf('onNavigate(task.tab)'));
+  assert.ok(source.indexOf("onNavigate('basic')") < source.indexOf('onClick={openTask}'), '履歷按鈕在文件按鈕（捲到文件區塊）前面');
 });
 
 test('上傳前先寫明格式與大小，超過 10 MB 在送出前就擋下', () => {

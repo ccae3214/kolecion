@@ -1,4 +1,4 @@
-// 仲介「今天要處理」清單（UI 改版第 7 項）：把原本工作起點疊著的三張卡
+// 仲介「今天要處理」清單（UI 改版第 7 項）：把原本疊著的三張卡
 // （卡關案件、角色工作摘要、下一步）合成一張清單卡的資料。
 // 純函式、只讀現有 props（/api/hr 已回傳的欄位），不新增後端、不改權限。
 // 每列帶 tab，畫面點了沿用原卡的跳轉；統計數字只回傳給標題旁小字。
@@ -46,10 +46,10 @@ export function agencyTodayList(data = {}) {
   const missing = documentRows(data, workerNeedsUpload, 'missing', 3);
   const review = documentRows(data, item => item.status === 'submitted', 'review', 3);
 
-  // 「下一步」列：workspaceTasks 算出的優先待辦。通用開場（台灣／菲律賓仲介工作起點）
+  // 「下一步」列：workspaceTasks 算出的優先待辦。通用開場（今天要推）
   // 不是待辦，不列；待審文件已逐列列出時也不重複列同一件事。
   const task = workspaceTasks(data);
-  const genericStart = /仲介工作起點$/.test(task.title || '');
+  const genericStart = task.title === '今天要推';
   const duplicatedReview = review.length > 0 && task.tab === 'documents';
   const next = !genericStart && !duplicatedReview
     ? [{ key: 'next', kind: 'next', rank: 0, tab: task.tab, title: task.title, hint: task.hint, count: task.count, countLabel: task.countLabel || '', action: task.action }]

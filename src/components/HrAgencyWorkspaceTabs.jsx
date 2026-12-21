@@ -50,7 +50,7 @@ import { workerJobTypeMatchesOrder } from '@/lib/hr-job-type-match';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 // 分頁定義（名稱／順序維持現況）：成員端與管理員版的差異只有
-// 管理員版多「仲介機構資料」（成員端基本資料在標題列圖示）、菲律賓管理員版多
+// 管理員版多「仲介機構資料」（成員端基本資料在「更多」）、菲律賓管理員版多
 // 「進度管理」、成員端多「聊天室」。成員端實際顯示哪些分頁仍由
 // workspaceTabsFor（hr-workspace-routes.js）決定，這裡只是名稱與圖示對照。
 export function agencyWorkspaceTabs({ agencyType, mode }) {
@@ -58,7 +58,7 @@ export function agencyWorkspaceTabs({ agencyType, mode }) {
   const recordsTab = ['agencyEmployer', isTaiwan ? '雇主資料' : '工作者資料', isTaiwan ? Building2 : UsersRound];
   if (mode === 'admin') {
     return [
-      ['start', '工作起點', LayoutDashboard],
+      ['start', '今天要推', LayoutDashboard],
       ['matching', '需求與配對', Building2],
       recordsTab,
       ...(!isTaiwan ? [['progressManage', '進度管理', Route]] : []),
@@ -69,7 +69,7 @@ export function agencyWorkspaceTabs({ agencyType, mode }) {
     ];
   }
   return [
-    ['start', '工作起點', LayoutDashboard],
+    ['start', '今天要推', LayoutDashboard],
     ['matching', '需求與配對', Building2],
     recordsTab,
     ['documents', '必要文件', FileText],

@@ -33,14 +33,24 @@ export function orderTitle(order, candidates = []) {
   const workers = [...new Set(hired)].join('、');
   return [employer, workers].filter(Boolean).join(' · ') || `需求單 #${order?.id}`;
 }
-// 雇主「需求與配對」需求單列表的進度篩選。選項對應需求單卡片上的四個進度（MATCH_STEPS），另加「已取消」與「全部」。
+// 需求單是否還在配對中（需求與配對列表預設只列這些）：已取消、已額滿、
+// 或錄用人數已達需求人數的單配對已完成，不再出現在列表；部分錄用但還差
+// 名額的仍在配對中，保留。案件本身不受影響，仍在案件／進度裡追蹤。
+export function isActiveMatchingOrder(order, assignments = [], routes = [], candidates = []) {
+  if (!order || order.status === 'cancelled' || order.status === 'filled') return false;
+  return orderJourney(order, assignments, routes, candidates).hired < Number(order.headcount || 1);
+}
+// 雇主「需求與配對」需求單列表的進度篩選。預設「進行中」（還在配對中的單，
+// 不含已取消與已錄用額滿）；選項另有四個進度（MATCH_STEPS）、「已取消」
+// 與「全部」，選到時仍可查已取消／已錄用的單。
 export const ORDER_PROGRESS_FILTERS = [
-  ['all', '全部'],
+  ['active', '進行中'],
   ['created', MATCH_STEPS[0]],
   ['candidates', MATCH_STEPS[1]],
   ['interview', MATCH_STEPS[2]],
   ['hired', MATCH_STEPS[3]],
   ['cancelled', '已取消'],
+  ['all', '全部'],
 ];
 const PROGRESS_KEY_BY_STEP = ['created', 'candidates', 'interview', 'hired'];
 // 需求單目前所在的進度分組；已取消的單獨一組，不看人選狀態。
@@ -49,12 +59,16 @@ export function orderProgressGroup(order, assignments = [], routes = [], candida
   return PROGRESS_KEY_BY_STEP[orderJourney(order, assignments, routes, candidates).step] || 'created';
 }
 export function orderProgressCounts(orders = [], assignments = [], routes = [], candidates = []) {
-  const counts = { all: orders.length, created: 0, candidates: 0, interview: 0, hired: 0, cancelled: 0 };
-  for (const order of orders) counts[orderProgressGroup(order, assignments, routes, candidates)] += 1;
+  const counts = { all: orders.length, active: 0, created: 0, candidates: 0, interview: 0, hired: 0, cancelled: 0 };
+  for (const order of orders) {
+    counts[orderProgressGroup(order, assignments, routes, candidates)] += 1;
+    if (isActiveMatchingOrder(order, assignments, routes, candidates)) counts.active += 1;
+  }
   return counts;
 }
-export function filterOrdersByProgress(orders = [], filter = 'all', assignments = [], routes = [], candidates = []) {
+export function filterOrdersByProgress(orders = [], filter = 'active', assignments = [], routes = [], candidates = []) {
   if (filter === 'all') return orders;
+  if (filter === 'active') return orders.filter(order => isActiveMatchingOrder(order, assignments, routes, candidates));
   return orders.filter(order => orderProgressGroup(order, assignments, routes, candidates) === filter);
 }
 // 雇主挑選人選的規則：
@@ -74,7 +88,7 @@ export function agencySnapshot(agency, data) {
   const routes = (data.orderRoutes || []).filter(row => sameId(row.philippines_agency_id, agency.id) || dispatches.some(item => sameId(item.id, row.order_agency_id)));
   const orders = (data.jobOrders || []).filter(row => dispatches.some(item => sameId(item.job_order_id, row.id)) || routes.some(item => sameId(item.job_order_id, row.id)));
   const cases = (data.cases || []).filter(row => sameId(caseTaiwanAgencyId(row), agency.id) || sameId(row.worker_agency_id, agency.id) || workers.some(item => sameId(item.id, row.worker_id)) || (data.orderCandidates || []).some(item => sameId(item.case_id, row.id) && routes.some(route => sameId(route.id, item.route_id))));
-  return { members, employers, workers, orders, cases, unassigned: dispatches.filter(row => !row.broker_member_id && orders.some(order => sameId(order.id, row.job_order_id) && order.status === 'open')).length };
+  return { members, employers, workers, orders, cases, unassigned: dispatches.filter(row => !row.broker_member_id && orders.some(order => sameId(order.id, row.job_order_id) && isActiveMatchingOrder(order, data.orderAgencies, data.orderRoutes, data.orderCandidates))).length };
 }
 export function workspaceTasks(data) {
   const openOrders = (data.jobOrders || []).filter(order => orderJourney(order, data.orderAgencies, data.orderRoutes, data.orderCandidates).actionable);

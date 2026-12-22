@@ -2,6 +2,7 @@
 // 純函式（不碰資料庫、不授予權限）；資料範圍由伺服器決定，這裡只整理已經送到畫面上的資料。
 import { caseStatus, orderStatus } from '@/lib/hr-agency-stalled';
 import { STALL_DAYS } from '@/lib/hr-agency-stalled';
+import { isActiveMatchingOrder } from '@/lib/hr-workflow';
 
 const sameId = (a, b) => String(a) === String(b);
 
@@ -10,7 +11,7 @@ export function employerOverview(employer, { orders = [], assignments = [], rout
   const orderRows = ownOrders.map(order => {
     const status = orderStatus(order, { assignments, routes, candidates, agencyType, now });
     const flow = status?.flow;
-    return { id: order.id, jobType: order.job_type || '', headcount: Number(order.headcount) || 0, status: order.status, hired: flow ? flow.hired : 0, step: flow ? flow.step : null,
+    return { id: order.id, jobType: order.job_type || '', headcount: Number(order.headcount) || 0, status: order.status, active: isActiveMatchingOrder(order, assignments, routes, candidates), hired: flow ? flow.hired : 0, step: flow ? flow.step : null,
       stateId: status?.stateId || null, days: status?.days ?? null, stalled: status?.days != null && status.days >= minDays };
   });
   const caseRows = cases.filter(item => sameId(item.employer_id, employer.id)).map(item => {
@@ -24,7 +25,7 @@ export function employerOverview(employer, { orders = [], assignments = [], rout
   const deposits = candidates.filter(row => row.status === 'passed' && orderIds.has(String(row.job_order_id)) && 'deposit_amount' in row)
     .map(row => ({ orderId: row.job_order_id, workerName: row.worker_name || '', amount: row.deposit_amount === null || row.deposit_amount === undefined || row.deposit_amount === '' ? null : Number(row.deposit_amount) }));
   const stalledCount = orderRows.filter(row => row.stalled).length + caseRows.filter(row => row.stalled).length;
-  return { orders: orderRows, cases: caseRows, deposits, openOrders: orderRows.filter(row => row.status === 'open').length, openCases: caseRows.filter(row => row.status === 'open').length, stalledCount };
+  return { orders: orderRows, cases: caseRows, deposits, openOrders: orderRows.filter(row => row.active).length, openCases: caseRows.filter(row => row.status === 'open').length, stalledCount };
 }
 export function overviewList(employers = [], context = {}) {
   return employers.map(employer => ({ employer, overview: employerOverview(employer, context) }))

@@ -1,4 +1,4 @@
-// CSS 綠磚批次升權重迴歸測試（PR #299）
+// CSS 綠磚批次升權重迴歸測試（PR #299，CI 重跑）
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

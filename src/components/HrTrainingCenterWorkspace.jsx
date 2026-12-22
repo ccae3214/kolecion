@@ -70,19 +70,6 @@ function Empty({ title, text }) {
   return <div className={styles.empty}><strong>{title}</strong><p>{text}</p></div>;
 }
 
-// 訓練中心介紹影片：影片內已有中英文字幕，不分語言共用同一支。
-const TRAINING_INTRO_VIDEO = '/videos/training-center-intro.mp4';
-function TrainingIntroVideoModal({ close }) {
-  const dialogRef = useRef(null);
-  const handleKeyDown = useHrDialog(dialogRef, close);
-  return <div className={styles.modalBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
-    <section ref={dialogRef} tabIndex={-1} onKeyDown={handleKeyDown} className={styles.modal} style={{ width: 'min(860px, 100%)' }} role="dialog" aria-modal="true" aria-labelledby="tc-intro-title">
-      <header className={styles.modalHeader}><div><span className={styles.kicker}>訓練中心</span><h2 id="tc-intro-title">訓練中心介紹影片</h2></div><button type="button" className={styles.iconButton} onClick={close} aria-label="關閉">×</button></header>
-      <video src={TRAINING_INTRO_VIDEO} controls autoPlay playsInline style={{ width: '100%', borderRadius: 12, background: '#102a54', aspectRatio: '16 / 9' }} />
-    </section>
-  </div>;
-}
-
 // 報名視窗的工作者選擇：搜尋框（姓名或 #編號）＋固定高度可捲動清單，人數再多也能很快找到。
 // 只剩一位符合時按 Enter 直接選取；單選用 radio，鍵盤與螢幕報讀器都能操作。
 function WorkerPicker({ field, options, value, onChange }) {
@@ -164,7 +151,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const activeGroupId = tcGroupForTab(tab, extraTabIds);
   const activeGroup = navGroups.find(group => group.id === activeGroupId) || null;
   const [modal, setModal] = useState(null);
-  const [introOpen, setIntroOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [unitCourseId, setUnitCourseId] = useState(null);
@@ -448,7 +434,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           <small style={{ color: 'var(--muted)' }}>{summary}</small>
           <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {self && <button type="button" className={styles.secondaryButton} onClick={() => window.dispatchEvent(new CustomEvent(HR_TOUR_START_EVENT))}><CircleHelp size={16} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />{pickLang(lang, '使用導覽', 'Quick tour')}</button>}
-            <button type="button" className={styles.secondaryButton} onClick={() => setIntroOpen(true)}>▶ 介紹影片</button>
           </span>
         </div>
         <section className={styles.panel}>
@@ -618,7 +603,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
             { label: '字卡', cell: student => `已會 ${student.flashcards.known} · 到期 ${student.flashcards.due}` },
             { label: '連續天數', cell: student => student.streak ? `${student.streak} 天` : '—' },
-            { label: '最近學習', cell: student => <>{dayText(student.lastActivity)}{student.lagging && <> <Pill tone="warn">落後</Pill></>}</> },
+            { label: '最近學習', cell: student => <>{dayText(student.lastActivity)}{student.lagging && <> <Pill tone="warn">落後</Pill></>}{student.lastUnitName && <small>{` · ${pick(student.lastUnitName, student.lastUnitNameEn)}`}</small>}</> },
             { label: '狀態', as: 'badge', cell: student => { const [statusLabel, statusTone] = PROGRESS_STATUS[student.status]; return <Pill tone={statusTone}>{statusLabel}</Pill>; } },
           ]} actions={student => { const key = `${cls.id}:${student.workerId}`; return <button type="button" className={styles.smallButton} disabled={!student.total} onClick={() => setOpenStudent(openStudent === key ? '' : key)}>{openStudent === key ? '收合明細' : '查看明細'}</button>; }}
           expanded={student => openStudent === `${cls.id}:${student.workerId}` && <HrRecordTable rows={student.units} rowKey={row => row.unit.id} columns={[
@@ -637,7 +622,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
 
     {tab === 'audit' && <HrTrainingCenterAuditLog key={center.id} centerId={center.id} centerName={center.display_name} />}
 
-    {introOpen && <TrainingIntroVideoModal close={() => setIntroOpen(false)} />}
     {modal && <FormModal key={modal.title} title={modal.title} hint={modal.hint} fields={modal.fields} initial={modal.initial} onSubmit={modal.submit} close={() => setModal(null)} saving={saving} />}
   </div>;
 }

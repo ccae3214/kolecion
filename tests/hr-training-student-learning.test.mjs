@@ -103,3 +103,22 @@ test('學習與成績的畫面文字與句型都有英文翻譯', async () => {
   assert.ok(quoted.length >= 20);
   for (const text of quoted) assert.ok(TRAINING_CENTER_EN[text] || translateTrainingCenterPattern(text) || main.includes(`'${text}':`), `missing English translation: ${text}`);
 });
+
+test('學員進度：只開啟單元/看影片（未標記完成）也算最近學習，不誤判落後', async () => {
+  const namedUnits = units.map(unit => ({ ...unit, name: `單元${unit.id}`, name_en: `Unit ${unit.id}` }));
+  const activity = [{ worker_id: 8, d: '2026-12-21', updated_at: '2026-12-21T02:00:00Z', kind: 'video', last_unit_id: 100 }];
+  const [a] = buildStudentProgress({ classes, enrollments, units: namedUnits, activity, now: new Date('2026-12-22T02:00:00Z') });
+  const ben = a.students.find(item => item.name === 'Ben');
+  assert.equal(ben.done, 0);
+  assert.equal(ben.status, 'learning');
+  assert.equal(ben.lastActivity, '2026-12-21T02:00:00Z');
+  assert.equal(ben.lastUnitName, '單元100');
+  assert.equal(ben.lagging, false);
+  // 前端開啟單元/播放影片會回報活動；後端只接受已報名課程的單元
+  const learningUi = await read('../src/components/HrWorkerLearning.jsx');
+  assert.match(learningUi, /action: 'activity'/);
+  assert.match(learningUi, /onPlay=\{\(\) => reportActivity\(unit\.id, 'video'\)\}/);
+  const learningApi = await read('../src/app/api/hr/learning/route.js');
+  assert.match(learningApi, /body\?\.action === 'activity'/);
+  assert.ok(learningApi.indexOf("body?.action === 'activity'") < learningApi.indexOf('recordActivity(ctx.workerId, body.kind, unit.id)'));
+});

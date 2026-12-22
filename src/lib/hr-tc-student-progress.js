@@ -7,10 +7,10 @@ const sum = (list, pick) => list.reduce((total, item) => total + (Number(pick(it
 const latestOf = values => values.filter(Boolean).reduce((best, value) => (!best || Date.parse(value) > Date.parse(best) ? value : best), null);
 
 // 學習狀態：課程沒有單元 / 尚未開始 / 學習中 / 已完成（所有單元都讀完）。
-export function learningStatus({ total, done, quiz }) {
+export function learningStatus({ total, done, quiz, hasActivity = false }) {
   if (!total) return 'no_units';
   if (done >= total) return 'done';
-  return done > 0 || quiz.taken > 0 ? 'learning' : 'not_started';
+  return done > 0 || quiz.taken > 0 || hasActivity ? 'learning' : 'not_started';
 }
 
 // progress：{ worker_id, unit_id, completed_at }；quizzes：每位工人每個單元一列的彙總
@@ -27,7 +27,14 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
   const quizOf = new Map(quizzes.map(row => [key(row.worker_id, row.unit_id), row]));
   const flashOf = new Map(flashcards.map(row => [Number(row.worker_id), row]));
   const activityOf = new Map();
-  for (const row of activity) { const k = Number(row.worker_id); if (!activityOf.has(k)) activityOf.set(k, []); activityOf.get(k).push(row.d); }
+  const latestActivityOf = new Map();
+  for (const row of activity) {
+    const k = Number(row.worker_id);
+    if (!activityOf.has(k)) activityOf.set(k, []);
+    activityOf.get(k).push(row.d);
+    const at = row.updated_at || row.d;
+    if (at && (!latestActivityOf.has(k) || Date.parse(at) > Date.parse(latestActivityOf.get(k).at))) latestActivityOf.set(k, { at, kind: row.kind || null, unitId: row.last_unit_id ? Number(row.last_unit_id) : null });
+  }
 
   return classes.map(cls => {
     const courseUnits = unitsByCourse.get(Number(cls.course_id)) || [];
@@ -46,14 +53,19 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
         average: taken.length ? Math.round(sum(taken, row => row.quiz.best_percent) / taken.length) : null,
       };
       const flash = flashOf.get(Number(item.worker_id));
-      const lastActivity = latestOf([...rows.map(row => row.completedAt), ...taken.map(row => row.quiz.last_at), flash?.last_at]);
+      const latest = latestActivityOf.get(Number(item.worker_id));
+      // 開啟單元/看影片的活動也要算最近學習，否則有在學但未標記完成會被誤判落後。
+      const lastActivity = latestOf([...rows.map(row => row.completedAt), ...taken.map(row => row.quiz.last_at), flash?.last_at, latest?.at]);
+      const lastUnitRow = latest?.unitId ? rows.find(row => Number(row.unit.id) === latest.unitId) : null;
       return {
         enrollmentId: item.id, workerId: item.worker_id, name: item.worker_name, units: rows, ...progressStat, quiz,
         flashcards: { known: flash?.known || 0, due: flash?.due || 0 },
         streak: learningStreak(activityOf.get(Number(item.worker_id)) || []),
         lastActivity,
+        lastUnitName: lastUnitRow ? (lastUnitRow.unit.name || lastUnitRow.unit.name_en || null) : null,
+        lastUnitNameEn: lastUnitRow ? (lastUnitRow.unit.name_en || null) : null,
         lagging: isLagging({ total: progressStat.total, done: progressStat.done, lastActivity }, now),
-        status: learningStatus({ total: progressStat.total, done: progressStat.done, quiz }),
+        status: learningStatus({ total: progressStat.total, done: progressStat.done, quiz, hasActivity: Boolean(latest) }),
       };
     });
     return { cls, totalUnits: courseUnits.length, students };

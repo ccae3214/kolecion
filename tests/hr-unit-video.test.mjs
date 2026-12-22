@@ -21,7 +21,7 @@ test('非中文 A1 課程或超出範圍不顯示播放器', () => {
 
 test('單元頁掛播放器，影片不存在時自動隱藏', async () => {
   const page = await read('../src/components/HrWorkerLearning.jsx');
-  assert.match(page, /<HrUnitVideo key=\{unit\.id\} src=\{unitVideoSrc\(index, isMandarinA1Course\)\}/);
+  assert.match(page, /<HrUnitVideo key=\{unit\.id\} onPlay=\{\(\) => reportActivity\(unit\.id, 'video'\)\} src=\{unitVideoSrc\(index, isMandarinA1Course\)\}/);
   const player = await read('../src/components/HrUnitVideo.jsx');
   assert.match(player, /onError=\{\(\) => setFailed\(true\)\}/);
   assert.match(player, /if \(!src \|\| failed\) return null;/);

@@ -15,10 +15,11 @@ export const dynamic = 'force-dynamic';
 // 學習系統（閱讀）：工人讀自己已報名課程的單元內容並標記讀完。
 // 系統管理者與訓練中心會員可以預覽（唯讀），訓練中心只能看自己的課程。
 
-const recordActivity = (workerId, kind) => pool.query(
-  `INSERT INTO hr_learning_activity(worker_id, activity_date, kind) VALUES($1,$2,$3)
-   ON CONFLICT(worker_id, activity_date) DO UPDATE SET kind=EXCLUDED.kind, updated_at=NOW()`,
-  [workerId, taipeiDate(), kind]).catch(() => {});
+const recordActivity = (workerId, kind, unitId = null) => pool.query(
+  `INSERT INTO hr_learning_activity(worker_id, activity_date, kind, last_unit_id) VALUES($1,$2,$3,$4)
+   ON CONFLICT(worker_id, activity_date) DO UPDATE SET kind=EXCLUDED.kind,
+     last_unit_id=COALESCE(EXCLUDED.last_unit_id, hr_learning_activity.last_unit_id), updated_at=NOW()`,
+  [workerId, taipeiDate(), kind, unitId]).catch(() => {});
 const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0;
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status });
 
@@ -140,6 +141,21 @@ export async function POST(request) {
       return fail('無法記錄字卡進度，請稍後再試。', 500);
     }
   }
+  // 開啟單元/播放講解影片也算學習活動：學員有在學但還沒標記完成或做測驗時，
+  // 訓練中心的「最近學習」與落後判定才不會誤判成沒在學習。不改變單元完成進度。
+  if (body?.action === 'activity') {
+    if (!validId(body?.unitId) || !['study', 'video'].includes(body?.kind)) return fail('資料格式不正確。');
+    try {
+      await ensureTrainingCenterSchema();
+      const unit = (await query('SELECT id, course_id FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
+      if (!unit || !(await readableCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
+      await recordActivity(ctx.workerId, body.kind, unit.id);
+      return NextResponse.json({ ok: true });
+    } catch (error) {
+      console.error('hr_learning_activity_failed', error?.code || error?.name || 'Error');
+      return fail('無法記錄學習活動，請稍後再試。', 500);
+    }
+  }
   const isQuiz = body?.action === 'quiz';
   const quiz = isQuiz ? quizResultOf(body) : null;
   if (!validId(body?.unitId) || (isQuiz ? !quiz : typeof body?.completed !== 'boolean')) return fail('資料格式不正確。');
@@ -154,14 +170,14 @@ export async function POST(request) {
         [ctx.workerId, unit.id, quiz.correct, quiz.total, quiz.percent, quiz.passed]);
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'quiz', targetName: unit.name,
         entry: describeQuiz({ name: unit.name, nameEn: unit.name_en, correct: quiz.correct, total: quiz.total, passed: quiz.passed }) });
-      await recordActivity(ctx.workerId, 'quiz');
+      await recordActivity(ctx.workerId, 'quiz', unit.id);
       return NextResponse.json({ ok: true, quiz });
     }
     // 只有真的改變了進度才記一筆（重複按「已讀」不會重複記錄）。
     const changed = body.completed
       ? await pool.query('INSERT INTO hr_tc_unit_progress(worker_id, unit_id) VALUES($1,$2) ON CONFLICT(worker_id, unit_id) DO NOTHING', [ctx.workerId, unit.id])
       : await pool.query('DELETE FROM hr_tc_unit_progress WHERE worker_id=$1 AND unit_id=$2', [ctx.workerId, unit.id]);
-    if (changed.rowCount && body.completed) await recordActivity(ctx.workerId, 'unit');
+    if (changed.rowCount && body.completed) await recordActivity(ctx.workerId, 'unit', unit.id);
     if (changed.rowCount) {
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'learning-unit', targetName: unit.name,
         entry: describeLearningUnit({ completed: body.completed, name: unit.name, nameEn: unit.name_en }) });

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { PortalStyles, focusOrderField } from '@/components/HrMemberPortal';
-import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs } from '@/components/HrAgencyWorkspaceTabs';
+import { PortalStyles } from '@/components/HrPortalStyles';
+import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs, focusOrderField } from '@/components/HrAgencyWorkspaceTabs';
 import { resolveAdminAgencyTab } from '@/lib/hr-workspace-routes';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { translateHrText } from '@/lib/hr-translations';
@@ -351,6 +351,16 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
               if (response.ok) { setError(''); setOperationMessage('已代菲律賓仲介指定工作者。'); await refresh(); }
               else { const resBody = await response.json().catch(() => ({})); setError(resBody.error || '指定工作者失敗'); }
               return response.ok;
+            },
+            submitCandidatesBatch: async (route, workerIds, notes) => {
+              const response = await fetch('/api/hr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-candidate-batch', routeId: route.id, workerIds, notes, agencyId: agency.id }) });
+              const resBody = await response.json().catch(() => ({}));
+              if (response.ok && Array.isArray(resBody.results)) {
+                const failed = resBody.results.filter(row => !row.ok);
+                setOperationMessage(`批次指定完成：成功 ${resBody.succeeded} 位${failed.length ? `，失敗 ${failed.length} 位（${failed.map(row => row.error).join('；')}）` : ''}。`);
+                setError(''); await refresh(); return failed.length === 0;
+              }
+              setError(resBody.error || '批次指定工作者失敗'); return false;
             },
           }}
           act={{

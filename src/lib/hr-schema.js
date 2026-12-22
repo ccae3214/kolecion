@@ -156,6 +156,11 @@ export function ensureSchema() {
     // 簽證類型、OWWA 雇主、機票資訊等「日期以外的欄位」。
     await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
+    // 步驟單一事實來源（第 16 項）：來源標記＋更正墓碑，投影查詢會讀。
+    await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
     // UMID 已改名 National ID；舊資料改到新 step_key，保留已填日期／備註，讓舊案件與舊工作者不會消失。
     await pool.query(`UPDATE hr_application_steps AS n
       SET started_on=COALESCE(n.started_on,u.started_on), completed_on=COALESCE(n.completed_on,u.completed_on),
@@ -225,6 +230,17 @@ export function ensureChatSchema() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(reader_key,room_id)
     )`);
+    // 聊天附件（第四輪第 15 項）：複用文件加密儲存（同一把金鑰、AES-256-GCM），
+    // 一則訊息一個附件；下載權限同房間存取（accessibleRoom），不另外放寬。
+    await query(`CREATE TABLE IF NOT EXISTS hr_chat_attachments (
+      id BIGSERIAL PRIMARY KEY,
+      message_id BIGINT NOT NULL UNIQUE REFERENCES hr_chat_messages(id) ON DELETE CASCADE,
+      room_id BIGINT NOT NULL REFERENCES hr_chat_rooms(id) ON DELETE CASCADE,
+      original_filename TEXT NOT NULL, content_type TEXT NOT NULL, size_bytes INTEGER NOT NULL,
+      sha256 TEXT NOT NULL, iv BYTEA NOT NULL, auth_tag BYTEA NOT NULL, encrypted_data BYTEA NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await query('CREATE INDEX IF NOT EXISTS hr_chat_attachments_room ON hr_chat_attachments(room_id,id DESC)');
     await query("INSERT INTO hr_chat_rooms(room_type,agency_id) SELECT 'agency',id FROM hr_agencies WHERE active=TRUE ON CONFLICT DO NOTHING");
     await query("INSERT INTO hr_chat_rooms(room_type,case_id) SELECT 'case',id FROM hr_cases ON CONFLICT DO NOTHING");
     await query("INSERT INTO hr_chat_rooms(room_type,center_id) SELECT 'training_center',id FROM hr_members WHERE role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT DO NOTHING");
@@ -278,6 +294,8 @@ export function ensureWorkerProgressSchema() {
       PRIMARY KEY (worker_id, step_key)
     )`);
     await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_worker_health_training (
       worker_id BIGINT PRIMARY KEY REFERENCES hr_workers(id) ON DELETE CASCADE,
       medical_status TEXT NOT NULL DEFAULT 'not_scheduled',

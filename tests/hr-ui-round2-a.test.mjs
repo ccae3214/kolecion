@@ -87,7 +87,7 @@ test('第二輪8：舊總覽退役併入佇列頁尾，會員申請鈴鐺刪除�
   assert.ok(management.includes('最近更新案件'), '最近更新併入佇列頁尾');
   assert.ok(!management.includes('HrMemberRequestNotifications'), '會員申請鈴鐺刪除');
   assert.ok(!existsSync(new URL('../src/components/HrMemberRequestNotifications.jsx', import.meta.url)), '鈴鐺元件檔刪除');
-  assert.ok(management.includes('<HrReminders variant="bell"'), '頂欄只留提醒鈴鐺');
+  assert.ok(management.includes('<HrReminders data={data} variant="bell"'), '頂欄只留提醒鈴鐺');
   // 會員申請仍可由佇列列與通知連結（?memberRequest=）處理，功能不變。
   assert.ok(management.includes('openMemberRequest') && management.includes("searchParams.get('memberRequest')"), '會員申請處理入口保留');
 });

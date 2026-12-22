@@ -19,6 +19,28 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // 影片／語音長快取（第四輪第 14 項）：public/videos 117MB 全經 Next 代理，
+      // 以前沒有 Cache-Control，每次看都重下載。檔名不是 hash（unit01.mp4），
+      // 所以不用 immutable：快取 7 天＋背景更新，換影片最多 7 天後生效，
+      // 急換時改檔名即可。語音 /tts-audio/<hash> 已是 immutable（route 自帶）。
+      {
+        source: "/videos/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/guide/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

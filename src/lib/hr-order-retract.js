@@ -44,9 +44,9 @@ function pushSystemRooms(principal, { rooms, body }) {
   queueAgencySystemPush(rooms, { senderMemberId: principal.id || null, senderName: principal.name || '雇主', body });
 }
 
-// 工人是否已確定到台灣：案件或工作者層級的實際入境（actual_entry）已登錄完成日。
-export const caseArrivedSql = alias => `(EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=${alias}.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-  OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=${alias}.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`;
+// 工人是否已確定到台灣：工人層實際入境為準（單一事實來源，見 hr-step-source）。
+import { caseArrivedSql } from './hr-step-source.js';
+export { caseArrivedSql };
 
 // 管理者把需求單改成已取消時，連動處理這張需求單錄用建立的案件（保留資料，不刪除）：
 // 只有確定工人已到台灣的才結案；還沒入境的已錄用案件維持已錄用（狀態不動），只在備註標示需求單已取消。

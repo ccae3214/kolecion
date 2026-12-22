@@ -26,7 +26,7 @@ test('面板共用成員端表單元件，不複製一份', () => {
   assert.match(tabs, /export function EmployerOrderForm\(/);
   assert.match(tabs, /export function canEditEmployerOrder\(/);
   assert.match(portal, /export \{ EmployerOrderForm, canEditEmployerOrder, focusOrderField \};/);
-  assert.match(workspace, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs, agencyWorkspaceMoreTabs \} from '@\/components\/HrAgencyWorkspaceTabs'/);
+  assert.match(workspace, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs, agencyWorkspaceMoreTabs, focusOrderField \} from '@\/components\/HrAgencyWorkspaceTabs'/);
   assert.match(tabs, /<EmployerOrderForm data=\{\{ \.\.\.matchingData, employers: \[actEmployer\]/);
   assert.match(tabs, /canEditEmployerOrder\(order, matchingData\.orderRoutes \|\| \[\], matchingData\.orderCandidates \|\| \[\]\)/);
 });

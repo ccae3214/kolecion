@@ -116,6 +116,7 @@ export function applyAutoToCaseSteps({ steps = [], cases = [], requirements = []
 
 // 把自動帶入的值套到一個進度項目上：已有手動日期就維持原樣，否則補上自動帶入的日期。
 export function applyAutoStep(step, auto) {
-  if (!auto || step.started_on || step.completed_on) return { ...step, auto_source: null };
+  // 更正撤銷過（corrected_at 墓碑）的步驟不自動帶入復活。
+  if (!auto || step.started_on || step.completed_on || step.corrected_at) return { ...step, auto_source: null };
   return { ...step, started_on: auto.started_on || '', completed_on: auto.completed_on || '', auto_source: auto.source };
 }

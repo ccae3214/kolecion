@@ -8,7 +8,8 @@ test('會員頁開著時會自動同步（回到畫面、取得焦點、每 60 �
   assert.match(portal, /addEventListener\('visibilitychange', sync\)/);
   assert.match(portal, /addEventListener\('focus', sync\)/);
   assert.match(portal, /setInterval\(sync, 60000\)/);
-  assert.match(portal, /text === lastSyncedJson\.current/);
+  assert.ok(portal.includes("fetchHrJson('/api/hr')"));
+  assert.match(portal, /notModified/);
   assert.match(portal, /document\.visibilityState !== 'visible'/);
 });
 

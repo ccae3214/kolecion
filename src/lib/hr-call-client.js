@@ -296,7 +296,7 @@ export class CallClient {
   }
 
   // 撥打與接聽是同一個動作：聊天室裡已經有通話就加入，沒有就建立。
-  async enter({ roomId, video = false, title = '' }) {
+  async enter({ roomId, video = false, title = '', targetMemberIds = null }) {
     // 按鈕永遠要有回饋：已經在通話／正在撥號時再按，也要跳提示，不能靜默忽略。
     if (this.call || this.entering) { this.setNotice({ type: 'already-in-call' }); return false; }
     if (!this.supported()) { this.setNotice(unsupportedReason(this.env)); return false; }
@@ -314,7 +314,7 @@ export class CallClient {
     let stream = null;
     try {
       stream = await withTimeout(this.getMedia(video), ENTER_TIMEOUT_MS);
-      const info = await withTimeout(this.api({ type: 'room', roomId }), ENTER_TIMEOUT_MS);
+      const info = await withTimeout(this.api({ type: 'room', roomId, ...(Array.isArray(targetMemberIds)&&targetMemberIds.length?{targetMemberIds}:{}) }), ENTER_TIMEOUT_MS);
       this.iceServers = info.iceServers || [];
       this.sfuInfo = info.sfu || null;
       this.localStream = stream;

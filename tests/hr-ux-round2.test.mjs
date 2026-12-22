@@ -6,7 +6,7 @@ import { translateEmployerPattern } from '../src/lib/hr-translations-employer.js
 import { TL_DICTIONARY } from '../src/data/tl-dictionary.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const portal = read('../src/components/HrMemberPortal.jsx');
+const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/components/HrPortalStyles.jsx');
 const tabs = read('../src/components/HrAgencyWorkspaceTabs.jsx');
 const login = read('../src/app/hr/login/page.jsx');
 const shortlist = read('../src/components/HrEmployerShortlist.jsx');
@@ -80,7 +80,9 @@ test('手機版文件篩選鈕：長標籤換到第二排，不疊在隔壁按�
 test('菲律賓仲介指定成功後清空表單', () => {
   // 指定送出在成員端 handler（submitWorkflow），成功後由共用分頁表單清空。
   assert.ok(portal.includes("submitCandidate: (route, workerId, notes) => submitWorkflow({type:'job-order-candidate',routeId:route.id,workerId,notes})"));
-  assert.ok(tabs.includes('const ok = await handlers.submitCandidate(route, fields.get(\'workerId\'), fields.get(\'notes\'));'));
+  // 多選批次指定（第 15 項）：一位走單筆、多位走批次，成功後一樣清空表單。
+  assert.ok(tabs.includes("handlers.submitCandidate(route, workerIds[0], fields.get('notes'))"));
+  assert.ok(tabs.includes('handlers.submitCandidatesBatch(route, workerIds'));
   assert.ok(tabs.includes('if (ok) form.reset();'));
 });
 

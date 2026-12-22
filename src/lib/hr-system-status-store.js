@@ -3,6 +3,9 @@
 // 每個區塊獨立 try/catch：某張表還沒建（新環境）時該區塊回 null，不整頁失敗。
 import pool from '@/lib/db';
 import { ensureJobRunsSchema, KNOWN_JOBS } from './hr-job-runs-store.js';
+import { migrationRegistryStatus } from './hr-migration-watermark.js';
+import { retentionSummary } from './hr-retention-store.js';
+import { caseArrivedSql } from './hr-step-source.js';
 
 const rowsOf = result => result?.rows || [];
 const num = value => (value == null ? null : Number(value));
@@ -11,11 +14,18 @@ const num = value => (value == null ? null : Number(value));
 // 數字 > 0 代表需要人工確認（不是自動修復清單）。
 export const DRIFT_CHECKS = [
   ['closed_not_arrived', `SELECT count(*)::int AS n FROM hr_cases c WHERE c.status='closed'
-    AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-      OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`],
+    AND NOT ${caseArrivedSql('c')}`],
   ['completed_stage_not_arrived', `SELECT count(*)::int AS n FROM hr_cases c WHERE c.stage='completed' AND c.status<>'closed'
-    AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-      OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`],
+    AND NOT ${caseArrivedSql('c')}`],
+  // 步驟投影漂移（第 16 項）：進行中案件投影與工人層不一致，或工人層有值但投影缺列。
+  ['step_projection_drift', `SELECT count(*)::int AS n FROM hr_application_steps s
+    JOIN hr_cases c ON c.id=s.case_id AND c.status<>'closed'
+    JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=s.step_key
+    WHERE (s.started_on,s.completed_on,s.note,s.detail) IS DISTINCT FROM (w.started_on,w.completed_on,w.note,w.detail)`],
+  ['step_projection_missing', `SELECT count(*)::int AS n FROM hr_worker_progress_steps w
+    JOIN hr_cases c ON c.worker_id=w.worker_id AND c.status<>'closed'
+    WHERE (w.started_on IS NOT NULL OR w.completed_on IS NOT NULL OR w.note<>'' OR w.detail<>'')
+      AND NOT EXISTS (SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key=w.step_key)`],
   ['passed_without_case', `SELECT count(*)::int AS n FROM hr_job_order_candidates
     WHERE status='passed' AND case_id IS NULL`],
   ['order_filled_below_headcount', `SELECT count(*)::int AS n FROM hr_job_orders o WHERE o.status='filled'
@@ -97,10 +107,19 @@ async function migrationSummary(db) {
       'SELECT key,version,detail,applied_at FROM hr_migration_watermarks ORDER BY applied_at DESC, key'))
       .map(row => ({ key: row.key, version: row.version, detail: row.detail || '', appliedAt: row.applied_at }));
   } catch { /* 水位表還沒建 */ }
+  let history = [];
+  try {
+    history = rowsOf(await db.query(
+      'SELECT key,version,status,detail,duration_ms,applied_at FROM hr_migration_history ORDER BY id DESC LIMIT 50'))
+      .map(row => ({ key: row.key, version: row.version, status: row.status, detail: row.detail || '',
+        durationMs: num(row.duration_ms), appliedAt: row.applied_at }));
+  } catch { /* 歷史表還沒建 */ }
   const last = rowsOf(await db.query(`SELECT status,started_at,finished_at,duration_ms,detail,error_code
     FROM hr_job_runs WHERE job_name='startup-migrations' ORDER BY id DESC LIMIT 1`))[0] || null;
   return {
     watermarks,
+    registry: migrationRegistryStatus(watermarks),
+    history,
     lastRun: last ? {
       status: last.status, startedAt: last.started_at, finishedAt: last.finished_at,
       durationMs: num(last.duration_ms), detail: last.detail || '', errorCode: last.error_code || '',
@@ -172,13 +191,14 @@ const settle = async fn => { try { return await fn(); } catch { return null; } }
 
 export async function getSystemStatus({ db = pool, env = process.env } = {}) {
   await settle(() => ensureJobRunsSchema(db));
-  const [jobs, outbox, migrations, backup, ocr, drift] = await Promise.all([
+  const [jobs, outbox, migrations, backup, ocr, drift, retention] = await Promise.all([
     settle(() => jobSummaries(db)),
     settle(() => outboxSummary(db)),
     settle(() => migrationSummary(db)),
     settle(() => backupSummary(db, { env })),
     settle(() => ocrSummary(db)),
     driftSummary(db),
+    settle(() => retentionSummary(db)),
   ]);
-  return { generatedAt: new Date().toISOString(), jobs, outbox, migrations, backup, ocr, drift };
+  return { generatedAt: new Date().toISOString(), jobs, outbox, migrations, backup, ocr, drift, retention };
 }

@@ -7,7 +7,10 @@ import { MIN_PASSWORD_LENGTH } from '../src/lib/passwords.js';
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('next.config 的安全標頭：同源可嵌入（文件預覽 iframe 需要），且與 nginx 一致', async () => {
-  const [{ headers }] = await nextConfig.headers();
+  const entries = await nextConfig.headers();
+  const { headers } = entries.find(entry => entry.source === '/:path*');
+  const videos = entries.find(entry => entry.source === '/videos/:path*');
+  assert.match(videos.headers.find(item => item.key === 'Cache-Control')?.value || '', /max-age=604800/);
   const value = key => headers.find(item => item.key === key)?.value;
   assert.equal(value('X-Frame-Options'), 'SAMEORIGIN');
   assert.equal(value('X-Content-Type-Options'), 'nosniff');

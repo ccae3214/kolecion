@@ -354,7 +354,7 @@ test('路由、頁面都接上了：權限、同源檢查、操作紀錄、台�
   for (const type of ["'permit'", "'end'", "'notice'", "'reopen'"]) assert.ok(route.includes(`body.type === ${type}`), type);
   assert.ok(route.includes('recordAdminAction') && route.includes('recordAgencyAction'));
   const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
-  assert.ok(tabs.includes("import HrPostArrival from '@/components/HrPostArrival';"));
+  assert.ok(tabs.includes("dynamic(() => import('@/components/HrPostArrival')"));
   assert.ok(tabs.includes("{!editingEmployer && <HrPostArrival key={scopedKey('post-arrival')} agencyId={scopedAgencyId} />}"));
   const management = await read('../src/components/HrManagement.jsx');
   assert.ok(management.includes("{ id: 'postArrival', label: '在台工作者管理' }"));

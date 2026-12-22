@@ -384,7 +384,7 @@ export default function HrCallProvider() {
     const onStart = event => {
       const detail = event.detail || {};
       const roomId = Number(detail.roomId);
-      if (Number.isSafeInteger(roomId) && roomId > 0) void client.enter({ roomId, video: !!detail.video, title: String(detail.title || '') });
+      if (Number.isSafeInteger(roomId) && roomId > 0) void client.enter({ roomId, video: !!detail.video, title: String(detail.title || ''), targetMemberIds: Array.isArray(detail.targetMemberIds) ? detail.targetMemberIds : null });
     };
     window.addEventListener('hr:start-call', onStart);
     return () => { window.removeEventListener('hr:start-call', onStart); window.removeEventListener('pointerdown', unlockAudio); window.removeEventListener('keydown', unlockAudio); document.removeEventListener('visibilitychange', resumeAudio); client.stop(); clientRef.current = null; };

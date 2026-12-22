@@ -10,6 +10,7 @@ export default function HrChatUnreadBadge() {
   useEffect(() => {
     let active = true;
     async function refresh() {
+      if (document.visibilityState !== 'visible') return;
       try {
         const response = await fetch('/api/hr/chat', { cache: 'no-store' });
         if (!response.ok) return;

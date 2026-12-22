@@ -33,7 +33,8 @@ import HrAgencyProfile from '@/components/HrAgencyProfile';
 import HrAgencyRecords from '@/components/HrAgencyRecords';
 import HrAgencyWorkerRequests from '@/components/HrAgencyWorkerRequests';
 import HrEmployerDocuments from '@/components/HrEmployerDocuments';
-import HrPostArrival from '@/components/HrPostArrival';
+import dynamic from 'next/dynamic';
+const HrPostArrival = dynamic(() => import('@/components/HrPostArrival'), { loading: () => <p>載入中…</p> });
 import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
@@ -46,6 +47,7 @@ import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
 import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
 import HrBatchStepsPanel from '@/components/HrBatchStepsPanel';
 import { batchApproveCandidates, canBatchApprove, canBatchReview } from '@/lib/hr-document-review-queue';
+import { useOlderSubmissions } from '@/lib/use-older-submissions';
 import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { workerNeedsUpload } from '@/lib/hr-worker-stages';
 import { canManageStep } from '@/lib/hr-case-flow';
@@ -65,6 +67,8 @@ import HrRecommendationHistory from '@/components/HrRecommendationHistory';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import { interviewTimeLabel } from '@/lib/hr-interview-time';
 import { workerJobTypeMatchesOrder } from '@/lib/hr-job-type-match';
+import { sortByRecommendation } from '@/lib/hr-match-recommend';
+import { matchReasonTexts, matchScoreText } from '@/lib/hr-match-reason-text';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 // 分頁定義（第二輪第 16 項：管理員代入版與成員端對齊）。
@@ -320,25 +324,30 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
       const dispatch = (matchingData.orderAgencies || []).find(row => Number(row.id) === Number(route.order_agency_id));
       if (!order) return null;
       // 代入與成員端同一篩選：本機構、啟用中、職類相符、沒有進行中案件（只有已結案案件的回鍋工人可再指定）。
-      const eligibleWorkers = (data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id) && item.status !== 'closed') && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed'));
+      const eligibleWorkers = sortByRecommendation((data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id) && item.status !== 'closed') && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed')));
       const submitCandidate = async event => {
         event.preventDefault();
         const form = event.currentTarget;
         const fields = new FormData(form);
-        const ok = await handlers.submitCandidate(route, fields.get('workerId'), fields.get('notes'));
+        // 批次指定（第 15 項）：可多選工作者一次指定，逐筆結果由父層訊息回報；只選一位走原單筆路徑。
+        const workerIds = fields.getAll('workerId').filter(Boolean);
+        const ok = workerIds.length > 1 && handlers.submitCandidatesBatch
+          ? await handlers.submitCandidatesBatch(route, workerIds, fields.get('notes'))
+          : await handlers.submitCandidate(route, workerIds[0], fields.get('notes'));
         if (ok) form.reset();
       };
+      const workerOption = worker => <option key={worker.id} value={worker.id}>{worker.name} · {worker.job_preference || '未填意向'}{matchScoreText(worker) ? ` · ${matchScoreText(worker)}` : ''}{matchReasonTexts(worker).length ? `（${matchReasonTexts(worker).slice(0, 2).join('、')}）` : ''}</option>;
       return articleShell(route.id, order, <>
         {orderIntro(order, `承接機構：${route.philippines_agency_name}（菲律賓仲介作業） · 台灣業務：${dispatch?.broker_name || '未指定'}`)}
         {isAdmin
           ? <form className="agency-choice" style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '6px' }} onSubmit={submitCandidate}>
-              <select name="workerId" required style={{ flex: '1 1 200px', minHeight: '38px', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--line)', background: '#fff' }}><option value="">選擇工作者</option>{eligibleWorkers.map(worker => <option key={worker.id} value={worker.id}>{worker.name} · {worker.job_preference || '未填意向'}</option>)}</select>
+              <select name="workerId" required multiple size={Math.min(6, Math.max(2, eligibleWorkers.length))} aria-label="選擇工作者（可多選批次指定，依媒合分數排序）" style={{ flex: '1 1 200px', minHeight: '38px', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--line)', background: '#fff' }}>{eligibleWorkers.map(workerOption)}</select>
               <input name="notes" placeholder="指定說明（選填）" style={{ flex: '1 1 180px', minHeight: '38px', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--line)', background: '#fff' }} />
               <button style={{ minHeight: '38px', padding: '0 16px', borderRadius: '8px', background: '#176b54', color: '#fff', border: 0, fontWeight: 700, cursor: 'pointer' }} disabled={!eligibleWorkers.length}>指定給雇主面試</button>
             </form>
           : <>
               <form className="agency-choice" onSubmit={submitCandidate}>
-                <label>指定所屬工作者<select name="workerId" required><option value="">選擇工作者</option>{eligibleWorkers.map(worker => <option key={worker.id} value={worker.id}>{worker.name} · {worker.job_preference || '未填意向'}</option>)}</select></label>
+                <label>指定所屬工作者（可多選批次指定，依文件／訓練／語言媒合排序）<select name="workerId" required multiple size={Math.min(6, Math.max(2, eligibleWorkers.length))}>{eligibleWorkers.map(workerOption)}</select></label>
                 {eligibleWorkers.length === 0 && <small>目前沒有與此需求單職類相符、沒有進行中案件的可用工作者。</small>}
                 <label>指定說明<input name="notes" /></label>
                 <button disabled={!eligibleWorkers.length}>指定給雇主面試</button>
@@ -365,6 +374,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   const requirements = data.requirements || [];
   const pool = matchingData?.workers || data.workers || [];
   const workers = pool.filter(person => requirements.some(item => Number(item.worker_id) === Number(person.id)));
+  const olderSubs = useOlderSubmissions();
   const [batchApproveIds, setBatchApproveIds] = useState({});
   const [batchWorkerId, setBatchWorkerId] = useState('');
   const batchCandidates = batchApproveCandidates(requirements);
@@ -425,7 +435,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   };
 
   const renderItem = item => {
-    const history = (data.submissions || []).filter(sub => Number(sub.requirement_id) === Number(item.id));
+    const history = olderSubs.historyFor(item, data.submissions || []);
     const latest = history[0];
     return <div className="document-item" key={item.id}>
       <div className="document-heading">
@@ -434,7 +444,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
       </div>
       {item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}
       {item.status==='submitted'&&latest?.precheck&&<HrDocumentPrecheck submissionId={latest.id} check={latest.precheck} audience="reviewer"/>}
-      {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}</div>}
+      {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}{olderSubs.hasOlder(item,history.length)&&<button type="button" className="table-action" disabled={olderSubs.loadingRequirementId===item.id} onClick={()=>void olderSubs.loadOlder(item,history)}>{olderSubs.loadingRequirementId===item.id?'載入中…':`載入更舊版本（共 ${item.submission_count} 版）`}</button>}</div>}
       {item.applicable&&<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}>
         <summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>
         <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><HrFilePicker name="file" accept="image/jpeg,image/png" capture="environment"/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>

@@ -78,13 +78,15 @@ async function loadDuplicates(db, row) {
   return rows.map(r => ({ typeKey: r.type_key, sameWorker: r.same_worker, sameRequirement: r.same_requirement, decision: r.decision || null }));
 }
 
-// 目前生效的「護照到期日」：工作者層級與案件層級誰較新就用誰（與到期提醒、工作者進度頁一致）
+// 目前生效的「護照到期日」：工人層單一事實來源為準，工人層沒列才看案件層舊值。
 async function currentStepDate(db, workerId, stepKey) {
   const { rows } = await db.query(`SELECT to_char(completed_on,'YYYY-MM-DD') AS completed_on FROM (
-      SELECT completed_on, updated_at FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key=$2
+      SELECT completed_on, 0 AS rank, updated_at FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key=$2
       UNION ALL
-      SELECT a.completed_on, a.updated_at FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id WHERE c.worker_id=$1 AND a.step_key=$2
-    ) s ORDER BY updated_at DESC LIMIT 1`, [workerId, stepKey]);
+      SELECT a.completed_on, 1 AS rank, a.updated_at FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id
+        WHERE c.worker_id=$1 AND a.step_key=$2
+          AND NOT EXISTS (SELECT 1 FROM hr_worker_progress_steps w WHERE w.worker_id=$1 AND w.step_key=$2)
+    ) s ORDER BY rank, updated_at DESC LIMIT 1`, [workerId, stepKey]);
   return rows[0]?.completed_on || null;
 }
 
@@ -94,11 +96,12 @@ export async function autofillPassportExpiry(db, { typeKey, workerId, extracted 
   const date = extracted.expiryDate;
   const existing = await currentStepDate(db, workerId, AUTOFILL_STEP);
   if (existing) return { stepKey: AUTOFILL_STEP, date, result: existing === date ? 'same' : 'mismatch', existing };
-  // 只在還沒有日期時寫入（WHERE completed_on IS NULL）：就算剛好有人同時手動填，也不會被蓋掉
-  const { rowCount } = await db.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,updated_by,updated_at)
-    VALUES($1,$2,$3,$4,NOW())
-    ON CONFLICT(worker_id,step_key) DO UPDATE SET completed_on=EXCLUDED.completed_on,updated_by=EXCLUDED.updated_by,updated_at=NOW()
-    WHERE hr_worker_progress_steps.completed_on IS NULL`, [workerId, AUTOFILL_STEP, date, AUTOFILL_ACTOR]);
+  // 只在還沒有日期時寫入：就算剛好有人同時手動填，也不會被蓋掉；
+  // 手動更正撤銷過（corrected_at 墓碑）的也不復活。
+  const { rowCount } = await db.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,updated_by,source,updated_at)
+    VALUES($1,$2,$3,$4,'document_precheck',NOW())
+    ON CONFLICT(worker_id,step_key) DO UPDATE SET completed_on=EXCLUDED.completed_on,updated_by=EXCLUDED.updated_by,source=EXCLUDED.source,updated_at=NOW()
+    WHERE hr_worker_progress_steps.completed_on IS NULL AND hr_worker_progress_steps.corrected_at IS NULL`, [workerId, AUTOFILL_STEP, date, AUTOFILL_ACTOR]);
   if (!rowCount) {
     const now = await currentStepDate(db, workerId, AUTOFILL_STEP);
     return { stepKey: AUTOFILL_STEP, date, result: now === date ? 'same' : 'mismatch', existing: now };

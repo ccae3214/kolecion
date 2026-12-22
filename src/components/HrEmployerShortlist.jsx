@@ -7,6 +7,7 @@ import { translateHrText } from '@/lib/hr-translations';
 import { decideWorker, shortlistView, swipeDecision, shortlistExperience, serializeShortlist, restoreShortlist, shortlistStorageKey } from '@/lib/hr-employer-shortlist';
 import styles from './HrEmployerShortlist.module.css';
 import { copyFor } from '@/lib/language';
+import { matchReasonTexts, matchScoreText } from '@/lib/hr-match-reason-text';
 
 const COPY = {
   zh: { title: '為這張需求挑選人選', hint: '右滑加入待確認，左滑先略過。滑動不會送出，也不會安排面試。', temporary: '初選會暫存在這支手機上 7 天，離開或重新整理後仍會保留；確認挑選前不會送出。',
@@ -17,6 +18,7 @@ const COPY = {
     success: '已確認挑選。可繼續挑選，或返回我的需求查看指定人選的後續進度。', unavailable: '部分人選已不在可選名單，已從本次初選移除。',
     language: '語言', experience: '工作經驗', training: '修習課程', unknown: '尚未填寫', agency: '所屬仲介', remaining: n => `還有 ${n} 位可瀏覽`, count: n => `${n} 位待確認`,
     order: (id, type) => `需求單 #${id}｜${type}`, keyboard: '可使用左右方向鍵，或下方的操作按鈕。', more: '顯示更多人選',
+    recommendHint: '依文件齊全度、訓練狀態與語言排序，僅供參考；仍可自由挑選任何人選。', confirmAll: n => `一次確認挑選 ${n} 位`, batchDone: (ok, fail) => `批次挑選完成：成功 ${ok} 位${fail ? `，失敗 ${fail} 位（留在待確認，可逐位查看原因）` : ''}。`,
   },
   en: { title: 'Choose candidates for this request', hint: 'Swipe right to shortlist, left to skip. Swiping does not submit a selection or schedule an interview.', temporary: 'Your shortlist is kept on this phone for 7 days, so leaving or reloading keeps it. Nothing is submitted until you confirm.',
     cards: 'Card view', list: 'List view', keep: 'Add to shortlist', skip: 'Skip for now', undo: 'Undo last choice', profile: 'View full resume', pdf: 'Download resume PDF',
@@ -26,10 +28,11 @@ const COPY = {
     success: 'Selection confirmed. Keep choosing, or go back to My requests to follow the designated candidates.', unavailable: 'Some candidates are no longer available and were removed from this shortlist.',
     language: 'Languages', experience: 'Work experience', training: 'Courses completed', unknown: 'Not provided', agency: 'Agency', remaining: n => `${n} left to review`, count: n => `${n} shortlisted`,
     order: (id, type) => `Request #${id} | ${type}`, keyboard: 'Use the left and right arrow keys, or the buttons below.', more: 'Show more candidates',
+    recommendHint: 'Sorted by document completeness, training status and language, for reference only. You can still choose anyone.', confirmAll: n => `Confirm all ${n} selections`, batchDone: (ok, fail) => `Batch selection done: ${ok} succeeded${fail ? `, ${fail} failed (kept in the shortlist with reasons)` : ''}.`,
   },
 };
 
-export default function HrEmployerShortlist({ order, workers, onProfile, onDownload, downloading = false, onConfirm }) {
+export default function HrEmployerShortlist({ order, workers, onProfile, onDownload, downloading = false, onConfirm, onConfirmBatch }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
   const [history, setHistory] = useState([]);
@@ -37,6 +40,7 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
   const [limit, setLimit] = useState(12);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState('');
+  const [batchResults, setBatchResults] = useState([]); // 批次挑選逐筆結果（失敗原因留在畫面上）
   const [photo, setPhoto] = useState({ id: null, url: '' });
   const [offset, setOffset] = useState(0);
   const lock = useRef(false);
@@ -104,6 +108,18 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
     } catch { setNotice('failed'); }
     finally { lock.current = false; setBusy(null); }
   }
+  async function confirmAll() {
+    if (lock.current || !onConfirmBatch || !view.selected.length) return;
+    lock.current = true; setBusy('batch'); setNotice(''); setBatchResults([]);
+    try {
+      const result = await onConfirmBatch(view.selected);
+      if (!result || !Array.isArray(result.results)) { setNotice('failed'); return; }
+      const okIds = new Set(result.results.filter(row => row.ok).map(row => String(row.id)));
+      setHistory(current => current.filter(row => !okIds.has(row.id)));
+      setBatchResults(result.results.map(row => ({ ...row, name: view.selected.find(item => String(item.id) === String(row.id))?.name || `#${row.id}` })));
+    } catch { setNotice('failed'); }
+    finally { lock.current = false; setBusy(null); }
+  }
   function pointerDown(event) {
     if (!worker || lock.current || !event.isPrimary || event.button !== 0 || event.target.closest('button,a,input,select,textarea')) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -124,19 +140,25 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
     const decision = swipeDecision(event.clientX - start.x, event.clientY - start.y);
     if (decision) choose(worker, decision);
   }
+  const recommend = item => {
+    const score = matchScoreText(item, lang);
+    if (!score) return null;
+    const reasons = matchReasonTexts(item, lang);
+    return <p className={styles.recommend}><strong>{score}</strong>{reasons.length > 0 && <span>{reasons.join(' · ')}</span>}</p>;
+  };
   const facts = item => {
     const profile = item.resume_profile || {};
-    return <dl className={styles.facts}>
+    return <>{recommend(item)}<dl className={styles.facts}>
       <div><dt>{t.language}</dt><dd>{profile.languageOptions || t.unknown}</dd></div>
       <div><dt>{t.experience}</dt><dd>{shortlistExperience(profile) || t.unknown}</dd></div>
       {profile.coursesCompleted && <div><dt>{t.training}</dt><dd>{profile.coursesCompleted}</dd></div>}
-    </dl>;
+    </dl></>;
   };
   return <section className={styles.root} aria-label={t.title}>
     <header className={styles.heading}><div><p className={styles.order}>{t.order(order.id, translateHrText(order.job_type, lang))}</p><h5>{t.title}</h5><p>{t.hint}</p></div>
       <div className={styles.modes}><button type="button" aria-pressed={mode === 'cards'} onClick={() => setMode('cards')}><Layers aria-hidden="true" size={18}/>{t.cards}</button><button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')}><List aria-hidden="true" size={18}/>{t.list}</button></div>
     </header>
-    <p className={styles.temporary}>{t.temporary}</p>
+    <p className={styles.temporary}>{t.temporary} {t.recommendHint}</p>
     <div className={styles.progress}><span aria-live="polite">{t.remaining(view.remaining)}</span><span>{t.count(view.selected.length)}</span><button type="button" disabled={!view.history.length || busy !== null} onClick={() => { setHistory(view.history.slice(0, -1)); setNotice(''); }}><RotateCcw aria-hidden="true" size={16}/>{t.undo}</button></div>
     {unavailable && <p role="status">{t.unavailable}</p>}
     {mode === 'cards' && (worker ? <>
@@ -157,6 +179,8 @@ export default function HrEmployerShortlist({ order, workers, onProfile, onDownl
       {/* 確認挑選的按鈕在這一區，結果也顯示在這裡；放在頁面上方時，按完會在畫面外看不到。 */}
       {notice && <p className={notice === 'failed' ? styles.error : styles.notice} role={notice === 'failed' ? 'alert' : 'status'}>{t[notice]}</p>}
       <p>{view.selected.length ? t.review : t.none}</p>
+      {onConfirmBatch && view.selected.length > 1 && <div className={styles.detailActions}><button type="button" className={styles.primary} disabled={busy !== null} onClick={() => void confirmAll()}>{busy === 'batch' ? t.sending : t.confirmAll(view.selected.length)}</button></div>}
+      {batchResults.length > 0 && <div role="status"><p className={styles.notice}>{t.batchDone(batchResults.filter(row => row.ok).length, batchResults.filter(row => !row.ok).length)}</p>{batchResults.filter(row => !row.ok).map(row => <p key={row.id} className={styles.error}>{row.name}：{lang === 'zh' ? row.error : translateHrText(row.error, lang)}</p>)}</div>}
       {view.selected.map(item => <div className={styles.selected} key={item.id}><strong>{item.name}</strong><div className={styles.detailActions}><button type="button" onClick={() => onProfile(item)}>{t.profile}</button><button type="button" disabled={busy !== null} onClick={() => setHistory(current => current.filter(row => row.id !== String(item.id)))}>{t.remove}</button><button type="button" className={styles.primary} disabled={busy !== null} onClick={() => void confirm(item)}>{busy === item.id ? t.sending : <><Check aria-hidden="true" size={18}/>{t.confirm}</>}</button></div></div>)}
     </section>
   </section>;

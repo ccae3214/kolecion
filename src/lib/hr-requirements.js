@@ -227,6 +227,10 @@ export async function visaStepBlockedByTdos(runner, workerId, stepKey, startedOn
   const same = value => String(value || '').slice(0, 10);
   const changed = (startedOn && same(startedOn) !== same(current?.started_on)) || (completedOn && same(completedOn) !== same(current?.completed_on));
   if (!changed) return null;
-  const done = await runner.query("SELECT 1 FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key='tdos' AND completed_on IS NOT NULL", [workerId]);
+  // TDOS 完成看工人層單一來源；工人層沒列才看案件層舊值（fallback）。
+  const done = await runner.query(`SELECT 1 FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key='tdos' AND completed_on IS NOT NULL
+    UNION ALL SELECT 1 FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id
+      WHERE c.worker_id=$1 AND a.step_key='tdos' AND a.completed_on IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM hr_worker_progress_steps w WHERE w.worker_id=$1 AND w.step_key='tdos')`, [workerId]);
   return done.rows.length ? null : TDOS_REQUIRED_MESSAGE;
 }

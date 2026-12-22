@@ -50,7 +50,15 @@ export async function POST(request) {
     if(body.type!=='room'||!Number.isSafeInteger(roomId)||roomId<1)return NextResponse.json({error:'聊天室編號不正確。',en:'Invalid chat room.'},{status:400});
     const room=await accessibleRoom(query, roomId,principal,session);
     if(!room)return NextResponse.json({error:'你沒有權限在此聊天室通話。',en:'You do not have access to call in this chat.'},{status:404});
-    const invitees=(await inviteeKeys(room)).filter(item=>item!==key);
+    const allInvitees=(await inviteeKeys(room)).filter(item=>item!==key);
+    // 通話選對象（第四輪第 15 項）：群組通話可指定要響鈴的成員，不全員廣播。
+    // 指定名單一律與房間成員交集（不能叫房外的人）；沒指定維持既有全員響鈴（舊版畫面相容）。
+    let invitees=allInvitees;
+    if(Array.isArray(body.targetMemberIds)&&body.targetMemberIds.length){
+      const wanted=new Set(body.targetMemberIds.map(id=>`member:${Number(id)}`));
+      invitees=allInvitees.filter(item=>wanted.has(item));
+      if(!invitees.length)return NextResponse.json({error:'選擇的通話對象不在此聊天室。',en:'The selected call recipients are not in this chat.'},{status:400});
+    }
     const groupTitle=room.room_type==='agency'?`${room.agency_name} · 機構群組`:room.room_type==='training_center'?`${room.center_name} · 訓練中心群組`:`${room.case_number} · ${room.worker_name}／${room.employer_name}`;
     let title=groupTitle,callTitle=groupTitle;
     if(room.room_type==='direct'){

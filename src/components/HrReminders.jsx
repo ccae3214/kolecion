@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell } from 'lucide-react';
 import styles from './HrReminders.module.css';
@@ -112,7 +112,7 @@ function collectDateReminders(data) {
 }
 
 // variant="panel"（預設）：直接顯示提醒視窗；variant="bell"：頁首的小鈴鐺，點開才出現提醒清單。
-export default function HrReminders({ onOpenProgress: openProgress, onOpenProfile: openProfile, onOpenTraining: openTraining, wide = false, variant = 'panel' }) {
+export default function HrReminders({ data: hrData = null, onOpenProgress: openProgress, onOpenProfile: openProfile, onOpenTraining: openTraining, wide = false, variant = 'panel' }) {
   const { lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -123,30 +123,48 @@ export default function HrReminders({ onOpenProgress: openProgress, onOpenProfil
   const onOpenProgress = (...args) => { setOpen(false); return openProgress?.(...args); };
   const onOpenProfile = (...args) => { setOpen(false); return openProfile?.(...args); };
   const onOpenTraining = (...args) => { setOpen(false); return openTraining?.(...args); };
-  const [trainingReminders, setTrainingReminders] = useState([]);
-  const [dateReminders, setDateReminders] = useState([]);
-  const [expiryReminders, setExpiryReminders] = useState([]);
-  const [profileReminders, setProfileReminders] = useState([]);
+  const [fetchedTrainingReminders, setTrainingReminders] = useState([]);
+  const [fetchedDateReminders, setDateReminders] = useState([]);
+  const [fetchedExpiryReminders, setExpiryReminders] = useState([]);
+  const [fetchedProfileReminders, setProfileReminders] = useState([]);
   const [expanded, setExpanded] = useState(false);
   const [inbox, setInbox] = useState({ items: [], unread: 0 });
   const [loading, setLoading] = useState(true);
+
+  // 輪詢合併（第 14 項）：提醒需要的欄位父層（管理員／會員端）已經在輪詢
+  // /api/hr 了，這裡直接吃 data prop，不再自己每 30 秒重抓一整包全量；
+  // 只有收件匣（父層沒有）維持自己的 30 秒輪詢。
+  // 沒傳 data 的舊掛載點退回自己抓（相容，不白屏）。
+  const derived = useMemo(() => (hrData ? {
+    dateReminders: collectDateReminders(hrData),
+    expiryReminders: hrData.expiryReminders || [],
+    profileReminders: collectProfileReminders(hrData),
+    trainingReminders: hrData.role === 'worker' ? collectTrainingReminders(hrData.trainingCourses) : [],
+  } : null), [hrData]);
+  const dateReminders = derived?.dateReminders ?? fetchedDateReminders;
+  const expiryReminders = derived?.expiryReminders ?? fetchedExpiryReminders;
+  const profileReminders = derived?.profileReminders ?? fetchedProfileReminders;
+  const trainingReminders = derived?.trainingReminders ?? fetchedTrainingReminders;
 
   useEffect(() => {
     let active = true;
     async function refresh() {
       try {
-        const hrResponse = await fetch('/api/hr', { cache: 'no-store' });
-        const hr = await readJson(hrResponse);
-        if (!hrResponse.ok) throw new Error('提醒暫時無法載入');
+        if (!hrData) {
+          const hrResponse = await fetch('/api/hr', { cache: 'no-store' });
+          const hr = await readJson(hrResponse);
+          if (!hrResponse.ok) throw new Error('提醒暫時無法載入');
+          if (!active) return;
+          setDateReminders(collectDateReminders(hr));
+          setExpiryReminders(hr.expiryReminders || []);
+          setProfileReminders(collectProfileReminders(hr));
+          setTrainingReminders(hr.role === 'worker' ? collectTrainingReminders(hr.trainingCourses) : []);
+        }
         const inboxData = await fetch('/api/hr/inbox', { cache: 'no-store' }).then(response => (response.ok ? response.json() : null)).catch(() => null);
         if (!active) return;
         if (inboxData && Array.isArray(inboxData.items)) setInbox({ items: inboxData.items, unread: Number(inboxData.unread) || 0 });
-        setDateReminders(collectDateReminders(hr));
-        setExpiryReminders(hr.expiryReminders || []);
-        setProfileReminders(collectProfileReminders(hr));
-        setTrainingReminders(hr.role === 'worker' ? collectTrainingReminders(hr.trainingCourses) : []);
       } catch {
-        if (active) {
+        if (active && !hrData) {
           setDateReminders([]);
           setProfileReminders([]);
           setTrainingReminders([]);
@@ -158,7 +176,10 @@ export default function HrReminders({ onOpenProgress: openProgress, onOpenProfil
     void refresh();
     const timer = window.setInterval(refresh, 30000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+    // hrData 有無只決定要不要自己抓全量；data 內容變化由上一個 effect 處理，
+    // 不因每次父層更新就重設收件匣輪詢。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!hrData]);
 
   useEffect(() => {
     if (!open) return undefined;

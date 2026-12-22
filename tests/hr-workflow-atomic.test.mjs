@@ -5,6 +5,8 @@ import { canUpdateWorkflow, canTransition, workflowBlockReason } from '../src/li
 import { entryGateClosedSql } from '../src/lib/hr-requirements.js';
 import { cleanStepDetail } from '../src/lib/hr-worker-progress.js';
 import { caseTaiwanAgencySql } from '../src/lib/hr-case-agency.js';
+import { caseArrivedSql } from '../src/lib/hr-step-source.js';
+import { writeWorkerStep } from '../src/lib/hr-step-source-store.js';
 
 // Execute the actual handler branch with explicit DB/transport doubles. No auth
 // bypass endpoint or artificial production response is added to the application.
@@ -63,7 +65,7 @@ function fixture(fault = '', flags = {}) {
     WORKER_PROGRESS_STEPS: [['visa', '簽證']], isValidDateText: () => true,
     canManageStep: () => true, OWNER_LABELS: {}, STEP_OWNERS: {},
     // route 直接用到的純函式，用真正的實作（不碰資料庫）。
-    entryGateClosedSql, cleanStepDetail, caseTaiwanAgencySql,
+    entryGateClosedSql, cleanStepDetail, caseTaiwanAgencySql, caseArrivedSql, writeWorkerStep,
     // 辦簽證前的 TDOS 檢查（另有專屬測試）；這裡視為已放行，專注測交易回滾。
     visaStepBlockedByTdos: async () => null,
     // 核准函日期同步（第三輪第 9 項）另有專屬測試；這裡視為無動作，專注測交易回滾。

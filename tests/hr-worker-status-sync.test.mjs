@@ -58,9 +58,10 @@ test('流程：先補資料再建 trigger，全程在 transaction 裡；缺表�
   assert.deepEqual(await syncWorkerStatusSchema(missing), ['skipped:missing_tables']);
 });
 
-test('接線：案件頁存申請程序時也寫入工作者層級（只限尚未結案），並登記到啟動遷移', async () => {
+test('接線：案件頁存申請程序走單一事實來源寫入層，並登記到啟動遷移', async () => {
   const [route, migrations] = await Promise.all([read('../src/app/api/hr/route.js'), read('../src/lib/hr-migrations.js')]);
-  assert.match(route, /INSERT INTO hr_worker_progress_steps\(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at\)\s+SELECT c\.worker_id[\s\S]*?c\.status<>'closed'/);
+  assert.match(route, /writeCaseStep\(query,caseRow/);
+  assert.doesNotMatch(route, /INSERT INTO hr_application_steps\(case_id,step_key,label,started_on/);
   assert.match(migrations, /\['worker-status-sync', \(\) => ensureWorkerStatusSyncSchema\(pool\)\]/);
   const steps = [...migrations.matchAll(/\['([\w-]+)', /g)].map(match => match[1]);
   assert.ok(steps.indexOf('worker-status-sync') > steps.indexOf('worker-progress'));

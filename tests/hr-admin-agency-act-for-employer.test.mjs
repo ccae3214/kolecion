@@ -16,7 +16,8 @@ test('管理員台灣工作區「需求與配對」分頁有代雇主操作面�
   // 只選得到該機構雇主（own.employers 已依 agency_id 過濾，面板再從 employers 裡找）
   assert.match(workspace, /const employers = \(data\?\.employers \|\| \[\]\)\.filter\(item => Number\(item\.agency_id\) === Number\(agencyId\)\)/);
   assert.match(tabs, /employers\.find\(item => Number\(item\.id\) === Number\(act\.employerId\)\)/);
-  assert.match(tabs, /jobOrders\.filter\(order => Number\(order\.employer_id\) === Number\(actEmployer\.id\)\)/);
+  // 代雇主列表只列這位雇主進行中的需求單（已取消／已錄用額滿不出現）
+  assert.match(tabs, /jobOrders\.filter\(order => Number\(order\.employer_id\) === Number\(actEmployer\.id\) && isActiveMatchingOrder\(order, matchingData\.orderAgencies, matchingData\.orderRoutes, matchingData\.orderCandidates\)\)/);
 });
 
 test('面板共用成員端表單元件，不複製一份', () => {

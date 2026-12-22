@@ -131,7 +131,8 @@ test('第三輪12：共用 SearchBar 有清除 X、主要清單接記憶、搜�
   const portal = read('src/components/HrMemberPortal.jsx');
   assert.doesNotMatch(portal, /workerCases\.length>3&&<label className="process-case-search"/, '雇主／工作者程序搜尋欄不依筆數消失');
   assert.match(portal, /useListMemoryState\('member-employer-orders-search'/, '雇主需求單搜尋記憶');
-  assert.match(portal, /useListMemoryState\('member-employer-orders-progress'/, '雇主需求單篩選記憶');
+  // 篩選記憶 key 換版且預設「進行中」，已取消／已錄用額滿預設不列入需求與配對
+  assert.match(portal, /useListMemoryState\('member-employer-orders-progress-v2','active'\)/, '雇主需求單篩選記憶');
   const management = read('src/components/HrManagement.jsx');
   assert.match(management, /useListMemoryState\('admin-search', \{\}\)/, '管理端每清單一份搜尋記憶');
   assert.match(management, /roster-\$\{rosterView\}/, '名冊子分頁各自獨立');

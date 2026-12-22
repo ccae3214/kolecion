@@ -1,23 +1,23 @@
 // 訓練中心操作紀錄的共用定義：不依賴資料庫，後端、畫面與測試都可以直接引用。
 
-export const TC_AUDIT_ACTIONS = ['create', 'update', 'status', 'activate', 'deactivate', 'delete', 'register', 'enroll', 'unenroll'];
+export const TC_AUDIT_ACTIONS = ['create', 'update', 'status', 'activate', 'deactivate', 'delete', 'register', 'enroll', 'unenroll', 'nudge'];
 export const TC_AUDIT_ACTOR_KINDS = ['system_admin', 'training_center'];
 
 export const TC_AUDIT_ACTION_ZH = {
   create: '新增', update: '編輯', status: '更新狀態', activate: '啟用', deactivate: '停用',
-  delete: '刪除', register: '登記', enroll: '報名', unenroll: '取消報名',
+  delete: '刪除', register: '登記', enroll: '報名', unenroll: '取消報名', nudge: '催促',
 };
 export const TC_AUDIT_ACTION_EN = {
   create: 'Added', update: 'Edited', status: 'Status updated', activate: 'Activated', deactivate: 'Deactivated',
-  delete: 'Deleted', register: 'Registered', enroll: 'Enrolled', unenroll: 'Enrollment cancelled',
+  delete: 'Deleted', register: 'Registered', enroll: 'Enrolled', unenroll: 'Enrollment cancelled', nudge: 'Reminder sent',
 };
 export const TC_AUDIT_TYPE_ZH = {
   certification: '證照', teacher: '老師', course: '課程', unit: '課程單元', class: '班別', batch: '證照批次',
-  'teacher-certification': '老師證照', enrollment: '學員報名', 'enrollment-payment': '學費收費',
+  'teacher-certification': '老師證照', enrollment: '學員報名', 'enrollment-payment': '學費收費', 'enrollment-nudge': '學員催促',
 };
 export const TC_AUDIT_TYPE_EN = {
   certification: 'Certification', teacher: 'Teacher', course: 'Course', unit: 'Course unit', class: 'Class', batch: 'Certification batch',
-  'teacher-certification': 'Teacher certification', enrollment: 'Enrollment', 'enrollment-payment': 'Tuition payment',
+  'teacher-certification': 'Teacher certification', enrollment: 'Enrollment', 'enrollment-payment': 'Tuition payment', 'enrollment-nudge': 'Student reminder',
 };
 const BATCH_STATUS_EN = { preparing: 'Preparing', submitted: 'Submitted', issued: 'Issued' };
 
@@ -48,6 +48,10 @@ export function tcAuditSummaryEn(row) {
   if (row.target_type === 'enrollment-payment') {
     const cls = detail ? ` in class "${detail}"` : '';
     return `${who} updated the tuition payment record of worker ${name}${cls}`.trim();
+  }
+  if (row.target_type === 'enrollment-nudge') {
+    const what = detail === 'tuition' ? 'a tuition payment reminder' : 'a study reminder';
+    return `${who} sent ${what} to worker ${name}`.trim();
   }
   if (row.target_type === 'teacher-certification') {
     const cert = detail ? ` "${detail}"` : '';

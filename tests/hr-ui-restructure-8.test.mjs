@@ -46,11 +46,13 @@ test('改版8：「今天」以落後學員與快到期的班為主，統計卡�
   // 統計卡全撤，改小字摘要（上半部與學習明細各一行）
   assert.ok(!source.includes('statGrid') && !source.includes('statCard'), '不再有統計大卡');
   assert.equal((source.match(/const summary = pickLang\(lang,/g) || []).length, 2, '兩處統計都降為小字摘要');
-  // 學習與成績明細仍在同一分頁：篩選、只看落後、字卡、連續天數都保留
+  // 學習與成績明細仍在同一分頁：班別篩選、字卡、連續天數都保留。
+  // 「只看落後」已收斂掉：落後／未繳費／未開班只在上方專區列一次，明細不再重複同一份計算。
   const detailBlock = source.slice(source.lastIndexOf("{tab === 'today'"));
-  for (const text of ['學員學習狀況與測驗成績', '只看落後（7 天沒學習）', '字卡', '連續天數', '查看明細']) {
+  for (const text of ['學員學習狀況與測驗成績', '全部班別', '字卡', '連續天數', '查看明細']) {
     assert.ok(detailBlock.includes(text), `學習明細保留：${text}`);
   }
+  assert.ok(!source.includes('onlyLagging') && !detailBlock.includes('只看落後（7 天沒學習）'), '重複的只看落後篩選已刪');
 });
 
 // CI trigger: verify checks run against main base.

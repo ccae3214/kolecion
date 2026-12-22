@@ -16,6 +16,8 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { ensureWorkerProgressSchema } from '@/lib/hr-schema';
 import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
+import { centerScopeSql } from '@/lib/hr-tc-eligibility';
+import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 
 // 菲律賓仲介（與系統管理者）管理「底下工作者」的文件審核與進度安排；訓練中心只能更新「訓練」狀態。
 // 文件的審核、適用性切換、上傳與預覽沿用既有 API（/api/hr、/api/hr/documents）；
@@ -51,6 +53,16 @@ async function authorize(principal, workerId, { trainingCenterOk = false } = {})
   const worker = rows[0];
   if (principal.role !== 'admin' && !isTrainingCenter && Number(worker.agency_id) !== Number(principal.agency_id)) {
     return { response: NextResponse.json({ error: '只能管理所屬仲介的工作者。' }, { status: 403 }) };
+  }
+  // 第 13 項中心範圍：訓練中心只能更新本中心範圍內工作者的訓練安排；
+  // 正在其他中心班別受訓者不可見也不可改（與訓練安排名單同一套範圍）。
+  if (isTrainingCenter) {
+    const centerId = trainingCenterIdOf(principal);
+    let inScope = false;
+    try {
+      inScope = !!(await query(`SELECT 1 FROM hr_workers w WHERE w.id=$1 AND ${centerScopeSql('$2', 'w.id')}`, [workerId, centerId])).length;
+    } catch { inScope = false; }
+    if (!inScope) return { response: NextResponse.json({ error: '這位工作者正在其他訓練中心的班別受訓，不可更新他的訓練安排。' }, { status: 403 }) };
   }
   return { worker, isAdmin: principal.role === 'admin' };
 }

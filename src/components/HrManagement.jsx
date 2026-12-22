@@ -472,7 +472,15 @@ export default function HrManagement({ actor }) {
       if (action === 'workerProgress') window.setTimeout(() => document.getElementById('drawer-process')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
     };
     window.addEventListener('hr:open-case-target', openCaseTarget);
-    return () => window.removeEventListener('hr:open-case-target', openCaseTarget);
+    // 訓練中心工作區（管理員代入）點學員「聊天」：工作區本身沒有聊天分頁，通知這裡切到聊天頁再開房。
+    const openAdminChatRoom = event => {
+      const roomId = Number(event.detail?.roomId);
+      if (!Number.isSafeInteger(roomId) || roomId < 1) return;
+      setActive('chat');
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('hr:open-chat-room', { detail: { roomId } })), 250);
+    };
+    window.addEventListener('hr:admin-open-chat-room', openAdminChatRoom);
+    return () => { window.removeEventListener('hr:open-case-target', openCaseTarget); window.removeEventListener('hr:admin-open-chat-room', openAdminChatRoom); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openPendingDocuments 只用 setState，依 data 重註冊即可
   }, [data]);
 

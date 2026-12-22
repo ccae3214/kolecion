@@ -50,9 +50,10 @@ test('資料表有收費欄位，新報名預設未收費', () => {
   assert.match(schema, /amount_paid NUMERIC\(12,2\)/);
 });
 
-test('只有系統管理者能記錄收費；訓練中心會員被擋', () => {
+test('第 4 項：訓練中心可記錄自己班級學員收費，跨中心 403、記操作紀錄', () => {
   assert.match(route, /if \(resource === 'enrollment-payment'\) return await updatePayment\(ctx, body\);/);
-  assert.match(route, /if \(ctx\.self\) throw new Refuse\('只有系統管理者可以記錄學費收費。', 403\)/);
+  assert.doesNotMatch(route, /只有系統管理者可以記錄學費收費/);
+  assert.match(route, /scope\(ctx, row\.center_id\); \/\/ 訓練中心只能記錄自己班級的收費，跨中心 403/);
   assert.match(route, /resource: 'enrollment-payment'/);
 });
 
@@ -68,14 +69,15 @@ test('工人訓練頁：未收費不顯示「開始學習」，並有三語說�
   assert.match(workerUi, /Hindi pa natatanggap ang bayad/);
 });
 
-test('管理者畫面：顯示收費狀態，只有管理者看得到「收費紀錄」按鈕', () => {
-  assert.match(ui, /\{!self && <button[^>]*onClick=\{\(\) => paymentModal\(item\)\}>收費紀錄<\/button>\}/);
+test('畫面：顯示收費狀態，管理者與訓練中心都看得到「收費紀錄」按鈕', () => {
+  assert.doesNotMatch(ui, /\{!self && <button[^>]*paymentModal/);
+  assert.match(ui, /<button type="button" className=\{styles\.smallButton\} disabled=\{saving\} onClick=\{\(\) => paymentModal\(item\)\}>收費紀錄<\/button>/);
   assert.match(ui, /isPaid\(item\) \? '已收費' : '未收費'/);
 });
 
 test('新增的畫面文字與錯誤訊息都有英文翻譯', () => {
   for (const text of ['已收費', '未收費', '收費紀錄', '收費狀態', '已收費（可上課）', '未收費（不能上課）', '收到的金額', '收費日期', '收費方式', '現金', '銀行轉帳', '已記錄收費', '已改為未收費',
-    '請選擇已收費或未收費。', '收到的金額必須是 0 以上的數字。', '請輸入收到的金額。', '收費日期格式不正確。', '只有系統管理者可以記錄學費收費。', '找不到這筆報名。',
+    '請選擇已收費或未收費。', '收到的金額必須是 0 以上的數字。', '請輸入收到的金額。', '收費日期格式不正確。', '找不到這筆報名。',
     '尚未收到學費，收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。']) {
     assert.ok(TRAINING_CENTER_EN[text], `missing English translation: ${text}`);
   }

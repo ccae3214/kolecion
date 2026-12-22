@@ -2452,4 +2452,22 @@ export const TL_DICTIONARY = {
   "Restored your unsent draft. It will be cleared after you submit; the photo is not saved in the draft.": "Naibalik ang hindi pa naisumiteng draft. Mabubura ito pagkatapos mong isumite; hindi sine-save ang larawan sa draft.",
   "Restored your unsent draft. It will be cleared after you submit; the password is not saved in the draft.": "Naibalik ang hindi pa naisumiteng draft. Mabubura ito pagkatapos mong isumite; hindi sine-save ang password sa draft.",
   "The teacher must hold the certification for this course. Course, teacher and capacity are prefilled from the previous class, and the end date is estimated from its length. You can change them all.": "Dapat may certification ang guro para sa kursong ito. Ang kurso, guro at capacity ay prefilled mula sa nakaraang klase, at ang petsa ng pagtatapos ay tinataya mula sa haba nito. Maaari mong baguhin ang lahat.",
+  // 訓練中心批次報名／待補清單（第 4／13 項）
+  "Workers (select multiple)": "Mga manggagawa (maraming puwedeng piliin)",
+  "No workers are available to enroll right now.": "Walang manggagawang maaaring i-enroll sa ngayon.",
+  "Documents still needed": "Mga dokumentong kulang pa",
+  "Required documents still missing for enrolled students. They disappear from this list once approved. Missing documents do not block enrollment or studying, but please keep following up.": "Mga kinakailangang dokumentong kulang pa ng mga naka-enroll na estudyante. Mawawala sila sa listahang ito kapag naaprubahan. Hindi hinahadlangan ng kulang na dokumento ang enrollment o pag-aaral, pero pakisundan pa rin.",
+  "The instructor must hold the certification for this course. Teachers whose certification has expired or is inactive cannot be assigned to teach.": "Dapat hawak ng guro ang sertipikasyon para sa kursong ito. Hindi maaaring italaga sa pagtuturo ang mga gurong nag-expire o hindi aktibo ang sertipikasyon.",
+  "This roster uses the same eligibility and center scope as class enrollment: every worker can be enrolled, missing required documents stay listed without blocking enrollment, and workers currently training at another center do not appear here. Select workers, choose a class, and enroll them in one batch.": "Pareho ang eligibility at saklaw ng center ng listahang ito at ng enrollment sa klase: lahat ng manggagawa ay maaaring i-enroll, mananatiling nakalista ang mga kulang na dokumento nang hindi hinahadlangan ang enrollment, at hindi lumalabas dito ang mga kasalukuyang nagsasanay sa ibang center. Pumili ng mga manggagawa, pumili ng klase, at i-enroll sila nang sabay-sabay.",
+  "Enroll into class": "I-enroll sa klase",
+  "Please select a class": "Pumili ng klase",
+  "No classes yet. Create a class under \"Classes\" first.": "Wala pang klase. Gumawa muna ng klase sa \"Classes\".",
+  "Select to enroll": "Piliin para i-enroll",
+  "Preliminary review not passed": "Hindi pa pumapasa sa paunang pagsusuri",
+  "Preliminary review passed": "Pumasa sa paunang pagsusuri",
+  "No workers are available to schedule for training right now.": "Walang manggagawang maaaring i-schedule para sa training sa ngayon.",
+  "You can enroll at most 200 workers at a time.": "Hanggang 200 manggagawa lang ang maaaring i-enroll nang sabay.",
+
+  "This role can only view workers within the scope of this center (workers currently training at another center are not shown). It does not access agency, employer, or case data. Send \"member type\" to the official LINE account to view the training center menu.": "Makikita lang ng role na ito ang mga manggagawang saklaw ng center na ito (hindi ipinapakita ang mga kasalukuyang nagsasanay sa ibang center). Hindi nito maa-access ang datos ng ahensya, employer, o kaso. Ipadala ang \"member type\" sa opisyal na LINE account para makita ang menu ng training center.",
+
 };

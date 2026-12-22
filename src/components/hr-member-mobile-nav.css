@@ -245,6 +245,11 @@ body .hr-member-shell .hr-member-header-with-reminders::after { display: none; }
 body .hr-member-shell .hr-member-card.tc-roster-card { width: 100%; min-width: 0; box-sizing: border-box; }
 body .hr-member-shell .tc-roster-wrap { overflow-x: auto; }
 body .hr-member-shell .tc-roster .tc-label { display: none; }
+body .hr-member-shell .tc-roster-enroll { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
+body .hr-member-shell .tc-roster-enroll label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+body .hr-member-shell .tc-roster-enroll select { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font: inherit; }
+body .hr-member-shell .tc-roster-enroll button { min-height: 40px; padding: 6px 16px; border: 0; border-radius: 9px; background: var(--g-700, #176b54); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+body .hr-member-shell .tc-roster-enroll button:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (max-width: 700px) {
   body .hr-member-shell .tc-roster-wrap { overflow: visible; }

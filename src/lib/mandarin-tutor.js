@@ -40,7 +40,7 @@ const byLevel = {
   A2: BAND_A_POOL.slice(0, LEVEL_SIZES.A2).map((c) => toCard(c, 'A2')),
 };
 
-export const TUTOR_WORDS = [...byLevel.N1, ...byLevel.N2, ...byLevel.A1, ...byLevel.A2];
+const TUTOR_WORDS = [...byLevel.N1, ...byLevel.N2, ...byLevel.A1, ...byLevel.A2];
 
 export function getTutorWords(level) {
   return TUTOR_WORDS.filter((item) => item.level === level);
@@ -63,28 +63,6 @@ export function scoreTutorQuiz(questions = [], answers = {}) {
   questions.forEach((q, i) => { if (answers[i] === q.answer) correct += 1; });
   const percent = total ? Math.round((correct / total) * 100) : 0;
   return { total, correct, percent, passed: percent >= 60 };
-}
-
-export function buildMockExam(level, { random = Math.random } = {}) {
-  const words = getTutorWords(level);
-  const meaningQs = buildTutorQuiz(words, { count: 6, optionCount: 4, random, types: ['meaning'] }).map((q) => ({ ...q, type: 'meaning', promptZh: `「${q.zh}」的意思是什麼？`, promptEn: `What does "${q.zh}" mean?`, promptTl: `Ano ang ibig sabihin ng "${q.zh}"?` }));
-  const sentencePool = words.filter((w) => w.sentence?.zh);
-  const sentenceQs = [...sentencePool].sort(() => random() - 0.5).slice(0, 4).map((w) => {
-    const wrong = [...sentencePool].filter((x) => x.id !== w.id).sort(() => random() - 0.5).slice(0, 3).map((x) => x.sentence.en);
-    const options = [...wrong, w.sentence.en].sort(() => random() - 0.5);
-    return {
-      id: `${w.id}-s`,
-      type: 'sentence',
-      zh: w.sentence.zh,
-      pinyin: w.sentence.pinyin,
-      promptZh: `這句話「${w.sentence.zh}」的意思是？`,
-      promptEn: `What does this sentence mean?`,
-      promptTl: `Ano ang ibig sabihin ng pangungusap na ito?`,
-      answer: w.sentence.en,
-      options,
-    };
-  });
-  return [...meaningQs, ...sentenceQs].sort(() => random() - 0.5).map((q, i) => ({ ...q, no: i + 1 }));
 }
 
 export const SELF_INTRO_TEMPLATES = [

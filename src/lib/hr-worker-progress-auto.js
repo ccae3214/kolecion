@@ -79,7 +79,8 @@ export function deriveAutoSteps({ documents = [], caseCreatedAt = [], classes = 
 // requirements：{ worker_id, name, required, applicable, status }；
 // approvedAtByRequirement：Map(requirementId → 核准時間)；
 // approvalDateByCase：Map(caseId → 核准函發文日)。
-export function applyAutoToCaseSteps({ steps = [], cases = [], requirements = [], approvedAtByRequirement = new Map(), approvalDateByCase = new Map() } = {}) {
+// classesByWorker：Map(workerId → [{ start, end }]) 報名班別日期，案件層 training 步驟自動帶入（第 9 項）。
+export function applyAutoToCaseSteps({ steps = [], cases = [], requirements = [], approvedAtByRequirement = new Map(), approvalDateByCase = new Map(), classesByWorker = new Map() } = {}) {
   const caseById = new Map(cases.map(item => [Number(item.id), item]));
   const stepsByCase = new Map();
   for (const step of steps) {
@@ -97,6 +98,7 @@ export function applyAutoToCaseSteps({ steps = [], cases = [], requirements = []
         .filter(item => Number(item.worker_id) === workerId)
         .map(item => ({ ...item, approved_at: approvedAtByRequirement.get(Number(item.id)) || null })),
       caseCreatedAt: cases.filter(item => Number(item.worker_id) === workerId).map(item => item.created_at),
+      classes: classesByWorker.get(workerId) || [],
       medicalOn: medical?.completed_on || '',
       approvalDate: approvalDateByCase.get(caseId) || '',
     }));

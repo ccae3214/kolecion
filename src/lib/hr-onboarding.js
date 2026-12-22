@@ -96,7 +96,7 @@ export const TOURS = {
     { target: '[data-tour="tc-tab-today"]', title: T('今天', 'Today'),
       body: T('先看落後學員，再看近 60 天的開訓、考證、取證日程與老師證照到期提醒；學員學習狀況與測驗成績也在這一頁。', 'Start with students who are behind schedule, then see upcoming training, exam, and certificate dates in the next 60 days plus teacher certification expiry reminders. Student learning progress and quiz scores are on this page too.') },
     { target: '[data-tour="tc-tab-learners"]', title: T('學員', 'Students'),
-      body: T('學員報名把工作者排進班別；訓練安排看文件已備齊、等待訓練的工作者，兩者用上方子分頁切換。', 'Student enrollment puts workers into classes; the training schedule lists workers whose documents are ready and who are waiting for training. Switch between them with the sub-tabs above.') },
+      body: T('學員報名可勾選多位工作者一次排進班別並記錄收費；訓練安排與報名使用同一份名單，可直接勾選批次報名，缺文件會持續顯示待補清單。兩者用上方子分頁切換。', 'Student enrollment lets you select several workers at once, put them into a class, and record tuition payments. The training schedule uses the same roster — select workers there to batch-enroll them, and missing documents stay listed. Switch between them with the sub-tabs above.') },
     { target: '[data-tour="tc-tab-chat"]', title: T('聊天', 'Chat'),
       body: T('在這裡和學員、他們的仲介與管理團隊聯絡。', 'Contact students, their agencies and the management team here.') },
     { target: '[data-tour="tc-tab-classGroups"]', title: T('班別', 'Classes'),

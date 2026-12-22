@@ -22,6 +22,7 @@ import { ensureEmployerLogSchema } from '@/lib/hr-employer-log';
 import { ensureLineLanguageSyncSchema } from '@/lib/hr-line-language-sync';
 import { ensureLogTable as ensureExpiryReminderLog } from '@/lib/hr-expiry-reminders-store';
 import { ensureScheduleLogTable } from '@/lib/hr-schedule-reminders-store';
+import { ensureTcReminderLogTable } from '@/lib/hr-tc-reminders-store';
 import { ensurePushSchema } from '@/lib/hr-call-notify-store';
 import { ensureLineHandoffSchema } from '@/lib/hr-line-handoff-store';
 import { ensurePasswordResetSchema } from '@/lib/hr-password-reset-store';
@@ -67,6 +68,7 @@ export const MIGRATION_STEPS = [
   ['line-language-sync', () => ensureLineLanguageSyncSchema()],
   ['expiry-reminder-log', () => ensureExpiryReminderLog()],
   ['schedule-reminder-log', () => ensureScheduleLogTable()],
+  ['tc-reminder-log', () => ensureTcReminderLogTable()],
   ['push-subscriptions', () => ensurePushSchema()],
   ['line-handoff', () => ensureLineHandoffSchema()],
   ['password-reset', () => ensurePasswordResetSchema()],

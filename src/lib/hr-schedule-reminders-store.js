@@ -4,6 +4,7 @@ import { taipeiToday } from '@/lib/hr-expiry-reminders';
 import { notifyMembersWeb } from '@/lib/hr-web-notify';
 import { buildScheduleItems, inReminderWindow, scheduleMessage, scheduleModeFrom } from '@/lib/hr-schedule-reminders';
 import { migrateOnce } from './migrate-once.js';
+import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
 
 const STEP_KEYS = ['medical', 'pdos', 'owwa'];
 
@@ -103,7 +104,7 @@ export function startScheduleReminderJob({ intervalMs = 30 * 60 * 1000, firstDel
   const runOnce = async () => {
     if (running) return;
     running = true;
-    try { await sendTodayScheduleReminders(); } catch (error) { console.error('hr_schedule_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
+    try { await sendTodayScheduleReminders(); await sendTcReminders(); } catch (error) { console.error('hr_schedule_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
   };
   globalThis.__hrScheduleReminderJob = { first: setTimeout(runOnce, firstDelayMs), repeat: setInterval(runOnce, intervalMs) };
   globalThis.__hrScheduleReminderJob.first.unref?.();

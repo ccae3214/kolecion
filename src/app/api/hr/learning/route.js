@@ -7,6 +7,8 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
 import { learningStreak, earnedBadges, taipeiDate } from '@/lib/hr-learning-streak';
+import { assignUnitVocabularyReview } from '@/lib/hr-tc-quiz-review';
+import { notifyTcQuizFailedToCenter } from '@/lib/hr-member-notices';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeLearningUnit, describeQuiz } from '@/lib/hr-worker-log-core';
 export const runtime = 'nodejs';
@@ -161,7 +163,7 @@ export async function POST(request) {
   if (!validId(body?.unitId) || (isQuiz ? !quiz : typeof body?.completed !== 'boolean')) return fail('資料格式不正確。');
   try {
     await ensureTrainingCenterSchema();
-    const unit = (await query('SELECT id, course_id, name, name_en FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
+    const unit = (await query('SELECT id, course_id, center_id, name, name_en, vocabulary FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
     // 單元所屬課程必須是這位工人已報名的課程。
     if (unit && !(await readableCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) return fail(UNPAID_MESSAGE, 402);
     if (!unit || !(await readableCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
@@ -171,7 +173,25 @@ export async function POST(request) {
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'quiz', targetName: unit.name,
         entry: describeQuiz({ name: unit.name, nameEn: unit.name_en, correct: quiz.correct, total: quiz.total, passed: quiz.passed }) });
       await recordActivity(ctx.workerId, 'quiz', unit.id);
-      return NextResponse.json({ ok: true, quiz });
+      // 測驗閉環（第 11 項）：不及格自動派該單元詞彙複習（字卡到期拉回 SRS），並通知訓練中心／老師。
+      // 通知節流：同一學員同一單元 24 小時內只通知一次（連續重考不洗版）；派複習每次都拉回（冪等）。
+      let reviewAssigned = 0;
+      if (!quiz.passed) {
+        try {
+          reviewAssigned = await assignUnitVocabularyReview(pool, ctx.workerId, unit);
+          const [stats] = await query(`SELECT COUNT(*)::int AS attempts,
+              COUNT(*) FILTER (WHERE NOT passed AND created_at >= NOW() - INTERVAL '24 hours')::int AS recent_fails
+            FROM hr_tc_quiz_results WHERE worker_id=$1 AND unit_id=$2`, [ctx.workerId, unit.id]);
+          if ((stats?.recent_fails || 0) <= 1) {
+            const [worker] = await query('SELECT name FROM hr_workers WHERE id=$1', [ctx.workerId]);
+            await notifyTcQuizFailedToCenter({
+              centerId: unit.center_id, workerName: worker?.name || '', unitName: unit.name,
+              percent: quiz.percent, attempts: stats?.attempts || 1, reviewCount: reviewAssigned,
+            });
+          }
+        } catch (error) { console.error('hr_tc_quiz_review_failed', error?.code || error?.name || 'Error'); }
+      }
+      return NextResponse.json({ ok: true, quiz, reviewAssigned });
     }
     // 只有真的改變了進度才記一筆（重複按「已讀」不會重複記錄）。
     const changed = body.completed

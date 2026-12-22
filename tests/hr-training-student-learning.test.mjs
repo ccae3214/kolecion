@@ -77,7 +77,7 @@ test('畫面：「今天」分頁含學習與成績明細，工作者才記錄�
   const nav = await read('../src/lib/hr-training-center-nav.js');
   assert.match(nav, /\{ id: 'today', label: '今天'/);
   assert.match(ui, /tab === 'today'/);
-  assert.match(ui, /buildStudentProgress\(\{ classes: shown, enrollments, units, progress: data\.progress \|\| \[\], quizzes: data\.quizzes \|\| \[\], flashcards: data\.flashcards \|\| \[\], activity: data\.activity \|\| \[\] \}\)/);
+  assert.match(ui, /buildStudentProgress\(\{ classes: shown, enrollments, units, progress: data\.progress \|\| \[\], quizzes: data\.quizzes \|\| \[\], flashcards: data\.flashcards \|\| \[\], activity: data\.activity \|\| \[\], attendance \}\)/);
   const learning = await read('../src/components/HrWorkerLearning.jsx');
   assert.match(learning, /onResult=\{data\.readOnly \? undefined : result => recordQuiz\(unit, result\)\}/);
   const quiz = await read('../src/components/HrUnitQuiz.jsx');

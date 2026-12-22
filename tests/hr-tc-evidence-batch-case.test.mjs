@@ -16,7 +16,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 // ---- 第 7 項：結訓證據只警告不擋、風險排序 ----
 test('證據門檻：單元完成率與測驗通過率，未達標列原因；無單元不警告', () => {
-  assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60 });
+  assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 });
   assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 5, quizPassedUnits: 3 }).met, true);
   const low = learningEvidence({ total_units: 10, done_units: 5, quiz_taken_units: 0, quiz_passed_units: 0 });
   assert.equal(low.met, false);

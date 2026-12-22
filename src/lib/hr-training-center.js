@@ -199,5 +199,47 @@ export function ensureTrainingCenterSchema() {
       confirmed_by TEXT NOT NULL DEFAULT '',
       confirmed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    // 出席記錄（第 16 項）：老師／中心人員逐日點名，一位學員在一個班別一天一列。
+    // 以 class_id＋worker_id 記錄（不綁 enrollment，取消報名後出席紀錄仍保留供查核）；
+    // recorded_by_member_id 是點名者會員（管理者代入時為管理者會員或 NULL），recorded_by 存顯示名稱留痕。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_attendance (
+      id BIGSERIAL PRIMARY KEY,
+      class_id BIGINT NOT NULL REFERENCES hr_tc_classes(id) ON DELETE CASCADE,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      session_date DATE NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('present','absent','late','leave')),
+      note TEXT NOT NULL DEFAULT '',
+      recorded_by_member_id BIGINT,
+      recorded_by TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(class_id, worker_id, session_date)
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_attendance_class_date ON hr_tc_attendance(class_id, session_date)');
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_attendance_worker ON hr_tc_attendance(worker_id)');
+    // 結業證書（第 16 項）：一筆報名一張證書（UNIQUE enrollment_id，重複發證回傳既有、不換號）；
+    // certificate_no 是中心自己的結業證書編號（UNIQUE(center_id, certificate_no) 防重複），
+    // batch_certificate_no 快照批次個人證書編號（hr_tc_batch_students.certificate_no，有才填），兩號並列銜接。
+    // 姓名／課程／班別日期／中心名稱發證時快照，之後改名不影響已發證書內容。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_certificates (
+      id BIGSERIAL PRIMARY KEY,
+      enrollment_id BIGINT NOT NULL UNIQUE REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
+      center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,
+      class_id BIGINT NOT NULL REFERENCES hr_tc_classes(id) ON DELETE CASCADE,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      certificate_no TEXT NOT NULL,
+      batch_certificate_no TEXT NOT NULL DEFAULT '',
+      student_name TEXT NOT NULL,
+      course_name TEXT NOT NULL DEFAULT '',
+      certification_name TEXT NOT NULL DEFAULT '',
+      class_name TEXT NOT NULL DEFAULT '',
+      center_name TEXT NOT NULL DEFAULT '',
+      training_start_date DATE,
+      training_end_date DATE,
+      issued_by TEXT NOT NULL DEFAULT '',
+      issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(center_id, certificate_no)
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_completion_certificates_worker ON hr_tc_completion_certificates(worker_id)');
   });
 }

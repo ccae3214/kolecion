@@ -85,6 +85,37 @@ export async function GET(request) {
         knownCards: cards[0]?.known || 0, totalUnits: totals[0]?.n || 0 };
       return NextResponse.json({ ...stats, badges: earnedBadges(stats) });
     }
+    // 學員自己的出席率與結業證書（第 16 項）：只回傳本人報名的班別，別人的一律不給。
+    if (params.get('attendance')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
+      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id,
+          COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
+          COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
+          cert.certificate_no, cert.batch_certificate_no, cert.student_name, cert.course_name,
+          cert.certification_name, cert.class_name, cert.center_name,
+          to_char(cert.training_start_date,'YYYY-MM-DD') AS training_start_date,
+          to_char(cert.training_end_date,'YYYY-MM-DD') AS training_end_date, cert.issued_at
+        FROM hr_tc_enrollments e
+        LEFT JOIN (SELECT class_id, worker_id,
+            COUNT(*) FILTER (WHERE status='present') AS present,
+            COUNT(*) FILTER (WHERE status='absent') AS absent,
+            COUNT(*) FILTER (WHERE status='late') AS late,
+            COUNT(*) FILTER (WHERE status='leave') AS leave
+          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          ON a.class_id=e.class_id AND a.worker_id=e.worker_id
+        LEFT JOIN hr_tc_completion_certificates cert ON cert.enrollment_id=e.id
+        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
+      return NextResponse.json({ enrollments: rows.map(row => ({
+        enrollmentId: row.enrollment_id, classId: row.class_id,
+        attendance: { present: row.present, absent: row.absent, late: row.late, leave: row.leave },
+        certificate: row.certificate_no ? {
+          certificateNo: row.certificate_no, batchCertificateNo: row.batch_certificate_no || '',
+          studentName: row.student_name, courseName: row.course_name, certificationName: row.certification_name,
+          className: row.class_name, centerName: row.center_name,
+          trainingStartDate: row.training_start_date, trainingEndDate: row.training_end_date, issuedAt: row.issued_at,
+        } : null,
+      })) });
+    }
     const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
     if (!course) return (await unpaidEnrollment(ctx, courseId)) ? fail(UNPAID_MESSAGE, 402) : fail('找不到這門課程，或您沒有報名這門課程。', 404);

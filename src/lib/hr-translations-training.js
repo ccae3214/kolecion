@@ -422,6 +422,18 @@ export const TRAINING_CENTER_EN = {
   '考證結果': 'Exam result',
   '證書編號': 'Certificate no.',
   '已記錄考證結果': 'Exam result recorded',
+  // 出席與結訓證書（第 16 項）
+  '出席率': 'Attendance rate',
+  '出席狀態': 'Attendance status',
+  '點名': 'Attendance',
+  '出席': 'Present',
+  '缺席': 'Absent',
+  '遲到': 'Late',
+  '請假': 'On leave',
+  '尚無紀錄': 'No records',
+  '發結業證書': 'Issue certificate',
+  '下載證書': 'Download certificate',
+  '下載結業證書': 'Download certificate',
   '這個班別還沒有學員報名': 'No students are enrolled in this class yet',
 };
 

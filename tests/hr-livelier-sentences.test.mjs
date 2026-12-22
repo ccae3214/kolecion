@@ -32,17 +32,32 @@ test('字卡例句與 master 連結的例句一致（改 master 後要跑 build-
   }
 });
 
-test('DB 更新：只更新仍是舊版內容的預設課程單元', async () => {
-  const { refreshDefaultCourseContent, DEFAULT_COURSE_NAME } = await import('../src/lib/hr-tc-course-refresh-store.js');
+test('DB 更新：只更新仍是舊版內容的預設課程單元，跑完寫水位', async () => {
+  const { refreshDefaultCourseContent, DEFAULT_COURSE_NAME, COURSE_REFRESH_WATERMARK_KEY, COURSE_REFRESH_VERSION } =
+    await import('../src/lib/hr-tc-course-refresh-store.js');
   const { COURSE_CONTENT_REFRESH } = await import('../src/lib/hr-tc-course-content-refresh.js');
   assert.equal(COURSE_CONTENT_REFRESH.length, 23);
   const calls = [];
-  const pool = { query: async (sql, params) => { calls.push({ sql, params }); return { rowCount: 1 }; } };
-  const updated = await refreshDefaultCourseContent(pool);
+  const client = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      if (/FROM hr_migration_watermarks/.test(sql)) return { rows: [], rowCount: 0 };
+      return { rows: [], rowCount: /^UPDATE/.test(sql.trim()) ? 1 : 0 };
+    },
+    release: () => {},
+  };
+  const updated = await refreshDefaultCourseContent({ connect: async () => client });
   assert.equal(updated, 23);
-  for (const call of calls) {
+  const updates = calls.filter(call => /^UPDATE/.test(call.sql.trim()));
+  assert.equal(updates.length, 23);
+  for (const call of updates) {
     assert.match(call.sql, /u\.examples = \$4 AND u\.dialogue = \$6/);
     assert.equal(call.params[0], DEFAULT_COURSE_NAME);
     assert.ok(call.params[2] !== call.params[3] || call.params[4] !== call.params[5]);
   }
+  const watermark = calls.find(call => /INSERT INTO hr_migration_watermarks/.test(call.sql));
+  assert.ok(watermark, '跑完要寫水位，之後啟動不再重跑');
+  assert.deepEqual(watermark.params.slice(0, 2), [COURSE_REFRESH_WATERMARK_KEY, COURSE_REFRESH_VERSION]);
+  assert.equal(calls[0].sql, 'BEGIN');
+  assert.equal(calls.at(-1).sql, 'COMMIT');
 });

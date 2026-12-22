@@ -3,12 +3,13 @@
 // 催促紀錄存在 hr_tc_nudges（見 hr-training-center schema），畫面顯示已催次數與上次催促時間。
 import { query } from '@/lib/db';
 import { notifyMembersWeb } from '@/lib/hr-web-notify';
-import { tuitionDueText } from '@/lib/hr-tc-payment';
+import { tuitionDueText, paymentInstructionsText } from '@/lib/hr-tc-payment';
 
 export const NUDGE_KINDS = ['lagging', 'tuition'];
 
 // 一則催促通知的三語文字（第一行是標題，收件匣與推播共用）。
-// row: { class_name, course_name, center_name, fee, currency, training_start_date }
+// row: { class_name, course_name, center_name, fee, currency, training_start_date, payment_instructions }
+// 催繳文案帶入中心填的繳費方式（payment_instructions）；中心沒填就維持「請聯絡訓練中心」，不編造帳號。
 export function nudgeNoticeText(kind, row, language, today) {
   const cls = row?.class_name || '';
   const course = row?.course_name || '';
@@ -17,16 +18,23 @@ export function nudgeNoticeText(kind, row, language, today) {
   if (kind === 'tuition') {
     const { amountText, deadlineText } = tuitionDueText(
       { fee: row?.fee, currency: row?.currency, startDate: row?.training_start_date, today }, language);
+    const howToPay = paymentInstructionsText(row?.payment_instructions, language);
     const lines = {
       zh: ['💰 學費繳費提醒', `你報名的訓練課程尚未收到學費${where ? `（${where}）` : ''}。`,
-        amountText ? `應繳金額：${amountText}。` : '', deadlineText,
-        '收到學費後才能開始上課。如已繳費或有疑問，請聯絡訓練中心或 Kolecion。'],
+        amountText ? `應繳金額：${amountText}。` : '', deadlineText, howToPay,
+        howToPay
+          ? '繳費後請通知訓練中心確認，收到學費後才能開始上課。如已繳費或有疑問，請聯絡訓練中心或 Kolecion。'
+          : '收到學費後才能開始上課。如已繳費或有疑問，請聯絡訓練中心或 Kolecion。'],
       en: ['💰 Tuition payment reminder', `We have not received the tuition for your training course${where ? ` (${where})` : ''} yet.`,
-        amountText ? `Amount due: ${amountText}.` : '', deadlineText,
-        'You can start studying once the tuition is received. If you have already paid or have questions, please contact the training center or Kolecion.'],
+        amountText ? `Amount due: ${amountText}.` : '', deadlineText, howToPay,
+        howToPay
+          ? 'After paying, please let the training center know so they can confirm. You can start studying once the tuition is received. If you have already paid or have questions, please contact the training center or Kolecion.'
+          : 'You can start studying once the tuition is received. If you have already paid or have questions, please contact the training center or Kolecion.'],
       tl: ['💰 Paalala sa bayad sa matrikula', `Hindi pa namin natatanggap ang bayad para sa iyong training course${where ? ` (${where})` : ''}.`,
-        amountText ? `Halagang babayaran: ${amountText}.` : '', deadlineText,
-        'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Kung nakabayad ka na o may tanong, makipag-ugnayan sa training center o sa Kolecion.'],
+        amountText ? `Halagang babayaran: ${amountText}.` : '', deadlineText, howToPay,
+        howToPay
+          ? 'Pagkatapos magbayad, ipagbigay-alam sa training center para makumpirma nila. Makakapagsimulang mag-aral kapag natanggap na ang bayad. Kung nakabayad ka na o may tanong, makipag-ugnayan sa training center o sa Kolecion.'
+          : 'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Kung nakabayad ka na o may tanong, makipag-ugnayan sa training center o sa Kolecion.'],
     }[language] || [];
     return lines.filter(Boolean).join('\n');
   }

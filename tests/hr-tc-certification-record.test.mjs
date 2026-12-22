@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   CERT_RECORD_STATUSES, recordStatusFromBatch, caseStatusFromRecord, recordStatusFromCaseStatus,
-  deriveCertification, deriveClassIssueDate,
+  deriveCertification, deriveClassIssueDate, certificationRecordsWithoutBatchEntry,
   upsertCertificationRecord, syncBatchCertificationRecords, syncCavCertificationRecord,
   syncManualCertificationRecord, projectCertificationRecordsToCases,
 } from '../src/lib/hr-certification-record.js';
@@ -185,4 +185,61 @@ test('更正 API 與 UI：權限不放寬、退回必填原因、記操作紀錄
   assert.match(hrRoute, /syncManualCertificationRecord\(pool, owner\[0\]\.worker_id/);
   assert.match(hrRoute, /training_certification_source/);
   assert.match(hrRoute, /certificate_issue_source/);
+});
+
+test('非批次來源入口：批次名單外紀錄全挑出（CAV／手動／案件／移出名單／批次已刪），名單內不重複列', () => {
+  const batches = [
+    { id: 3, class_id: 5, has_roster: true },
+    { id: 4, class_id: 6, has_roster: false },
+  ];
+  const batchStudents = [{ batch_id: 3, worker_id: 7 }];
+  const enrollments = [{ class_id: 6, worker_id: 8 }, { class_id: 5, worker_id: 9 }];
+  const records = [
+    { id: 1, worker_id: 7, batch_id: 3, source: 'batch' },
+    { id: 2, worker_id: 8, batch_id: 4, source: 'backfill_batch' },
+    { id: 3, worker_id: 9, batch_id: null, source: 'cav_document' },
+    { id: 4, worker_id: 9, batch_id: null, source: 'manual' },
+    { id: 5, worker_id: 10, batch_id: null, source: 'case_certification' },
+    { id: 6, worker_id: 11, batch_id: null, source: 'backfill_cav' },
+    { id: 7, worker_id: 12, batch_id: null, source: 'backfill_manual' },
+    { id: 8, worker_id: 13, batch_id: null, source: 'backfill_case' },
+    // 已移出批次名單：batch_id 還在，但批次明細沒有他的列。
+    { id: 9, worker_id: 14, batch_id: 3, source: 'batch' },
+    // 批次已刪除：batch_id 被 SET NULL，來源仍是 batch。
+    { id: 10, worker_id: 15, batch_id: null, source: 'batch' },
+  ];
+  const other = certificationRecordsWithoutBatchEntry(records, batches, batchStudents, enrollments);
+  assert.deepEqual(other.map(row => row.id), [3, 4, 5, 6, 7, 8, 9, 10],
+    '非批次來源與名單外紀錄都要有更正入口；名單內（含舊批次全班）不重複列');
+  assert.deepEqual(certificationRecordsWithoutBatchEntry([], batches, batchStudents, enrollments), []);
+  assert.deepEqual(certificationRecordsWithoutBatchEntry(records).map(row => row.id),
+    records.map(row => row.id), '沒有批次資料時全部列出，不漏');
+});
+
+test('非批次來源 UI／API 接線：同 modal、權限不放寬、管理員看得到未歸屬紀錄、三語', async () => {
+  const workspace = await read('../src/components/HrTrainingCenterWorkspace.jsx');
+  assert.match(workspace, /certificationRecordsWithoutBatchEntry\(certificationRecords, batches, batchStudents, enrollments\)/);
+  assert.match(workspace, /其他來源取證紀錄/);
+  assert.match(workspace, /Certification records from other sources/);
+  assert.match(workspace, /Mga rekord ng sertipikasyon mula sa ibang pinagmulan/, '三語同步');
+  assert.match(workspace, /未歸屬中心/);
+  assert.match(workspace, /Not assigned to a center/);
+  assert.match(workspace, /Hindi nakatalaga sa sentro/, '三語同步');
+  // 批次學員列與其他來源清單共用同一個更正 modal（兩處呼叫 correctionModal）。
+  assert.equal((workspace.match(/onClick=\{\(\) => correctionModal\(/g) || []).length, 2,
+    '批次列與非批次清單都開同一個更正／退回 modal');
+
+  const route = await read('../src/app/api/hr/training-center/route.js');
+  // GET：中心只看本中心／本中心學員；未歸屬且未報名任何班別的紀錄只有管理員（$2=!ctx.self）看得到。
+  assert.match(route, /\$2::boolean AND r\.center_id IS NULL/);
+  assert.match(route, /\[center\.id, !ctx\.self\]/);
+  assert.match(route, /AS unassigned/);
+  // 更正 API 權限與保護不變：跨中心 403、退回必填原因、記操作紀錄、corrected_at 防同步覆寫。
+  assert.match(route, /ctx\.self && Number\(record\.center_id\) !== Number\(ctx\.centerId\) && !record\.enrolled_here/);
+  assert.match(route, /沒有權限更正其他訓練中心的取證紀錄/);
+  assert.match(route, /退回或撤銷取證必須填寫更正原因/);
+  assert.match(route, /corrected_by=\$5, correction_note=\$6, corrected_at=NOW\(\)/);
+  assert.match(route, /resource: 'certification-record'/);
+  // GET 的 Promise.all 不得有空洞（,, 會讓 attendance／completionCertificates 對錯位）。
+  assert.doesNotMatch(route, /\}\),,/);
 });

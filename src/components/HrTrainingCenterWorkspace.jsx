@@ -10,7 +10,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress, completionExceptions, strugglingStudents } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
@@ -26,6 +26,7 @@ import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-cent
 import { batchStudentCount, derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } from '@/lib/hr-form-prefill';
 import { attendanceSummary, ATTENDANCE_STATUSES } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
+import { certificationRecordsWithoutBatchEntry } from '@/lib/hr-certification-record';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -193,6 +194,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   // 證照批次展開的學員名單與個人結果編輯中狀態（第 8 項）。
   const [openBatch, setOpenBatch] = useState('');
   const [batchEdits, setBatchEdits] = useState({});
+  // 非批次來源取證紀錄的搜尋字（學員或證照名稱）。
+  const [certRecordQuery, setCertRecordQuery] = useState('');
   // 學員報名分頁的搜尋字（班別、證照、課程或學員姓名）。
   const [studentQuery, setStudentQuery] = useState('');
   // 學習預覽：用工人看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
@@ -362,6 +365,19 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       submit: values => save('PATCH', { resource: 'enrollment-payment', id: item.id, paid: values.paid === 'yes', amountPaid: values.amountPaid, currency: values.currency, paidDate: values.paidDate, method: values.method, note: values.note }, values.paid === 'yes' ? '已記錄收費' : '已改為未收費'),
     });
   };
+  // 中心繳費方式設定：學員收到催繳通知（推播／收件匣）與學員端未繳提示時會看到這裡填的內容；
+  // 未填時通知只會請學員聯絡中心。自由文字，填學員照著就能繳費的資訊即可。
+  const paymentInstructionsModal = () => setModal({
+    title: pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad'),
+    hint: pickLang(lang,
+      '學員收到學費催繳通知時會一併看到這裡填的繳費方式，未填時通知只會請學員聯絡中心。請填學員照著就能繳費的資訊，例如 GCash 號碼與戶名、銀行帳號與戶名、現金繳交地點與時間。',
+      'Students see these instructions in the tuition reminder. If left blank, the reminder only asks them to contact the center. Write what a student needs to pay, e.g. GCash number and account name, bank account, or where and when to pay cash.',
+      'Makikita ng estudyante ang mga tagubiling ito sa paalala sa bayad. Kung walang laman, sasabihin lang ng paalala na makipag-ugnayan sa sentro. Isulat ang kailangan para makabayad, hal. GCash number at pangalan ng account, bank account, o saan at kailan magbabayad ng cash.'),
+    fields: [{ name: 'paymentInstructions', label: pickLang(lang, '繳費方式', 'How to pay', 'Paano magbayad'), type: 'textarea', rows: 6, maxLength: 1000 }],
+    initial: { paymentInstructions: center.payment_instructions || '' },
+    submit: values => save('PATCH', { resource: 'center-payment-instructions', centerId, paymentInstructions: values.paymentInstructions },
+      pickLang(lang, '已儲存繳費方式', 'Payment instructions saved', 'Na-save ang paraan ng pagbabayad')),
+  });
   const enrolledIn = row => enrollments.filter(item => Number(item.class_id) === Number(row.id));
   const isFull = row => Boolean(row.capacity) && enrolledIn(row).length >= row.capacity;
   const enrollButton = row => <button type="button" className={styles.primaryButton} style={{ marginTop: 6 }} disabled={saving || !students.length || isFull(row)} onClick={() => enrollModal(row)}>報名工作者</button>;
@@ -553,7 +569,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       result: edit.result ?? row.result ?? 'pending', certificateNo: edit.certificateNo ?? row.certificate_no ?? '', note: row.note || '',
     }, '已記錄考證結果');
   };
-  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回。
+  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回；
+  // 非批次來源（CAV／手動／案件證照）與不在批次名單內的紀錄在下方「其他來源取證紀錄」列出，
+  // 沿用同一個 correctionModal 與更正 API，權限由後端驗（中心只操作自己學員、管理員可操作）。
   const certRecordOf = (batch, workerId) => certificationRecords.find(row =>
     Number(row.batch_id) === Number(batch.id) && Number(row.worker_id) === Number(workerId));
   const certStatusText = status => ({
@@ -695,6 +713,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       <div className={styles.panelHeader}><div><h2>更多</h2></div></div>
       <div style={{ display: 'grid', gap: 8, padding: '0 20px 20px' }}>
         <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={() => setTab('audit')}><ScrollText size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>操作紀錄</span><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={paymentInstructionsModal}><Wallet size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>{pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad')}{center.payment_instructions ? '' : pickLang(lang, '（尚未設定，催繳通知只會請學員聯絡中心）', ' (not set yet — reminders only ask students to contact the center)', ' (hindi pa naka-set — sasabihin lang ng paalala na makipag-ugnayan sa sentro)')}</span><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
     </section>}
 
@@ -956,6 +975,38 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         }} /> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
     </section>}
 
+    {/* 非批次來源取證紀錄：CAV 文件、手動標記、案件必備證照（與舊資料 backfill）沒有批次列，
+        以及已不在批次名單內的紀錄，統一在這裡顯示並給更正／退回入口（同一個 modal／API）。
+        後端權限：中心只能更正自己中心或在本中心就讀學員的紀錄；管理員可更正全部，
+        且管理員另外看得到未歸屬任何中心、也沒報名班別的紀錄（標「未歸屬中心」）。 */}
+    {tab === 'batches' && (() => {
+      const otherRecords = certificationRecordsWithoutBatchEntry(certificationRecords, batches, batchStudents, enrollments);
+      const cq = certRecordQuery.trim().toLowerCase();
+      const shownRecords = cq ? otherRecords.filter(record => [record.worker_name, record.certification_name, record.case_certification_name, record.certificate_no]
+        .some(part => String(part || '').toLowerCase().includes(cq))) : otherRecords;
+      return <section className={styles.panel}>
+        <div className={styles.panelHeader}><div>
+          <h2>{pickLang(lang, '其他來源取證紀錄', 'Certification records from other sources', 'Mga rekord ng sertipikasyon mula sa ibang pinagmulan')}</h2>
+          <p>{pickLang(lang,
+            '不在證照批次名單內的個人取證紀錄：CAV 文件核准、手動標記取證、案件必備證照，以及已移出批次名單的紀錄。狀態可退：按「更正／退回」改狀態（退回／撤銷必填原因），更正後不再被批次／CAV 同步覆寫，訓練狀態與案件必備證照會跟著推導。',
+            'Personal certification records that are not on a batch roster: approved CAV documents, manual certification marks, case requirements, and records removed from a batch roster. Status can retreat: use "Correct / retreat" to change it (a reason is required to retreat/revoke); corrected records are no longer overwritten by batch/CAV sync, and training status and case requirements follow.',
+            'Mga personal na rekord ng sertipikasyon na wala sa roster ng batch: aprubadong dokumento ng CAV, manwal na marka, kinakailangan ng kaso, at mga rekord na tinanggal sa roster ng batch. Maaaring bawiin ang status: gamitin ang "Iwasto / bawiin" (kinakailangan ang dahilan sa pagbawi); ang naiwastong rekord ay hindi na mapapatungan ng batch/CAV sync, at sumusunod ang status ng pagsasanay at mga kinakailangan ng kaso.')}</p>
+        </div><span className={styles.rowCount}>{pickLang(lang, `${shownRecords.length} 筆紀錄`, `${shownRecords.length} record(s)`, `${shownRecords.length} rekord`)}</span></div>
+        {otherRecords.length > 0 && <div className={styles.listToolbar}>
+          <label className={styles.searchBox}><Search size={15} aria-hidden="true" /><input type="search" value={certRecordQuery} onChange={event => setCertRecordQuery(event.target.value)} placeholder={pickLang(lang, '搜尋學員或證照名稱', 'Search student or certification', 'Maghanap ng estudyante o sertipikasyon')} aria-label={pickLang(lang, '搜尋學員或證照名稱', 'Search student or certification', 'Maghanap ng estudyante o sertipikasyon')} />{certRecordQuery && <button type="button" onClick={() => setCertRecordQuery('')} aria-label={pickLang(lang, '清除搜尋', 'Clear search', 'Burahin ang paghahanap')}><X size={14} /></button>}</label>
+        </div>}
+        {shownRecords.length ? <HrRecordTable rows={shownRecords} rowKey={record => record.id} columns={[
+          { label: pickLang(lang, '學員', 'Student', 'Estudyante'), as: 'title', cell: record => <strong translate="no">{record.worker_name}</strong> },
+          { label: pickLang(lang, '證照', 'Certification', 'Sertipikasyon'), wide: true, cell: record => <>{record.certification_name || record.case_certification_name || '—'}{record.unassigned ? <><br /><small>{pickLang(lang, '未歸屬中心', 'Not assigned to a center', 'Hindi nakatalaga sa sentro')}</small></> : null}</> },
+          { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: record => <>{certStatusText(record.status)}<br /><small>{certSourceText(record.source)}{record.corrected_at ? pickLang(lang, ' · 已更正', ' · corrected', ' · naiwasto') : ''}{record.issued_date ? ` · ${record.issued_date}` : ''}</small>{record.correction_note ? <><br /><small>{record.correction_note}</small></> : null}</> },
+          { label: pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko'), cell: record => record.certificate_no || '—' },
+        ]} actions={record => <button type="button" className={styles.smallButton} disabled={saving} onClick={() => correctionModal(record)}>{pickLang(lang, '更正／退回', 'Correct / retreat', 'Iwasto / bawiin')}</button>} />
+          : <Empty title={pickLang(lang, '沒有其他來源取證紀錄', 'No certification records from other sources', 'Walang rekord ng sertipikasyon mula sa ibang pinagmulan')} text={cq
+            ? pickLang(lang, '找不到符合搜尋的紀錄，換個關鍵字試試，或清除搜尋。', 'No records match the search. Try another keyword or clear the search.', 'Walang rekord na tugma sa paghahanap. Subukan ang ibang keyword o burahin ang paghahanap.')
+            : pickLang(lang, 'CAV 文件核准、手動標記取證或案件必備證照產生的個人取證紀錄會顯示在這裡，可在此更正／退回。', 'Personal certification records from approved CAV documents, manual marks or case requirements will appear here and can be corrected or retreated here.', 'Ang mga personal na rekord mula sa aprubadong dokumento ng CAV, manwal na marka o kinakailangan ng kaso ay lalabas dito at maaaring iwasto o bawiin dito.')} />}
+      </section>;
+    })()}
+
     {tab === 'students' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別，可勾選多位一次報名；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（訓練中心可記錄自己班級的收費），工作者才能進入學習頁上課。</p></div></div>
       {!students.length && <p className={styles.formHint}>目前沒有可報名的工作者。</p>}
@@ -969,7 +1020,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           `未繳費 ${unpaidEnrollments.length} 人 · 應收總額 ${unpaidTotalText || '—'}${unpaidNoFee ? `（${unpaidNoFee} 人課程未設定費用，未計入）` : ''}`,
           `Unpaid: ${unpaidEnrollments.length} student(s) · total due ${unpaidTotalText || '—'}${unpaidNoFee ? ` (${unpaidNoFee} student(s) in courses with no fee set, not included)` : ''}`,
           `Hindi pa bayad: ${unpaidEnrollments.length} estudyante · kabuuang babayaran ${unpaidTotalText || '—'}${unpaidNoFee ? ` (${unpaidNoFee} estudyante sa kursong walang nakatakdang bayad, hindi kasama)` : ''}`)}
-        {unpaidEnrollments.length > 0 && <> <button type="button" className={styles.smallButton} disabled={nudging === 'bulk-tuition'} onClick={() => void nudgeAllUnpaid()}>{pickLang(lang, `一鍵催繳全部未繳（${unpaidEnrollments.length} 人）`, `Remind all unpaid (${unpaidEnrollments.length})`, `Paalalahanan lahat ng hindi pa bayad (${unpaidEnrollments.length})`)}</button></>}
+        {unpaidEnrollments.length > 0 && <> <button type="button" className={styles.smallButton} disabled={nudging === 'bulk-tuition'} onClick={() => void nudgeAllUnpaid()}>{pickLang(lang, `一鍵催繳全部未繳（${unpaidEnrollments.length} 人）`, `Remind all unpaid (${unpaidEnrollments.length})`, `Paalalahanan lahat ng hindi pa bayad (${unpaidEnrollments.length})`)}</button> <button type="button" className={styles.smallButton} disabled={saving} onClick={paymentInstructionsModal}>{center.payment_instructions
+          ? pickLang(lang, '繳費方式設定', 'Payment instructions', 'Paraan ng pagbabayad')
+          : pickLang(lang, '尚未設定繳費方式，催繳通知只會請學員聯絡中心 — 現在設定', 'No payment instructions set — reminders only ask students to contact the center. Set them now', 'Walang naka-set na paraan ng pagbabayad — sasabihin lang ng paalala na makipag-ugnayan sa sentro. I-set ngayon')}</button></>}
       </p>}
       {classes.length && !shownStudentClasses.length ? <Empty title={onlyUnpaid ? pickLang(lang, '沒有未繳費學員', 'No unpaid students', 'Walang estudyanteng hindi pa bayad') : '找不到符合的班別或學員'} text={onlyUnpaid ? pickLang(lang, '所有報名學員都已繳費。', 'Every enrolled student has paid.', 'Nakabayad na ang lahat ng naka-enroll na estudyante.') : '換個關鍵字試試，或清除搜尋。'} /> : classes.length ? <HrRecordTable rows={shownStudentClasses} columns={[
         { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },

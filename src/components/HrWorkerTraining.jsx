@@ -7,7 +7,7 @@ import HrWorkerLearning from '@/components/HrWorkerLearning';
 import HrMandarinTutor from '@/components/HrMandarinTutor';
 import { useLanguage } from '@/context/LanguageContext';
 import { pickLang } from '@/lib/language';
-import { tuitionDueText } from '@/lib/hr-tc-payment';
+import { tuitionDueText, paymentInstructionsText } from '@/lib/hr-tc-payment';
 import { taipeiDate } from '@/lib/hr-learning-streak';
 import { attendanceSummary } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
@@ -121,10 +121,15 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
             // 未繳費提示顯示應繳金額與繳費期限（開課日）；課程沒設定費用就只顯示期限，不編造金額。
             const { amountText, deadlineText } = tuitionDueText(
               { fee: course.course_fee, currency: course.course_currency, startDate: course.training_start_date, today: taipeiDate() }, lang);
-            return <p><strong>{pickLang(lang, '尚未收到學費', 'Tuition not received yet', 'Hindi pa natatanggap ang bayad')}</strong>
+            // 中心有填繳費方式就直接顯示（照著繳）；沒填維持請聯絡中心，不編造帳號。
+            const howToPay = paymentInstructionsText(course.payment_instructions, lang);
+            return <><p><strong>{pickLang(lang, '尚未收到學費', 'Tuition not received yet', 'Hindi pa natatanggap ang bayad')}</strong>
               {amountText && <>{' · '}{pickLang(lang, `應繳金額：${amountText}`, `Amount due: ${amountText}`, `Halagang babayaran: ${amountText}`)}</>}
               {deadlineText && <>{' · '}{deadlineText}</>}
-              {' · '}{pickLang(lang, '收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。', 'You can start studying once the tuition is received. Please contact the training center or Kolecion.', 'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Makipag-ugnayan sa training center o sa Kolecion.')}</p>;
+              {' · '}{howToPay
+                ? pickLang(lang, '繳費後請通知訓練中心確認，收到學費後才能開始上課。', 'After paying, please let the training center know so they can confirm. You can start studying once the tuition is received.', 'Pagkatapos magbayad, ipagbigay-alam sa training center para makumpirma nila. Makakapagsimulang mag-aral kapag natanggap na ang bayad.')
+                : pickLang(lang, '收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。', 'You can start studying once the tuition is received. Please contact the training center or Kolecion.', 'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Makipag-ugnayan sa training center o sa Kolecion.')}</p>
+              {howToPay && <p style={{ whiteSpace: 'pre-wrap' }}>{howToPay}</p>}</>;
           })()}
           <div className="hr-member-table-wrap"><table><thead><tr><th>{pickLang(lang,'項目','Item','Item')}</th><th>{pickLang(lang,'日期','Date','Petsa')}</th><th>{pickLang(lang,'提醒','Reminder','Paalala')}</th></tr></thead><tbody>
             {events.map(event => {

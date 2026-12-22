@@ -66,6 +66,23 @@ export function deriveCertification(records, { caseCertificationName = '' } = {}
   };
 }
 
+// 批次學員列看不到的個人紀錄：非批次來源（CAV／手動／案件必備證照與其 backfill）
+// 沒有批次列；批次來源但學員已不在名單、或批次已刪除（batch_id 被 SET NULL）也一樣
+// 在批次明細裡沒有列。這些紀錄若不另外列出，更正／退回入口就是死的（狀態退不回去），
+// 所以畫面用這支挑出「批次明細沒有入口」的紀錄，另外給更正入口（沿用同一套 modal／API）。
+// batches／batchStudents／enrollments 是訓練中心工作區 GET 的形狀：
+// 有名單的批次以名單為準，舊批次無名單視為全班（與批次明細展開的列一致）。
+export function certificationRecordsWithoutBatchEntry(records, batches = [], batchStudents = [], enrollments = []) {
+  const shown = new Set();
+  for (const batch of batches || []) {
+    const roster = batch.has_roster
+      ? (batchStudents || []).filter(row => Number(row.batch_id) === Number(batch.id))
+      : (enrollments || []).filter(row => Number(row.class_id) === Number(batch.class_id));
+    for (const row of roster) shown.add(`${Number(batch.id)}:${Number(row.worker_id)}`);
+  }
+  return (records || []).filter(record => !shown.has(`${Number(record.batch_id)}:${Number(record.worker_id)}`));
+}
+
 // 班別取證日推導：有個人紀錄的實際發證日就以它為準（標來源 personal_records），
 // 否則顯示班別上填的預計取證日（標來源 planned），不把預計日當成已取證證據。
 export function deriveClassIssueDate({ plannedDate = '', records = [] } = {}) {

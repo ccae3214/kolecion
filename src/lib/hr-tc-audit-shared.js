@@ -14,12 +14,12 @@ export const TC_AUDIT_ACTION_EN = {
 export const TC_AUDIT_TYPE_ZH = {
   certification: '證照', teacher: '老師', course: '課程', unit: '課程單元', class: '班別', batch: '證照批次',
   'teacher-certification': '老師證照', enrollment: '學員報名', 'enrollment-payment': '學費收費', 'enrollment-nudge': '學員催促',
-  attendance: '出席點名', 'completion-certificate': '結業證書',
+  attendance: '出席點名', 'completion-certificate': '結業證書', 'center-settings': '中心設定',
 };
 export const TC_AUDIT_TYPE_EN = {
   certification: 'Certification', teacher: 'Teacher', course: 'Course', unit: 'Course unit', class: 'Class', batch: 'Certification batch',
   'teacher-certification': 'Teacher certification', enrollment: 'Enrollment', 'enrollment-payment': 'Tuition payment', 'enrollment-nudge': 'Student reminder',
-  attendance: 'Attendance', 'completion-certificate': 'Completion certificate',
+  attendance: 'Attendance', 'completion-certificate': 'Completion certificate', 'center-settings': 'Center settings',
 };
 const BATCH_STATUS_EN = { preparing: 'Preparing', submitted: 'Submitted', issued: 'Issued' };
 

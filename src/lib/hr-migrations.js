@@ -90,7 +90,8 @@ export const MIGRATION_STEPS = [
       AND (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
   }],
-  // 中文 A1 例句/對話生活化：已匯入的預設課程單元，內容仍是舊版才更新（手動編輯過的不覆蓋）。
+  // 中文 A1 例句/對話生活化（一次性）：已匯入的預設課程單元，內容仍是舊版才更新（手動編輯過的不覆蓋）；
+  // 跑完寫水位（hr_migration_watermarks），之後啟動只查水位、不再跑 UPDATE，見 hr-tc-course-refresh-store。
   ['tc-course-content-refresh', async () => {
     const updated = await refreshDefaultCourseContent(pool);
     if (updated) console.info('tc_course_content_refresh', updated);

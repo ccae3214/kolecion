@@ -145,10 +145,23 @@ export async function migrateWorkerDocuments(pool) {
     // 舊文件列改為非必要／不適用（檔案保留，不列入必要文件進度）。可重複執行。
     const hasProgress = (await client.query("SELECT to_regclass('hr_worker_progress_steps') AS name")).rows[0].name !== null;
     if (hasProgress) {
-      await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by,source)
-        SELECT worker_id,'tdos',updated_at::date,'由已核准的 TDOS 文件轉入','system','tdos_document' FROM hr_worker_documents
-        WHERE name=$1 AND status='approved' AND worker_id IS NOT NULL
-        ON CONFLICT(worker_id,step_key) DO NOTHING`, [TDOS_NAME]);
+      // source/corrected_at 是第 16 項新增欄位，ensureSchema 在本函式之後才建；
+      // 舊 schema 上先補欄位再 backfill，否則 column "source" does not exist
+      // 會讓整個啟動 migration 失敗、app 讀不到資料（2026-12-23 正式環境事故）。
+      await client.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+      await client.query('ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ');
+      // backfill 失敗只降級記錄、不擋啟動：savepoint 回滾這一小段，其餘 migration 照常提交。
+      await client.query('SAVEPOINT tdos_backfill');
+      try {
+        await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by,source)
+          SELECT worker_id,'tdos',updated_at::date,'由已核准的 TDOS 文件轉入','system','tdos_document' FROM hr_worker_documents
+          WHERE name=$1 AND status='approved' AND worker_id IS NOT NULL
+          ON CONFLICT(worker_id,step_key) DO NOTHING`, [TDOS_NAME]);
+        await client.query('RELEASE SAVEPOINT tdos_backfill');
+      } catch (error) {
+        await client.query('ROLLBACK TO SAVEPOINT tdos_backfill');
+        console.error('hr_tdos_backfill_failed', error?.code || error?.name || 'Error', error?.message || '');
+      }
     }
     const tdosRetired = await client.query(`UPDATE hr_worker_documents SET required=FALSE,applicable=FALSE,updated_at=NOW()
       WHERE name=$1 AND (required OR applicable) RETURNING worker_id`, [TDOS_NAME]);

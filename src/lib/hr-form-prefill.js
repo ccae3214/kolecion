@@ -85,8 +85,3 @@ export function newClassPrefill({ courses = [], classes = [], teacherIdsForCours
   };
 }
 
-// 證照批次辦理人數預填：該班目前報名人數（系統知道，不必手填）。
-export function batchStudentCount(enrollments, classId) {
-  if (!Array.isArray(enrollments) || !classId) return '';
-  return String(enrollments.filter(row => Number(row.class_id) === Number(classId)).length);
-}

@@ -5,7 +5,8 @@ import {
   deriveTrainingStatus, learningEvidence, completionRisk, COMPLETION_EVIDENCE_THRESHOLDS,
 } from '../src/lib/hr-training-auto-status.js';
 import { buildStudentProgress, completionExceptions, strugglingStudents } from '../src/lib/hr-tc-student-progress.js';
-import { matchCaseCertificationName, advanceCaseCertificationsFromTraining } from '../src/lib/hr-requirements.js';
+import { matchCaseCertificationName } from '../src/lib/hr-requirements.js';
+import { projectCertificationRecordsToCases } from '../src/lib/hr-certification-record.js';
 import { inheritTrainingOnCaseCreate } from '../src/lib/hr-case-inherit-training.js';
 import { applyAutoToCaseSteps } from '../src/lib/hr-worker-progress-auto.js';
 import {
@@ -17,7 +18,9 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 // ---- 第 7 項：結訓證據只警告不擋、風險排序 ----
 test('證據門檻：單元完成率與測驗通過率，未達標列原因；無單元不警告', () => {
   assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 });
-  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 5, quizPassedUnits: 3 }).met, true);
+  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 6, quizPassedUnits: 6 }).met, true, '測驗分母是全部單元：通過 6/10 達標');
+  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 10, quizTakenUnits: 1, quizPassedUnits: 1 }).quizPassPercent, 10, '考 1 單元通過不是 100%');
+  assert.deepEqual(learningEvidence({ totalUnits: 10, doneUnits: 10, quizTakenUnits: 1, quizPassedUnits: 1 }).reasons, ['quiz_pass']);
   const low = learningEvidence({ total_units: 10, done_units: 5, quiz_taken_units: 0, quiz_passed_units: 0 });
   assert.equal(low.met, false);
   assert.deepEqual(low.reasons, ['unit_completion', 'quiz_none']);
@@ -38,7 +41,7 @@ test('推導：證據未達標仍結訓／取證，只標警告；沒給證據�
   assert.equal(warned.evidenceWarning, true);
   const certified = deriveTrainingStatus({
     manualStatus: 'in_progress', classes: [{ end: '2026-12-01', issued: true }], certificateApproved: false, today: '2026-12-22',
-    evidence: { totalUnits: 10, doneUnits: 10, quizTakenUnits: 5, quizPassedUnits: 5 },
+    evidence: { totalUnits: 10, doneUnits: 10, quizTakenUnits: 10, quizPassedUnits: 10 },
   });
   assert.equal(certified.status, 'certified');
   assert.equal(certified.evidenceWarning, false);
@@ -161,30 +164,40 @@ test('證照對照大小寫不敏感：只有 Caregiving／Caregiver 也對到�
   assert.equal(matchCaseCertificationName('First Aid'), null);
 });
 
-test('推進必備證照：只往前、對不到不推、CAV 核准直接已取得', async () => {
+test('投影唯一路徑：更正撤銷後案件必備證照跟著退，不被舊 advance 推回（第二輪第 2 項）', async () => {
   const updates = [];
   const runner = { query: async (sql, params) => {
-    if (sql.startsWith('SELECT k.id')) return { rows: [
-      { id: 1, name: 'Caregiving NC2', status: 'training' },
-      { id: 2, name: '其他證照', status: 'not_started' },
+    if (sql.includes('FROM hr_tc_certification_records')) return { rows: [
+      { status: 'revoked', source: 'batch', case_certification_name: 'Caregiving NC2', issued_date: null },
     ] };
+    if (sql.startsWith('SELECT k.id')) return { rows: [{ id: 1, name: 'Caregiving NC2', status: 'obtained' }] };
     updates.push(params);
     return { rows: [] };
   } };
-  assert.equal(await advanceCaseCertificationsFromTraining(runner, 7, { certificationNames: ['中文 A1'] }), 0);
-  assert.equal(await advanceCaseCertificationsFromTraining(runner, 7, { certificationNames: ['Caregiving NC2'], stage: 'assessment' }), 1);
-  assert.deepEqual(updates.at(-1), [1, 'assessment', 'system']);
-  assert.equal(await advanceCaseCertificationsFromTraining(runner, 7, { cavApproved: true }), 1);
-  assert.deepEqual(updates.at(-1), [1, 'obtained', 'system']);
+  assert.equal(await projectCertificationRecordsToCases(runner, 7), 1);
+  assert.deepEqual(updates.at(-1), [1, 'training'], '撤銷投影回訓練中，而不是停在已取得');
+  // advance 已刪除：src 裡不應再有任何呼叫或定義。
+  for (const path of ['../src/lib/hr-requirements.js', '../src/lib/hr-training-auto-sync.js',
+    '../src/lib/hr-case-inherit-training.js', '../src/app/api/hr/route.js',
+    '../src/app/api/hr/training-center/route.js']) {
+    assert.doesNotMatch(await read(path), /advanceCaseCertificationsFromTraining/, path);
+  }
 });
 
 // ---- 第 9 項：建案繼承 ----
-test('建案繼承：先取證後建案複製狀態、步驟與班別日期，推進必備證照', async () => {
+test('建案繼承：先取證後建案複製狀態、步驟與班別日期，證據同步個人紀錄後投影必備證照', async () => {
   const calls = [];
   const runner = { query: async (sql, params) => {
     calls.push([sql, params]);
     if (sql.includes('FROM hr_worker_health_training')) return { rows: [{ training_status: 'in_progress' }] };
-    if (sql.includes('to_regclass')) return { rows: [{ ready: true }] };
+    if (sql.includes('to_regclass')) return { rows: [{ ready: true, docs_ready: true }] };
+    if (sql.includes('SELECT DISTINCT b.id FROM hr_tc_batches')) return { rows: [{ id: 3 }] };
+    if (sql.includes('FROM hr_tc_batches b JOIN hr_tc_classes')) return { rows: [{ id: 3, class_id: 5, status: 'issued', has_roster: true, center_id: 2, certificate_issue_date: '2026-12-05', certification_name: 'Caregiving NC2' }] };
+    if (sql.includes('FROM hr_tc_batch_students WHERE batch_id')) return { rows: [{ worker_id: 7, result: 'passed', certificate_no: 'NC2-1' }] };
+    if (sql.includes('INSERT INTO hr_tc_certification_records')) return { rows: [{ id: 11 }] };
+    if (sql.includes('UPDATE hr_tc_certification_records SET status')) return { rows: [] };
+    if (sql.trim().startsWith('SELECT EXISTS(SELECT 1 FROM hr_worker_documents')) return { rows: [{ approved: false }] };
+    if (sql.includes('SELECT status, source, case_certification_name')) return { rows: [{ status: 'obtained', source: 'batch', case_certification_name: 'Caregiving NC2', issued_date: '2026-12-05' }] };
     if (sql.includes('AS enrolled_classes')) return { rows: [{
       enrolled_classes: [{ class_id: 5, start: '2026-11-01', end: '2026-12-01', certification_name: 'Caregiving NC2', issued: true, submitted: false }],
       certificate_approved: false,
@@ -221,13 +234,14 @@ test('接線：建案／錄用繼承、CAV 推進、測驗不及格派複習與�
   const route = await read('../src/app/api/hr/route.js');
   assert.match(route, /inheritTrainingOnCaseCreate\(client,\{caseId,workerId:item\.worker_id\}\)/);
   assert.match(route, /document_name === 'CAV／NC2 TESDA'/);
-  assert.match(route, /advanceCaseCertificationsFromTraining\(client, item\.worker_id, \{ cavApproved: true \}\)/);
+  assert.match(route, /syncCavCertificationRecord\(client, item\.worker_id, decision === 'approved'\)/);
+  assert.match(route, /projectCertificationRecordsToCases\(client, item\.worker_id\)/);
   assert.match(route, /classesByWorker/);
-  assert.match(route, /training_evidence_warning/);
+  assert.doesNotMatch(route, /training_evidence_warning/, '前端不消費的證據欄位已移除（第二輪第 6 項）');
   const learning = await read('../src/app/api/hr/learning/route.js');
   assert.match(learning, /assignUnitVocabularyReview\(pool, ctx\.workerId, unit\)/);
   assert.match(learning, /notifyTcQuizFailedToCenter/);
   const sync = await read('../src/lib/hr-training-auto-sync.js');
   assert.match(sync, /evidenceWarning/);
-  assert.match(sync, /advanceCaseCertificationsFromTraining/);
+  assert.match(sync, /projectCertificationRecordsToCases\(run, workerId\)/);
 });

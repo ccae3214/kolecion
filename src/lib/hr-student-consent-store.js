@@ -29,7 +29,8 @@ async function findRecord(db, workerId) {
   return found.rows?.[0] || null;
 }
 
-// 工人：自己的同意書（已簽署的內容，或尚未簽署時的預填資料）。管理者／訓練中心：用 workerId 查某位工人，不帶 workerId 則列出已簽署清單。
+// 工人：自己的同意書（已簽署的內容，或尚未簽署時的預填資料）。管理者：查全部；
+// 訓練中心（含子帳號）：只能查在本中心班別報名的學員，清單與單筆（含簽名圖）都以報名關係限定，跨中心 403。
 export async function readConsent(db, principal, workerId) {
   const viewer = consentViewer(principal);
   if (!viewer) return fail(403, 'forbidden');
@@ -50,12 +51,22 @@ export async function readConsent(db, principal, workerId) {
     }
     return { status: 200, body: { formCode: FORM_CODE, formVersion: FORM_VERSION, record, prefill: record ? null : consentPrefill(worker, { enrolledCourseNames }), canSign: !record } };
   }
+  // 訓練中心範圍：學員必須在本中心班別報名（EXISTS，不因多筆報名重複列出）。
+  const centerScope = viewer.centerId
+    ? ` AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id
+        WHERE en.worker_id=c.worker_id AND cl.center_id=$2)` : '';
   if (workerId === undefined || workerId === null || workerId === '') {
     const rows = (await db.query(`SELECT c.id,c.worker_id,w.name AS worker_name,c.form_version,c.signed_at
-        FROM hr_worker_consents c JOIN hr_workers w ON w.id=c.worker_id WHERE c.form_code=$1 ORDER BY c.signed_at DESC LIMIT 1000`, [FORM_CODE])).rows || [];
+        FROM hr_worker_consents c JOIN hr_workers w ON w.id=c.worker_id WHERE c.form_code=$1${centerScope} ORDER BY c.signed_at DESC LIMIT 1000`,
+    viewer.centerId ? [FORM_CODE, viewer.centerId] : [FORM_CODE])).rows || [];
     return { status: 200, body: { formCode: FORM_CODE, formVersion: FORM_VERSION, signed: rows } };
   }
   if (!/^\d+$/.test(String(workerId)) || Number(workerId) < 1) return fail(400, 'bad_body');
+  if (viewer.centerId) {
+    const enrolled = (await db.query(`SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id
+      WHERE en.worker_id=$1 AND cl.center_id=$2 LIMIT 1`, [Number(workerId), viewer.centerId])).rows?.[0];
+    if (!enrolled) return fail(403, 'forbidden');
+  }
   const record = await findRecord(db, Number(workerId));
   if (!record) return fail(404, 'not_found');
   const worker = (await db.query('SELECT name FROM hr_workers WHERE id=$1', [Number(workerId)])).rows?.[0];

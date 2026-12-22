@@ -4,13 +4,12 @@
 //      寫回工人層級（trigger 同步未結案案件）並直接寫入新案件（trigger 只在工人層變動時觸發）。
 //   2. 既有 worker 層進度步驟日期複製到案件層（只補空白，不覆寫案件已有日期）。
 //   3. 案件層 training 步驟自動帶班別日期（開始日＝最早開班、完成日＝最晚結訓且已過）。
-//   4. 已取證證據同步推進案件必備證照（第 10 項，名稱對照不到不推）。
+//   4. 批次／CAV 證據先同步進個人取證紀錄，再投影案件必備證照（唯一路徑，可退回）。
 // runner 可以是 pool、transaction client（.query 回 {rows}）或回傳 rows 的 run 函式。
 // 在交易中呼叫時所有查詢都先確認資料表存在（to_regclass），不會因缺表讓交易中止。
 import { deriveTrainingStatus, taipeiToday, TRAINING_STATUS_RANK } from './hr-training-auto-status.js';
 import { TRAINING_EVIDENCE_SQL } from './hr-training-evidence.js';
-import { advanceCaseCertificationsFromTraining } from './hr-requirements.js';
-import { projectCertificationRecordsToCases } from './hr-certification-record.js';
+import { projectCertificationRecordsToCases, syncBatchCertificationRecords, syncCavCertificationRecord } from './hr-certification-record.js';
 
 const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
 
@@ -24,17 +23,17 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
   let status = TRAINING_STATUS_RANK[health?.training_status] === undefined ? 'not_scheduled' : health.training_status;
   let classes = [];
   let certificateApproved = false;
-  let cavApproved = false;
   const [tcReady] = await run(`SELECT to_regclass('hr_tc_enrollments') IS NOT NULL
     AND to_regclass('hr_tc_batch_students') IS NOT NULL
-    AND to_regclass('hr_tc_certification_records') IS NOT NULL AS ready`);
+    AND to_regclass('hr_tc_batches') IS NOT NULL
+    AND to_regclass('hr_tc_classes') IS NOT NULL
+    AND to_regclass('hr_tc_certifications') IS NOT NULL
+    AND to_regclass('hr_tc_certification_records') IS NOT NULL AS ready,
+    to_regclass('hr_worker_documents') IS NOT NULL AS docs_ready`);
   if (tcReady?.ready) {
     const [evidence] = await run(`SELECT ${TRAINING_EVIDENCE_SQL} FROM hr_workers w WHERE w.id=$1`, [workerId]);
     classes = evidence?.enrolled_classes || [];
     certificateApproved = Boolean(evidence?.certificate_approved);
-    // certificate_approved 現在含任何個人紀錄 obtained；CAV 專屬推進只認 CAV 來源紀錄。
-    cavApproved = (evidence?.certification_records || []).some(
-      record => record.status === 'obtained' && ['cav_document', 'backfill_cav'].includes(record.source));
     if (classes.length) {
       const derived = deriveTrainingStatus({
         manualStatus: status, classes, certificateApproved, today,
@@ -78,19 +77,20 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
     }
   }
 
-  // 4) 必備證照：批次已 issued（名單內）或 CAV 核准的證照名稱對照後推進到已取得；送件中推進到考照中。
-  const issuedNames = classes.filter(item => item.issued).map(item => item.certification_name).filter(Boolean);
-  const submittedNames = classes.filter(item => item.submitted && !item.issued).map(item => item.certification_name).filter(Boolean);
-  if (submittedNames.length) {
-    await advanceCaseCertificationsFromTraining(run, workerId, { certificationNames: submittedNames, stage: 'assessment', source: 'system:case-inherit' });
+  // 4) 必備證照：證據先同步進個人紀錄（批次名單／CAV 核准，更正過的不覆寫），
+  // 再投影到新案件（唯一路徑）；更正撤銷過的取證不會被建案繼承推回去。
+  if (tcReady?.ready) {
+    const batchRows = await run(`SELECT DISTINCT b.id FROM hr_tc_batches b
+      JOIN hr_tc_enrollments en ON en.class_id=b.class_id
+      WHERE en.worker_id=$1 AND b.status IN ('submitted','issued')`, [workerId]);
+    for (const batch of batchRows) await syncBatchCertificationRecords(run, batch.id);
+    if (tcReady.docs_ready) {
+      const [cav] = await run(`SELECT EXISTS(SELECT 1 FROM hr_worker_documents d
+        WHERE d.worker_id=$1 AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved') AS approved`, [workerId]);
+      if (cav?.approved) await syncCavCertificationRecord(run, workerId, true);
+    }
+    await projectCertificationRecordsToCases(run, workerId);
   }
-  if (issuedNames.length || cavApproved) {
-    await advanceCaseCertificationsFromTraining(run, workerId, {
-      certificationNames: issuedNames, cavApproved, source: 'system:case-inherit',
-    });
-  }
-  // 個人取證紀錄投影（第 14 項）：新案件的必備證照直接繼承個人紀錄推導結果並標來源。
-  if (tcReady?.ready) await projectCertificationRecordsToCases(run, workerId).catch(() => 0);
 
   return { trainingStatus: status, stepsCopied: copied.length };
 }

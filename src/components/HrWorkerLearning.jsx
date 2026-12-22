@@ -172,7 +172,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
       {pick(unit.category, unit.category_en) && <p className={styles.category}>{pick(unit.category, unit.category_en)}</p>}
       <h3>{pick(unit.name, unit.name_en)}</h3>
       {courseNotice}
-      <HrUnitVideo key={unit.id} onPlay={() => reportActivity(unit.id, 'video')} src={unitVideoSrc(index, isMandarinA1Course)} title={pickLang(lang, '講解影片（菲律賓語）', 'Lesson video (Filipino)', 'Video ng aralin (Filipino)')} />
+      {!data.preview && <HrUnitVideo key={unit.id} onPlay={() => reportActivity(unit.id, 'video')} src={unitVideoSrc(index, isMandarinA1Course)} title={pickLang(lang, '講解影片（菲律賓語）', 'Lesson video (Filipino)', 'Video ng aralin (Filipino)')} />}
       {speech.supported && hasSpeakable && <div className={styles.speechBar}>
         <button type="button" className={`${styles.button} ${speech.playingKey ? '' : styles.buttonPrimary}`} onClick={speech.playingKey ? speech.stop : playUnit}>
           <span aria-hidden="true">{speech.playingKey ? '⏹' : '🔊'}</span>{' '}<span>{speech.playingKey ? speechText.stop : speechText.playUnit}</span>
@@ -206,7 +206,9 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
           {speakButtons('dialogue', i, row)}
         </div>)}
       </div></div>}
-      {!topics && !vocabulary.length && !examples.length && !dialogue.length && <p className={styles.muted}>這個單元還沒有學習內容。</p>}
+      {data.preview
+        ? <p className={styles.muted}>{pickLang(lang, '預覽模式：補齊學費後開通這個單元的內容。', 'Preview mode: this unit opens once your tuition is paid in full.', 'Preview mode: bubukas ang yunit na ito kapag nabayaran nang buo ang matrikula.')}</p>
+        : !topics && !vocabulary.length && !examples.length && !dialogue.length && <p className={styles.muted}>這個單元還沒有學習內容。</p>}
       {currentStep === 'quiz' && <>
         <HrToneQuiz key={`tone-${unit.id}`} vocabulary={unit.vocabulary} />
         <HrUnitQuiz key={unit.id} vocabulary={unit.vocabulary} poolText={units.map(item => item.vocabulary).join('\n')} onResult={data.readOnly ? undefined : result => recordQuiz(unit, result)} />
@@ -232,6 +234,10 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
   return <div className={styles.panel}>
     {header}
     <p className={styles.muted}>{[data.course.certification_name, data.course.center_name].filter(Boolean).join(' · ')}</p>
+    {data.preview && <p className={styles.notice} role="note">{pickLang(lang,
+      '部分繳費預覽：目前只能看單元標題。補齊學費並經訓練中心確認後，即可開始上課（詞彙、例句、對話與影片會開通）。',
+      'Partial-payment preview: you can only see the unit titles for now. Pay the rest and, once the training center confirms, the full lessons (vocabulary, examples, dialogues and videos) will open.',
+      'Preview ng bahagyang bayad: mga pamagat lang ng yunit ang makikita mo sa ngayon. Bayaran ang kulang at, kapag nakumpirma ng training center, bubukas ang buong aralin (mga salita, halimbawa, usapan at video).')}</p>}
     {courseNotice}
     {units.length > 0 && !data.readOnly && <div className={styles.progress}>
       <div className={styles.bar} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress.percent}><div className={styles.barFill} style={{ width: `${progress.percent}%` }} /></div>

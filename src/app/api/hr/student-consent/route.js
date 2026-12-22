@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
 
 // 學員報名及同意書。
 //   GET  （工人）            → { record（已簽署內容或 null）, prefill（尚未簽署時的預填資料）, canSign }
-//   GET  （管理者／訓練中心） → 不帶參數：已簽署清單；?workerId=N：該工人簽署的內容（含簽名圖）
+//   GET  （管理者／訓練中心） → 不帶參數：已簽署清單；?workerId=N：該工人簽署的內容（含簽名圖）。
+//        訓練中心（含子帳號）只限本中心報名學員，跨中心 403；管理者不限。
 //   POST （僅工人本人）       → 簽署；同一版只能簽一次，簽署後不能修改
 const fail = (code, status) => NextResponse.json({ error: CONSENT_ERRORS[code] || code, code }, { status });
 

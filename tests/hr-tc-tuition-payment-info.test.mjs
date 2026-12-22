@@ -31,13 +31,13 @@ test('催繳文案三語：中心有填繳費方式就帶入，未填維持聯�
   const zh = nudgeNoticeText('tuition', withHow, 'zh', '2026-12-22');
   assert.match(zh, /應繳金額：₱35,000/);
   assert.ok(zh.includes(`繳費方式：\n${HOW}`), '中文催繳要帶繳費方式');
-  assert.match(zh, /繳費後請通知訓練中心確認/);
+  assert.match(zh, /繳費後請到訓練課程頁按「我已繳費」回報/);
   const en = nudgeNoticeText('tuition', withHow, 'en', '2026-12-22');
   assert.ok(en.includes(`How to pay:\n${HOW}`), '英文催繳要帶繳費方式');
-  assert.match(en, /let the training center know/);
+  assert.match(en, /I have paid/);
   const tl = nudgeNoticeText('tuition', withHow, 'tl', '2026-12-22');
   assert.ok(tl.includes(`Paano magbayad:\n${HOW}`), '他加祿催繳要帶繳費方式');
-  assert.match(tl, /ipagbigay-alam sa training center/);
+  assert.match(tl, /Nakabayad na ako/);
 
   for (const language of ['zh', 'en', 'tl']) {
     const without = nudgeNoticeText('tuition', { ...ROW, payment_instructions: '' }, language, '2026-12-22');
@@ -45,7 +45,7 @@ test('催繳文案三語：中心有填繳費方式就帶入，未填維持聯�
     assert.ok(!/繳費方式|How to pay|Paano magbayad/.test(without), `${language} 未設定不顯示繳費方式標題`);
   }
   assert.match(nudgeNoticeText('tuition', ROW, 'zh', '2026-12-22'),
-    /收到學費後才能開始上課。如已繳費或有疑問，請聯絡訓練中心或 Kolecion。/, '未填維持原聯絡中心文案');
+    /按「我已繳費」回報，訓練中心確認後才能開始上課/, '未填繳費方式仍引導回報繳費');
   // 落後提醒不受繳費方式影響。
   assert.ok(!nudgeNoticeText('lagging', withHow, 'zh', '2026-12-22').includes('GCash'));
 });

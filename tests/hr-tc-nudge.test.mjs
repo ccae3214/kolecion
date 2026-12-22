@@ -70,7 +70,7 @@ test('落後提醒文案三語', () => {
   assert.match(nudgeNoticeText('lagging', row, 'zh', '2026-12-22'), /學習提醒/);
   assert.match(nudgeNoticeText('lagging', row, 'en', '2026-12-22'), /Study reminder/);
   assert.match(nudgeNoticeText('lagging', row, 'tl', '2026-12-22'), /Paalala sa pag-aaral/);
-  assert.deepEqual(NUDGE_KINDS, ['lagging', 'tuition']);
+  assert.deepEqual(NUDGE_KINDS, ['lagging', 'tuition', 'consent', 'documents']);
 });
 
 test('推播催促：查學員本人帳號後走收件匣＋網頁推播；沒有帳號回傳 0', async () => {
@@ -95,7 +95,7 @@ test('推播催促：查學員本人帳號後走收件匣＋網頁推播；沒�
 test('API 與資料表：催促紀錄表、催錯對象防呆、中心範圍、次數回傳', async () => {
   const schema = await read('../src/lib/hr-training-center.js');
   assert.match(schema, /CREATE TABLE IF NOT EXISTS hr_tc_nudges/);
-  assert.match(schema, /CHECK \(kind IN \('lagging','tuition'\)\)/);
+  assert.match(schema, /CHECK \(kind IN \('lagging','tuition','consent','documents'\)\)/);
   const route = await read('../src/app/api/hr/training-center/route.js');
   assert.match(route, /if \(resource === 'nudge'\) return await nudgeStudent\(ctx, body\);/);
   assert.match(route, /scope\(ctx, row\.center_id\)/, '訓練中心只能催自己中心的學員');
@@ -118,11 +118,11 @@ test('操作紀錄：催促有中英文類型與英文敘述', () => {
 
 test('畫面接線：落後動作、未繳篩選與應收總額、一鍵催繳、聊天跳轉', async () => {
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
-  assert.match(ui, /bucketList\('lagging'\)/);
-  assert.match(ui, /bucketList\('unpaid'\)/);
-  assert.match(ui, /bucketList\('class_not_started'\)/);
-  assert.match(ui, /nudgeOne\(student\.enrollmentId, 'lagging', student\.name\)/, '落後每列一鍵推播');
-  assert.match(ui, /nudgeMeta\(enrollmentOf\(student\), 'lagging'\)/, '顯示已催次數／上次催促');
+  // 第二輪第 8 項：今天頁改去重待辦（每人一列多標籤），落後／未繳／未開班三面板收斂掉。
+  assert.match(ui, /buildTodayTodos\(todoRows\)/, '今天頁去重待辦');
+  assert.ok(!ui.includes('未開班學員'), '未開班面板已移除（不用催）');
+  assert.match(ui, /nudgeOne\(tag\.enrollmentId, 'lagging', person\.name\)/, '待辦列一鍵推播落後');
+  assert.match(ui, /nudgeMeta\(item, 'tuition'\)/, '學員列顯示已催次數／上次催促');
   assert.match(ui, /openStudentChat/, '跳聊天室');
   assert.match(ui, /hr:admin-open-chat-room/, '管理員代入也要能跳聊天');
   assert.match(ui, /onlyUnpaid/, '學員頁未繳篩選');

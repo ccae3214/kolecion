@@ -35,9 +35,11 @@ test('改版8：舊分頁值 overview／progress 相容對應到「今天」', (
 test('改版8：「今天」以落後學員與快到期的班為主，統計卡降級為小字', () => {
   const source = read('src/components/HrTrainingCenterWorkspace.jsx');
   const todayBlock = source.slice(source.indexOf("{tab === 'today'"), source.indexOf("{tab === 'teachers'"));
-  assert.ok(todayBlock.includes('<h2>落後學員</h2>'), '落後學員專區存在');
-  assert.ok(todayBlock.includes('student.lagging'), '落後名單來自既有 lagging 判定');
-  assert.ok(todayBlock.indexOf('<h2>落後學員</h2>') < todayBlock.indexOf('<h2>近 60 天日程</h2>'), '落後學員排在日程前面');
+  // 第二輪第 8 項：今天頁改去重待辦（每人一列多標籤），落後是其中一個標籤。
+  assert.ok(todayBlock.includes('今日待辦'), '去重待辦專區存在');
+  assert.ok(todayBlock.includes('buildTodayTodos'), '待辦去重計算');
+  assert.ok(todayBlock.includes("student?.laggingBucket === 'lagging'"), '落後標籤來自既有 lagging 判定');
+  assert.ok(todayBlock.indexOf('今日待辦') < todayBlock.indexOf('<h2>近 60 天日程</h2>'), '待辦排在日程前面');
   // 快到期的班：開訓／考證／取證日期（班別欄位）＋老師證照有效期限
   for (const field of ['training_start_date', 'exam_date', 'certificate_issue_date', 'expires_date']) {
     assert.ok(todayBlock.includes(field), `快到期資料來源含 ${field}`);

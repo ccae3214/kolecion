@@ -14,7 +14,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 // ---- 出席率：請假不計分母、無紀錄為 null（舊資料相容） ----
 test('出席率：出席＋遲到計入、請假排除分母、無紀錄 null', () => {
   assert.deepEqual(attendanceSummary({ present: 8, absent: 1, late: 1, leave: 2 }),
-    { present: 8, absent: 1, late: 1, leave: 2, sessions: 10, attended: 9, percent: 90 });
+    { present: 8, absent: 1, late: 1, leave: 2, sessions: 10, attended: 9, days: 0, percent: 90 });
   assert.equal(attendanceSummary({ present: 0, absent: 0, late: 0, leave: 3 }).percent, null);
   assert.equal(attendanceSummary().percent, null);
   assert.equal(attendanceSummaryOfRows([
@@ -24,7 +24,7 @@ test('出席率：出席＋遲到計入、請假排除分母、無紀錄 null', 
 
 // ---- 結訓證據：出席率門檻只警告、不擋結訓；無出席紀錄不警告 ----
 test('證據：出席率未滿 80% 列 attendance 原因；無紀錄或達標不警告', () => {
-  const base = { totalUnits: 10, doneUnits: 10, quizTakenUnits: 5, quizPassedUnits: 5 };
+  const base = { totalUnits: 10, doneUnits: 10, quizTakenUnits: 10, quizPassedUnits: 10 };
   assert.equal(learningEvidence(base).met, true);
   assert.equal(learningEvidence({ ...base, attendanceSessions: 10, attendanceAttended: 8 }).met, true);
   const low = learningEvidence({ ...base, attendance_sessions: 10, attendance_attended: 7 });
@@ -40,7 +40,7 @@ test('推導：出席率未達標仍結訓，只標警告', () => {
   const warned = deriveTrainingStatus({
     manualStatus: 'in_progress', classes: [{ end: '2026-12-01', issued: false }],
     certificateApproved: false, today: '2026-12-22',
-    evidence: { total_units: 10, done_units: 10, quiz_taken_units: 5, quiz_passed_units: 5, attendance_sessions: 10, attendance_attended: 5 },
+    evidence: { total_units: 10, done_units: 10, quiz_taken_units: 10, quiz_passed_units: 10, attendance_sessions: 10, attendance_attended: 5 },
   });
   assert.equal(warned.status, 'completed');
   assert.equal(warned.evidenceWarning, true);
@@ -50,7 +50,7 @@ test('推導：出席率未達標仍結訓，只標警告', () => {
 // ---- 學員進度：出席彙總進 evidence 與例外清單 ----
 test('buildStudentProgress：出席彙總帶入學員與證據；例外清單含出席未達標者', () => {
   const groups = buildStudentProgress({
-    classes: [{ id: 1, course_id: 10, name: 'A班', training_start_date: '2026-12-01', training_end_date: '2026-12-20' }],
+    classes: [{ id: 1, course_id: 10, name: 'A班', training_start_date: '2026-12-01', training_end_date: '2026-12-27' }],
     enrollments: [
       { id: 1, class_id: 1, worker_id: 7, worker_name: 'Ana' },
       { id: 2, class_id: 1, worker_id: 8, worker_name: 'Ben' },
@@ -61,14 +61,14 @@ test('buildStudentProgress：出席彙總帶入學員與證據；例外清單含
       { worker_id: 7, unit_id: 100, attempts: 1, best_percent: 100, passed: true },
       { worker_id: 8, unit_id: 100, attempts: 1, best_percent: 100, passed: true },
     ],
-    attendance: [{ class_id: 1, worker_id: 7, present: 4, absent: 6, late: 0, leave: 1 }],
+    attendance: [{ class_id: 1, worker_id: 7, present: 4, absent: 6, late: 0, leave: 1, days: 10 }, { class_id: 1, worker_id: 8, present: 10, absent: 0, late: 0, leave: 0, days: 10 }],
     now: new Date('2026-12-22T00:00:00+08:00'),
   });
   const [ana, ben] = groups[0].students;
   assert.equal(ana.attendance.percent, 40);
   assert.deepEqual(ana.evidence.reasons, ['attendance']);
-  // Ben 沒有出席紀錄（舊資料）：出席率 null、證據達標、不進例外清單。
-  assert.equal(ben.attendance.percent, null);
+  assert.equal(ana.attendance.days, 10, '點名覆蓋天數帶入');
+  assert.equal(ben.attendance.percent, 100);
   assert.equal(ben.evidence.met, true);
   const exceptions = completionExceptions(groups);
   assert.deepEqual(exceptions.map(student => student.name), ['Ana']);

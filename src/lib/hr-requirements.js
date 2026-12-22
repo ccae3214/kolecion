@@ -198,6 +198,9 @@ export async function backfillCaseCertifications(runner) {
 }
 
 // ---- 訓練中心證照 → 案件必備證照對照（第 10 項）----
+// 案件必備證照狀態一律由個人取證紀錄投影（hr-certification-record 的
+// projectCertificationRecordsToCases）；舊的只進不退 advance 路徑已刪除，
+// 更正／撤銷後不會再被批次／CAV／背景同步推回去（第二輪第 2 項）。
 // TC 證照是自由文字，案件必備證照是固定名稱（目前只有 Caregiving NC2）。
 // 對照規則：文字含 Caregiving／Caregiver／看護／照顧服務員，或 NC2／NC II／CAV 關鍵字 → Caregiving NC2；
 // 但明顯是其他職類的 NC2（烹飪、焊接、家政…）且沒有看護關鍵字時不對照，避免亂推。對不到回傳 null。
@@ -212,34 +215,6 @@ export function matchCaseCertificationName(tcCertificationName) {
   if (OTHER_TRADE_KEYWORDS.test(name)) return null;
   if (NC2_KEYWORDS.test(name)) return 'Caregiving NC2';
   return null;
-}
-
-const CERTIFICATION_RANK = Object.fromEntries(CERTIFICATION_STATUSES.map((status, index) => [status, index]));
-
-// 批次 issued／送件或 CAV 核准時，自動推進這位工人未結案案件的必備證照（只往前，不退回手動設定較後面的狀態）。
-// certificationNames：訓練中心證照名稱陣列（自由文字，經 matchCaseCertificationName 對照；對不到不推）。
-// cavApproved：CAV／NC2 TESDA 文件已核准 → Caregiving NC2 直接已取得。
-// stage：要推進到的狀態（'training'／'assessment'／'obtained'，預設 obtained）。
-// runner 可以是 pool、transaction client（.query 回 {rows}）或回傳 rows 陣列的 run 函式。
-// 回傳實際被推進的證照列數；呼叫端負責之後重算案件階段。
-export async function advanceCaseCertificationsFromTraining(runner, workerId, { certificationNames = [], cavApproved = false, stage = 'obtained', source = 'system' } = {}) {
-  const targetRank = CERTIFICATION_RANK[stage];
-  if (targetRank === undefined || !workerId) return 0;
-  const matched = new Set((certificationNames || []).map(matchCaseCertificationName).filter(Boolean));
-  if (cavApproved) matched.add('Caregiving NC2');
-  if (!matched.size) return 0;
-  const query = typeof runner === 'function' ? runner : (sql, params) => runner.query(sql, params);
-  const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
-  const rows = rowsOf(await query(`SELECT k.id,k.name,k.status FROM hr_case_certifications k
-    JOIN hr_cases c ON c.id=k.case_id WHERE c.worker_id=$1 AND c.status<>'closed'`, [workerId]));
-  let advanced = 0;
-  for (const row of rows) {
-    if (!matched.has(row.name)) continue;
-    if ((CERTIFICATION_RANK[row.status] ?? 0) >= targetRank) continue;
-    await query('UPDATE hr_case_certifications SET status=$2,updated_by=$3,updated_at=NOW() WHERE id=$1', [row.id, stage, source]);
-    advanced += 1;
-  }
-  return advanced;
 }
 
 // 辦簽證之前要先完成 TDOS 進度：簽證步驟要填開始日或完成日（新設定或改日期）時，TDOS 步驟必須有完成日期。

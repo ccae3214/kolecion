@@ -8,8 +8,9 @@
 export const ATTENDANCE_STATUSES = ['present', 'absent', 'late', 'leave'];
 export const ATTENDANCE_STATUS_ZH = { present: '出席', absent: '缺席', late: '遲到', leave: '請假' };
 
-// counts：{ present, absent, late, leave }（或 SQL 聚合的同名欄位）。
-// 回傳 { present, absent, late, leave, sessions, attended, percent }；
+// counts：{ present, absent, late, leave, days }（或 SQL 聚合的同名欄位；days＝點名覆蓋天數，
+// 第二輪第 11 項顯示用，沒給時以 sessions 代替下限 0——舊呼叫端不帶 days 不會誤報）。
+// 回傳 { present, absent, late, leave, sessions, attended, days, percent }；
 // sessions 是計入分母的堂數（不含請假），percent 無紀錄時為 null。
 export function attendanceSummary(counts = {}) {
   const n = key => Math.max(0, Number(counts?.[key]) || 0);
@@ -17,7 +18,7 @@ export function attendanceSummary(counts = {}) {
   const sessions = present + absent + late;
   const attended = present + late;
   return {
-    present, absent, late, leave, sessions, attended,
+    present, absent, late, leave, sessions, attended, days: n('days'),
     percent: sessions ? Math.round((attended / sessions) * 100) : null,
   };
 }
@@ -59,13 +60,14 @@ export function attendanceDateInRange({ date, startDate, endDate, examDate } = {
   return d >= start && d <= end;
 }
 
-// 結業證書發證資格：班別訓練結束日已過（結訓），或該學員在已發證批次名單內
-// 且未標記未過（提早取證者也可領結業證書）。學習證據／出席率未達標只警告，
-// 不擋發證（與第 7 項一致，中心自行判斷、發證留痕）。
-export function certificateEligibility({ endDate, today, batchIssued = false } = {}) {
+// 結業證書發證資格：班別訓練結束日已過（結訓），或個人取證紀錄已取得
+// （第二輪第 13 項：改讀個人紀錄單一事實來源，不再讀批次舊證據；
+// 提早取證者也可領結業證書，已更正撤銷者不會再因批次 issued 被放行）。
+// batchIssued 為舊參數名相容別名。學習證據／出席率未達標只警告確認、不硬擋發證。
+export function certificateEligibility({ endDate, today, recordObtained = false, batchIssued = false } = {}) {
   const end = String(endDate || '').slice(0, 10);
   const now = String(today || '').slice(0, 10);
-  if (batchIssued) return { ok: true, reason: 'batch_issued' };
+  if (recordObtained || batchIssued) return { ok: true, reason: 'record_obtained' };
   if (end && now && end < now) return { ok: true, reason: 'class_finished' };
   return { ok: false, reason: 'class_not_finished' };
 }

@@ -22,9 +22,13 @@ export async function refreshCaseStage(run, caseId) {
   });
   await run('UPDATE hr_cases SET stage=$2,updated_at=NOW() WHERE id=$1', [caseId, stage]);
   // 往前進到下一個「完整進度」（訓練完成、OEC 與簽證完成、全部完成）時，延後通知相關會員（不阻塞、失敗不影響階段計算）。
+  // 階段退回（第二輪第 12 項）也要通知菲律賓仲介＋雇主摘要，不再靜默退回。
   if (state.previous_stage && state.previous_stage !== stage) {
     import('@/lib/hr-member-notices')
-      .then(notices => notices.queueStageMilestoneNotice({ caseId, fromStage: state.previous_stage, toStage: stage }))
+      .then(notices => {
+        notices.queueStageMilestoneNotice({ caseId, fromStage: state.previous_stage, toStage: stage });
+        notices.queueStageRetreatNotice({ caseId, fromStage: state.previous_stage, toStage: stage });
+      })
       .catch(() => {});
   }
   return stage;

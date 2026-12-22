@@ -63,12 +63,22 @@ export const TRAINING_EVIDENCE_SQL = `COALESCE((SELECT json_agg(json_build_objec
               JOIN hr_tc_course_units u ON u.id=q.unit_id
               WHERE q.worker_id=w.id AND q.passed AND EXISTS(SELECT 1 FROM hr_tc_enrollments en
                 JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id AND cl.course_id=u.course_id)),
-            -- 出席證據（第 16 項）：只算目前仍報名的班別；分母不含請假（leave），
-            -- 沒有出席紀錄時 sessions=0，learningEvidence 不警告（舊資料相容）。
+            -- 出席證據（第 16 項＋第二輪第 11 項）：只算目前仍報名的班別；分母不含請假（leave）。
+            -- attendance_days＝點名覆蓋天數；attendance_expected＝有進行中班別（已開課未結訓，
+            -- 台北日期）應該已開始點名，完全沒紀錄時 learningEvidence 列 attendance_none 警告；
+            -- 已結訓舊班不預期點名，維持不警告（舊資料相容）。
             'attendance_sessions', (SELECT COUNT(*)::int FROM hr_tc_attendance a
               WHERE a.worker_id=w.id AND a.status<>'leave'
                 AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
             'attendance_attended', (SELECT COUNT(*)::int FROM hr_tc_attendance a
               WHERE a.worker_id=w.id AND a.status IN ('present','late')
-                AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id))
+                AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
+            'attendance_days', (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
+              WHERE a.worker_id=w.id
+                AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
+            'attendance_expected', EXISTS(SELECT 1 FROM hr_tc_enrollments en
+              JOIN hr_tc_classes cl ON cl.id=en.class_id
+              WHERE en.worker_id=w.id
+                AND cl.training_start_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Taipei')::date
+                AND cl.training_end_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Taipei')::date)
           ) AS learning_evidence`;

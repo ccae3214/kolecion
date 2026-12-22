@@ -134,6 +134,9 @@ export function ensureTrainingCenterSchema() {
     // 字卡雙軌合一：舊 card_id 帶 level 前綴，同一詞多列進度；合併為詞主鍵一列（保留 known/較長間隔）。
     // 水位守衛：只跑一次（新寫入已正規化為詞主鍵，不會再產生前綴列）。
     // DELETE 加 id 決勝：兩列完全相同時保留 id 最小者，否則改名 UPDATE 會撞 UNIQUE。
+    // backfill／合併失敗只降級記錄、不擋後面的 DDL：否則出席／催促／繳費回報等欄位
+    // 永遠建不起來，訓練中心整頁讀取失敗（2026-12-23 同類事故）。水位不寫，下次再試。
+    try {
     if (!await migrationWatermarkDone(pool.query.bind(pool), FLASHCARD_MERGE_WATERMARK.key, FLASHCARD_MERGE_WATERMARK.version)) {
       await pool.query(`DELETE FROM hr_flashcard_progress a USING hr_flashcard_progress b
         WHERE a.worker_id=b.worker_id AND a.id<>b.id
@@ -147,6 +150,7 @@ export function ensureTrainingCenterSchema() {
         WHERE card_id ~ '^(N1|N2|A1|A2)-'`);
       await markMigrationWatermark(pool.query.bind(pool), FLASHCARD_MERGE_WATERMARK.key, FLASHCARD_MERGE_WATERMARK.version);
     }
+    } catch (error) { console.error('hr_tc_flashcard_merge_failed', error?.code || error?.name || 'Error', error?.message || ''); }
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_learning_activity (
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
       activity_date DATE NOT NULL,
@@ -263,6 +267,7 @@ export function ensureTrainingCenterSchema() {
     // 舊資料 backfill 五來源：水位守衛只跑一次。部署後第一次啟動再跑最後一次，
     // 確認存量紀錄補齊後寫水位；之後啟動跳過，更正撤銷的紀錄不會被 backfill 復活。
     // 新證據由批次／CAV／手動同步即時寫入個人紀錄，不靠 backfill。
+    try {
     if (!await migrationWatermarkDone(pool.query.bind(pool), CERT_BACKFILL_WATERMARK.key, CERT_BACKFILL_WATERMARK.version)) {
       // 1) 批次名單列 → 個人紀錄（未過優先、已發證＝已取得、送件＝考照中）。
       const caseNameSql = `CASE
@@ -328,12 +333,14 @@ export function ensureTrainingCenterSchema() {
         ON CONFLICT (source_key) DO NOTHING`);
       await markMigrationWatermark(pool.query.bind(pool), CERT_BACKFILL_WATERMARK.key, CERT_BACKFILL_WATERMARK.version);
     }
+    } catch (error) { console.error('hr_tc_cert_backfill_failed', error?.code || error?.name || 'Error', error?.message || ''); }
     // 案件證照收斂為唯讀投影（第二輪第 14 項，一次性水位）：
     // 1) 存量案件證照（非未開始）若完全沒有對應個人紀錄，補一筆 backfill_case
     //    （source_key 與案件頁手動入口相同，之後入口直接更新同一筆，不再雙寫）；
     //    已有個人紀錄（含更正撤銷）者不補，避免把撤銷復活。
     // 2) 未結案案件的必備證照狀態依個人紀錄重投影一次，清掉舊雙寫留下的不一致；
     //    完全沒有個人紀錄的舊案件維持舊值（fallback）。
+    try {
     if (!await migrationWatermarkDone(pool.query.bind(pool), CASE_CERT_PROJECTION_WATERMARK.key, CASE_CERT_PROJECTION_WATERMARK.version)) {
       const [{ cases }] = (await pool.query(`SELECT
         to_regclass('hr_case_certifications') IS NOT NULL AND to_regclass('hr_cases') IS NOT NULL AS cases`)).rows;
@@ -365,6 +372,7 @@ export function ensureTrainingCenterSchema() {
       }
       await markMigrationWatermark(pool.query.bind(pool), CASE_CERT_PROJECTION_WATERMARK.key, CASE_CERT_PROJECTION_WATERMARK.version);
     }
+    } catch (error) { console.error('hr_tc_case_cert_projection_failed', error?.code || error?.name || 'Error', error?.message || ''); }
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_overrides (
       enrollment_id BIGINT PRIMARY KEY REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
       note TEXT NOT NULL DEFAULT '',

@@ -75,3 +75,27 @@ test('TDOS backfill 前先補 source/corrected_at 欄位且失敗只降級（舊
   assert.match(source, /SAVEPOINT tdos_backfill/);
   assert.match(source, /ROLLBACK TO SAVEPOINT tdos_backfill/);
 });
+
+test('單一步驟失敗不擋後面步驟（訓練中心 schema 照常建立）', async () => {
+  const db = fakeDb();
+  const order = [];
+  const steps = [
+    ['core', async () => { order.push('core'); throw Object.assign(new Error('column "source" does not exist'), { code: '42703' }); }],
+    ['training-center', async () => { order.push('training-center'); }],
+  ];
+  assert.equal(await runMigrationSteps({ db, steps, attempts: 1, delayMs: 1, log: quiet }), false);
+  assert.deepEqual(order, ['core', 'training-center']);
+});
+
+test('訓練中心讀取逐區塊降級、backfill 失敗不擋後段 DDL', () => {
+  const route = readFileSync(join(srcDir, 'app/api/hr/training-center/route.js'), 'utf8');
+  assert.match(route, /const safeQuery =/);
+  assert.equal((route.match(/safeQuery\('/g) || []).length, 21);
+  assert.match(route, /hr_training_center_section_failed/);
+  const schema = readFileSync(join(srcDir, 'lib/hr-training-center.js'), 'utf8');
+  for (const marker of ['hr_tc_flashcard_merge_failed', 'hr_tc_cert_backfill_failed', 'hr_tc_case_cert_projection_failed']) {
+    assert.ok(schema.includes(marker), marker);
+    // 降級記錄必須在後段欄位建立之前，證明失敗不會擋住它們
+    assert.ok(schema.indexOf(marker) < schema.indexOf('hr_tc_enrollment_requests'), marker);
+  }
+});

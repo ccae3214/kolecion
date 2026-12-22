@@ -76,6 +76,12 @@ const scope = (ctx, centerId) => {
 const enrolledInCourseSql = alias => `EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=${alias}.worker_id AND cl.course_id=u.course_id)`;
 
 const one = async (sql, params) => (await query(sql, params))[0] || null;
+// 讀取降級：單一區塊查詢失敗（舊 schema 缺欄位／缺表）只回空陣列並記錄，
+// 其餘區塊照常顯示，不要整頁「讀取訓練中心資料失敗」（2026-12-23 事故）。
+const safeQuery = (name, promise) => promise.catch(error => {
+  console.error('hr_training_center_section_failed', name, error?.code || error?.name || 'Error', error?.message || '');
+  return [];
+});
 // pg 會把 DATE 欄位轉成本機時間的 Date；統一轉回 YYYY-MM-DD 字串，避免時區造成差一天。
 const fmtDate = value => value instanceof Date ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : value;
 const withDates = (rows, keys) => rows.map(row => ({ ...row, ...Object.fromEntries(keys.map(key => [key, fmtDate(row[key])])) }));
@@ -126,34 +132,34 @@ export async function GET(request) {
     const center = centers.find(item => String(item.id) === String(requested)) || centers.find(item => item.active) || centers[0] || null;
     if (!center) return NextResponse.json({ centers, center: null });
     const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, enrollmentRequests, attendanceToday, completionCertificates, attendancePending] = await Promise.all([
-      query('SELECT * FROM hr_tc_certifications WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
-      query('SELECT * FROM hr_tc_teachers WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
-      query(`SELECT tc.*, c.name AS certification_name FROM hr_tc_teacher_certifications tc
+      safeQuery('certifications', query('SELECT * FROM hr_tc_certifications WHERE center_id=$1 ORDER BY active DESC, name', [center.id])),
+      safeQuery('teachers', query('SELECT * FROM hr_tc_teachers WHERE center_id=$1 ORDER BY active DESC, name', [center.id])),
+      safeQuery('holdings', query(`SELECT tc.*, c.name AS certification_name FROM hr_tc_teacher_certifications tc
              JOIN hr_tc_teachers t ON t.id=tc.teacher_id JOIN hr_tc_certifications c ON c.id=tc.certification_id
-             WHERE t.center_id=$1 ORDER BY c.name`, [center.id]),
+             WHERE t.center_id=$1 ORDER BY c.name`, [center.id])),
       // 課程時數衍生自單元合計（第二輪第 6 項）：不再手填，unit_hours 回傳後覆寫 hours。
-      query(`SELECT co.*, c.name AS certification_name,
+      safeQuery('courses', query(`SELECT co.*, c.name AS certification_name,
                NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS unit_hours
              FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id
-             WHERE co.center_id=$1 ORDER BY co.active DESC, c.name, co.name`, [center.id]),
-      query('SELECT * FROM hr_tc_course_units WHERE center_id=$1 ORDER BY course_id, position, id', [center.id]),
+             WHERE co.center_id=$1 ORDER BY co.active DESC, c.name, co.name`, [center.id])),
+      safeQuery('units', query('SELECT * FROM hr_tc_course_units WHERE center_id=$1 ORDER BY course_id, position, id', [center.id])),
       // 班別取證日由個人紀錄推導（第 14 項）：derived 是實際發證日，certificate_issue_date 是預計日。
-      query(`SELECT cl.*, c.name AS certification_name, co.name AS course_name, t.name AS teacher_name,
+      safeQuery('classes', query(`SELECT cl.*, c.name AS certification_name, co.name AS course_name, t.name AS teacher_name,
                (SELECT to_char(MIN(r.issued_date),'YYYY-MM-DD') FROM hr_tc_certification_records r
                  WHERE r.class_id=cl.id AND r.status='obtained' AND r.issued_date IS NOT NULL) AS derived_certificate_issue_date,
                EXISTS(SELECT 1 FROM hr_tc_certification_records r WHERE r.class_id=cl.id AND r.status='obtained') AS has_personal_certification
              FROM hr_tc_classes cl JOIN hr_tc_certifications c ON c.id=cl.certification_id JOIN hr_tc_courses co ON co.id=cl.course_id
              LEFT JOIN hr_tc_teachers t ON t.id=cl.teacher_id
-             WHERE cl.center_id=$1 ORDER BY cl.training_start_date DESC, cl.id DESC`, [center.id]),
+             WHERE cl.center_id=$1 ORDER BY cl.training_start_date DESC, cl.id DESC`, [center.id])),
       // 辦理人數衍生（第二輪第 6 項）：有名單＝名單人數，無名單＝全班報名人數，不再手填。
-      query(`SELECT b.*, cl.name AS class_name,
+      safeQuery('batches', query(`SELECT b.*, cl.name AS class_name,
                CASE WHEN b.has_roster
                  THEN (SELECT COUNT(*)::int FROM hr_tc_batch_students bs WHERE bs.batch_id=b.id)
                  ELSE (SELECT COUNT(*)::int FROM hr_tc_enrollments e WHERE e.class_id=b.class_id)
                END AS derived_student_count
              FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id
-             WHERE cl.center_id=$1 ORDER BY b.applied_date DESC NULLS LAST, b.id DESC`, [center.id]),
-      query(`SELECT e.id, e.class_id, e.worker_id, w.name AS worker_name, e.payment_status, e.amount_paid, e.payment_currency,
+             WHERE cl.center_id=$1 ORDER BY b.applied_date DESC NULLS LAST, b.id DESC`, [center.id])),
+      safeQuery('enrollments', query(`SELECT e.id, e.class_id, e.worker_id, w.name AS worker_name, e.payment_status, e.amount_paid, e.payment_currency,
                to_char(e.paid_date,'YYYY-MM-DD') AS paid_date, e.payment_method, e.payment_note,
                e.payment_reported_at, e.payment_reported_amount, e.payment_reported_method, e.payment_reported_note,
                EXISTS(SELECT 1 FROM hr_worker_consents c WHERE c.worker_id=e.worker_id
@@ -180,45 +186,45 @@ export async function GET(request) {
                  COUNT(*) FILTER (WHERE kind='consent') AS consent_count, MAX(created_at) FILTER (WHERE kind='consent') AS consent_last_at,
                  COUNT(*) FILTER (WHERE kind='documents') AS documents_count, MAX(created_at) FILTER (WHERE kind='documents') AS documents_last_at
                FROM hr_tc_nudges GROUP BY enrollment_id) n ON n.enrollment_id=e.id
-             WHERE cl.center_id=$1 ORDER BY w.name, e.id`, [center.id]),
-      query(eligibleWorkersSql('$1'), [center.id]),
+             WHERE cl.center_id=$1 ORDER BY w.name, e.id`, [center.id])),
+      safeQuery('students', query(eligibleWorkersSql('$1'), [center.id])),
       // 學員的學習進度與小測驗成績：只回傳「已報名這門課程班別」的工人，且單元屬於這個訓練中心。
-      query(`SELECT p.worker_id, p.unit_id, p.completed_at FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
-             WHERE u.center_id=$1 AND ${enrolledInCourseSql('p')}`, [center.id]),
-      query(`SELECT q.worker_id, q.unit_id, COUNT(*)::int AS attempts, MAX(q.percent)::int AS best_percent, BOOL_OR(q.passed) AS passed,
+      safeQuery('progress', query(`SELECT p.worker_id, p.unit_id, p.completed_at FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
+             WHERE u.center_id=$1 AND ${enrolledInCourseSql('p')}`, [center.id])),
+      safeQuery('quizzes', query(`SELECT q.worker_id, q.unit_id, COUNT(*)::int AS attempts, MAX(q.percent)::int AS best_percent, BOOL_OR(q.passed) AS passed,
                (ARRAY_AGG(q.percent ORDER BY q.created_at DESC, q.id DESC))[1] AS last_percent,
                (ARRAY_AGG(q.correct ORDER BY q.created_at DESC, q.id DESC))[1] AS last_correct,
                (ARRAY_AGG(q.total ORDER BY q.created_at DESC, q.id DESC))[1] AS last_total,
                MAX(q.created_at) AS last_at
              FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
              WHERE u.center_id=$1 AND ${enrolledInCourseSql('q')}
-             GROUP BY q.worker_id, q.unit_id`, [center.id]),
-      query(`SELECT f.worker_id, COUNT(*) FILTER (WHERE f.status='known')::int AS known,
+             GROUP BY q.worker_id, q.unit_id`, [center.id])),
+      safeQuery('flashcards', query(`SELECT f.worker_id, COUNT(*) FILTER (WHERE f.status='known')::int AS known,
                COUNT(*) FILTER (WHERE f.next_review_at IS NOT NULL AND f.next_review_at <= NOW())::int AS due,
                MAX(f.updated_at) AS last_at FROM hr_flashcard_progress f
              WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=f.worker_id AND cl.center_id=$1)
-             GROUP BY f.worker_id`, [center.id]),
-      query(`SELECT a.worker_id, a.activity_date::text AS d, a.updated_at, a.kind, a.last_unit_id FROM hr_learning_activity a
-             WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=a.worker_id AND cl.center_id=$1)`, [center.id]),
+             GROUP BY f.worker_id`, [center.id])),
+      safeQuery('activity', query(`SELECT a.worker_id, a.activity_date::text AS d, a.updated_at, a.kind, a.last_unit_id FROM hr_learning_activity a
+             WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=a.worker_id AND cl.center_id=$1)`, [center.id])),
       // 批次學員名單與個人考證結果（第 8 項）；舊批次沒有名單列，has_roster=false 視為全班。
       // 證書編號讀個人紀錄（第 14 項）；批次列舊編號只作存量 fallback 顯示。
-      query(`SELECT bs.batch_id, bs.worker_id, bs.result,
+      safeQuery('batchStudents', query(`SELECT bs.batch_id, bs.worker_id, bs.result,
                COALESCE(NULLIF(rec.certificate_no,''), bs.certificate_no) AS certificate_no,
                bs.note, w.name AS worker_name
              FROM hr_tc_batch_students bs JOIN hr_tc_batches b ON b.id=bs.batch_id
              LEFT JOIN hr_tc_certification_records rec
                ON rec.batch_id=bs.batch_id AND rec.worker_id=bs.worker_id
              JOIN hr_tc_classes cl ON cl.id=b.class_id JOIN hr_workers w ON w.id=bs.worker_id
-             WHERE cl.center_id=$1 ORDER BY w.name, bs.worker_id`, [center.id]),
+             WHERE cl.center_id=$1 ORDER BY w.name, bs.worker_id`, [center.id])),
       // 結訓證據未達標的確認放行紀錄（第 7 項）。
-      query(`SELECT o.enrollment_id, o.note, o.confirmed_by, o.confirmed_at, o.evidence_snapshot FROM hr_tc_completion_overrides o
+      safeQuery('completionOverrides', query(`SELECT o.enrollment_id, o.note, o.confirmed_by, o.confirmed_at, o.evidence_snapshot FROM hr_tc_completion_overrides o
              JOIN hr_tc_enrollments e ON e.id=o.enrollment_id JOIN hr_tc_classes cl ON cl.id=e.class_id
-             WHERE cl.center_id=$1`, [center.id]),
+             WHERE cl.center_id=$1`, [center.id])),
       // 個人取證紀錄（第 14 項單一事實來源）：本中心的紀錄，加上在本中心班別就讀學員的其他來源紀錄（CAV／手動／案件證照），
       // 畫面在批次明細外另列非批次來源紀錄給更正／退回入口。中心只看得到自己學員的；
       // 系統管理者另外看得到「未歸屬任何中心、學員也沒報名任何班別」的紀錄（unassigned），
       // 否則這類 CAV／手動紀錄在任何中心畫面都出現不了、管理員也無從更正。
-      query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.center_id, r.class_id, r.batch_id,
+      safeQuery('certificationRecords', query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.center_id, r.class_id, r.batch_id,
                r.certification_name, r.case_certification_name, r.status, r.certificate_no,
                to_char(r.issued_date,'YYYY-MM-DD') AS issued_date, r.source,
                r.corrected_by, r.correction_note, r.corrected_at, r.updated_at,
@@ -229,10 +235,10 @@ export async function GET(request) {
                JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=r.worker_id AND cl.center_id=$1)
                OR ($2::boolean AND r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e3
                  WHERE e3.worker_id=r.worker_id))
-             ORDER BY w.name, r.id`, [center.id, !ctx.self]),
+             ORDER BY w.name, r.id`, [center.id, !ctx.self])),
       // 出席彙總（第 16 項＋第二輪第 15 項）：每位學員在每個班別的各狀態堂數，只計已確認
       // （自簽 pending／rejected 不計入出席率）；pending 另計給畫面標示待確認。單日明細走 attendanceClassId。
-      query(`SELECT a.class_id, a.worker_id,
+      safeQuery('attendance', query(`SELECT a.class_id, a.worker_id,
                COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='present')::int AS present,
                COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='absent')::int AS absent,
                COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='late')::int AS late,
@@ -240,31 +246,31 @@ export async function GET(request) {
                COUNT(DISTINCT a.session_date) FILTER (WHERE a.confirm_status='confirmed')::int AS days,
                COUNT(*) FILTER (WHERE a.confirm_status='pending')::int AS pending
              FROM hr_tc_attendance a JOIN hr_tc_classes cl ON cl.id=a.class_id
-             WHERE cl.center_id=$1 GROUP BY a.class_id, a.worker_id`, [center.id]),
+             WHERE cl.center_id=$1 GROUP BY a.class_id, a.worker_id`, [center.id])),
       // 已發的結業證書（第 16 項）：含發證快照，中心可直接下載 PDF。
       // 學員報名／候補意願（第二輪第 9 項）：待處理的給中心核准；意願不是報名，核准才入班。
-      query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.class_id, cl.name AS class_name, r.kind, r.status, r.note, r.created_at,
+      safeQuery('enrollmentRequests', query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.class_id, cl.name AS class_name, r.kind, r.status, r.note, r.created_at,
                (SELECT m.id FROM hr_members m WHERE m.worker_id=r.worker_id AND m.active=TRUE ORDER BY m.id LIMIT 1) AS worker_member_id
              FROM hr_tc_enrollment_requests r JOIN hr_tc_classes cl ON cl.id=r.class_id JOIN hr_workers w ON w.id=r.worker_id
-             WHERE r.center_id=$1 AND r.status='pending' ORDER BY r.created_at, r.id`, [center.id]),
+             WHERE r.center_id=$1 AND r.status='pending' ORDER BY r.created_at, r.id`, [center.id])),
       // 今日點名狀況（第二輪第 8、15 項）：今天有上課的班別是否已點名（有任一筆已確認紀錄＝已點；
       // 只有自簽待確認時仍算未完成，待確認另列 attendancePending 待辦）。
-      query(`SELECT a.class_id, COUNT(*)::int AS records FROM hr_tc_attendance a
+      safeQuery('attendanceToday', query(`SELECT a.class_id, COUNT(*)::int AS records FROM hr_tc_attendance a
              JOIN hr_tc_classes cl ON cl.id=a.class_id
-             WHERE cl.center_id=$1 AND a.session_date=$2::date AND a.confirm_status='confirmed' GROUP BY a.class_id`, [center.id, taipeiToday()]),
-      query(`SELECT id, enrollment_id, class_id, worker_id, certificate_no, batch_certificate_no,
+             WHERE cl.center_id=$1 AND a.session_date=$2::date AND a.confirm_status='confirmed' GROUP BY a.class_id`, [center.id, taipeiToday()])),
+      safeQuery('completionCertificates', query(`SELECT id, enrollment_id, class_id, worker_id, certificate_no, batch_certificate_no,
                student_name, course_name, certification_name, class_name, center_name,
                to_char(training_start_date,'YYYY-MM-DD') AS training_start_date,
                to_char(training_end_date,'YYYY-MM-DD') AS training_end_date,
                issued_by, issued_at
-             FROM hr_tc_completion_certificates WHERE center_id=$1 ORDER BY issued_at DESC, id DESC`, [center.id]),
+             FROM hr_tc_completion_certificates WHERE center_id=$1 ORDER BY issued_at DESC, id DESC`, [center.id])),
       // 待確認的學員自簽（第二輪第 15 項）：今天頁待辦與點名面板確認入口共用；只列本中心。
-      query(`SELECT a.class_id, cl.name AS class_name, a.worker_id, w.name AS worker_name,
+      safeQuery('attendancePending', query(`SELECT a.class_id, cl.name AS class_name, a.worker_id, w.name AS worker_name,
                to_char(a.session_date,'YYYY-MM-DD') AS session_date, a.status, a.created_at
              FROM hr_tc_attendance a JOIN hr_tc_classes cl ON cl.id=a.class_id
              JOIN hr_workers w ON w.id=a.worker_id
              WHERE cl.center_id=$1 AND a.confirm_status='pending'
-             ORDER BY a.session_date, cl.name, w.name LIMIT 500`, [center.id]),
+             ORDER BY a.session_date, cl.name, w.name LIMIT 500`, [center.id])),
     ]);
     // 期限全鏈風險（第二輪第 16 項）：結訓→考證→取證→PDOS→OEC→出發/入境逐筆推算，
     // 只示警不擋流程；缺入境錨點等關鍵日期時 status='unknown' 明說無法判定。
@@ -278,7 +284,7 @@ export async function GET(request) {
     });
   } catch (error) {
     if (error instanceof Refuse) return fail(error.message, error.status);
-    console.error('hr_training_center_read_failed', error?.name || 'Error');
+    console.error('hr_training_center_read_failed', error?.code || error?.name || 'Error', error?.message || '');
     return fail('讀取訓練中心資料失敗，請稍後再試。', 500);
   }
 }

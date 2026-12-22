@@ -574,9 +574,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       : enrollments.filter(row => Number(row.class_id) === Number(defaultClassId)).map(row => Number(row.worker_id));
     setModal({
       title: record ? '編輯證照批次' : '新增證照批次',
-      hint: pickLang(lang, '一個班別可以分多個批次辦理證照。勾選這個批次的學員（預設全班）：已發證只推進名單內、且未標記「未過」的學員取證，並通知他們。個人考證結果在批次列表展開「學員結果」記錄。',
-        'A class can have several certification batches. Tick the students in this batch (whole class by default): issuing only certifies ticked students who are not marked "failed", and notifies them. Record individual results under "Student results" in the batch list.',
-        'Maaaring magkaroon ng ilang certification batch ang isang klase. Lagyan ng tsek ang mga estudyante sa batch na ito (buong klase bilang default): ang pag-issue ay magse-certify lamang sa mga naka-tsek na hindi minarkahang "failed", at aabisuhan sila. Itala ang indibidwal na resulta sa "Resulta ng estudyante" sa listahan ng batch.'),
+      hint: pickLang(lang, '一個班別可以分多個批次辦理證照。勾選這個批次的學員（預設全班）：已發證只推進名單內、且未標記「未過」的學員取證，並通知他們。個人考證結果與證書編號在批次列表展開「學員結果」記錄，狀態一律讀個人取證紀錄。已發證請填實際發證日期，未填自動填今天。',
+        'A class can have several certification batches. Tick the students in this batch (whole class by default): issuing only certifies ticked students who are not marked "failed", and notifies them. Record individual results and certificate numbers under "Student results" in the batch list; status always comes from the personal record. When issued, enter the actual issue date (blank defaults to today).',
+        'Maaaring magkaroon ng ilang certification batch ang isang klase. Lagyan ng tsek ang mga estudyante sa batch na ito (buong klase bilang default): ang pag-issue ay magse-certify lamang sa mga naka-tsek na hindi minarkahang "failed", at aabisuhan sila. Itala ang indibidwal na resulta at numero ng sertipiko sa "Resulta ng estudyante" sa listahan ng batch; ang status ay laging mula sa personal na rekord. Kapag na-issue na, ilagay ang aktwal na petsa ng paglabas (kung walang laman, ngayon ang gagamitin).'),
       fields: [
         // 班別建立後鎖唯讀（後端也拒絕改班別）；辦理人數由名單衍生，不手填。
         { name: 'classId', label: '班別', type: 'select', required: true, disabled: Boolean(record),
@@ -586,19 +586,22 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         { name: 'batchNo', label: '批次編號或名稱', required: true },
         { name: 'appliedDate', label: '辦理日期', type: 'date' },
         { name: 'status', label: '辦理狀態', type: 'select', noEmpty: true, options: BATCH_STATUSES },
+        { name: 'issuedDate', label: pickLang(lang, '實際發證日期（已發證時填，未填自動填今天）', 'Actual issue date (when issued; blank defaults to today)', 'Aktwal na petsa ng paglabas (kapag na-issue; kung walang laman, ngayon)'), type: 'date' },
         { name: 'studentIds', label: '批次學員名單', type: 'studentChecklist', options: values => enrollments.filter(row => Number(row.class_id) === Number(values.classId)).map(row => [row.worker_id, row.worker_name]) },
         { name: 'note', label: '備註', type: 'textarea' },
       ],
-      initial: { classId: defaultClassId, batchNo: record?.batch_no || '', appliedDate: dateText(record?.applied_date) === '—' ? '' : dateText(record?.applied_date), status: record?.status || 'preparing', studentIds: initialStudentIds, note: record?.note || '' },
+      initial: { classId: defaultClassId, batchNo: record?.batch_no || '', appliedDate: dateText(record?.applied_date) === '—' ? '' : dateText(record?.applied_date), status: record?.status || 'preparing', issuedDate: dateText(record?.issued_date) === '—' ? '' : dateText(record?.issued_date), studentIds: initialStudentIds, note: record?.note || '' },
       submit: values => record ? save('PATCH', { resource: 'batch', id: record.id, ...values }, '已更新證照批次') : save('POST', { resource: 'batch', ...values }, '已新增證照批次'),
     });
   };
-  // 個人考證結果儲存（通過／未過、證書編號）。
+  // 個人考證結果儲存（第 14 項）：名單只留結果／證號輸入，證號直接寫個人紀錄，
+  // 狀態一律讀個人紀錄（唯讀顯示），不再寫批次列證號。
   const saveBatchStudent = async (batch, row) => {
     const edit = batchEdits[`${batch.id}:${row.worker_id}`] || {};
     await save('PATCH', {
       resource: 'batch-student', batchId: batch.id, workerId: row.worker_id,
       result: edit.result ?? row.result ?? 'pending', note: row.note || '',
+      ...(edit.certificateNo !== undefined ? { certificateNo: edit.certificateNo } : {}),
     }, '已記錄考證結果');
   };
   // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回；
@@ -1227,14 +1230,14 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     })()}
 
     {tab === 'batches' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>證照批次</h2><p>{pickLang(lang, '班別辦理證照的批次、學員名單與辦理狀態；已發證只推進名單內未標「未過」的學員並通知取證。證書編號以個人取證紀錄為準，批次列唯讀（修改走「更正／退回」）。舊批次沒有名單時視為全班。刪除班別時，該班別的批次會一併刪除。', 'Certification batches, their student rosters and status. Issuing only certifies roster students not marked "failed" and notifies them. Legacy batches without a roster count as the whole class. Deleting a class also deletes its batches.', 'Mga certification batch, roster ng estudyante at status. Ang pag-issue ay magse-certify lamang sa mga nasa roster na hindi minarkahang "failed" at aabisuhan sila. Ang lumang batch na walang roster ay buong klase. Ang pagtanggal ng klase ay magtatanggal din ng mga batch nito.')}</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
+      <div className={styles.panelHeader}><div><h2>證照批次</h2><p>{pickLang(lang, '班別辦理證照的批次、學員名單與辦理狀態；已發證只推進名單內未標「未過」的學員並通知取證。批次名單只輸入考證結果與證書編號（證號直接寫個人取證紀錄），取證狀態一律讀個人紀錄。舊批次沒有名單時視為全班。刪除班別時，該班別的批次會一併刪除。', 'Certification batches, their student rosters and processing status. Issuing only certifies roster students not marked "failed" and notifies them. The roster only takes exam results and certificate numbers (numbers write straight to the personal record); certification status always comes from the personal record. Legacy batches without a roster count as the whole class. Deleting a class also deletes its batches.', 'Mga certification batch, roster ng estudyante at status ng pagproseso. Ang pag-issue ay magse-certify lamang sa mga nasa roster na hindi minarkahang "failed" at aabisuhan sila. Resulta ng pagsusulit at numero ng sertipiko lang ang inilalagay sa roster (diretso sa personal na rekord ang numero); ang status ng sertipikasyon ay laging mula sa personal na rekord. Ang lumang batch na walang roster ay buong klase. Ang pagtanggal ng klase ay magtatanggal din ng mga batch nito.')}</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
       {batches.length ? <HrRecordTable rows={batches} columns={[
         { label: '班別', cell: row => row.class_name },
         { label: '批次', as: 'title', cell: row => <strong>{row.batch_no}</strong> },
         { label: '辦理日期', cell: row => dateText(row.applied_date) },
         { label: '批次名單', cell: row => row.has_roster ? pickLang(lang, `${rosterOf(row).length} 人`, `${rosterOf(row).length} students`, `${rosterOf(row).length} estudyante`) : pickLang(lang, '全班（舊批次）', 'Whole class (legacy)', 'Buong klase (luma)') },
         { label: '考證結果', cell: row => { const roster = rosterOf(row); const passed = roster.filter(item => item.result === 'passed').length; const failed = roster.filter(item => item.result === 'failed').length; return pickLang(lang, `通過 ${passed} · 未過 ${failed}`, `${passed} passed · ${failed} failed`, `${passed} pumasa · ${failed} bumagsak`); } },
-        { label: '狀態', as: 'badge', cell: row => <Pill tone={row.status === 'issued' ? 'open' : row.status === 'submitted' ? 'warn' : 'neutral'}>{(BATCH_STATUSES.find(([value]) => value === row.status) || [])[1] || row.status}</Pill> },
+        { label: pickLang(lang, '批次狀態', 'Batch status', 'Status ng batch'), as: 'badge', cell: row => <Pill tone={row.status === 'issued' ? 'open' : row.status === 'submitted' ? 'warn' : 'neutral'}>{(BATCH_STATUSES.find(([value]) => value === row.status) || [])[1] || row.status}</Pill> },
         { label: '備註', wide: true, cell: row => row.note || '—' },
       ]} actions={row => <><button type="button" className={styles.smallButton} onClick={() => setOpenBatch(openBatch === String(row.id) ? '' : String(row.id))}>{openBatch === String(row.id) ? '收合明細' : '學員結果'}</button><button className={styles.smallButton} onClick={() => batchModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('batch', row.id, `${row.class_name} ${row.batch_no}`)}>刪除</button></>}
         expanded={row => {
@@ -1257,10 +1260,14 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
               </select>;
             } },
             { label: pickLang(lang, '證書編號（個人紀錄）', 'Certificate no. (personal record)', 'Numero ng sertipiko (personal na rekord)'), cell: item => {
-              // 證書編號以個人紀錄為準、批次列唯讀（第二輪第 13 項）；修改走「更正／退回」。
+              // 證號輸入直接寫個人紀錄（第二輪第 14 項）：名單只留結果／證號輸入，
+              // 狀態唯讀讀個人紀錄；儲存結果或整表儲存時一併送出。
               const record = certRecordOf(row, item.worker_id);
-              const value = record?.certificate_no || item.certificate_no || '';
-              return value ? <span>{value}</span> : <small>{pickLang(lang, '尚未填寫（在更正／退回填）', 'Not filled yet (edit via Correct / retreat)', 'Hindi pa napunan (i-edit sa Iwasto / bawiin)')}</small>;
+              const editKey = `${row.id}:${item.worker_id}`;
+              const value = batchEdits[editKey]?.certificateNo ?? record?.certificate_no ?? item.certificate_no ?? '';
+              return <input aria-label={`${item.worker_name} ${pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko')}`}
+                value={value} maxLength={80} placeholder={pickLang(lang, '尚未填寫', 'Not filled yet', 'Hindi pa napunan')}
+                onChange={event => setBatchEdits(current => ({ ...current, [editKey]: { ...current[editKey], certificateNo: event.target.value } }))} />;
             } },
             { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: item => {
               const record = certRecordOf(row, item.worker_id);

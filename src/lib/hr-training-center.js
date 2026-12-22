@@ -10,6 +10,9 @@ import { ensureStudentConsentSchema } from './hr-student-consent-store.js';
 // 重跑會把更正撤銷的取證紀錄復活、字卡合併也可能撞 UNIQUE 讓 API 全掛。
 export const FLASHCARD_MERGE_WATERMARK = { key: 'tc-flashcard-merge', version: '2026-12-22-word-key-v1' };
 export const CERT_BACKFILL_WATERMARK = { key: 'tc-cert-record-backfill', version: '2026-12-22-five-sources-v1' };
+// 第二輪第 14 項：案件 NC2 改唯讀投影前的一次性收斂——存量案件證照補進個人紀錄、
+// 案件列狀態重投影一次，之後案件狀態只由個人紀錄投影寫入。
+export const CASE_CERT_PROJECTION_WATERMARK = { key: 'tc-case-cert-projection', version: '2026-12-22-readonly-projection-v1' };
 
 // 訓練中心工作區：老師與證照、課程、開班（訓練／考證／取證日期）、證照批次。
 // 訓練中心本身是 hr_members 裡 role='training_center' 的會員，所有資料以 center_id 區分。
@@ -213,6 +216,9 @@ export function ensureTrainingCenterSchema() {
     // 新批次建立時勾選學員（預設全班）寫入 hr_tc_batch_students，issued 只推進名單內未標「未過」的人。
     // 個人考證結果（通過／未過、證書編號）記在名單列上。
     await pool.query("ALTER TABLE hr_tc_batches ADD COLUMN IF NOT EXISTS has_roster BOOLEAN NOT NULL DEFAULT FALSE");
+    // 批次實際發證日期（第二輪第 14 項）：個人紀錄 issued_date 填這個實際日期，
+    // 不再拿班別預計取證日冒充；舊批次為 NULL，轉已發證時由 API 填當天或中心填的日期。
+    await pool.query('ALTER TABLE hr_tc_batches ADD COLUMN IF NOT EXISTS issued_date DATE');
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_batch_students (
       batch_id BIGINT NOT NULL REFERENCES hr_tc_batches(id) ON DELETE CASCADE,
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
@@ -317,6 +323,43 @@ export function ensureTrainingCenterSchema() {
             WHERE r.worker_id=h.worker_id AND r.status='obtained')
         ON CONFLICT (source_key) DO NOTHING`);
       await markMigrationWatermark(pool.query.bind(pool), CERT_BACKFILL_WATERMARK.key, CERT_BACKFILL_WATERMARK.version);
+    }
+    // 案件證照收斂為唯讀投影（第二輪第 14 項，一次性水位）：
+    // 1) 存量案件證照（非未開始）若完全沒有對應個人紀錄，補一筆 backfill_case
+    //    （source_key 與案件頁手動入口相同，之後入口直接更新同一筆，不再雙寫）；
+    //    已有個人紀錄（含更正撤銷）者不補，避免把撤銷復活。
+    // 2) 未結案案件的必備證照狀態依個人紀錄重投影一次，清掉舊雙寫留下的不一致；
+    //    完全沒有個人紀錄的舊案件維持舊值（fallback）。
+    if (!await migrationWatermarkDone(pool.query.bind(pool), CASE_CERT_PROJECTION_WATERMARK.key, CASE_CERT_PROJECTION_WATERMARK.version)) {
+      const [{ cases }] = (await pool.query(`SELECT
+        to_regclass('hr_case_certifications') IS NOT NULL AND to_regclass('hr_cases') IS NOT NULL AS cases`)).rows;
+      if (cases) {
+        await pool.query(`INSERT INTO hr_tc_certification_records
+            (worker_id, certification_name, case_certification_name, status, source, source_key)
+          SELECT DISTINCT ON (c.worker_id, k.name) c.worker_id, k.name, k.name,
+            CASE k.status WHEN 'obtained' THEN 'obtained' WHEN 'assessment' THEN 'assessment' ELSE 'pending' END,
+            'backfill_case', 'case_certification:worker:' || c.worker_id || ':' || k.name
+          FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id
+          WHERE k.status <> 'not_started'
+            AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
+              WHERE r.worker_id=c.worker_id AND r.case_certification_name=k.name)
+          ORDER BY c.worker_id, k.name, k.updated_at DESC
+          ON CONFLICT (source_key) DO NOTHING`);
+        await pool.query(`UPDATE hr_case_certifications k
+          SET status = d.projected, updated_by = 'system:cert-record', updated_at = NOW()
+          FROM hr_cases c
+          JOIN (
+            SELECT worker_id, case_certification_name,
+              CASE WHEN bool_or(status='obtained') THEN 'obtained'
+                   WHEN bool_or(status IN ('assessment','failed')) THEN 'assessment'
+                   ELSE 'training' END AS projected
+            FROM hr_tc_certification_records
+            WHERE case_certification_name <> ''
+            GROUP BY worker_id, case_certification_name
+          ) d ON d.worker_id=c.worker_id AND d.case_certification_name=k.name
+          WHERE c.id=k.case_id AND c.status <> 'closed' AND k.status <> d.projected`);
+      }
+      await markMigrationWatermark(pool.query.bind(pool), CASE_CERT_PROJECTION_WATERMARK.key, CASE_CERT_PROJECTION_WATERMARK.version);
     }
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_overrides (
       enrollment_id BIGINT PRIMARY KEY REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,

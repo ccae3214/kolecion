@@ -38,6 +38,7 @@ import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
 import HrDocumentReviewList from '@/components/HrDocumentReviewList';
+import HrCaseCertifications from '@/components/HrCaseCertifications';
 import HrProcessRoutes from '@/components/HrProcessRoutes';
 import HrFilePicker from '@/components/HrFilePicker';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
@@ -466,6 +467,10 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
     {workers.length
       ? <HrDocumentReviewList focusWorkerId={focus?.workerId ?? null} focusFilter={focus?.docFilter ?? null} focusKey={focus?.key || 0} workers={workers} requirements={requirements} renderItem={renderItem} />
       : <p>目前沒有必要文件項目。</p>}
+    {/* 案件必備證照唯讀投影＋寫個人紀錄入口（第二輪第 14 項）：管理員代入版與
+        仲介成員端共用同一元件，後端以管理員身分驗權限，不放寬。 */}
+    <HrCaseCertifications cases={data.cases || []} certifications={data.certifications || []}
+      canUpdate onChanged={onChanged} onError={setError} />
   </section>;
 }
 

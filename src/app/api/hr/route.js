@@ -20,7 +20,7 @@ import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { deriveTrainingStatus, taipeiToday } from '@/lib/hr-training-auto-status';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
-import { syncCavCertificationRecord, syncManualCertificationRecord, projectCertificationRecordsToCases, recordStatusFromCaseStatus } from '@/lib/hr-certification-record';
+import { syncCavCertificationRecord, syncManualCertificationRecord, projectCertificationRecordsToCases, recordStatusFromCaseStatus, deriveCaseCertification } from '@/lib/hr-certification-record';
 import { centerScopeSql, missingDocumentsSql } from '@/lib/hr-tc-eligibility';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { cleanStepDetail } from '@/lib/hr-worker-progress';
@@ -319,7 +319,36 @@ export async function GET() {
     // OCR 預檢提示：管理者與工人所屬的菲律賓仲介看完整提示，工人本人只看自己能處理的（見 hr-document-precheck-store.js）
     const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
       submissions: allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id))), requirements: visibleRequirements });
-    const certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
+    // 案件必備證照唯讀投影（第二輪第 14 項）：有個人取證紀錄時狀態一律讀個人紀錄，
+    // 案件列 status 只是物化投影；完全沒有個人紀錄的舊案件才用案件列舊值 fallback。
+    let certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
+    if (certifications.length) {
+      try {
+        await ensureTrainingCenterSchema();
+        const certWorkerIds = [...new Set(certifications.map(item => Number(item.worker_id)))];
+        const certRecords = await query(`SELECT worker_id, status, source, case_certification_name,
+            certificate_no, to_char(issued_date,'YYYY-MM-DD') AS issued_date
+          FROM hr_tc_certification_records
+          WHERE worker_id = ANY($1::bigint[]) AND case_certification_name <> ''`, [certWorkerIds]);
+        const recordsByWorker = new Map();
+        for (const record of certRecords) {
+          const key = Number(record.worker_id);
+          if (!recordsByWorker.has(key)) recordsByWorker.set(key, []);
+          recordsByWorker.get(key).push(record);
+        }
+        certifications = certifications.map(item => {
+          const projected = deriveCaseCertification(recordsByWorker.get(Number(item.worker_id)) || [],
+            { caseCertificationName: item.name, legacyStatus: item.status });
+          return { ...item, status: projected.status, legacy_status: item.status,
+            has_personal_record: projected.hasPersonalRecord,
+            certification_record_status: projected.recordStatus,
+            certification_record_source: projected.source,
+            certification_certificate_no: projected.certificateNo,
+            certification_issued_date: projected.issuedDate,
+            status_source: projected.hasPersonalRecord ? 'personal_records' : 'legacy_case' };
+        });
+      } catch (error) { console.error('hr_case_cert_projection_read_failed', error?.code || error?.name || 'Error'); }
+    }
     // 自動帶入與工作者進度頁一致（配工日、護照核准、文件全核准、體檢過期推算、核准函發文日）：
     // 以前只在進度頁生效，來台程序同一步顯示「尚未開始」，兩邊狀態對不起來。
     // 案件層 training 步驟自動帶班別日期（第 9 項）：班別日期來自上方 trainingEnrollments。
@@ -809,27 +838,38 @@ async function handlePatch(request) {
       return NextResponse.json(changed[0]);
     }
     if (body.type === 'certification') {
-      // 案件專屬的必備證照（例如看護案件的 Caregiving NC2）；工人還沒有證照時，用這裡追蹤取證進度。
+      // 案件必備證照（例如看護案件的 Caregiving NC2）唯讀投影（第二輪第 14 項）：
+      // 案件頁不再直接寫案件列 status；這裡是「寫個人取證紀錄」的入口——先寫
+      // hr_tc_certification_records，再投影回未結案案件列，消除雙寫。權限與舊下拉
+      // 完全相同（管理員，或菲律賓仲介看自己工作者、台灣仲介看自己負責案件），不放寬。
+      // target_date／note 是案件層規劃欄位，不是取證狀態，仍寫案件列。
       const certificationId=Number(body.id), status=clean(body.status,30);
-      if (!validId(certificationId)||!CERTIFICATION_STATUSES.includes(status)||!validDate(body.targetDate)) return NextResponse.json({error:'取證進度或日期不正確。'},{status:400});
-      const saved=await query(`UPDATE hr_case_certifications k SET status=$2,target_date=$3,note=$4,updated_by=$5,updated_at=NOW()
-        FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
-        WHERE k.id=$1 AND c.id=k.case_id AND ($6::text='admin' OR ($6::text='agency' AND (($8::text='philippines' AND w.agency_id=$7) OR ($8::text='taiwan' AND ${caseTaiwanAgencySql()}=$7))))
-        RETURNING k.*`,[certificationId,status,body.targetDate||null,clean(body.note,1000),actor,principal.role,principal.agency_id||null,principal.agency_type||null]);
-      if (!saved.length) return NextResponse.json({error:'找不到可管理的證照項目。'},{status:404});
-      // 手動下拉是證據來源之一：同步進個人取證紀錄（單一事實來源），再投影到其他未結案案件。
-      try {
-        await ensureTrainingCenterSchema();
-        const owner = await query('SELECT worker_id FROM hr_cases WHERE id=$1', [saved[0].case_id]);
-        if (owner[0]) {
-          await syncManualCertificationRecord(pool, owner[0].worker_id, {
-            certificationName: saved[0].name, status: recordStatusFromCaseStatus(status), source: 'case_certification' });
-          await projectCertificationRecordsToCases(pool, owner[0].worker_id);
-        }
-      } catch (error) { console.error('hr_case_cert_record_sync_failed', error?.code || error?.name || 'Error'); }
-      await recordActivity(saved[0].case_id,actor,'更新取證進度',`${saved[0].name}：${status}`);
-      await refreshCaseStage(saved[0].case_id);
-      return NextResponse.json(saved[0]);
+      if (!validId(certificationId)||!CERTIFICATION_STATUSES.includes(status)||!validDate(body.targetDate)||!validDate(body.issuedDate)) return NextResponse.json({error:'取證進度或日期不正確。'},{status:400});
+      if (status==='obtained'&&body.issuedDate&&String(body.issuedDate).slice(0,10)>taipeiToday()) return NextResponse.json({error:'實際發證日期不可是未來日期。'},{status:400});
+      const owner=await query(`SELECT k.id,k.case_id,k.name,k.status,k.target_date,k.note,c.worker_id
+        FROM hr_case_certifications k
+        JOIN hr_cases c ON c.id=k.case_id JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+        WHERE k.id=$1 AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,
+        [certificationId,principal.role,principal.agency_id||null,principal.agency_type||null]);
+      if (!owner.length) return NextResponse.json({error:'找不到可管理的證照項目。'},{status:404});
+      await ensureTrainingCenterSchema();
+      // 已取得未帶實際發證日：填今天（syncManual 內 actualIssuedDateFor），
+      // 已有實際日期且未帶新日期時保留原日期，不被今天覆寫。
+      const record=await syncManualCertificationRecord(pool, owner[0].worker_id, {
+        certificationName: owner[0].name, status: recordStatusFromCaseStatus(status), source: 'case_certification',
+        certificateNo: body.certificateNo === undefined ? undefined : clean(body.certificateNo,80),
+        issuedDate: status==='obtained' ? (body.issuedDate||null) : null });
+      await projectCertificationRecordsToCases(pool, owner[0].worker_id);
+      const saved=await query(`UPDATE hr_case_certifications SET target_date=$2,note=$3,updated_by=$4,updated_at=NOW()
+        WHERE id=$1 RETURNING *`,
+        [certificationId,body.targetDate===undefined?(owner[0].target_date||null):(body.targetDate||null),
+          body.note===undefined?(owner[0].note||''):clean(body.note,1000),actor]);
+      await recordActivity(owner[0].case_id,actor,'更新取證進度',`${owner[0].name}：${status}`);
+      await refreshWorkerCases(owner[0].worker_id);
+      return NextResponse.json({ ...saved[0], status_source:'personal_records', has_personal_record:true,
+        certification_record_status:record?.status||'', certification_record_source:record?.source||'case_certification',
+        certification_certificate_no:record?.certificate_no||'',
+        certification_issued_date:record?.issued_date?String(record.issued_date).slice(0,10):'' });
     }
     if (body.type === 'application-step' || body.type === 'application-steps') {
       // 單步與多步一次儲存（第三輪第 9 項）共用同一套驗證與權限：

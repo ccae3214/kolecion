@@ -29,6 +29,27 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
   const [reportedIds, setReportedIds] = useState({});
   const [reportMessage, setReportMessage] = useState('');
   // 報名／候補意願：可表達意願的班別與自己送出的意願。
+  // 學員自簽（第二輪第 15 項）：送出中與結果訊息；狀態由 learning?attendance 的 checkin 欄位給。
+  const [checkingIn, setCheckingIn] = useState('');
+  const [checkinMessage, setCheckinMessage] = useState('');
+  const loadAttendance = () => fetch('/api/hr/learning?attendance=1', { cache: 'no-store' })
+    .then(async response => (response.ok ? response.json() : null))
+    .then(body => { if (body?.enrollments) setAttendanceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
+    .catch(() => {});
+  async function submitCheckin(course) {
+    setCheckinMessage('');
+    setCheckingIn(String(course.id));
+    try {
+      const mine = attendanceByEnrollment[Number(course.id)];
+      const response = await fetch('/api/hr/learning', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'self-checkin', classId: mine?.classId }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || pickLang(lang, '簽到失敗，請稍後再試。', 'Check-in failed. Please try again later.', 'Nabigo ang check-in. Subukan muli mamaya.'));
+      setCheckinMessage(pickLang(lang, '已簽到，等待訓練中心確認；確認後計入出席率。', 'Checked in — waiting for the training center to confirm. It counts toward your attendance rate once confirmed.', 'Naka-check-in na — naghihintay ng kumpirmasyon ng training center. Bibilangin sa attendance rate kapag nakumpirma.'));
+      await loadAttendance();
+    } catch (error) { setCheckinMessage(error.message); await loadAttendance(); }
+    finally { setCheckingIn(''); }
+  }
   const [interest, setInterest] = useState(null);
   const [interestMessage, setInterestMessage] = useState('');
   const loadInterest = () => fetch('/api/hr/training-requests', { cache: 'no-store' })
@@ -79,10 +100,7 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body && typeof body.dueCount === 'number') setReviewCount(body.dueCount); })
       .catch(() => {});
-    fetch('/api/hr/learning?attendance=1', { cache: 'no-store' })
-      .then(async response => (response.ok ? response.json() : null))
-      .then(body => { if (body?.enrollments) setAttendanceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
-      .catch(() => {});
+    void loadAttendance();
     fetch('/api/hr/learning?pace=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body?.enrollments) setPaceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
@@ -180,6 +198,7 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
       <h2>{pickLang(lang, '訓練課程', 'Training Courses', 'Mga Kurso sa Pagsasanay')}</h2>
       <p>{intro}</p>
       {reportMessage && <p role="status">{reportMessage}</p>}
+      {checkinMessage && <p role="status">{checkinMessage}</p>}
       {courses.length === 0 && <p>{pickLang(lang, '你目前尚未報名訓練課程。文件核准後，訓練中心或仲介會為你安排。你也可以在下方表達報名意願，由訓練中心核准入班。', 'You are not enrolled in any training course yet. After document approval, the training center or agency will arrange it for you. You can also express enrollment interest below for the training center to approve.', 'Wala ka pang naka-enroll na training course. Pagkatapos ma-approve ang mga dokumento, iaayos ito ng training center o agency para sa iyo. Maaari ka ring magpahayag ng interes na mag-enroll sa ibaba para aprubahan ng training center.')}</p>}
       {courses.map(course => {
         const events = trainingEvents(course);
@@ -195,6 +214,20 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
                 `出席率 ${stat.percent}%（出席 ${stat.present} · 遲到 ${stat.late} · 缺席 ${stat.absent} · 請假 ${stat.leave}）`,
                 `Attendance ${stat.percent}% (present ${stat.present} · late ${stat.late} · absent ${stat.absent} · leave ${stat.leave})`,
                 `Attendance ${stat.percent}% (present ${stat.present} · late ${stat.late} · absent ${stat.absent} · leave ${stat.leave})`)}</p>}
+              {mine.checkin && (mine.checkin.canCheckIn || mine.checkin.confirmStatus) && <p>
+                {mine.checkin.canCheckIn
+                  ? <><button type="button" className="table-action" style={{ fontSize: '1.05rem', padding: '10px 20px', fontWeight: 700 }}
+                      disabled={checkingIn === String(course.id)} onClick={() => void submitCheckin(course)}>
+                      {checkingIn === String(course.id)
+                        ? pickLang(lang, '簽到中…', 'Checking in…', 'Nagche-check-in…')
+                        : pickLang(lang, '今日簽到', 'Check in for today', 'Mag-check-in ngayon')}</button>{' '}
+                    <small>{pickLang(lang, '到教室後按簽到，訓練中心確認後計入出席率。', 'Tap after you arrive in class; it counts once the training center confirms.', 'Pindutin pagdating sa klase; bibilangin kapag nakumpirma ng training center.')}</small></>
+                  : mine.checkin.confirmStatus === 'pending'
+                    ? <strong>{pickLang(lang, '今日已簽到，等待訓練中心確認。', 'Checked in today — waiting for the training center to confirm.', 'Naka-check-in na ngayon — naghihintay ng kumpirmasyon ng training center.')}</strong>
+                    : mine.checkin.confirmStatus === 'rejected'
+                      ? <strong>{pickLang(lang, '今日簽到已被訓練中心駁回，如有疑問請聯絡訓練中心。', 'Today\'s check-in was rejected by the training center. Please contact them if you have questions.', 'Tinanggihan ng training center ang check-in ngayon. Makipag-ugnayan sa kanila kung may tanong.')}</strong>
+                      : <strong>{pickLang(lang, '今日出席已記錄。', 'Today\'s attendance is recorded.', 'Naitala na ang attendance ngayon.')}</strong>}
+              </p>}
               {mine.certificate && <p>{pickLang(lang,
                 `結業證書已發證（編號 ${mine.certificate.certificateNo}）`,
                 `Your completion certificate has been issued (No. ${mine.certificate.certificateNo})`,

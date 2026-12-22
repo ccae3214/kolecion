@@ -6,6 +6,10 @@
 //     → 通知學員與中心；只掃最近 14 天結訓者，避免上線時通知歷史學員
 //   ・例外高風險（第二輪第 12 項）：證據未達標、期限（考證日優先）30 天內且風險 high，
 //     未放行者 → 通知菲律賓仲介（雇主摘要），7 天冷卻防重複（agency alert log 節流）
+//   ・期限全鏈風險（第二輪第 16 項）：結訓→考證→取證→PDOS→OEC→出發/入境任一環
+//     來不及（late）或緩衝緊繃（tight）且瓶頸在發送窗內 → 通知中心＋菲律賓仲介
+//     （雇主摘要），7 天冷卻；缺日期無法判定（unknown）只在中心今天頁顯示、不發通知
+//     （避免缺資料者被反覆通知），只示警不擋流程
 // 防重複：hr_tc_reminder_log 以 (kind, ref, phase, on_date) 先 claim 再發送；
 // 一個人都沒送達就刪掉 claim，下次排程再試（與既有提醒機制一致）。
 import { query } from '@/lib/db';
@@ -17,6 +21,8 @@ import { deriveTrainingStatus, learningEvidence, completionRisk } from '@/lib/hr
 import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted, notifyTcLaggingEscalation, notifyTcAgencyAlert } from '@/lib/hr-member-notices';
 import { notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { laggingAutoPhase, tuitionAutoPhase, autoNudgeTooSoon, daysBetweenDates } from '@/lib/hr-tc-followup';
+import { readDeadlineChains } from '@/lib/hr-tc-deadline-chain-store';
+import { deadlineChainShouldAlert, deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-chain';
 
 export const CLASS_SOON_DAYS = [3, 1];
 export const COMPLETED_WINDOW_DAYS = 14;
@@ -280,11 +286,11 @@ async function highRiskReminders(run, today, deps) {
           JOIN hr_tc_course_units u ON u.id=q.unit_id
           WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
         (SELECT COUNT(*)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status<>'leave') AS attendance_sessions,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status<>'leave') AS attendance_sessions,
         (SELECT COUNT(*)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status IN ('present','late')) AS attendance_attended,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status IN ('present','late')) AS attendance_attended,
         (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id) AS attendance_days,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed') AS attendance_days,
         EXISTS(SELECT 1 FROM hr_tc_completion_overrides o WHERE o.enrollment_id=e.id) AS overridden
       FROM hr_tc_enrollments e
       JOIN hr_tc_classes cl ON cl.id=e.class_id
@@ -307,6 +313,25 @@ async function highRiskReminders(run, today, deps) {
       className: row.class_name, cooldownDays: 7,
       detail: `${risk.basis === 'exam' ? '考證日' : '結訓日'} ${risk.deadline}（剩 ${risk.daysLeft} 天）`,
     }, deps).catch(error => { console.error('hr_tc_high_risk_alert_failed', error?.message || 'Error'); return 0; });
+  }
+  return sent;
+}
+
+// 期限全鏈預警掃描：全站報名逐筆推算（與中心今天頁同一份查詢與口徑）。
+// ref 帶 status＋瓶頸環：狀態惡化（tight→late）或瓶頸換環時是新事件可再通知，
+// 同一狀態同一瓶頸 7 天冷卻（agency alert log 節流，送達 0 人不寫紀錄）。
+async function deadlineChainReminders(run, today, deps) {
+  const rows = await readDeadlineChains(run, { today });
+  let sent = 0;
+  for (const row of rows) {
+    if (!deadlineChainShouldAlert(row.chain, today)) continue;
+    sent += await notifyTcAgencyAlert({
+      kind: 'deadline_chain',
+      ref: `enrollment:${row.enrollment_id}:${row.chain.status}:${row.chain.bottleneckKey}`,
+      workerId: row.worker_id, centerId: row.center_id,
+      className: row.class_name, cooldownDays: 7,
+      detail: language => `${deadlineChainSummary(language, row.chain)}\n${deadlineChainTrail(language, row.chain)}`,
+    }, deps).catch(error => { console.error('hr_tc_deadline_chain_alert_failed', error?.message || 'Error'); return 0; });
   }
   return sent;
 }
@@ -334,5 +359,6 @@ export async function sendTcReminders(deps = {}) {
   sent += await laggingAutoReminders(run, today, noticeDeps);
   sent += await tuitionAutoReminders(run, today, noticeDeps);
   sent += await highRiskReminders(run, today, noticeDeps);
+  sent += await deadlineChainReminders(run, today, noticeDeps);
   return { sent };
 }

@@ -159,7 +159,7 @@ export default function HrWorkflowProgress({
                   : classes.map(item => <EnrollmentCard key={item.id} item={item} />)}
                 {certs.length > 0 && <div className="wf-row wf-certs">
                   <span>必備證照</span>
-                  <span className="wf-cert-list">{certs.map(item => <span className="wf-cert" key={item.id || item.name}>{item.name}<i>{item.status === 'obtained' ? '已取得' : '取證中'}</i></span>)}</span>
+                  <span className="wf-cert-list">{certs.map(item => <span className="wf-cert" key={item.id || item.name}>{item.name}<i>{{ obtained: '已取得', assessment: '考照中', training: '訓練中', not_started: '未開始' }[item.status] || '取證中'}{item.certification_issued_date ? ` · ${item.certification_issued_date}` : ''}</i></span>)}</span>
                 </div>}
               </section>
 

@@ -82,6 +82,9 @@ export function newClassPrefill({ courses = [], classes = [], teacherIdsForCours
     teacherId,
     capacity: sameCourse?.capacity ?? '',
     examLocation: sameCourse?.exam_location || '',
+    // 上課日沿用上一班（第二輪第 15 項）；上一班未設定就維持未設定（期間內任一天可自簽）。
+    classDays: String(sameCourse?.class_days || '').split(',').filter(Boolean).map(Number)
+      .filter(day => Number.isInteger(day) && day >= 0 && day <= 6),
   };
 }
 

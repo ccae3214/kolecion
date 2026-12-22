@@ -21,8 +21,9 @@ import { ensureStudentConsentSchema } from '@/lib/hr-student-consent-store';
 import { NUDGE_KINDS, notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { taipeiDate } from '@/lib/hr-learning-streak';
 import { DEFAULT_COURSES, importDefaultCourse } from '@/lib/hr-tc-default-courses';
-import { validateAttendanceRecords, attendanceDateInRange, certificateEligibility, completionCertificateNo, ATTENDANCE_STATUS_ZH } from '@/lib/hr-tc-attendance';
+import { validateAttendanceRecords, validateAttendanceDecisions, attendanceDateInRange, certificateEligibility, completionCertificateNo, formatClassDays, ATTENDANCE_STATUS_ZH } from '@/lib/hr-tc-attendance';
 import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
+import { readDeadlineChains } from '@/lib/hr-tc-deadline-chain-store';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +110,7 @@ export async function GET(request) {
       scope(ctx, cls.center_id);
       const date = dateOf(params.get('attendanceDate'));
       if (!date) throw new Refuse('點名日期格式不正確。');
-      const records = await query(`SELECT worker_id, status, recorded_by, updated_at FROM hr_tc_attendance
+      const records = await query(`SELECT worker_id, status, source, confirm_status, recorded_by, confirmed_by, updated_at FROM hr_tc_attendance
         WHERE class_id=$1 AND session_date=$2 ORDER BY worker_id`, [cls.id, date]);
       return NextResponse.json({ class: cls, date, records });
     }
@@ -124,7 +125,7 @@ export async function GET(request) {
     const requested = ctx.self ? ctx.centerId : new URL(request.url).searchParams.get('centerId');
     const center = centers.find(item => String(item.id) === String(requested)) || centers.find(item => item.active) || centers[0] || null;
     if (!center) return NextResponse.json({ centers, center: null });
-    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday] = await Promise.all([
+    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, enrollmentRequests, attendanceToday, completionCertificates, attendancePending] = await Promise.all([
       query('SELECT * FROM hr_tc_certifications WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
       query('SELECT * FROM hr_tc_teachers WHERE center_id=$1 ORDER BY active DESC, name', [center.id]),
       query(`SELECT tc.*, c.name AS certification_name FROM hr_tc_teacher_certifications tc
@@ -200,8 +201,13 @@ export async function GET(request) {
       query(`SELECT a.worker_id, a.activity_date::text AS d, a.updated_at, a.kind, a.last_unit_id FROM hr_learning_activity a
              WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=a.worker_id AND cl.center_id=$1)`, [center.id]),
       // 批次學員名單與個人考證結果（第 8 項）；舊批次沒有名單列，has_roster=false 視為全班。
-      query(`SELECT bs.batch_id, bs.worker_id, bs.result, bs.certificate_no, bs.note, w.name AS worker_name
+      // 證書編號讀個人紀錄（第 14 項）；批次列舊編號只作存量 fallback 顯示。
+      query(`SELECT bs.batch_id, bs.worker_id, bs.result,
+               COALESCE(NULLIF(rec.certificate_no,''), bs.certificate_no) AS certificate_no,
+               bs.note, w.name AS worker_name
              FROM hr_tc_batch_students bs JOIN hr_tc_batches b ON b.id=bs.batch_id
+             LEFT JOIN hr_tc_certification_records rec
+               ON rec.batch_id=bs.batch_id AND rec.worker_id=bs.worker_id
              JOIN hr_tc_classes cl ON cl.id=b.class_id JOIN hr_workers w ON w.id=bs.worker_id
              WHERE cl.center_id=$1 ORDER BY w.name, bs.worker_id`, [center.id]),
       // 結訓證據未達標的確認放行紀錄（第 7 項）。
@@ -224,13 +230,15 @@ export async function GET(request) {
                OR ($2::boolean AND r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e3
                  WHERE e3.worker_id=r.worker_id))
              ORDER BY w.name, r.id`, [center.id, !ctx.self]),
-      // 出席彙總（第 16 項）：每位學員在每個班別的各狀態堂數；單日明細走 attendanceClassId 讀取。
+      // 出席彙總（第 16 項＋第二輪第 15 項）：每位學員在每個班別的各狀態堂數，只計已確認
+      // （自簽 pending／rejected 不計入出席率）；pending 另計給畫面標示待確認。單日明細走 attendanceClassId。
       query(`SELECT a.class_id, a.worker_id,
-               COUNT(*) FILTER (WHERE a.status='present')::int AS present,
-               COUNT(*) FILTER (WHERE a.status='absent')::int AS absent,
-               COUNT(*) FILTER (WHERE a.status='late')::int AS late,
-               COUNT(*) FILTER (WHERE a.status='leave')::int AS leave,
-               COUNT(DISTINCT a.session_date)::int AS days
+               COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='present')::int AS present,
+               COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='absent')::int AS absent,
+               COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='late')::int AS late,
+               COUNT(*) FILTER (WHERE a.confirm_status='confirmed' AND a.status='leave')::int AS leave,
+               COUNT(DISTINCT a.session_date) FILTER (WHERE a.confirm_status='confirmed')::int AS days,
+               COUNT(*) FILTER (WHERE a.confirm_status='pending')::int AS pending
              FROM hr_tc_attendance a JOIN hr_tc_classes cl ON cl.id=a.class_id
              WHERE cl.center_id=$1 GROUP BY a.class_id, a.worker_id`, [center.id]),
       // 已發的結業證書（第 16 項）：含發證快照，中心可直接下載 PDF。
@@ -239,24 +247,34 @@ export async function GET(request) {
                (SELECT m.id FROM hr_members m WHERE m.worker_id=r.worker_id AND m.active=TRUE ORDER BY m.id LIMIT 1) AS worker_member_id
              FROM hr_tc_enrollment_requests r JOIN hr_tc_classes cl ON cl.id=r.class_id JOIN hr_workers w ON w.id=r.worker_id
              WHERE r.center_id=$1 AND r.status='pending' ORDER BY r.created_at, r.id`, [center.id]),
-      // 今日點名狀況（第二輪第 8 項）：今天有上課的班別是否已點名（有任一筆紀錄＝已點）。
+      // 今日點名狀況（第二輪第 8、15 項）：今天有上課的班別是否已點名（有任一筆已確認紀錄＝已點；
+      // 只有自簽待確認時仍算未完成，待確認另列 attendancePending 待辦）。
       query(`SELECT a.class_id, COUNT(*)::int AS records FROM hr_tc_attendance a
              JOIN hr_tc_classes cl ON cl.id=a.class_id
-             WHERE cl.center_id=$1 AND a.session_date=$2::date GROUP BY a.class_id`, [center.id, taipeiToday()]),
+             WHERE cl.center_id=$1 AND a.session_date=$2::date AND a.confirm_status='confirmed' GROUP BY a.class_id`, [center.id, taipeiToday()]),
       query(`SELECT id, enrollment_id, class_id, worker_id, certificate_no, batch_certificate_no,
                student_name, course_name, certification_name, class_name, center_name,
                to_char(training_start_date,'YYYY-MM-DD') AS training_start_date,
                to_char(training_end_date,'YYYY-MM-DD') AS training_end_date,
                issued_by, issued_at
              FROM hr_tc_completion_certificates WHERE center_id=$1 ORDER BY issued_at DESC, id DESC`, [center.id]),
-
+      // 待確認的學員自簽（第二輪第 15 項）：今天頁待辦與點名面板確認入口共用；只列本中心。
+      query(`SELECT a.class_id, cl.name AS class_name, a.worker_id, w.name AS worker_name,
+               to_char(a.session_date,'YYYY-MM-DD') AS session_date, a.status, a.created_at
+             FROM hr_tc_attendance a JOIN hr_tc_classes cl ON cl.id=a.class_id
+             JOIN hr_workers w ON w.id=a.worker_id
+             WHERE cl.center_id=$1 AND a.confirm_status='pending'
+             ORDER BY a.session_date, cl.name, w.name LIMIT 500`, [center.id]),
     ]);
+    // 期限全鏈風險（第二輪第 16 項）：結訓→考證→取證→PDOS→OEC→出發/入境逐筆推算，
+    // 只示警不擋流程；缺入境錨點等關鍵日期時 status='unknown' 明說無法判定。
+    const deadlineChains = await readDeadlineChains(query, { centerId: center.id, today: taipeiToday() });
     return NextResponse.json({
-      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday,
+      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday, attendancePending, deadlineChains,
       courses: courses.map(course => ({ ...course, hours: course.unit_hours ?? null })),
       holdings: withDates(holdings, ['issued_date', 'expires_date']),
       classes: withDates(classes, ['training_start_date', 'training_end_date', 'exam_date', 'certificate_issue_date']),
-      batches: withDates(batches, ['applied_date']).map(batch => ({ ...batch, student_count: batch.derived_student_count })),
+      batches: withDates(batches, ['applied_date', 'issued_date']).map(batch => ({ ...batch, student_count: batch.derived_student_count })),
     });
   } catch (error) {
     if (error instanceof Refuse) return fail(error.message, error.status);
@@ -347,8 +365,11 @@ async function buildRecord(resource, body, centerId, existing) {
     if (issue && exam && issue < exam) throw new Refuse('取證日期不可早於考證日期。');
     const capacity = intOf(body.capacity, 10000);
     if (capacity === undefined) throw new Refuse('招生人數必須是 0 以上的整數。');
+    // 上課日（第二輪第 15 項）：星期數字陣列（0=週日…6=週六）；空陣列＝未設定（期間內任一天
+    // 可自簽）。舊呼叫端沒帶 classDays 時保留原設定，不默默清掉。
+    const classDays = body.classDays === undefined && existing ? (existing.class_days || '') : formatClassDays(body.classDays);
     return { name, certification_id: certificationId, course_id: course.id, teacher_id: teacherId, training_start_date: start, training_end_date: end,
-      exam_date: exam, exam_location: clean(body.examLocation, 200), certificate_issue_date: issue, capacity, note: clean(body.note, 500) };
+      exam_date: exam, exam_location: clean(body.examLocation, 200), certificate_issue_date: issue, capacity, note: clean(body.note, 500), class_days: classDays };
   }
   if (resource === 'batch') {
     const batchNo = clean(body.batchNo, 60);
@@ -356,8 +377,17 @@ async function buildRecord(resource, body, centerId, existing) {
     const applied = dateOf(body.appliedDate);
     if (applied === undefined) throw new Refuse('辦理日期格式不正確。');
     const status = BATCH_STATUSES.has(body.status) ? body.status : 'preparing';
+    // 實際發證日期（第二輪第 14 項）：已發證必填實際日期，未填自動填今天（台北），
+    // 個人紀錄 issued_date 用這個日期，不再用班別預計取證日。未發證時保留既有日期，
+    // 之後再轉已發證若沒改日期就沿用；實際日期不可是未來。
+    let issuedDate = body.issuedDate === undefined
+      ? (existing?.issued_date ? String(existing.issued_date).slice(0, 10) : null)
+      : dateOf(body.issuedDate);
+    if (issuedDate === undefined) throw new Refuse('實際發證日期格式不正確。');
+    if (issuedDate && issuedDate > taipeiToday()) throw new Refuse('實際發證日期不可是未來日期。');
+    if (status === 'issued' && !issuedDate) issuedDate = taipeiToday();
     // 辦理人數由名單／全班報名人數衍生，不再手填（舊呼叫端帶 studentCount 也忽略）。
-    return { batch_no: batchNo, applied_date: applied, status, note: clean(body.note, 500) };
+    return { batch_no: batchNo, applied_date: applied, issued_date: issuedDate, status, note: clean(body.note, 500) };
   }
   throw new Refuse('不支援的項目。');
 }
@@ -463,7 +493,11 @@ async function batchAudience(batch) {
   const cls = await one(`SELECT cl.name AS class_name, c.name AS certification_name FROM hr_tc_classes cl
     JOIN hr_tc_certifications c ON c.id=cl.certification_id WHERE cl.id=$1`, [batch.class_id]);
   if (!batch.has_roster) return { workerIds: await enrolledWorkerIds(batch.class_id), certificateNos: new Map(), ...cls };
-  const rows = await query("SELECT worker_id, certificate_no FROM hr_tc_batch_students WHERE batch_id=$1 AND result<>'failed'", [batch.id]);
+  const rows = await query(`SELECT bs.worker_id,
+      COALESCE(NULLIF(rec.certificate_no,''), bs.certificate_no) AS certificate_no
+    FROM hr_tc_batch_students bs
+    LEFT JOIN hr_tc_certification_records rec ON rec.batch_id=bs.batch_id AND rec.worker_id=bs.worker_id
+    WHERE bs.batch_id=$1 AND bs.result<>'failed'`, [batch.id]);
   return {
     workerIds: rows.map(row => Number(row.worker_id)),
     certificateNos: new Map(rows.filter(row => row.certificate_no).map(row => [Number(row.worker_id), row.certificate_no])),
@@ -501,9 +535,11 @@ async function reprojectWorkerCertification(workerId) {
 // 已發證通知只給個人紀錄為 obtained 者（更正撤銷／未過者不通知）。
 // 批次退回（issued→submitted／preparing）也走這裡，個人紀錄跟著退。盡力而為：
 // 失敗只記 log，不讓批次儲存本身失敗（背景同步也會再同步一次）。
-async function afterBatchProgress(batch, { notify = false, onlyWorkerIds = null } = {}) {
+async function afterBatchProgress(batch, { notify = false, onlyWorkerIds = null, certificateNos = null } = {}) {
   try {
     const affected = await syncBatchCertificationRecords(pool, batch.id);
+    // 證號輸入在同步後、通知前寫個人紀錄，通知帶得到新證號（第 14 項）。
+    if (certificateNos?.length) await writeBatchCertificateNos(batch.id, certificateNos);
     const audience = await batchAudience(batch);
     const workerIds = [...new Set([...audience.workerIds, ...affected])]
       .filter(id => !onlyWorkerIds || onlyWorkerIds.includes(id));
@@ -525,6 +561,21 @@ async function afterBatchProgress(batch, { notify = false, onlyWorkerIds = null 
   } catch (error) { console.error('hr_tc_batch_progress_failed', error?.code || error?.name || 'Error'); }
 }
 
+// 批次名單證號輸入直接寫個人紀錄（第二輪第 14 項）：名單只留結果／證號輸入，
+// 狀態一律讀個人紀錄；證號不再寫批次列，消除雙寫。同步後個人紀錄必存在
+// （名單內學員各一筆）；明確輸入（含清除）覆寫編號，但不動更正過的狀態。
+async function writeBatchCertificateNos(batchId, entries) {
+  for (const entry of entries) {
+    if (entry.certificateNo === undefined) continue;
+    await pool.query(`UPDATE hr_tc_certification_records
+      SET certificate_no=$3, updated_at=NOW() WHERE batch_id=$1 AND worker_id=$2`,
+    [batchId, entry.workerId, entry.certificateNo]);
+    // 清掉批次列舊證號，否則下次證據同步會把已清除／已改的編號從舊列補回來。
+    await pool.query(`UPDATE hr_tc_batch_students SET certificate_no=''
+      WHERE batch_id=$1 AND worker_id=$2`, [batchId, entry.workerId]);
+  }
+}
+
 // 個人考證結果（通過／未過、證書編號）：舊批次先把全班名單 materialize（維持全班取證），再記個人結果。
 async function updateBatchStudent(ctx, body) {
   const batch = await one('SELECT * FROM hr_tc_batches WHERE id=$1', [validId(body.batchId) ? body.batchId : 0]);
@@ -536,21 +587,20 @@ async function updateBatchStudent(ctx, body) {
   if (!worker) throw new Refuse('這位學員沒有報名這個班別。');
   const result = BATCH_RESULTS.has(body.result) ? body.result : 'pending';
   if (!batch.has_roster) await saveBatchRoster(batch.id, await enrolledWorkerIds(batch.class_id));
-  // 證書編號以個人紀錄為準（第二輪第 13 項）：批次列唯讀，新畫面不再送 certificateNo，
-  // 沒送就保留批次列舊值（不清空）；舊呼叫端有送才更新批次列，同步時個人紀錄已有編號不被覆寫。
-  const existingStudent = await one('SELECT certificate_no FROM hr_tc_batch_students WHERE batch_id=$1 AND worker_id=$2', [batch.id, worker.id]);
-  const certificateNo = body.certificateNo === undefined
-    ? (existingStudent?.certificate_no || '') : clean(body.certificateNo, 80);
+  // 證號輸入寫個人紀錄（第 14 項），不寫批次列：批次列只留考證結果輸入。
+  // 沒送 certificateNo 就不動個人紀錄編號；有送（含空字串清除）同步後直接寫個人紀錄。
+  const certificateNo = body.certificateNo === undefined ? undefined : clean(body.certificateNo, 80);
   await pool.query(`INSERT INTO hr_tc_batch_students(batch_id,worker_id,result,certificate_no,note,updated_at)
-    VALUES($1,$2,$3,$4,$5,NOW()) ON CONFLICT(batch_id,worker_id)
-    DO UPDATE SET result=EXCLUDED.result,certificate_no=EXCLUDED.certificate_no,note=EXCLUDED.note,updated_at=NOW()`,
-  [batch.id, worker.id, result, certificateNo, clean(body.note, 300)]);
+    VALUES($1,$2,$3,'',$4,NOW()) ON CONFLICT(batch_id,worker_id)
+    DO UPDATE SET result=EXCLUDED.result,note=EXCLUDED.note,updated_at=NOW()`,
+  [batch.id, worker.id, result, clean(body.note, 300)]);
   const resultName = { pending: '待確認', passed: '通過', failed: '未過' }[result];
   await record(ctx, { centerId: cls.center_id, action: 'status', resource: 'batch-student', id: batch.id, name: worker.name,
     detail: `${batch.batch_no}：${resultName}`, phrase: `將${worker.name}在證照批次 ${batch.batch_no} 的考證結果設為${resultName}` });
   // 個人結果同步進個人取證紀錄並投影（未過／退回也跟著退）；已發證且通過才通知學員取證。
   await afterBatchProgress({ ...batch, has_roster: true },
-    { notify: batch.status === 'issued' && result === 'passed', onlyWorkerIds: [Number(worker.id)] });
+    { notify: batch.status === 'issued' && result === 'passed', onlyWorkerIds: [Number(worker.id)],
+      certificateNos: [{ workerId: Number(worker.id), certificateNo }] });
   return NextResponse.json({ ok: true });
 }
 
@@ -576,6 +626,7 @@ async function correctCertificationRecord(ctx, body) {
   }
   const issued = dateOf(body.issuedDate);
   if (issued === undefined) throw new Refuse('發證日期格式不正確。');
+  if (issued && issued > taipeiToday()) throw new Refuse('實際發證日期不可是未來日期。');
   const actor = ctx.session?.user?.email || ctx.session?.user?.name || '';
   const centerId = record.center_id || ctx.centerId;
   const saved = await one(`UPDATE hr_tc_certification_records SET
@@ -634,11 +685,11 @@ async function evidenceForEnrollment(enrollmentId) {
         JOIN hr_tc_course_units u ON u.id=q.unit_id
         WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
       (SELECT COUNT(*)::int FROM hr_tc_attendance a
-        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status<>'leave') AS attendance_sessions,
+        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status<>'leave') AS attendance_sessions,
       (SELECT COUNT(*)::int FROM hr_tc_attendance a
-        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status IN ('present','late')) AS attendance_attended,
+        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status IN ('present','late')) AS attendance_attended,
       (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
-        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id) AS attendance_days,
+        WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed') AS attendance_days,
       (cl.training_start_date <= $2::date AND cl.training_end_date >= $2::date) AS attendance_expected
     FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.id=$1`,
   [enrollmentId, taipeiToday()]);
@@ -692,9 +743,13 @@ async function saveAttendance(ctx, body) {
   try {
     await client.query('BEGIN');
     for (const record of records) {
-      await client.query(`INSERT INTO hr_tc_attendance(class_id,worker_id,session_date,status,recorded_by_member_id,recorded_by)
-        VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(class_id,worker_id,session_date)
-        DO UPDATE SET status=EXCLUDED.status,recorded_by_member_id=EXCLUDED.recorded_by_member_id,recorded_by=EXCLUDED.recorded_by,updated_at=NOW()`,
+      // 中心點名即確認：覆寫學員自簽（pending／rejected）時來源改 center、狀態改 confirmed，
+      // 這也是中心更正自簽的入口（改遲到／缺席／請假都走這裡）。
+      await client.query(`INSERT INTO hr_tc_attendance(class_id,worker_id,session_date,status,source,confirm_status,recorded_by_member_id,recorded_by,confirmed_by,confirmed_at)
+        VALUES($1,$2,$3,$4,'center','confirmed',$5,$6,$6,NOW()) ON CONFLICT(class_id,worker_id,session_date)
+        DO UPDATE SET status=EXCLUDED.status,source='center',confirm_status='confirmed',
+          recorded_by_member_id=EXCLUDED.recorded_by_member_id,recorded_by=EXCLUDED.recorded_by,
+          confirmed_by=EXCLUDED.confirmed_by,confirmed_at=NOW(),updated_at=NOW()`,
       [cls.id, record.workerId, date, record.status, ctx.principal?.id || null, actor]);
     }
     await client.query('COMMIT');
@@ -707,6 +762,51 @@ async function saveAttendance(ctx, body) {
   await record(ctx, { centerId: cls.center_id, action: 'update', resource: 'attendance', id: cls.id, name: cls.name,
     detail: `${date}：${summary}`, phrase: `記錄了${cls.name}班 ${date} 的出席（${summary}）` });
   return NextResponse.json({ ok: true, date, saved: records.length });
+}
+
+// 確認／駁回學員自簽（第二輪第 15 項）：中心事後確認，確認時可同時更正狀態
+// （自簽預設出席，實際遲到／請假在此改）。只處理 source='self' 且 pending 的紀錄——
+// 中心自己點的紀錄不走這裡（更正走點名覆寫）；已確認／已駁回的不重複處理，
+// 回傳實際處理筆數。駁回保留紀錄（rejected）供查核，不計入出席率。
+async function decideAttendanceConfirmations(ctx, body) {
+  const cls = await one('SELECT id, center_id, name FROM hr_tc_classes WHERE id=$1',
+    [validId(body.classId) ? body.classId : 0]);
+  if (!cls) throw new Refuse('找不到這個班別。', 404);
+  scope(ctx, cls.center_id);
+  const date = dateOf(body.date);
+  if (!date) throw new Refuse('日期格式不正確。');
+  const { decisions, error } = validateAttendanceDecisions(body);
+  if (error) throw new Refuse(error);
+  const actor = clean(ctx.session?.user?.name || ctx.session?.user?.email || '', 200);
+  let confirmed = 0, rejected = 0;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const item of decisions) {
+      const updated = item.decision === 'confirm'
+        ? await client.query(`UPDATE hr_tc_attendance
+            SET confirm_status='confirmed', status=COALESCE($4, status),
+                confirmed_by=$5, confirmed_at=NOW(), updated_at=NOW()
+            WHERE class_id=$1 AND worker_id=$2 AND session_date=$3
+              AND source='self' AND confirm_status='pending'`,
+          [cls.id, item.workerId, date, item.status, actor])
+        : await client.query(`UPDATE hr_tc_attendance
+            SET confirm_status='rejected', confirmed_by=$4, confirmed_at=NOW(), updated_at=NOW()
+            WHERE class_id=$1 AND worker_id=$2 AND session_date=$3
+              AND source='self' AND confirm_status='pending'`,
+          [cls.id, item.workerId, date, actor]);
+      if (updated.rowCount) { if (item.decision === 'confirm') confirmed += 1; else rejected += 1; }
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+  if (!confirmed && !rejected) throw new Refuse('這些自簽紀錄已處理過（或不是待確認的自簽），請重新整理。', 409);
+  const summary = [confirmed ? `確認 ${confirmed} 位` : '', rejected ? `駁回 ${rejected} 位` : ''].filter(Boolean).join('、');
+  await record(ctx, { centerId: cls.center_id, action: 'update', resource: 'attendance', id: cls.id, name: cls.name,
+    detail: `${date} 自簽：${summary}`, phrase: `${summary}（${cls.name}班 ${date} 學員自簽）` });
+  return NextResponse.json({ ok: true, date, confirmed, rejected });
 }
 
 // 結業證書發證（第 16 項＋第二輪第 11、13 項）：結訓（訓練結束日已過）或個人取證紀錄
@@ -1019,11 +1119,11 @@ async function saveBatchResults(ctx, body) {
     await client.query('BEGIN');
     for (const entry of entries) {
       const before = existing.get(entry.workerId) || {};
+      // 證號不寫批次列（第 14 項）：整表同步後由 writeBatchCertificateNos 寫個人紀錄。
       await client.query(`INSERT INTO hr_tc_batch_students(batch_id,worker_id,result,certificate_no,note,updated_at)
-        VALUES($1,$2,$3,$4,$5,NOW()) ON CONFLICT(batch_id,worker_id)
-        DO UPDATE SET result=EXCLUDED.result,certificate_no=EXCLUDED.certificate_no,note=EXCLUDED.note,updated_at=NOW()`,
+        VALUES($1,$2,$3,'',$4,NOW()) ON CONFLICT(batch_id,worker_id)
+        DO UPDATE SET result=EXCLUDED.result,note=EXCLUDED.note,updated_at=NOW()`,
       [batch.id, entry.workerId, entry.result,
-        entry.certificateNo !== undefined ? entry.certificateNo : (before.certificate_no || ''),
         entry.note !== undefined ? entry.note : (before.note || '')]);
     }
     await client.query('COMMIT');
@@ -1037,7 +1137,8 @@ async function saveBatchResults(ctx, body) {
     phrase: `整表儲存證照批次 ${batch.batch_no} 的考證結果（通過 ${counts.passed || 0}、未過 ${counts.failed || 0}、待確認 ${counts.pending || 0}）` });
   const passedIds = entries.filter(entry => entry.result === 'passed').map(entry => entry.workerId);
   await afterBatchProgress({ ...batch, has_roster: true },
-    { notify: batch.status === 'issued' && passedIds.length > 0, onlyWorkerIds: entries.map(entry => entry.workerId) });
+    { notify: batch.status === 'issued' && passedIds.length > 0, onlyWorkerIds: entries.map(entry => entry.workerId),
+      certificateNos: entries });
   return NextResponse.json({ ok: true, saved: entries.length, counts });
 }
 
@@ -1143,6 +1244,7 @@ export async function POST(request) {
     if (resource === 'certification-record') return await correctCertificationRecord(ctx, body);
     if (resource === 'completion-override') return await saveCompletionOverride(ctx, body);
     if (resource === 'attendance') return await saveAttendance(ctx, body);
+    if (resource === 'attendance-confirm') return await decideAttendanceConfirmations(ctx, body);
     if (resource === 'completion-certificate') return await issueCompletionCertificate(ctx, body);
     if (resource === 'completion-certificates-batch' || resource === 'completion-certificates-bulk') return await issueCompletionCertificatesForClass(ctx, body);
     if (resource === 'payment-report-decision') return await decidePaymentReport(ctx, body);

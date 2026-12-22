@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import { agencyTodayList } from '@/lib/hr-agency-today';
 import { STALL_DAYS } from '@/lib/hr-agency-stalled';
+import { deadlineChainLinkLabel, deadlineChainAnchorLabel } from '@/lib/hr-tc-deadline-chain';
 import { NEXT_STEPS_COPY } from '@/components/HrNextSteps';
 import HrStartHelp from '@/components/HrStartHelp';
 import styles from './HrAgencyToday.module.css';
@@ -18,7 +19,7 @@ const COPY = {
     stats: s => `相關案件 ${s.cases} · 媒合中需求 ${s.openOrders} · 面試安排中 ${s.interviews} · 未完成待辦 ${s.openTasks}`,
     empty: '今天沒有要處理的事。',
     emptyHint: '有新的需求、文件或到期事項時，會列在這裡。',
-    kinds: { next: '下一步', stalled: '停滯', missing: '缺件', review: '待審文件', expiry: '到期', chat: '聊天未讀' },
+    kinds: { next: '下一步', stalled: '停滯', missing: '缺件', review: '待審文件', expiry: '到期', chat: '聊天未讀', 'deadline-chain': '期限全鏈' },
     chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} 則未讀訊息`,
     openChat: '開啟聊天',
     order: '需求', caseLabel: '案件',
@@ -33,6 +34,7 @@ const COPY = {
       contract: { upcoming: '核准函（合約）即將到期', overdue: '核准函（合約）已到期' },
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `逾期 ${Math.abs(daysLeft)} 天` : daysLeft === 0 ? '今天到期' : `剩 ${daysLeft} 天`}`,
+    chain: item => `期限全鏈${item.chainStatus === 'late' ? '來不及' : '緊繃'}：${item.bottleneckLabel}，緩衝 ${item.minBufferDays} 天${item.anchorText ? `（${item.anchorText}）` : ''}`,
     go: '前往處理',
     issues: n => `${n} 個問題`,
     showAll: n => `顯示全部 ${n} 件`, fewer: '只看前 5 件',
@@ -42,7 +44,7 @@ const COPY = {
     stats: s => `${s.cases} cases · ${s.openOrders} open requests · ${s.interviews} interviews scheduled · ${s.openTasks} open tasks`,
     empty: 'Nothing to handle today.',
     emptyHint: 'New requests, documents or upcoming deadlines will show up here.',
-    kinds: { next: 'Next step', stalled: 'Stuck', missing: 'Missing', review: 'To review', expiry: 'Expiring', chat: 'Unread chat' },
+    kinds: { next: 'Next step', stalled: 'Stuck', missing: 'Missing', review: 'To review', expiry: 'Expiring', chat: 'Unread chat', 'deadline-chain': 'Deadline chain' },
     chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} unread message${n === 1 ? '' : 's'}`,
     openChat: 'Open chat',
     order: 'Request', caseLabel: 'Case',
@@ -57,6 +59,7 @@ const COPY = {
       contract: { upcoming: 'Approval letter (contract) expiring soon', overdue: 'Approval letter (contract) expired' },
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} overdue` : daysLeft === 0 ? 'due today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}`,
+    chain: item => `Deadline chain ${item.chainStatus === 'late' ? 'too late' : 'tight'}: ${item.bottleneckLabel}, buffer ${item.minBufferDays} day(s)${item.anchorText ? ` (${item.anchorText})` : ''}`,
     go: 'Go to it',
     issues: n => `${n} issue${n === 1 ? '' : 's'}`,
     showAll: n => `Show all ${n}`, fewer: 'Show the first 5',
@@ -66,7 +69,7 @@ const COPY = {
     stats: s => `${s.cases} kaso · ${s.openOrders} bukas na request · ${s.interviews} naka-iskedyul na interview · ${s.openTasks} hindi pa tapos na gawain`,
     empty: 'Walang aasikasuhin ngayon.',
     emptyHint: 'Lalabas dito ang mga bagong request, dokumento o paparating na deadline.',
-    kinds: { next: 'Susunod na hakbang', stalled: 'Naantala', missing: 'Kulang', review: 'Susuriin', expiry: 'Mag-e-expire', chat: 'Hindi pa nababasang chat' },
+    kinds: { next: 'Susunod na hakbang', stalled: 'Naantala', missing: 'Kulang', review: 'Susuriin', expiry: 'Mag-e-expire', chat: 'Hindi pa nababasang chat', 'deadline-chain': 'Deadline chain' },
     chatUnread: (title, n) => `${title ? `${title} · ` : ''}${n} hindi pa nababasang mensahe`,
     openChat: 'Buksan ang chat',
     order: 'Request', caseLabel: 'Kaso',
@@ -81,6 +84,7 @@ const COPY = {
       contract: { upcoming: 'Malapit nang mag-expire ang approval letter (kontrata)', overdue: 'Nag-expire na ang approval letter (kontrata)' },
     },
     due: (dueOn, daysLeft, overdue) => `${dueOn} · ${overdue ? `${Math.abs(daysLeft)} araw nang overdue` : daysLeft === 0 ? 'due ngayon' : `${daysLeft} araw na lang`}`,
+    chain: item => `Deadline chain ${item.chainStatus === 'late' ? 'hindi aabot' : 'masikip'}: ${item.bottleneckLabel}, buffer ${item.minBufferDays} araw${item.anchorText ? ` (${item.anchorText})` : ''}`,
     go: 'Puntahan',
     issues: n => `${n} isyu`,
     showAll: n => `Ipakita lahat ng ${n}`, fewer: 'Ipakita ang unang 5',
@@ -125,6 +129,11 @@ export default function HrAgencyToday({ data, onNavigate, chatUnread = false }) 
     };
     if (item.kind === 'review') return { main: t.reviewDocs(item.workerName, item.count), sub: item.docNames.slice(0, 3).join('、') };
     if (item.kind === 'chat') return { main: t.chatUnread(item.title, item.unreadCount), sub: item.lastMessage };
+    if (item.kind === 'deadline-chain') return {
+      main: `${t.chain({ ...item, bottleneckLabel: deadlineChainLinkLabel(lang, item.bottleneckKey),
+        anchorText: item.anchor?.date ? `${deadlineChainAnchorLabel(lang, item.anchor.basis)} ${item.anchor.date}` : '' })}${item.workerName ? ` · ${item.workerName}` : ''}`,
+      sub: item.className || '',
+    };
     return {
       main: `${t.expiry[item.expiryKind]?.[item.overdue ? 'overdue' : 'upcoming'] || item.expiryKind}${item.workerName ? ` · ${item.workerName}` : ''}`,
       sub: t.due(item.dueOn, item.daysLeft, item.overdue),

@@ -437,6 +437,14 @@ export const TRAINING_CENTER_EN = {
   '下載證書': 'Download certificate',
   '下載結業證書': 'Download certificate',
   '這個班別還沒有學員報名': 'No students are enrolled in this class yet',
+  // 期限全鏈風險（第二輪第 16 項）
+  '期限全鏈': 'Deadline chain',
+  '期限全鏈風險': 'Deadline-chain risk',
+  '來不及': 'Too late',
+  '緊繃': 'Tight',
+  '無法判定': 'Cannot judge',
+  '正常': 'On track',
+  '已入境': 'Arrived',
 };
 
 const OWNER_EN = { 訓練中心: 'training center', 菲律賓仲介: 'Philippines agency', 台灣仲介: 'Taiwan agency', 指定單位: 'designated party' };

@@ -143,7 +143,7 @@ test('開班：課程只有一門預選；多門預選上一班課程與老師�
     { id: 9, course_id: 1, teacher_id: 6, capacity: 15, exam_location: 'Quezon', training_start_date: '2026-09-01', training_end_date: '2026-10-01' },
   ];
   const prefill = newClassPrefill({ courses: [{ id: 1, active: true }, { id: 2, active: true }], classes, teacherIdsForCourse: () => [5] });
-  assert.deepEqual(prefill, { courseId: 2, teacherId: 5, capacity: 20, examLocation: 'Manila' });
+  assert.deepEqual(prefill, { courseId: 2, teacherId: 5, capacity: 20, examLocation: 'Manila', classDays: [] });
   // 老師已不持有該課程證照就不帶，避免送出被擋
   assert.equal(newClassPrefill({ courses: [{ id: 1, active: true }, { id: 2, active: true }], classes, teacherIdsForCourse: () => [] }).teacherId, '');
 });

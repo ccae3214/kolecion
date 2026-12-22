@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
-import { PortalStyles, focusOrderField } from '@/components/HrMemberPortal';
-import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs } from '@/components/HrAgencyWorkspaceTabs';
+import { PortalStyles } from '@/components/HrPortalStyles';
+import HrAgencyWorkspaceTabs, { agencyWorkspaceTabs, agencyWorkspaceMoreTabs, focusOrderField } from '@/components/HrAgencyWorkspaceTabs';
 import { resolveAdminAgencyTab } from '@/lib/hr-workspace-routes';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { translateHrText } from '@/lib/hr-translations';

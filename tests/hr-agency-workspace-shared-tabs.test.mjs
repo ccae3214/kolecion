@@ -9,7 +9,7 @@ const admin = read('src/components/HrAdminAgencyWorkspace.jsx');
 
 test('改版11：成員端與管理員代入版共用同一套分頁元件，不再各寫一份', () => {
   assert.match(portal, /import HrAgencyWorkspaceTabs, \{ EmployerOrderForm, canEditEmployerOrder, focusOrderField \} from '@\/components\/HrAgencyWorkspaceTabs'/);
-  assert.match(admin, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs, agencyWorkspaceMoreTabs \} from '@\/components\/HrAgencyWorkspaceTabs'/);
+  assert.match(admin, /import HrAgencyWorkspaceTabs, \{ agencyWorkspaceTabs, agencyWorkspaceMoreTabs, focusOrderField \} from '@\/components\/HrAgencyWorkspaceTabs'/);
   assert.match(portal, /<HrAgencyWorkspaceTabs mode="member"/);
   assert.match(admin, /<HrAgencyWorkspaceTabs\s+mode="admin"/);
   // 分頁內容只在共用元件出現一份，兩個父層不再複製。

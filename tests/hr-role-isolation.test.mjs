@@ -15,13 +15,15 @@ import { applyAutoToCaseSteps } from '../src/lib/hr-worker-progress-auto.js';
 import { centerScopeSql, missingDocumentsSql } from '../src/lib/hr-tc-eligibility.js';
 import { trainingCenterIdOf } from '../src/lib/hr-training-center-scope.js';
 import { picklistWorker, workerViewCase, workerViewEmployer } from '../src/lib/hr-payload-whitelist.js';
+import { createHash } from 'node:crypto';
+import { parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE } from '../src/lib/hr-payload-split.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
-const start = source.indexOf('export async function GET() {');
+const start = source.indexOf('// ETag / 304');
 const end = source.indexOf('// All record/member updates below', start);
 assert.ok(start > 0 && end > start, '找不到 GET 處理程式，請更新這個測試的擷取範圍');
-const getSource = source.slice(start, end).replace('export async function GET()', 'async function GET()');
+const getSource = source.slice(start, end).replace('export async function GET(request)', 'async function GET(request)');
 
 const DATA = {
   employers: [
@@ -87,7 +89,9 @@ const ROUTES = [
 
 async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLog = []) {
   const doubles = {
-    NextResponse: { json: (body, init = {}) => ({ status: init.status || 200, body }) },
+    NextResponse: class { constructor(text, init = {}) { this.status = init.status || 200; this.body = text ? JSON.parse(text) : null; this.headers = init.headers; }
+      static json(body, init = {}) { return { status: init.status || 200, body }; } },
+    createHash, parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE,
     auth: async () => ({ user }),
     getHrPrincipal: async () => principal,
     isHrRootAdminSession: () => false,
@@ -112,7 +116,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     },
   };
   const scope = new Proxy({}, { has: (_, key) => key in doubles, get: (_, key) => doubles[key] });
-  const run = new AsyncFunction('scope', `with (scope) { ${getSource}\n return GET(); }`);
+  const run = new AsyncFunction('scope', `with (scope) { ${getSource}\n return GET({ url: 'http://localhost/api/hr', headers: { get: () => null } }); }`);
   const response = await run(scope);
   assert.equal(response.status, 200, JSON.stringify(response.body));
   return response.body;
@@ -137,7 +141,8 @@ test('工作者只看得到自己的工作者資料、案件、文件、待辦�
   assert.deepEqual(body.submissions.map(row => Number(row.worker_id)), [1]);
   assert.deepEqual(caseIdsOf(body.tasks), [1]);
   assert.deepEqual(caseIdsOf(body.applicationSteps), [1]);
-  assert.deepEqual(caseIdsOf(body.activity), [1]);
+  // 第 14 項：activity 只有管理員畫面消費，非管理員主 payload 不下（per-view 另抓）。
+  assert.deepEqual(body.activity, []);
   assert.deepEqual(body.members, []);
   assert.deepEqual(body.jobOrders, []);
   assert.deepEqual(ids(body.agencies), [20]);

@@ -13,7 +13,10 @@ import HrPhotoCropper from '@/components/HrPhotoCropper';
 import PersonNameFields from '@/components/PersonNameFields';
 import HrChat from '@/components/HrChat';
 import HrEmployerDocuments from '@/components/HrEmployerDocuments';
-import HrTrainingCenterWorkspace from '@/components/HrTrainingCenterWorkspace';
+// 重元件依角色／分頁 code splitting（第 14 項）：訓練中心工作區、代入工作區、
+// 在台管理、案件費用只有進到該分頁才下載，不進管理員首屏 bundle。
+import dynamic from 'next/dynamic';
+const HrTrainingCenterWorkspace = dynamic(() => import('@/components/HrTrainingCenterWorkspace'), { loading: () => <p>載入中…</p> });
 import HrReminders from '@/components/HrReminders';
 import HrMobileNavMore from '@/components/HrMobileNavMore';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
@@ -24,7 +27,7 @@ import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { bindingCandidates } from '@/lib/hr-account-binding';
 import HrAdminCalendar from '@/components/HrAdminCalendar';
 import HrAgencyDirectory from '@/components/HrAgencyDirectory';
-import HrAdminAgencyWorkspace from '@/components/HrAdminAgencyWorkspace';
+const HrAdminAgencyWorkspace = dynamic(() => import('@/components/HrAdminAgencyWorkspace'), { loading: () => <p>載入中…</p> });
 import HrEmployerRequestReview from '@/components/HrEmployerRequestReview';
 import HrOrderAssist from '@/components/HrOrderAssist';
 import HrAdminJobOrderModal from '@/components/HrAdminJobOrderModal';
@@ -32,12 +35,12 @@ import { OrderJourney } from '@/components/HrJourney';
 import { orderJourney, orderTitle, isActiveMatchingOrder } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
-import HrCaseFeesAdmin from '@/components/HrCaseFeesAdmin';
+const HrCaseFeesAdmin = dynamic(() => import('@/components/HrCaseFeesAdmin'), { loading: () => <p>載入中…</p> });
 import { workerMissingFields } from '@/lib/hr-resume-completeness';
 import { HrStudentConsentViewer } from '@/components/HrStudentConsent';
 import { HIRE_REVERT_TEXT } from '@/lib/hr-hire-revert-text';
 import { copyFor } from '@/lib/language';
-import HrPostArrival from '@/components/HrPostArrival';
+const HrPostArrival = dynamic(() => import('@/components/HrPostArrival'), { loading: () => <p>載入中…</p> });
 import { useHrDialog } from '@/lib/use-hr-dialog';
 import { interviewInputToIso } from '@/lib/hr-interview-time';
 import { canManageStep, nextActionForStage, visibleSteps } from '@/lib/hr-case-flow';
@@ -51,13 +54,16 @@ import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import HrWorkflowProgress from '@/components/HrWorkflowProgress';
 import HrProcessRoutes from '@/components/HrProcessRoutes';
 import HrAdminActivityLog from '@/components/HrAdminActivityLog';
-import { PortalStyles } from '@/components/HrMemberPortal';
+import { PortalStyles } from '@/components/HrPortalStyles';
 import { pickLang, localeFor } from '@/lib/language';
 import { readRequestInfo } from '@/lib/hr-member-request-info';
 import { CASE_STAGES, caseStageLabel } from '@/lib/hr-case-stage-labels';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { collectAdminQueueRows, resolveAdminNav } from '@/lib/hr-admin-pending';
 import { useListMemoryState } from '@/lib/hr-list-memory';
+import { fetchHrJson } from '@/lib/hr-fetch';
+import { activityPageUrl, mergeActivity } from '@/lib/hr-payload-split';
+import { useOlderSubmissions } from '@/lib/use-older-submissions';
 
 // 導航 9→6（UI 改版第 9 項）：待處理（例外佇列首頁，文件審核併入頁內切換；
 // 舊總覽已退役，行事曆／最近更新併入佇列頁尾）／案件／聊天／名冊／
@@ -207,6 +213,7 @@ export default function HrManagement({ actor }) {
   useEffect(() => {
     let alive = true;
     async function refresh() {
+      if (document.visibilityState !== 'visible') return;
       try {
         const response = await fetch('/api/hr/chat', { cache: 'no-store' });
         if (!response.ok) return;
@@ -219,12 +226,17 @@ export default function HrManagement({ actor }) {
     return () => { alive = false; window.clearInterval(timer); };
   }, []);
 
+  // activity 分頁狀態（第 14 項）：主 payload 只帶最新 50 筆，
+  // 操作紀錄頁／案件抽屜按需用 view=activity 往前抓，併回 data.activity。
+  const [activityPage, setActivityPage] = useState({ hasMore: true, nextBefore: null, loading: false });
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
-      const response = await fetch('/api/hr', { cache: 'no-store' });
-      const body = await response.json();
+      // ETag/304：資料沒變伺服器回 304，保留現有 data 不重渲染（第 14 項）。
+      const { notModified, body, response } = await fetchHrJson('/api/hr');
+      if (notModified) return;
       if (!response.ok) throw new Error(body.error || '無法讀取資料');
+      setActivityPage({ hasMore: true, nextBefore: null, loading: false });
       setData(body);
       setSelectedCase(current => current ? body.cases.find(item => item.id === current.id) || null : null);
       if (!silent) setMessage(null);
@@ -279,14 +291,35 @@ export default function HrManagement({ actor }) {
     finally { setSaving(false); }
   }
 
+  const loadMoreActivity = useCallback(async (caseId = null) => {
+    setActivityPage(current => ({ ...current, loading: true }));
+    try {
+      const before = caseId ? null : activityPage.nextBefore;
+      const { body, response } = await fetchHrJson(activityPageUrl(before, caseId));
+      if (!response.ok) return;
+      setData(current => (current ? { ...current, activity: mergeActivity(current.activity || [], body.activity || []) } : current));
+      if (!caseId) {
+        setActivityPage({ hasMore: Boolean(body.activityMeta?.hasMore), nextBefore: body.activityMeta?.nextBefore ?? null, loading: false });
+      } else {
+        setActivityPage(current => ({ ...current, loading: false }));
+      }
+    } catch { setActivityPage(current => ({ ...current, loading: false })); }
+  }, [activityPage.nextBefore]);
+  // 進操作紀錄頁先補一頁（主 payload 的 50 筆之外），案件抽屜補該案件的活動。
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- 進頁按需載入歷史分頁
+  useEffect(() => { if (active === 'activity' && data) void loadMoreActivity(); }, [active]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- 開抽屜按需載入該案件活動
+  useEffect(() => { if (selectedCase?.id) void loadMoreActivity(selectedCase.id); }, [selectedCase?.id]);
+
   const memberNavigationBlocked = useRef(false);
   useEffect(() => { memberNavigationBlocked.current = saving || Boolean(modal) || Boolean(selectedCase) || Boolean(resumeWorker) || Boolean(consentWorker); });
   async function openMemberRequest(id) {
     if (memberNavigationBlocked.current) return;
     try {
-      const response = await fetch('/api/hr', { cache: 'no-store' });
-      const fresh = await response.json();
-      if (!response.ok || fresh.role !== 'admin') throw new Error(fresh.error || '目前無法讀取會員申請。');
+      const { notModified, body: freshBody, response } = await fetchHrJson('/api/hr');
+      const fresh = notModified ? data : freshBody;
+      if (!notModified && (!response.ok || fresh.role !== 'admin')) throw new Error(fresh.error || '目前無法讀取會員申請。');
+      if (!fresh || fresh.role !== 'admin') throw new Error('目前無法讀取會員申請。');
       if (memberNavigationBlocked.current) return;
       setData(fresh);
       // 審核留在佇列（第三輪第 5 項）：modal 直接開在佇列上，儲存後審下一位不用點回來，
@@ -495,7 +528,7 @@ export default function HrManagement({ actor }) {
     </aside>
     {mobileNav&&<button aria-label="關閉導覽" className={styles.scrim} onClick={()=>setMobileNav(false)}/>}
     <main className={styles.main}>
-      <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data&&<HrReminders variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
+      <header className={styles.topbar}><button className={styles.menuButton} aria-label="開啟導覽" onClick={()=>setMobileNav(true)}><Menu size={20}/></button><div><span className={styles.breadcrumb}>克雷迅人力管理</span><span className={styles.breadcrumbSlash}>/</span><strong key={active}>{activeLabel}</strong></div><div className={styles.topActions}>{data&&<HrReminders data={data} variant="bell" {...reminderProps}/>}<button className={styles.topAvatar} title={actor.email}>{(actor.name||'管').slice(0,1)}</button></div></header>
       <div className={styles.content}>
         {message&&<div className={`${styles.message} ${message.type==='error'?styles.messageError:styles.messageSuccess}`} role={message.type==='error'?'alert':'status'}><span>{message.type==='error'?<CircleAlert size={17}/>:<Check size={17}/>}</span>{message.text}<button aria-label="關閉訊息" onClick={()=>setMessage(null)}><X size={16}/></button></div>}
         <div className={`${styles.pageHeading}${active==='workspaces'?' '+styles.pageHeadingCompact:''}`} key={active}><div><p className={styles.kicker}>克雷迅人力仲介管理系統</p><h1>{activeLabel}</h1><p className={styles.subtitle}>{active==='pending'?'只看需要人處理的例外，一列一個對象、點了直接處理；文件審核在上方切換。':active==='cases'?'管理案件、案件進度、工作待辦與媒合需求單。':active==='roster'?'管理雇主、工作者、仲介機構與會員帳號。':active==='workspaces'?'台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。':`管理${activeLabel}。`}</p></div>{headingAction&&<button className={styles.primaryButton} onClick={headingAction.run}><Plus size={17}/>{headingAction.label}</button>}</div>
@@ -520,7 +553,7 @@ export default function HrManagement({ actor }) {
           </>}
           {active==='roster'&&rosterView==='members'&&data.role==='agency'&&data.agencyType==='taiwan'&&<HrEmployerRequestReview requests={data.employerRequests||[]} update={update} saving={saving}/>}
           {active==='roster'&&rosterView==='members'&&<MemberList rows={filteredMembers} initialTypeFilter={quickFilter==='pendingMembers'?'pending':null} search={search} setSearch={setSearch} update={update} review={record=>openModal('member-role',record)} edit={record=>openModal(record.modalType||'member-profile',record)} manageAdmin={data.role==='admin'} isRootAdmin={data.isRootAdmin} deleteMember={deleteMember} trashed={data.trashedMembers||[]} restoreMember={restoreMember} purgeMember={purgeMember} saving={saving}/>}
-          {active==='activity'&&<HrAdminActivityLog isAdmin={data.role==='admin'} caseRows={data.activity}/>}
+          {active==='activity'&&<><HrAdminActivityLog isAdmin={data.role==='admin'} caseRows={data.activity}/>{activityPage.hasMore&&<button type="button" className={styles.smallButton} disabled={activityPage.loading} onClick={() => void loadMoreActivity()}>{activityPage.loading ? '載入中…' : '載入更舊的案件活動'}</button>}</>}
           </div>
           <footer className={styles.footer}>克雷迅人力管理 · <a href="/privacy" translate="no">{pickLang(lang,'隱私權政策','Privacy Policy','Patakaran sa Privacy')}</a></footer>
         </>}
@@ -872,20 +905,21 @@ function DocumentList({rows,submissions,cases,review,refresh,addSubmission,addRe
     if(rejectRow)reasonInput.current?.focus();
     else if(rejectTrigger.current){rejectTrigger.current.focus();rejectTrigger.current=null;}
   },[rejectRow]);
+  const olderSubs=useOlderSubmissions();
   const visible=rows.filter(row=>!search||[row.name,row.worker_name,row.review_reason].some(value=>String(value||'').toLowerCase().includes(search.toLowerCase())));
   // 和仲介的「必要文件與審核」一樣：依工作者分小元件，點選才展開該工作者的文件。
   const reviewWorkers=[...new Map(visible.map(row=>[Number(row.worker_id),{id:row.worker_id,name:row.worker_name}])).values()];
   const renderItem=row=>{
-    const history=submissions.filter(item=>Number(item.requirement_id)===Number(row.id));
+    const history=olderSubs.historyFor(row, submissions);
     const historyRow=sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>;
     return <div className="document-item" key={row.id}>
       <div className="document-heading"><div><strong>{row.name}</strong>{row.entry_gate&&<small>初審文件</small>}{row.applicability&&<small>{row.applicability}</small>}</div><span className={`doc-status doc-${row.applicable?row.status:'na'}`}>{!row.applicable?'不適用':({missing:'待收件',submitted:'待審核',approved:'已合格',returned:'退件待修正'}[row.status]||row.status)}</span></div>
       {row.review_reason&&row.applicable&&row.status==='returned'&&<p className="return-note">補件原因：{row.review_reason}</p>}
       {row.status==='submitted'&&history[0]?.precheck&&<HrDocumentPrecheck submissionId={history[0].id} check={history[0].precheck}/>}
-      {history.length>0&&<div className="document-history">{history.slice(0,1).map(historyRow)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(historyRow)}</details>}</div>}
+      {history.length>0&&<div className="document-history">{history.slice(0,1).map(historyRow)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(historyRow)}</details>}{olderSubs.hasOlder(row,history.length)&&<button type="button" className="table-action" disabled={olderSubs.loadingRequirementId===row.id} onClick={()=>void olderSubs.loadOlder(row,history)}>{olderSubs.loadingRequirementId===row.id?'載入中…':`載入更舊版本（共 ${row.submission_count} 版）`}</button>}</div>}
       {canBatchReview(row)&&<label className="batch-approve-check"><input type="checkbox" checked={Boolean(batchApproveIds[row.id])} disabled={reviewingId!=null} onChange={event=>setBatchApproveIds(current=>({...current,[row.id]:event.target.checked}))}/> 加入批次審核{canBatchApprove(row)?'（預檢通過）':''}</label>}
       <div className="document-actions">
-        {history[0]?.original_filename&&<><button type="button" className="table-action" onClick={()=>openPreview(row)}>預覽 ({history.length})</button><button type="button" className="table-action" onClick={()=>{window.location.assign(`/api/hr/documents/${history[0].id}`)}}>下載</button></>}
+        {history[0]?.original_filename&&<><button type="button" className="table-action" onClick={()=>openPreview(row)}>預覽 ({row.submission_count ?? history.length})</button><button type="button" className="table-action" onClick={()=>{window.location.assign(`/api/hr/documents/${history[0].id}`)}}>下載</button></>}
         {row.status!=='approved'&&row.applicable&&<button type="button" className="table-action" onClick={()=>addSubmission(row)}>{row.status==='submitted'?'新增版本':'上傳文件'}</button>}
         {row.status==='submitted'&&<><button type="button" className="table-action" disabled={reviewingId!=null} onClick={()=>decide(row,'approved')}>{reviewingId===row.id?'儲存中…':'核准文件'}</button><button type="button" className="table-action" disabled={reviewingId!=null} onClick={event=>decide(row,'returned',event.currentTarget)}>退回補件</button></>}
       </div>
@@ -898,7 +932,7 @@ function DocumentList({rows,submissions,cases,review,refresh,addSubmission,addRe
     setPreviewIndex(0);
   };
   const previewRow=previewQueue?rows.find(row=>Number(row.id)===Number(previewQueue.ids[previewQueue.index])):null;
-  const previewItems=previewRow?submissions.filter(item=>Number(item.requirement_id)===Number(previewRow.id)):null;
+  const previewItems=previewRow?olderSubs.historyFor(previewRow, submissions):null;
   const rowsById=new Map(rows.map(row=>[Number(row.id),row]));
   // 審完一份往下一份待審走；沒有下一份就關閉預覽。回傳是否還有下一份。
   const advancePreview=()=>{

@@ -33,7 +33,8 @@ import HrAgencyProfile from '@/components/HrAgencyProfile';
 import HrAgencyRecords from '@/components/HrAgencyRecords';
 import HrAgencyWorkerRequests from '@/components/HrAgencyWorkerRequests';
 import HrEmployerDocuments from '@/components/HrEmployerDocuments';
-import HrPostArrival from '@/components/HrPostArrival';
+import dynamic from 'next/dynamic';
+const HrPostArrival = dynamic(() => import('@/components/HrPostArrival'), { loading: () => <p>載入中…</p> });
 import HrWelfareFollowups from '@/components/HrWelfareFollowups';
 import HrAgencyAuditLog from '@/components/HrAgencyAuditLog';
 import { HrAgencyCaseRecords, HrAgencyEmployerRecords, HrAgencyWorkerRecords } from '@/components/HrMemberAgencyRecords';
@@ -46,6 +47,7 @@ import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
 import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
 import HrBatchStepsPanel from '@/components/HrBatchStepsPanel';
 import { batchApproveCandidates, canBatchApprove, canBatchReview } from '@/lib/hr-document-review-queue';
+import { useOlderSubmissions } from '@/lib/use-older-submissions';
 import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { workerNeedsUpload } from '@/lib/hr-worker-stages';
 import { canManageStep } from '@/lib/hr-case-flow';
@@ -365,6 +367,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   const requirements = data.requirements || [];
   const pool = matchingData?.workers || data.workers || [];
   const workers = pool.filter(person => requirements.some(item => Number(item.worker_id) === Number(person.id)));
+  const olderSubs = useOlderSubmissions();
   const [batchApproveIds, setBatchApproveIds] = useState({});
   const [batchWorkerId, setBatchWorkerId] = useState('');
   const batchCandidates = batchApproveCandidates(requirements);
@@ -425,7 +428,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   };
 
   const renderItem = item => {
-    const history = (data.submissions || []).filter(sub => Number(sub.requirement_id) === Number(item.id));
+    const history = olderSubs.historyFor(item, data.submissions || []);
     const latest = history[0];
     return <div className="document-item" key={item.id}>
       <div className="document-heading">
@@ -434,7 +437,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
       </div>
       {item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}
       {item.status==='submitted'&&latest?.precheck&&<HrDocumentPrecheck submissionId={latest.id} check={latest.precheck} audience="reviewer"/>}
-      {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}</div>}
+      {history.length>0&&<div className="document-history">{history.slice(0, 1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}{history.length>1&&<details className="document-history-older"><summary>查看舊版本</summary>{history.slice(1).map(sub=><div key={sub.id}><span>{`第${sub.version_number}版 · ${sub.original_filename}`}</span><span>{sub.decision==='approved'?'合格':sub.decision==='returned'?`退件：${sub.review_reason||''}`:'審核中'}</span><a href={`/api/hr/documents/${sub.id}?preview=1`} target="_blank" rel="noreferrer">檢視</a></div>)}</details>}{olderSubs.hasOlder(item,history.length)&&<button type="button" className="table-action" disabled={olderSubs.loadingRequirementId===item.id} onClick={()=>void olderSubs.loadOlder(item,history)}>{olderSubs.loadingRequirementId===item.id?'載入中…':`載入更舊版本（共 ${item.submission_count} 版）`}</button>}</div>}
       {item.applicable&&<details className={`upload-toggle${item.status==='approved'||item.status==='submitted'?' upload-toggle-quiet':''}`}>
         <summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>
         <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><HrFilePicker name="file" accept="image/jpeg,image/png" capture="environment"/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>

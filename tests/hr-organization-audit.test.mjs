@@ -77,7 +77,7 @@ test('production route uses the tested handler; only admin activity view mounts 
   assert.doesNotMatch(route, /export (?:async function|const) (?:POST|PATCH|DELETE)/);
   const ui = await readFile(new URL('../src/components/HrManagement.jsx', import.meta.url), 'utf8');
   // 第二輪第 14 項：四面板合一成來源篩選＋單一清單（HrAdminActivityLog），管理頁只掛這一份。
-  assert.match(ui, /active==='activity'&&<HrAdminActivityLog isAdmin=\{data\.role==='admin'\} caseRows=\{data\.activity\}\/>/);
+  assert.match(ui, /active==='activity'&&<><HrAdminActivityLog isAdmin=\{data\.role==='admin'\} caseRows=\{data\.activity\}\/>/);
   assert.doesNotMatch(ui, /AdminAuditList|HrOrganizationAuditLog|HrEmployerAuditLog/);
 });
 

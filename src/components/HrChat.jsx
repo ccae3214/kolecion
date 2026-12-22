@@ -127,7 +127,7 @@ export default function HrChat() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴項為刻意設計，避免多餘的重新執行
-  useEffect(()=>{let active=true;(async()=>{try{await loadRooms();}catch(err){if(active)setError(localizeError(err));}finally{if(active)setLoading(false);}})();const timer=setInterval(()=>{loadRooms().catch(err=>{if(active)setError(localizeError(err));});},30000);return()=>{active=false;clearInterval(timer);};},[lang]);
+  useEffect(()=>{let active=true;(async()=>{try{await loadRooms();}catch(err){if(active)setError(localizeError(err));}finally{if(active)setLoading(false);}})();const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;loadRooms().catch(err=>{if(active)setError(localizeError(err));});},30000);return()=>{active=false;clearInterval(timer);};},[lang]);
   // 從來電通知（LINE／推播）的連結進來：/hr?chatRoom=<id> 直接打開該聊天室，打開後把網址參數拿掉
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與瀏覽器／伺服器資料同步（掛載或參數變更時載入、讀取 window 等瀏覽器 API），需在 effect 內更新 state
   useEffect(()=>{const roomId=chatRoomFromUrl(window.location.href);const cleaned=stripChatLinkParams(window.location.href);if(cleaned)window.history.replaceState(window.history.state,'',cleaned);if(!roomId)return;pendingRoomRef.current=roomId;setSelectedRoomId(roomId);setMobileChat(true);void markRoomRead(roomId);window.requestAnimationFrame(()=>document.getElementById('hr-chat-section')?.scrollIntoView({block:'start'}));},[]);
@@ -145,7 +145,7 @@ export default function HrChat() {
     };
     threadLoaderRef.current={roomId:selectedRoomId,refresh};
     void refresh();
-    const timer=setInterval(()=>{if(!controller)void refresh();},8000);
+    const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;if(!controller)void refresh();},8000);
     return()=>{threadLoaderRef.current=null;controller?.abort();clearInterval(timer);};
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴項為刻意設計，避免多餘的重新執行
   },[selectedRoomId,lang]);

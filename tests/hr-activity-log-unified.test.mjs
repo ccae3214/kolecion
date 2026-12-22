@@ -33,7 +33,7 @@ test('管理員來源篩選：四面板拆成五個來源；非管理員只剩�
   assert.match(admin, /aria-pressed=\{source === item\}/, '來源篩選是 chips');
   // 管理頁只掛統一入口，不再疊四面板。
   const management = read('src/components/HrManagement.jsx');
-  assert.match(management, /active==='activity'&&<HrAdminActivityLog isAdmin=\{data\.role==='admin'\} caseRows=\{data\.activity\}\/>/);
+  assert.match(management, /active==='activity'&&<><HrAdminActivityLog isAdmin=\{data\.role==='admin'\} caseRows=\{data\.activity\}\/>/);
   assert.doesNotMatch(management, /AdminAuditList|ActivityList|HrOrganizationAuditLog|HrEmployerAuditLog/);
   assert.doesNotMatch(management, /\/api\/hr\/admin-audit/, '系統管理員紀錄的抓取已移到統一入口');
 });

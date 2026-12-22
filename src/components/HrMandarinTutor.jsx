@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -11,6 +11,7 @@ import {
   scoreTutorQuiz,
   SELF_INTRO_TEMPLATES,
   WORKPLACE_TEMPLATES,
+  normalizeFlashcardId,
 } from "@/lib/mandarin-tutor";
 import { nextFlashcardSchedule, isDue } from "@/lib/hr-flashcard-srs";
 import styles from "./HrMandarinTutor.module.css";
@@ -20,7 +21,19 @@ const STORE_KEY = "hr-mandarin-tutor-v1";
 
 function loadStore() {
   if (typeof window === "undefined") return {};
-  try { return JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch { return {}; }
+  try {
+    const store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {};
+    // 舊標記 id 帶 level 前綴，合併為詞主鍵（known 優先），同一詞一份進度。
+    if (store.marks) {
+      const marks = {};
+      for (const [id, status] of Object.entries(store.marks)) {
+        const key = normalizeFlashcardId(id);
+        if (marks[key] !== "known") marks[key] = status;
+      }
+      store.marks = marks;
+    }
+    return store;
+  } catch { return {}; }
 }
 function saveStore(next) {
   if (typeof window === "undefined") return;
@@ -164,12 +177,12 @@ export default function HrMandarinTutor() {
   }
   const t = {
     title: pickLang(lang, "華語家教（菲律賓移工）", "Mandarin Tutor (Filipino Workers)", "Mandarin Tutor (para sa mga Pilipinong Manggagawa)"),
-    intro: pickLang(lang, "目標：通過台灣華語檢定 N1 / N2 / A1 / A2，會自我介紹與職場溝通。每天一字一句，搭配字卡、複習與測驗。", "Goal: pass Taiwan Chinese proficiency N1/N2/A1/A2, with self-introduction and workplace communication. Daily one word + one sentence, plus flashcards, review, and quiz.", "Layunin: pumasa sa Taiwan Chinese proficiency N1/N2/A1/A2, may pagpapakilala sa sarili at komunikasyon sa trabaho. Isang salita + isang pangungusap araw-araw, may flashcards, review, at quiz."),
+    intro: pickLang(lang, "未報名先預習、報名後複習：字卡與 23 單元課程同一批詞彙、同一份進度，換程度不重練。目標通過台灣華語檢定 N1 / N2 / A1 / A2。", "Preview before enrolling, review after: flashcards share the 23-unit course vocabulary and one progress record; switching level does not restart. Goal: pass TOCFL N1/N2/A1/A2.", "Layunin: pumasa sa Taiwan Chinese proficiency N1/N2/A1/A2, may pagpapakilala sa sarili at komunikasyon sa trabaho. Isang salita + isang pangungusap araw-araw, may flashcards, review, at quiz."),
     level: pickLang(lang, "程度", "Level", "Antas"),
     daily: pickLang(lang, "每日一字一句", "Daily Word + Sentence", "Araw-araw na Salita + Pangungusap"),
     cards: pickLang(lang, "字卡", "Flashcards", "Flashcards"),
     review: pickLang(lang, "複習字卡", "Review", "Review"),
-    quiz: pickLang(lang, "小測驗", "Quiz", "Quiz"),
+    quiz: pickLang(lang, "練習測驗（不記錄成績）", "Practice quiz (not recorded)", "Practice quiz (hindi nire-record)"),
     talk: pickLang(lang, "自我介紹/職場", "Self-intro / Workplace", "Pagpapakilala / Trabaho"),
     today: pickLang(lang, "今天", "Today", "Ngayong araw"),
     sentence: pickLang(lang, "例句", "Sentence", "Pangungusap"),

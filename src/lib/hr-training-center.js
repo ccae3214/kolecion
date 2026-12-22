@@ -111,6 +111,14 @@ export function ensureTrainingCenterSchema() {
       UNIQUE(worker_id, card_id)
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_due ON hr_flashcard_progress(worker_id, next_review_at)');
+    // 字卡雙軌合一：舊 card_id 帶 level 前綴，同一詞多列進度；合併為詞主鍵一列（保留 known/較長間隔），冪等。
+    await pool.query(`DELETE FROM hr_flashcard_progress a USING hr_flashcard_progress b
+      WHERE a.worker_id=b.worker_id AND a.id<>b.id
+        AND regexp_replace(a.card_id,'^(N1|N2|A1|A2)-','')=regexp_replace(b.card_id,'^(N1|N2|A1|A2)-','')
+        AND (CASE WHEN b.status='known' THEN 1 ELSE 0 END, b.interval_days, b.correct_streak, b.updated_at)
+          > (CASE WHEN a.status='known' THEN 1 ELSE 0 END, a.interval_days, a.correct_streak, a.updated_at)`);
+    await pool.query(`UPDATE hr_flashcard_progress SET card_id=regexp_replace(card_id,'^(N1|N2|A1|A2)-','')
+      WHERE card_id ~ '^(N1|N2|A1|A2)-'`);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_learning_activity (
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
       activity_date DATE NOT NULL,

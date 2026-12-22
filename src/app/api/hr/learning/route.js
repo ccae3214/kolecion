@@ -6,6 +6,8 @@ import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
+// 字卡以詞為主鍵：舊 id 帶 level 前綴（N1-zh-...），寫入前正規化，同一詞一份進度。
+const normalizeCardId = (id) => String(id || '').replace(/^(N1|N2|A1|A2)-/, '');
 import { learningStreak, earnedBadges, taipeiDate } from '@/lib/hr-learning-streak';
 import { assignUnitVocabularyReview } from '@/lib/hr-tc-quiz-review';
 import { notifyTcQuizFailedToCenter } from '@/lib/hr-member-notices';
@@ -66,7 +68,7 @@ export async function GET(request) {
     if (params.get('flashcards')) {
       if (ctx.role !== 'worker') return NextResponse.json({ cards: [], dueCount: 0 });
       const cards = await query(`SELECT card_id, status, interval_days, correct_streak, next_review_at FROM hr_flashcard_progress WHERE worker_id=$1`, [ctx.workerId]);
-      const mapped = cards.map(row => ({ cardId: row.card_id, status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
+      const mapped = cards.map(row => ({ cardId: normalizeCardId(row.card_id), status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
       return NextResponse.json({ cards: mapped, dueCount: mapped.filter(card => card.nextReviewAt && new Date(card.nextReviewAt) <= new Date()).length });
     }
     if (params.get('streak')) {
@@ -110,7 +112,7 @@ export async function POST(request) {
       if (body.action === 'flashcard-import') {
         // localStorage 舊標記一次性匯入：DB 已有紀錄的不覆蓋。
         const marks = body.marks && typeof body.marks === 'object' ? Object.entries(body.marks).slice(0, 2000) : [];
-        for (const [cardId, status] of marks) {
+        for (let [cardId, status] of marks) { cardId = normalizeCardId(cardId);
           if (!/^[A-Za-z0-9_-]{1,80}$/.test(cardId) || !['known','review'].includes(status)) continue;
           const sched = nextFlashcardSchedule(null, status === 'known' ? 'known' : 'review');
           await pool.query(`INSERT INTO hr_flashcard_progress(worker_id, card_id, status, interval_days, correct_streak, next_review_at)
@@ -122,7 +124,8 @@ export async function POST(request) {
       const updates = Array.isArray(body.updates) ? body.updates.slice(0, 200) : [];
       const saved = [];
       for (const update of updates) {
-        if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(update?.cardId || ''))) continue;
+        update.cardId = normalizeCardId(update?.cardId);
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(update.cardId || ''))) continue;
         if (update.result === 'clear') {
           await pool.query('DELETE FROM hr_flashcard_progress WHERE worker_id=$1 AND card_id=$2', [ctx.workerId, update.cardId]);
           continue;

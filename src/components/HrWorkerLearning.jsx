@@ -17,6 +17,7 @@ import styles from './HrWorkerLearning.module.css';
 import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { useLessonTl } from '@/lib/use-lesson-tl';
+import { getTutorCardByWord, normalizeFlashcardId } from '@/lib/mandarin-tutor';
 
 // 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
@@ -34,6 +35,10 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
   const { stop: stopSpeech } = speech;
   const [includeEnglish, setIncludeEnglish] = useState(true);
   const [slow, setSlow] = useState(false);
+  const [cardMarks, setCardMarks] = useState({});
+  // 字卡與單元詞彙同一份進度：詞彙列顯示家教字卡狀態。
+  useEffect(() => { fetch('/api/hr/learning?flashcards=1', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(body => { if (body?.cards) { const m = {}; for (const c of body.cards) m[normalizeFlashcardId(c.cardId)] = c.status; setCardMarks(m); } }).catch(() => {}); }, []);
+  const cardStatus = (zh) => { const card = getTutorCardByWord(zh); return card ? cardMarks[card.id] || null : null; };
   const speechText = copyFor(SPEECH_TEXT, lang);
   const lessonTl = useLessonTl(lang);
 
@@ -187,7 +192,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
       {steps.length > 1 && <div className={styles.stepTabs} role="tablist" aria-label={pickLang(lang, '學習步驟', 'Learning steps', 'Mga hakbang sa pag-aaral')}>
         {steps.map((step, i) => <button key={step} type="button" role="tab" aria-selected={step === currentStep} className={`${styles.stepTab} ${step === currentStep ? styles.stepTabActive : ''}`} onClick={() => setStepIndex(i)}>{`${i + 1}. ${stepLabels[step]}`}</button>)}
       </div>}
-      {currentStep === 'vocabulary' && vocabulary.length > 0 && <div className={styles.section}><h4>詞彙</h4><HrLessonVocabulary entries={vocabulary} speechOn={speech.supported} listenLabel={speechText.listen} isSpeaking={isSpeaking} speakButtons={speakButtons} /></div>}
+      {currentStep === 'vocabulary' && vocabulary.length > 0 && <div className={styles.section}><h4>詞彙</h4><HrLessonVocabulary entries={vocabulary} speechOn={speech.supported} listenLabel={speechText.listen} isSpeaking={isSpeaking} speakButtons={speakButtons} cardStatus={cardStatus} /></div>}
       {currentStep === 'examples' && examples.length > 0 && <div className={styles.section}><h4>例句</h4><div className={styles.dialogue}>
         {examples.map((row, i) => <div className={`${styles.line} ${isSpeaking('examples', i) ? styles.speaking : ''}`} key={i}>
           <div className={styles.lineText} translate="no"><span className={styles.zh}>{row.zh}</span> {row.pinyin}<small>{row.en}</small>{lessonTl(row.en) && <small lang="fil">{lessonTl(row.en)}</small>}</div>

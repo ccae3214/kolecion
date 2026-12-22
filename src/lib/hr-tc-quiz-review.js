@@ -1,7 +1,5 @@
-// 測驗閉環（第 11 項）：單元小測驗不及格時，自動把該單元詞彙派成字卡複習——
-// 對照華語家教字卡資料（mandarin-a1-cards.json，card_id 格式「等級-來源id」），
-// 把對應字卡的 SRS 到期拉回現在（status='review'、間隔重置），學員下次打開家教複習就看得到。
-// 等級依學員既有字卡紀錄推斷（他平常練哪個等級就派哪個等級）；沒有紀錄時用家教預設等級 A1。
+// 測驗閉環（第 11 項）＋學習雙軌合一（第 15 項）：單元小測驗不及格時，自動把該單元詞彙派成字卡複習。
+// 字卡以詞為主鍵（card_id＝來源 id，不帶等級前綴），同一詞在家教與單元共用一份進度。
 import { createRequire } from 'node:module';
 import { parseVocabularyEntries } from './hr-vocabulary.js';
 
@@ -31,9 +29,8 @@ export function reviewLevelsForExistingCards(cardIds = []) {
   return levels.length ? levels : [DEFAULT_REVIEW_LEVEL];
 }
 
-export function reviewCardIdsForVocabulary(vocabularyText, { cards, levels = [DEFAULT_REVIEW_LEVEL] } = {}) {
-  const sourceIds = reviewSourceIdsForVocabulary(vocabularyText, cards);
-  return levels.flatMap(level => sourceIds.map(id => `${level}-${id}`));
+export function reviewCardIdsForVocabulary(vocabularyText, { cards } = {}) {
+  return reviewSourceIdsForVocabulary(vocabularyText, cards);
 }
 
 const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
@@ -42,9 +39,7 @@ const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
 export async function assignUnitVocabularyReview(runner, workerId, unit) {
   if (!workerId || !unit?.vocabulary) return 0;
   const query = typeof runner === 'function' ? runner : (sql, params) => runner.query(sql, params);
-  const existing = rowsOf(await query('SELECT card_id FROM hr_flashcard_progress WHERE worker_id=$1 LIMIT 2000', [workerId]));
-  const levels = reviewLevelsForExistingCards(existing.map(row => row.card_id));
-  const cardIds = reviewCardIdsForVocabulary(unit.vocabulary, { levels });
+  const cardIds = reviewCardIdsForVocabulary(unit.vocabulary);
   if (!cardIds.length) return 0;
   await query(`INSERT INTO hr_flashcard_progress(worker_id,card_id,status,interval_days,correct_streak,next_review_at,updated_at)
     SELECT $1,card_id,'review',1,0,NOW(),NOW() FROM unnest($2::text[]) AS card_id

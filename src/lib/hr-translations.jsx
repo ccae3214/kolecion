@@ -428,6 +428,7 @@ const EN_MORE = {
   '考證日期': 'Exam date',
   '證照辦件日期': 'Certification application date',
   '預計取證日期': 'Expected certificate date',
+  '實際取證日期': 'Actual certificate issue date',
   '已過': 'Passed',
   '學員報名': 'Student enrollment',
   '報名人數': 'Enrolled',

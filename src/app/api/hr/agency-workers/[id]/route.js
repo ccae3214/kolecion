@@ -18,6 +18,8 @@ import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { centerScopeSql } from '@/lib/hr-tc-eligibility';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
+import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+import { syncManualCertificationRecord } from '@/lib/hr-certification-record';
 
 // 菲律賓仲介（與系統管理者）管理「底下工作者」的文件審核與進度安排；訓練中心只能更新「訓練」狀態。
 // 文件的審核、適用性切換、上傳與預覽沿用既有 API（/api/hr、/api/hr/documents）；
@@ -311,6 +313,12 @@ export async function PATCH(request, { params }) {
           return NextResponse.json({ error: '此狀態不能直接跳轉，請依流程逐步更新。' }, { status: 409 });
         }
         await client.query(`UPDATE hr_worker_health_training SET ${column}=$2,updated_by=$3,updated_at=NOW() WHERE worker_id=$1`, [workerId, status, actor]);
+        // 手動標記訓練取證／退回同步進個人取證紀錄（第 14 項，與案件頁入口同一套）。
+        if (kind === 'training' && (status === 'certified' || currentStatus === 'certified')) {
+          await ensureTrainingCenterSchema();
+          await syncManualCertificationRecord(runInTransaction, workerId,
+            { certificationName: '', status: status === 'certified' ? 'obtained' : 'revoked', source: 'manual' });
+        }
         // 這位工作者尚未結案的案件同步更新，案件階段才會跟著前進。
         await client.query(`UPDATE hr_cases SET ${column}=$2,updated_at=NOW() WHERE worker_id=$1 AND status<>'closed'`, [workerId, status]);
         await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)

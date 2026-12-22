@@ -16,7 +16,7 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 // ---- 第 7 項：結訓證據只警告不擋、風險排序 ----
 test('證據門檻：單元完成率與測驗通過率，未達標列原因；無單元不警告', () => {
-  assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60 });
+  assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 });
   assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 5, quizPassedUnits: 3 }).met, true);
   const low = learningEvidence({ total_units: 10, done_units: 5, quiz_taken_units: 0, quiz_passed_units: 0 });
   assert.equal(low.met, false);
@@ -88,11 +88,11 @@ test('學員進度：最近一次成績不被最佳分蓋掉，一直考不過�
   assert.equal(strugglingStudents(groups)[0].name, 'Ana');
 });
 
-test('不及格派複習：單元詞彙對到字卡、等級依既有紀錄、SRS 拉回現在', async () => {
+test('不及格派複習：單元詞彙對到字卡（詞主鍵不帶等級）、SRS 拉回現在', async () => {
   assert.deepEqual(reviewLevelsForExistingCards(['N1-zh-x', 'A1-zh-y', 'bogus-1']), ['N1', 'A1']);
   assert.deepEqual(reviewLevelsForExistingCards([]), ['A1']);
-  const ids = reviewCardIdsForVocabulary('媽 | mā | mother\n不存在的詞 | x | y', { levels: ['N1'] });
-  assert.deepEqual(ids, ['N1-zh-f6d5132c772a']);
+  const ids = reviewCardIdsForVocabulary('媽 | mā | mother\n不存在的詞 | x | y');
+  assert.deepEqual(ids, ['zh-f6d5132c772a']);
 
   const calls = [];
   const runner = { query: async (sql, params) => {
@@ -103,7 +103,7 @@ test('不及格派複習：單元詞彙對到字卡、等級依既有紀錄、SR
   const assigned = await assignUnitVocabularyReview(runner, 7, { vocabulary: '媽 | mā | mother' });
   assert.equal(assigned, 1);
   const insert = calls.find(([sql]) => sql.includes('INSERT INTO hr_flashcard_progress'));
-  assert.deepEqual(insert[1], [7, ['N2-zh-f6d5132c772a']]);
+  assert.deepEqual(insert[1], [7, ['zh-f6d5132c772a']]);
   assert.match(insert[0], /next_review_at=NOW\(\)/);
   assert.equal(await assignUnitVocabularyReview(runner, 7, { vocabulary: '' }), 0);
 });

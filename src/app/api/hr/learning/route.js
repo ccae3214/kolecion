@@ -6,6 +6,8 @@ import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
+// 字卡以詞為主鍵：舊 id 帶 level 前綴（N1-zh-...），寫入前正規化，同一詞一份進度。
+const normalizeCardId = (id) => String(id || '').replace(/^(N1|N2|A1|A2)-/, '');
 import { learningStreak, earnedBadges, taipeiDate } from '@/lib/hr-learning-streak';
 import { assignUnitVocabularyReview } from '@/lib/hr-tc-quiz-review';
 import { notifyTcQuizFailedToCenter } from '@/lib/hr-member-notices';
@@ -66,7 +68,7 @@ export async function GET(request) {
     if (params.get('flashcards')) {
       if (ctx.role !== 'worker') return NextResponse.json({ cards: [], dueCount: 0 });
       const cards = await query(`SELECT card_id, status, interval_days, correct_streak, next_review_at FROM hr_flashcard_progress WHERE worker_id=$1`, [ctx.workerId]);
-      const mapped = cards.map(row => ({ cardId: row.card_id, status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
+      const mapped = cards.map(row => ({ cardId: normalizeCardId(row.card_id), status: row.status, intervalDays: row.interval_days, correctStreak: row.correct_streak, nextReviewAt: row.next_review_at }));
       return NextResponse.json({ cards: mapped, dueCount: mapped.filter(card => card.nextReviewAt && new Date(card.nextReviewAt) <= new Date()).length });
     }
     if (params.get('streak')) {
@@ -84,6 +86,37 @@ export async function GET(request) {
       const stats = { streak: learningStreak(activity.map(r => r.d)), completedUnits: unitsDone[0]?.n || 0,
         knownCards: cards[0]?.known || 0, totalUnits: totals[0]?.n || 0 };
       return NextResponse.json({ ...stats, badges: earnedBadges(stats) });
+    }
+    // 學員自己的出席率與結業證書（第 16 項）：只回傳本人報名的班別，別人的一律不給。
+    if (params.get('attendance')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
+      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id,
+          COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
+          COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
+          cert.certificate_no, cert.batch_certificate_no, cert.student_name, cert.course_name,
+          cert.certification_name, cert.class_name, cert.center_name,
+          to_char(cert.training_start_date,'YYYY-MM-DD') AS training_start_date,
+          to_char(cert.training_end_date,'YYYY-MM-DD') AS training_end_date, cert.issued_at
+        FROM hr_tc_enrollments e
+        LEFT JOIN (SELECT class_id, worker_id,
+            COUNT(*) FILTER (WHERE status='present') AS present,
+            COUNT(*) FILTER (WHERE status='absent') AS absent,
+            COUNT(*) FILTER (WHERE status='late') AS late,
+            COUNT(*) FILTER (WHERE status='leave') AS leave
+          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          ON a.class_id=e.class_id AND a.worker_id=e.worker_id
+        LEFT JOIN hr_tc_completion_certificates cert ON cert.enrollment_id=e.id
+        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
+      return NextResponse.json({ enrollments: rows.map(row => ({
+        enrollmentId: row.enrollment_id, classId: row.class_id,
+        attendance: { present: row.present, absent: row.absent, late: row.late, leave: row.leave },
+        certificate: row.certificate_no ? {
+          certificateNo: row.certificate_no, batchCertificateNo: row.batch_certificate_no || '',
+          studentName: row.student_name, courseName: row.course_name, certificationName: row.certification_name,
+          className: row.class_name, centerName: row.center_name,
+          trainingStartDate: row.training_start_date, trainingEndDate: row.training_end_date, issuedAt: row.issued_at,
+        } : null,
+      })) });
     }
     const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
@@ -110,7 +143,7 @@ export async function POST(request) {
       if (body.action === 'flashcard-import') {
         // localStorage 舊標記一次性匯入：DB 已有紀錄的不覆蓋。
         const marks = body.marks && typeof body.marks === 'object' ? Object.entries(body.marks).slice(0, 2000) : [];
-        for (const [cardId, status] of marks) {
+        for (let [cardId, status] of marks) { cardId = normalizeCardId(cardId);
           if (!/^[A-Za-z0-9_-]{1,80}$/.test(cardId) || !['known','review'].includes(status)) continue;
           const sched = nextFlashcardSchedule(null, status === 'known' ? 'known' : 'review');
           await pool.query(`INSERT INTO hr_flashcard_progress(worker_id, card_id, status, interval_days, correct_streak, next_review_at)
@@ -122,7 +155,8 @@ export async function POST(request) {
       const updates = Array.isArray(body.updates) ? body.updates.slice(0, 200) : [];
       const saved = [];
       for (const update of updates) {
-        if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(update?.cardId || ''))) continue;
+        update.cardId = normalizeCardId(update?.cardId);
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(update.cardId || ''))) continue;
         if (update.result === 'clear') {
           await pool.query('DELETE FROM hr_flashcard_progress WHERE worker_id=$1 AND card_id=$2', [ctx.workerId, update.cardId]);
           continue;

@@ -26,6 +26,7 @@ import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-cent
 import { batchStudentCount, derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } from '@/lib/hr-form-prefill';
 import { attendanceSummary, ATTENDANCE_STATUSES } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
+import { certificationRecordsWithoutBatchEntry } from '@/lib/hr-certification-record';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -193,6 +194,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   // 證照批次展開的學員名單與個人結果編輯中狀態（第 8 項）。
   const [openBatch, setOpenBatch] = useState('');
   const [batchEdits, setBatchEdits] = useState({});
+  // 非批次來源取證紀錄的搜尋字（學員或證照名稱）。
+  const [certRecordQuery, setCertRecordQuery] = useState('');
   // 學員報名分頁的搜尋字（班別、證照、課程或學員姓名）。
   const [studentQuery, setStudentQuery] = useState('');
   // 學習預覽：用工人看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
@@ -553,7 +556,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       result: edit.result ?? row.result ?? 'pending', certificateNo: edit.certificateNo ?? row.certificate_no ?? '', note: row.note || '',
     }, '已記錄考證結果');
   };
-  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回。
+  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回；
+  // 非批次來源（CAV／手動／案件證照）與不在批次名單內的紀錄在下方「其他來源取證紀錄」列出，
+  // 沿用同一個 correctionModal 與更正 API，權限由後端驗（中心只操作自己學員、管理員可操作）。
   const certRecordOf = (batch, workerId) => certificationRecords.find(row =>
     Number(row.batch_id) === Number(batch.id) && Number(row.worker_id) === Number(workerId));
   const certStatusText = status => ({
@@ -955,6 +960,38 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           }} />;
         }} /> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
     </section>}
+
+    {/* 非批次來源取證紀錄：CAV 文件、手動標記、案件必備證照（與舊資料 backfill）沒有批次列，
+        以及已不在批次名單內的紀錄，統一在這裡顯示並給更正／退回入口（同一個 modal／API）。
+        後端權限：中心只能更正自己中心或在本中心就讀學員的紀錄；管理員可更正全部，
+        且管理員另外看得到未歸屬任何中心、也沒報名班別的紀錄（標「未歸屬中心」）。 */}
+    {tab === 'batches' && (() => {
+      const otherRecords = certificationRecordsWithoutBatchEntry(certificationRecords, batches, batchStudents, enrollments);
+      const cq = certRecordQuery.trim().toLowerCase();
+      const shownRecords = cq ? otherRecords.filter(record => [record.worker_name, record.certification_name, record.case_certification_name, record.certificate_no]
+        .some(part => String(part || '').toLowerCase().includes(cq))) : otherRecords;
+      return <section className={styles.panel}>
+        <div className={styles.panelHeader}><div>
+          <h2>{pickLang(lang, '其他來源取證紀錄', 'Certification records from other sources', 'Mga rekord ng sertipikasyon mula sa ibang pinagmulan')}</h2>
+          <p>{pickLang(lang,
+            '不在證照批次名單內的個人取證紀錄：CAV 文件核准、手動標記取證、案件必備證照，以及已移出批次名單的紀錄。狀態可退：按「更正／退回」改狀態（退回／撤銷必填原因），更正後不再被批次／CAV 同步覆寫，訓練狀態與案件必備證照會跟著推導。',
+            'Personal certification records that are not on a batch roster: approved CAV documents, manual certification marks, case requirements, and records removed from a batch roster. Status can retreat: use "Correct / retreat" to change it (a reason is required to retreat/revoke); corrected records are no longer overwritten by batch/CAV sync, and training status and case requirements follow.',
+            'Mga personal na rekord ng sertipikasyon na wala sa roster ng batch: aprubadong dokumento ng CAV, manwal na marka, kinakailangan ng kaso, at mga rekord na tinanggal sa roster ng batch. Maaaring bawiin ang status: gamitin ang "Iwasto / bawiin" (kinakailangan ang dahilan sa pagbawi); ang naiwastong rekord ay hindi na mapapatungan ng batch/CAV sync, at sumusunod ang status ng pagsasanay at mga kinakailangan ng kaso.')}</p>
+        </div><span className={styles.rowCount}>{pickLang(lang, `${shownRecords.length} 筆紀錄`, `${shownRecords.length} record(s)`, `${shownRecords.length} rekord`)}</span></div>
+        {otherRecords.length > 0 && <div className={styles.listToolbar}>
+          <label className={styles.searchBox}><Search size={15} aria-hidden="true" /><input type="search" value={certRecordQuery} onChange={event => setCertRecordQuery(event.target.value)} placeholder={pickLang(lang, '搜尋學員或證照名稱', 'Search student or certification', 'Maghanap ng estudyante o sertipikasyon')} aria-label={pickLang(lang, '搜尋學員或證照名稱', 'Search student or certification', 'Maghanap ng estudyante o sertipikasyon')} />{certRecordQuery && <button type="button" onClick={() => setCertRecordQuery('')} aria-label={pickLang(lang, '清除搜尋', 'Clear search', 'Burahin ang paghahanap')}><X size={14} /></button>}</label>
+        </div>}
+        {shownRecords.length ? <HrRecordTable rows={shownRecords} rowKey={record => record.id} columns={[
+          { label: pickLang(lang, '學員', 'Student', 'Estudyante'), as: 'title', cell: record => <strong translate="no">{record.worker_name}</strong> },
+          { label: pickLang(lang, '證照', 'Certification', 'Sertipikasyon'), wide: true, cell: record => <>{record.certification_name || record.case_certification_name || '—'}{record.unassigned ? <><br /><small>{pickLang(lang, '未歸屬中心', 'Not assigned to a center', 'Hindi nakatalaga sa sentro')}</small></> : null}</> },
+          { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: record => <>{certStatusText(record.status)}<br /><small>{certSourceText(record.source)}{record.corrected_at ? pickLang(lang, ' · 已更正', ' · corrected', ' · naiwasto') : ''}{record.issued_date ? ` · ${record.issued_date}` : ''}</small>{record.correction_note ? <><br /><small>{record.correction_note}</small></> : null}</> },
+          { label: pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko'), cell: record => record.certificate_no || '—' },
+        ]} actions={record => <button type="button" className={styles.smallButton} disabled={saving} onClick={() => correctionModal(record)}>{pickLang(lang, '更正／退回', 'Correct / retreat', 'Iwasto / bawiin')}</button>} />
+          : <Empty title={pickLang(lang, '沒有其他來源取證紀錄', 'No certification records from other sources', 'Walang rekord ng sertipikasyon mula sa ibang pinagmulan')} text={cq
+            ? pickLang(lang, '找不到符合搜尋的紀錄，換個關鍵字試試，或清除搜尋。', 'No records match the search. Try another keyword or clear the search.', 'Walang rekord na tugma sa paghahanap. Subukan ang ibang keyword o burahin ang paghahanap.')
+            : pickLang(lang, 'CAV 文件核准、手動標記取證或案件必備證照產生的個人取證紀錄會顯示在這裡，可在此更正／退回。', 'Personal certification records from approved CAV documents, manual marks or case requirements will appear here and can be corrected or retreated here.', 'Ang mga personal na rekord mula sa aprubadong dokumento ng CAV, manwal na marka o kinakailangan ng kaso ay lalabas dito at maaaring iwasto o bawiin dito.')} />}
+      </section>;
+    })()}
 
     {tab === 'students' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>學員報名</h2><p>把工作者排進班別，可勾選多位一次報名；工作者頁面會顯示該班的訓練、考證、取證與證照辦件日期，並在日期接近時提醒。學費收到後（訓練中心可記錄自己班級的收費），工作者才能進入學習頁上課。</p></div></div>

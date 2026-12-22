@@ -176,15 +176,22 @@ export async function GET(request) {
       query(`SELECT o.enrollment_id, o.note, o.confirmed_by, o.confirmed_at FROM hr_tc_completion_overrides o
              JOIN hr_tc_enrollments e ON e.id=o.enrollment_id JOIN hr_tc_classes cl ON cl.id=e.class_id
              WHERE cl.center_id=$1`, [center.id]),
-      // 個人取證紀錄（第 14 項單一事實來源）：本中心的紀錄，加上在本中心班別就讀學員的其他來源紀錄（CAV／手動）。
+      // 個人取證紀錄（第 14 項單一事實來源）：本中心的紀錄，加上在本中心班別就讀學員的其他來源紀錄（CAV／手動／案件證照），
+      // 畫面在批次明細外另列非批次來源紀錄給更正／退回入口。中心只看得到自己學員的；
+      // 系統管理者另外看得到「未歸屬任何中心、學員也沒報名任何班別」的紀錄（unassigned），
+      // 否則這類 CAV／手動紀錄在任何中心畫面都出現不了、管理員也無從更正。
       query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.center_id, r.class_id, r.batch_id,
                r.certification_name, r.case_certification_name, r.status, r.certificate_no,
                to_char(r.issued_date,'YYYY-MM-DD') AS issued_date, r.source,
-               r.corrected_by, r.correction_note, r.corrected_at, r.updated_at
+               r.corrected_by, r.correction_note, r.corrected_at, r.updated_at,
+               (r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e2
+                 WHERE e2.worker_id=r.worker_id)) AS unassigned
              FROM hr_tc_certification_records r JOIN hr_workers w ON w.id=r.worker_id
              WHERE r.center_id=$1 OR EXISTS(SELECT 1 FROM hr_tc_enrollments e
                JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=r.worker_id AND cl.center_id=$1)
-             ORDER BY w.name, r.id`, [center.id]),,
+               OR ($2::boolean AND r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e3
+                 WHERE e3.worker_id=r.worker_id))
+             ORDER BY w.name, r.id`, [center.id, !ctx.self]),
       // 出席彙總（第 16 項）：每位學員在每個班別的各狀態堂數；單日明細走 attendanceClassId 讀取。
       query(`SELECT a.class_id, a.worker_id,
                COUNT(*) FILTER (WHERE a.status='present')::int AS present,

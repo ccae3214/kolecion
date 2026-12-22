@@ -3,8 +3,10 @@
 .head h3{margin:0;font-size:16px}
 .head p{margin:2px 0 0;color:#72837a;font-size:12.5px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
-.btn,.btnPrimary{padding:6px 12px;border-radius:8px;border:1px solid #cfdad4;background:#fff;font-size:13px;font-weight:600;cursor:pointer}
-.btnPrimary{background:#14532d;border-color:#14532d;color:#fff}
+/* 三重 class：蓋過 .hr-member-card button 綠底通用規則，次要鈕／連結／危險色不變綠實心。 */
+.btn.btn.btn,.btnPrimary.btnPrimary.btnPrimary{min-height:0;padding:6px 12px;border-radius:8px;border:1px solid #cfdad4;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
+.btnPrimary.btnPrimary.btnPrimary{background:#14532d;border-color:#14532d;color:#fff}
+.btn.btn.btn:hover:not(:disabled),.btnPrimary.btnPrimary.btnPrimary:hover:not(:disabled){transform:none;box-shadow:none;filter:none}
 .btn:disabled,.btnPrimary:disabled,.link:disabled{opacity:.55;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stats div{display:grid;gap:2px;padding:10px 12px;border:1px solid #edf2ee;border-radius:10px;background:#f2f9f5;min-width:0}
@@ -24,8 +26,9 @@
 .voided{background:#f1f5f3;color:#5f7168}
 .itemVoid{opacity:.72}
 .rowActions{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:12px}
-.link{padding:0;border:0;background:none;color:#14532d;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer}
-.linkDanger{color:#8a1c10}
+.link.link.link{min-height:0;padding:0;border:0;background:none;color:#14532d;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer;box-shadow:none}
+.link.link.link:hover:not(:disabled){background:none;transform:none;box-shadow:none;filter:none}
+.linkDanger.linkDanger.linkDanger{color:#8a1c10}
 .more{position:relative}
 .more summary{display:inline-block;list-style:none}
 .more summary::-webkit-details-marker{display:none}

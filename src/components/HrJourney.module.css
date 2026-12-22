@@ -16,8 +16,11 @@ div.helpRow button.helpBtn:hover{background:#f2f9f5;transform:none;filter:none;b
 
 /* 「下一步」之外的附註（例如機構資料待補）：一行淡琥珀色提示，不搶主要待辦。 */
 .start .notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:#fff7e6;color:#7a4b00;font-size:14px;font-weight:650}
-.start .noticeLink{min-height:32px;padding:4px 10px;border-color:#f0cf8f;border-radius:8px;background:#fff;color:#7a4b00;font-size:13px}
+/* 三重 class 權重：蓋過 .hr-member-card button 綠底通用規則，白底小連結不變整塊綠大鈕。 */
+.start.start .noticeLink{min-height:32px;padding:4px 10px;border:1px solid #f0cf8f;border-radius:8px;background:#fff;color:#7a4b00;font-size:13px;font-weight:650;cursor:pointer;box-shadow:none}
+.start.start .noticeLink:hover:not(:disabled){background:#fff7e6;transform:none;box-shadow:none;filter:none}
 
 /* 第三輪第 3 項：篩選無結果空狀態的清除鈕 */
 .empty p{margin:0 0 10px}
-.empty button{min-height:40px;padding:8px 16px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:#176b54;font:inherit;font-weight:700;cursor:pointer}
+.empty.empty.empty button{min-height:40px;padding:8px 16px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:#176b54;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}
+.empty.empty.empty button:hover:not(:disabled){transform:none;box-shadow:none;filter:none}

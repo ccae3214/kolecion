@@ -7,7 +7,9 @@
 .row select{min-height:44px;max-width:100%;padding:8px 10px;border:1px solid #ccd9d2;border-radius:9px;background:#fff;font:inherit}
 .done{color:#176b54;font-weight:700;font-size:13px}
 .failed{color:#b91c1c;font-weight:700;font-size:13px}
-.remove{min-height:44px;padding:6px 12px;border:1px solid #ccd9d2;border-radius:9px;background:#fff;font:inherit;cursor:pointer}
+/* 三重 class：必要文件卡片（.hr-member-card）裡蓋過綠底通用規則，移除鈕維持白底。 */
+.remove.remove.remove{min-height:44px;padding:6px 12px;border:1px solid #ccd9d2;border-radius:9px;background:#fff;color:inherit;font:inherit;cursor:pointer;box-shadow:none}
+.remove.remove.remove:hover:not(:disabled){transform:none;box-shadow:none;filter:none}
 .error{margin:8px 0;color:#b91c1c;font-size:13.5px}
-.upload{min-height:44px;margin-top:10px;padding:8px 18px;border:0;border-radius:9px;background:#176b54;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.upload:disabled{opacity:.55;cursor:not-allowed}
+.upload.upload.upload{min-height:44px;margin-top:10px;padding:8px 18px;border:0;border-radius:9px;background:#176b54;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.upload.upload.upload:disabled{opacity:.55;cursor:not-allowed}

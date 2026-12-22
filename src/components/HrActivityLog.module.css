@@ -18,8 +18,10 @@
 .field select, .field input { min-width: 180px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; color: #0f172a; }
 .search { flex: 1 1 220px; }
 .search input { width: 100%; box-sizing: border-box; }
-.filters button, .more button, .refresh { padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font: inherit; font-weight: 600; cursor: pointer; }
-.filters button[type='submit'] { background: #2563eb; border-color: #2563eb; color: #fff; }
+/* 按鈕選擇器升到 3 class 以上：plain 版包在 .hr-member-card 裡時，蓋過綠底通用規則。 */
+.filters.filters.filters button, .more.more.more button, .refresh.refresh.refresh { min-height: 0; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font: inherit; font-weight: 600; cursor: pointer; box-shadow: none; }
+.filters.filters.filters button[type='submit'] { background: #2563eb; border-color: #2563eb; color: #fff; }
+.filters.filters.filters button:hover:not(:disabled), .more.more.more button:hover:not(:disabled), .refresh.refresh.refresh:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
 .filters button:disabled, .more button:disabled, .refresh:disabled { opacity: 0.6; cursor: default; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .item { padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
@@ -40,8 +42,9 @@
 .more { margin-top: 12px; text-align: center; }
 /* 管理員頁來源篩選 chips */
 .sources { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-.sourceChip { padding: 7px 14px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-.sourceChipActive { background: #176f5b; border-color: #176f5b; color: #fff; }
+.sourceChip.sourceChip.sourceChip { min-height: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; box-shadow: none; }
+.sourceChipActive.sourceChipActive.sourceChipActive { background: #176f5b; border-color: #176f5b; color: #fff; }
+.sourceChip.sourceChip.sourceChip:hover:not(:disabled), .sourceChipActive.sourceChipActive.sourceChipActive:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
 @media (max-width: 640px) {
   .card { margin: 16px 10px 40px; padding: 16px 14px; }
   .panel .body { padding: 14px; }
@@ -51,4 +54,5 @@
 }
 
 /* 第三輪第 3 項：篩選無結果空狀態的清除鈕 */
-.empty button { min-height: 40px; margin-top: 10px; padding: 8px 16px; border: 1px solid #cfdad4; border-radius: 10px; background: #fff; color: #176b54; font: inherit; font-weight: 700; cursor: pointer; }
+.empty.empty.empty button { min-height: 40px; margin-top: 10px; padding: 8px 16px; border: 1px solid #cfdad4; border-radius: 10px; background: #fff; color: #176b54; font: inherit; font-weight: 700; cursor: pointer; box-shadow: none; }
+.empty.empty.empty button:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }

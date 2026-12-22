@@ -21,12 +21,13 @@
 .badge{display:inline-flex;align-items:center;flex:none;padding:2px 10px;border-radius:999px;background:#dcf3e5;color:#14532d;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
 
 .actions{display:flex;flex:none;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
-.actions a,.actions button{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:36px;padding:6px 14px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#1f2933);font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none;transition:background .16s,border-color .16s}
-.actions a:hover,.actions button:hover:not(:disabled){background:var(--g-100,#e4f3ec);border-color:#b6dac8}
-.actions button{color:#b42318;border-color:#f0cdc9}
-.actions button:hover:not(:disabled){background:#fdecea;border-color:#f1a9a0}
-.actions button:disabled{opacity:.55;cursor:not-allowed}
-.actions a:focus-visible,.actions button:focus-visible{outline:3px solid rgba(31,131,102,.35);outline-offset:2px}
+/* 三重 class：管理員代入版包在 .hr-member-card 裡，蓋過綠底通用規則，刪除鈕維持紅字白底。 */
+.actions.actions.actions a,.actions.actions.actions button{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:36px;padding:6px 14px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#1f2933);font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none;transition:background .16s,border-color .16s}
+.actions.actions.actions a:hover,.actions.actions.actions button:hover:not(:disabled){background:var(--g-100,#e4f3ec);border-color:#b6dac8;transform:none;box-shadow:none;filter:none}
+.actions.actions.actions button{color:#b42318;border-color:#f0cdc9}
+.actions.actions.actions button:hover:not(:disabled){background:#fdecea;border-color:#f1a9a0;transform:none;box-shadow:none;filter:none}
+.actions.actions.actions button:disabled{opacity:.55;cursor:not-allowed}
+.actions.actions.actions a:focus-visible,.actions.actions.actions button:focus-visible{outline:3px solid rgba(31,131,102,.35);outline-offset:2px}
 
 .empty{margin:0 0 16px;color:var(--ink-3,#667085);font-size:14px}
 
@@ -35,11 +36,11 @@
 .upload input[type="text"],.upload input[type="date"]{width:100%;min-width:0;min-height:42px;padding:9px 12px;border:1px solid #d3dfd8;border-radius:11px;background:#fbfdfc;color:var(--ink,#1f2933);font:inherit;font-size:14px;font-weight:500;outline:none;transition:border-color .16s,box-shadow .16s}
 .upload input[type="text"]:focus,.upload input[type="date"]:focus{border-color:var(--g-600,#1f8366);box-shadow:0 0 0 3px rgba(31,131,102,.18)}
 .upload input[type="text"]:disabled,.upload input[type="date"]:disabled{opacity:.6}
-.upload button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 20px;border:1px solid transparent;border-radius:11px;font:inherit;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
-.upload .primary{background:linear-gradient(135deg,var(--g-700,#176b54),var(--g-600,#1f8366));color:#fff;box-shadow:0 4px 12px rgba(23,107,84,.22)}
-.upload .primary:hover:not(:disabled){filter:brightness(1.05)}
-.upload button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
-.upload button:focus-visible{outline:3px solid rgba(31,131,102,.35);outline-offset:2px}
+.upload.upload.upload button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 20px;border:1px solid transparent;border-radius:11px;font:inherit;font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+.upload.upload.upload .primary{background:linear-gradient(135deg,var(--g-700,#176b54),var(--g-600,#1f8366));color:#fff;box-shadow:0 4px 12px rgba(23,107,84,.22)}
+.upload.upload.upload .primary:hover:not(:disabled){filter:brightness(1.05)}
+.upload.upload.upload button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.upload.upload.upload button:focus-visible{outline:3px solid rgba(31,131,102,.35);outline-offset:2px}
 .noteField{grid-column:span 2}
 .req{margin-left:6px;color:#b42318;font-size:12px;font-weight:700}
 .itemMain small.warn{color:#b42318}
@@ -55,5 +56,5 @@
   .actions{justify-content:flex-start}
   .upload{grid-template-columns:minmax(0,1fr)}
   .noteField{grid-column:auto}
-  .upload .primary{justify-self:stretch}
+  .upload.upload.upload .primary{justify-self:stretch}
 }

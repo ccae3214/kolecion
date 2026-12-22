@@ -166,9 +166,11 @@ export async function GET() {
         trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, co.hours, ctr.display_name AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
-            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status, e.payment_status, co.fee AS course_fee, co.currency AS course_currency
+            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status, e.payment_status, co.fee AS course_fee, co.currency AS course_currency,
+            COALESCE(tc.payment_instructions,'') AS payment_instructions
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
           JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
+          LEFT JOIN hr_training_centers tc ON tc.id=cl.center_id
           LEFT JOIN LATERAL (SELECT applied_date,
             -- 批次綁名單（第 8 項）：不在名單內（或標記未過）的學員不顯示該批次狀態；舊批次無名單視為全班。
             CASE WHEN has_roster AND NOT EXISTS(SELECT 1 FROM hr_tc_batch_students bs WHERE bs.batch_id=hr_tc_batches.id AND bs.worker_id=e.worker_id AND bs.result<>'failed')

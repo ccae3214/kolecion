@@ -19,5 +19,6 @@ test('訓練中心：已經是 kolecion 在前、或少了其中一個時不動'
 
 test('系統管理員的訓練中心清單有套用這個順序（訓練中心本人只看到自己）', async () => {
   const route = await readFile(new URL('../src/app/api/hr/training-center/route.js', import.meta.url), 'utf8');
-  assert.ok(route.includes(": orderTrainingCenters(await query(\"SELECT id, display_name, email, active FROM hr_members WHERE role='training_center'"));
+  assert.ok(route.includes(': orderTrainingCenters(await query(`SELECT m.id, m.display_name, m.email, m.active'));
+  assert.ok(route.includes("m.role='training_center' AND m.training_center_id IS NULL"));
 });

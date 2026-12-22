@@ -145,6 +145,22 @@ test('證照對照：NC2／Caregiving 對到 Caregiving NC2，其他職類與對
   assert.equal(matchCaseCertificationName(''), null);
 });
 
+// 迴歸：CAREGIVING_KEYWORDS 曾缺 i flag，證照名只有 Caregiving／Caregiver（不含 NC2／CAV）時對不到、不自動推進。
+test('證照對照大小寫不敏感：只有 Caregiving／Caregiver 也對到，無關證照不誤配', () => {
+  assert.equal(matchCaseCertificationName('Caregiving'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('caregiving'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('CAREGIVING'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('Caregiver'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('caregiver'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('Care Giving'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('nc2'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('NC-2'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('cav'), 'Caregiving NC2');
+  assert.equal(matchCaseCertificationName('Welding NC II'), null);
+  assert.equal(matchCaseCertificationName('Housekeeping NC2'), null);
+  assert.equal(matchCaseCertificationName('First Aid'), null);
+});
+
 test('推進必備證照：只往前、對不到不推、CAV 核准直接已取得', async () => {
   const updates = [];
   const runner = { query: async (sql, params) => {

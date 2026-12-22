@@ -201,8 +201,9 @@ export async function backfillCaseCertifications(runner) {
 // TC 證照是自由文字，案件必備證照是固定名稱（目前只有 Caregiving NC2）。
 // 對照規則：文字含 Caregiving／Caregiver／看護／照顧服務員，或 NC2／NC II／CAV 關鍵字 → Caregiving NC2；
 // 但明顯是其他職類的 NC2（烹飪、焊接、家政…）且沒有看護關鍵字時不對照，避免亂推。對不到回傳 null。
-const CAREGIVING_KEYWORDS = /caregiving|caregiver|看護|照顧服務|照护/;
-const NC2_KEYWORDS = /nc\s*(2|ii)\b|\bnc2\b|\bcav\b/i;
+// 英文關鍵字大小寫不敏感（i flag）：證照名只有 Caregiving／Caregiver（不含 NC2／CAV）也要對得到。
+const CAREGIVING_KEYWORDS = /care[\s-]?giving|care[\s-]?giver|看護|照顧服務|照护/i;
+const NC2_KEYWORDS = /nc[\s_-]?(2|ii)\b|\bcav\b/i;
 const OTHER_TRADE_KEYWORDS = /cookery|welding|housekeeping|bread|pastry|electrical|plumbing|carpentry|masonry|barista|food and beverage|tourism|computer|electronics|automotive|smaw|烹飪|焊接|家政|烘焙|水電|木工|泥作|餐飲|觀光|電腦|電子|汽修/i;
 export function matchCaseCertificationName(tcCertificationName) {
   const name = text(tcCertificationName);

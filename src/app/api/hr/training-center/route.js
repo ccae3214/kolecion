@@ -16,7 +16,7 @@ import { advanceCaseCertificationsFromTraining } from '@/lib/hr-requirements';
 import { refreshWorkerCases } from '@/lib/hr-case-stage';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
-import { paymentFieldsOf, isPaid } from '@/lib/hr-tc-payment';
+import { paymentFieldsOf, isPaid, normalizePaymentInstructions } from '@/lib/hr-tc-payment';
 import { NUDGE_KINDS, notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { taipeiDate } from '@/lib/hr-learning-streak';
 import { DEFAULT_COURSES, importDefaultCourse } from '@/lib/hr-tc-default-courses';
@@ -110,9 +110,14 @@ export async function GET(request) {
         WHERE class_id=$1 AND session_date=$2 ORDER BY worker_id`, [cls.id, date]);
       return NextResponse.json({ class: cls, date, records });
     }
+    // payment_instructions：中心填的繳費方式，催繳通知帶入；中心資料列不存在（舊資料）視為未設定。
     const centers = ctx.self
-      ? await query("SELECT id, display_name, email, active FROM hr_members WHERE id=$1 AND role='training_center'", [ctx.centerId])
-      : orderTrainingCenters(await query("SELECT id, display_name, email, active FROM hr_members WHERE role='training_center' AND training_center_id IS NULL ORDER BY active DESC, display_name, id"));
+      ? await query(`SELECT m.id, m.display_name, m.email, m.active, COALESCE(tc.payment_instructions,'') AS payment_instructions
+          FROM hr_members m LEFT JOIN hr_training_centers tc ON tc.id=m.id
+          WHERE m.id=$1 AND m.role='training_center'`, [ctx.centerId])
+      : orderTrainingCenters(await query(`SELECT m.id, m.display_name, m.email, m.active, COALESCE(tc.payment_instructions,'') AS payment_instructions
+          FROM hr_members m LEFT JOIN hr_training_centers tc ON tc.id=m.id
+          WHERE m.role='training_center' AND m.training_center_id IS NULL ORDER BY m.active DESC, m.display_name, m.id`));
     const requested = ctx.self ? ctx.centerId : new URL(request.url).searchParams.get('centerId');
     const center = centers.find(item => String(item.id) === String(requested)) || centers.find(item => item.active) || centers[0] || null;
     if (!center) return NextResponse.json({ centers, center: null });
@@ -176,15 +181,22 @@ export async function GET(request) {
       query(`SELECT o.enrollment_id, o.note, o.confirmed_by, o.confirmed_at FROM hr_tc_completion_overrides o
              JOIN hr_tc_enrollments e ON e.id=o.enrollment_id JOIN hr_tc_classes cl ON cl.id=e.class_id
              WHERE cl.center_id=$1`, [center.id]),
-      // 個人取證紀錄（第 14 項單一事實來源）：本中心的紀錄，加上在本中心班別就讀學員的其他來源紀錄（CAV／手動）。
+      // 個人取證紀錄（第 14 項單一事實來源）：本中心的紀錄，加上在本中心班別就讀學員的其他來源紀錄（CAV／手動／案件證照），
+      // 畫面在批次明細外另列非批次來源紀錄給更正／退回入口。中心只看得到自己學員的；
+      // 系統管理者另外看得到「未歸屬任何中心、學員也沒報名任何班別」的紀錄（unassigned），
+      // 否則這類 CAV／手動紀錄在任何中心畫面都出現不了、管理員也無從更正。
       query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.center_id, r.class_id, r.batch_id,
                r.certification_name, r.case_certification_name, r.status, r.certificate_no,
                to_char(r.issued_date,'YYYY-MM-DD') AS issued_date, r.source,
-               r.corrected_by, r.correction_note, r.corrected_at, r.updated_at
+               r.corrected_by, r.correction_note, r.corrected_at, r.updated_at,
+               (r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e2
+                 WHERE e2.worker_id=r.worker_id)) AS unassigned
              FROM hr_tc_certification_records r JOIN hr_workers w ON w.id=r.worker_id
              WHERE r.center_id=$1 OR EXISTS(SELECT 1 FROM hr_tc_enrollments e
                JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=r.worker_id AND cl.center_id=$1)
-             ORDER BY w.name, r.id`, [center.id]),,
+               OR ($2::boolean AND r.center_id IS NULL AND NOT EXISTS(SELECT 1 FROM hr_tc_enrollments e3
+                 WHERE e3.worker_id=r.worker_id))
+             ORDER BY w.name, r.id`, [center.id, !ctx.self]),
       // 出席彙總（第 16 項）：每位學員在每個班別的各狀態堂數；單日明細走 attendanceClassId 讀取。
       query(`SELECT a.class_id, a.worker_id,
                COUNT(*) FILTER (WHERE a.status='present')::int AS present,
@@ -334,9 +346,11 @@ async function nudgeStudent(ctx, body) {
   if (!NUDGE_KINDS.includes(kind)) throw new Refuse('催促類型不正確。');
   const row = await one(`SELECT e.id, e.worker_id, e.payment_status, cl.center_id, cl.name AS class_name,
       to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
-      co.name AS course_name, co.fee, co.currency, w.name AS worker_name, ctr.display_name AS center_name
+      co.name AS course_name, co.fee, co.currency, w.name AS worker_name, ctr.display_name AS center_name,
+      COALESCE(tc.payment_instructions,'') AS payment_instructions
     FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_courses co ON co.id=cl.course_id
     JOIN hr_workers w ON w.id=e.worker_id JOIN hr_members ctr ON ctr.id=cl.center_id
+    LEFT JOIN hr_training_centers tc ON tc.id=cl.center_id
     WHERE e.id=$1`, [validId(body.enrollmentId) ? body.enrollmentId : 0]);
   if (!row) throw new Refuse('找不到這筆報名。', 404);
   scope(ctx, row.center_id);
@@ -791,6 +805,22 @@ async function updatePayment(ctx, body) {
   return NextResponse.json({ ok: true });
 }
 
+// 中心繳費方式設定：中心自己（或系統管理者代入）填自由文字，催繳通知與學員端未繳提示帶入；
+// 清空＝未設定，文案回到「請聯絡訓練中心」。內容本身不寫進操作紀錄（可能是帳號，只記有更新／清除）。
+async function updateCenterPaymentInstructions(ctx, body) {
+  const center = await requireCenter(ctx.self ? ctx.centerId : body.centerId);
+  const paymentInstructions = normalizePaymentInstructions(body.paymentInstructions);
+  const saved = await one(`INSERT INTO hr_training_centers(id, name, owner_member_id, payment_instructions)
+      VALUES($1,$2,$1,$3)
+      ON CONFLICT(id) DO UPDATE SET payment_instructions=EXCLUDED.payment_instructions, updated_at=NOW()
+      RETURNING payment_instructions`, [center.id, center.display_name, paymentInstructions]);
+  await record(ctx, { centerId: center.id, action: 'update', resource: 'center-settings', id: center.id, name: center.display_name,
+    phrase: paymentInstructions
+      ? `更新了${center.display_name}的繳費方式（學費催繳通知會帶入）`
+      : `清除了${center.display_name}的繳費方式（學費催繳通知改為請學員聯絡中心）` });
+  return NextResponse.json({ ok: true, paymentInstructions: saved.payment_instructions });
+}
+
 export async function PATCH(request) {
   if (!requestIsSameOrigin(request)) return fail('Invalid request origin', 403);
   const ctx = await accessContext();
@@ -802,6 +832,8 @@ export async function PATCH(request) {
     await ensureTrainingCenterSchema();
     // 學費收費紀錄：系統管理者，或訓練中心記錄自己班級學員的收費。
     if (resource === 'enrollment-payment') return await updatePayment(ctx, body);
+    // 中心繳費方式：訓練中心只能改自己中心（self 時 centerId 固定），系統管理者可代入任一中心。
+    if (resource === 'center-payment-instructions') return await updateCenterPaymentInstructions(ctx, body);
     if (resource === 'batch-student') return await updateBatchStudent(ctx, body);
     if (resource === 'certification-record') return await correctCertificationRecord(ctx, body);
     if (resource === 'completion-override') return await saveCompletionOverride(ctx, body);

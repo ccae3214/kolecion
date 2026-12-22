@@ -7,12 +7,22 @@ async function runOnce({ db, steps, log }) {
   try {
     await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
     const started = Date.now();
+    const failed = [];
     for (const [name, run] of steps) {
       const at = Date.now();
-      await run();
-      log.log(JSON.stringify({ event: 'hr_migration_step', step: name, ms: Date.now() - at }));
+      try {
+        await run();
+        log.log(JSON.stringify({ event: 'hr_migration_step', step: name, ms: Date.now() - at }));
+      } catch (error) {
+        // 單一步驟失敗不能擋住後面的步驟：2026-12-23 事故就是 core 一步失敗，
+        // 後面訓練中心等 schema 全部沒跑，畫面整頁讀不到資料。
+        // 記錄失敗、繼續跑其餘步驟；失敗步驟由外層重試（migrateOnce 會清掉失敗記錄）。
+        failed.push(name);
+        log.error(JSON.stringify({ event: 'hr_migration_step_failed', step: name, code: error?.code || error?.name || 'Error', message: error?.message || '' }));
+      }
     }
-    log.log(JSON.stringify({ event: 'hr_migrations_done', ms: Date.now() - started }));
+    log.log(JSON.stringify({ event: 'hr_migrations_done', ms: Date.now() - started, failed }));
+    return failed;
   } finally {
     try { await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]); } catch { /* 連線關閉時鎖會自動釋放 */ }
     client.release();
@@ -21,11 +31,14 @@ async function runOnce({ db, steps, log }) {
 
 export async function runMigrationSteps({ db, steps, attempts = 5, delayMs = 3000, log = console }) {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    try { await runOnce({ db, steps, log }); return true; }
-    catch (error) {
+    try {
+      const failed = await runOnce({ db, steps, log });
+      if (!failed.length) return true;
+      log.error(JSON.stringify({ event: 'hr_migration_failed', attempt, attempts, failed }));
+    } catch (error) {
       log.error(JSON.stringify({ event: 'hr_migration_failed', attempt, attempts, code: error?.code || error?.name || 'Error', message: error?.message || '' }));
-      if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, delayMs));
     }
+    if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, delayMs));
   }
   return false;
 }

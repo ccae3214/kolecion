@@ -39,6 +39,24 @@ export function paymentFieldsOf(body, course, today) {
 }
 const noteOf = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
 
+// 中心繳費方式（hr_training_centers.payment_instructions）：中心自己填的自由文字，
+// 例如 GCash 號碼與戶名、銀行帳號、現金繳交地點；催繳通知與學員端未繳提示會帶入。
+// 系統沒有既有的繳費方式欄位（payment_method 只是收費紀錄的列舉），所以用一欄自由文字，
+// 不拆 GCash／銀行等結構化欄位，中心填什麼學員就看到什麼。空白＝未設定。
+export const PAYMENT_INSTRUCTIONS_MAX = 1000;
+export function normalizePaymentInstructions(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\r\n?/g, '\n').split('\n').map(line => line.trimEnd()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim().slice(0, PAYMENT_INSTRUCTIONS_MAX).trim();
+}
+// 帶標題的繳費方式文字（三語）；未設定回傳空字串，文案就維持「請聯絡訓練中心」。
+export function paymentInstructionsText(value, language) {
+  const instructions = normalizePaymentInstructions(value);
+  if (!instructions) return '';
+  const label = { zh: '繳費方式：', en: 'How to pay:', tl: 'Paano magbayad:' }[language];
+  return label ? `${label}\n${instructions}` : '';
+}
+
 // 繳費期限就是開課日：系統沒有另外的繳費期限欄位，有開課日才顯示，不編造日期。
 // 回傳 { amountText, deadlineText }，沒有資料的欄位是空字串（文案就省略該行）。
 export function tuitionDueText({ fee, currency, startDate, today }, language) {

@@ -15,13 +15,18 @@ import { migrateOnce } from './migrate-once.js';
 
 export const CENTER_DATA_TABLES = ['hr_tc_certifications', 'hr_tc_teachers', 'hr_tc_courses', 'hr_tc_classes', 'hr_tc_course_units'];
 
+// payment_instructions：中心自己填的繳費方式（GCash／銀行帳號／現金地點等自由文字），
+// 催繳通知與學員端未繳提示帶入；空白＝未設定，文案維持「請聯絡訓練中心」。
 export const CREATE_CENTERS_SQL = `CREATE TABLE IF NOT EXISTS hr_training_centers (
   id BIGINT PRIMARY KEY,
   name TEXT NOT NULL DEFAULT '',
   owner_member_id BIGINT UNIQUE REFERENCES hr_members(id) ON DELETE SET NULL,
+  payment_instructions TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )`;
+export const ADD_PAYMENT_INSTRUCTIONS_SQL =
+  "ALTER TABLE hr_training_centers ADD COLUMN IF NOT EXISTS payment_instructions TEXT NOT NULL DEFAULT ''";
 
 // 中心帳號本人，以及任何已經被當成中心使用的編號（hr_tc_* 的 center_id、成員的 training_center_id），都建立中心資料列。
 export const BACKFILL_CENTERS_SQL = `INSERT INTO hr_training_centers(id,name,owner_member_id)
@@ -68,6 +73,7 @@ export async function migrateTrainingCenterEntity(pool) {
       if (!(await client.query('SELECT to_regclass($1) AS t', [`public.${table}`])).rows[0]?.t) { await client.query('ROLLBACK'); return ['skipped:missing_tables']; }
     }
     await client.query(CREATE_CENTERS_SQL);
+    await client.query(ADD_PAYMENT_INSTRUCTIONS_SQL);
     const filled = await client.query(BACKFILL_CENTERS_SQL);
     if (filled.rowCount) log.push(`centers_backfilled:${filled.rowCount}`);
     for (const sql of CENTER_TRIGGER_SQL) await client.query(sql);

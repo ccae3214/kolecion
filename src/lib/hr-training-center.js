@@ -1,6 +1,7 @@
 import pool from '@/lib/db';
 import { ensureHrIdentitySchema } from '@/lib/hr-access';
 import { migrateOnce } from './migrate-once.js';
+import { CREATE_CENTERS_SQL, ADD_PAYMENT_INSTRUCTIONS_SQL } from './hr-training-center-entity.js';
 
 // 訓練中心工作區：老師與證照、課程、開班（訓練／考證／取證日期）、證照批次。
 // 訓練中心本身是 hr_members 裡 role='training_center' 的會員，所有資料以 center_id 區分。
@@ -8,6 +9,10 @@ import { migrateOnce } from './migrate-once.js';
 export function ensureTrainingCenterSchema() {
   return migrateOnce('training-center', async () => {
     await ensureHrIdentitySchema();
+    // 中心資料列與繳費方式欄位：定義在 hr-training-center-entity（啟動 migration 也會建），
+    // 這裡先保證存在，工作區／學員端查詢 JOIN hr_training_centers 時不依賴啟動順序。冪等。
+    await pool.query(CREATE_CENTERS_SQL);
+    await pool.query(ADD_PAYMENT_INSTRUCTIONS_SQL);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_certifications (
       id BIGSERIAL PRIMARY KEY,
       center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,

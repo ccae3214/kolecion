@@ -40,7 +40,7 @@ test('伺服器驗證所屬訓練中心，並擋下仍有成員或已有資料�
 test('成員與中心共用工作區與聊天室；成員不會各自變成一個中心', async () => {
   const tc = await read('../src/app/api/hr/training-center/route.js');
   assert.ok(tc.includes('centerId: trainingCenterIdOf(principal)'));
-  assert.ok(tc.includes("role='training_center' AND training_center_id IS NULL ORDER BY"));
+  assert.ok(tc.includes("m.role='training_center' AND m.training_center_id IS NULL ORDER BY"));
   const shared = await read('../src/lib/hr-chat-room-access.js');
   assert.ok(shared.includes('m.id=$1 OR m.training_center_id=$1'));
   assert.ok(shared.includes("principal.role==='training_center'?trainingCenterIdOf(principal)"));

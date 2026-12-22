@@ -10,7 +10,7 @@ import HrRecordTable from '@/components/HrRecordTable';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress, completionExceptions, strugglingStudents } from '@/lib/hr-tc-student-progress';
 import { QUIZ_PASS_PERCENT } from '@/lib/hr-learning';
@@ -362,6 +362,19 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       submit: values => save('PATCH', { resource: 'enrollment-payment', id: item.id, paid: values.paid === 'yes', amountPaid: values.amountPaid, currency: values.currency, paidDate: values.paidDate, method: values.method, note: values.note }, values.paid === 'yes' ? '已記錄收費' : '已改為未收費'),
     });
   };
+  // 中心繳費方式設定：學員收到催繳通知（推播／收件匣）與學員端未繳提示時會看到這裡填的內容；
+  // 未填時通知只會請學員聯絡中心。自由文字，填學員照著就能繳費的資訊即可。
+  const paymentInstructionsModal = () => setModal({
+    title: pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad'),
+    hint: pickLang(lang,
+      '學員收到學費催繳通知時會一併看到這裡填的繳費方式，未填時通知只會請學員聯絡中心。請填學員照著就能繳費的資訊，例如 GCash 號碼與戶名、銀行帳號與戶名、現金繳交地點與時間。',
+      'Students see these instructions in the tuition reminder. If left blank, the reminder only asks them to contact the center. Write what a student needs to pay, e.g. GCash number and account name, bank account, or where and when to pay cash.',
+      'Makikita ng estudyante ang mga tagubiling ito sa paalala sa bayad. Kung walang laman, sasabihin lang ng paalala na makipag-ugnayan sa sentro. Isulat ang kailangan para makabayad, hal. GCash number at pangalan ng account, bank account, o saan at kailan magbabayad ng cash.'),
+    fields: [{ name: 'paymentInstructions', label: pickLang(lang, '繳費方式', 'How to pay', 'Paano magbayad'), type: 'textarea', rows: 6, maxLength: 1000 }],
+    initial: { paymentInstructions: center.payment_instructions || '' },
+    submit: values => save('PATCH', { resource: 'center-payment-instructions', centerId, paymentInstructions: values.paymentInstructions },
+      pickLang(lang, '已儲存繳費方式', 'Payment instructions saved', 'Na-save ang paraan ng pagbabayad')),
+  });
   const enrolledIn = row => enrollments.filter(item => Number(item.class_id) === Number(row.id));
   const isFull = row => Boolean(row.capacity) && enrolledIn(row).length >= row.capacity;
   const enrollButton = row => <button type="button" className={styles.primaryButton} style={{ marginTop: 6 }} disabled={saving || !students.length || isFull(row)} onClick={() => enrollModal(row)}>報名工作者</button>;
@@ -695,6 +708,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       <div className={styles.panelHeader}><div><h2>更多</h2></div></div>
       <div style={{ display: 'grid', gap: 8, padding: '0 20px 20px' }}>
         <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={() => setTab('audit')}><ScrollText size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>操作紀錄</span><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={paymentInstructionsModal}><Wallet size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>{pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad')}{center.payment_instructions ? '' : pickLang(lang, '（尚未設定，催繳通知只會請學員聯絡中心）', ' (not set yet — reminders only ask students to contact the center)', ' (hindi pa naka-set — sasabihin lang ng paalala na makipag-ugnayan sa sentro)')}</span><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
     </section>}
 
@@ -969,7 +983,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           `未繳費 ${unpaidEnrollments.length} 人 · 應收總額 ${unpaidTotalText || '—'}${unpaidNoFee ? `（${unpaidNoFee} 人課程未設定費用，未計入）` : ''}`,
           `Unpaid: ${unpaidEnrollments.length} student(s) · total due ${unpaidTotalText || '—'}${unpaidNoFee ? ` (${unpaidNoFee} student(s) in courses with no fee set, not included)` : ''}`,
           `Hindi pa bayad: ${unpaidEnrollments.length} estudyante · kabuuang babayaran ${unpaidTotalText || '—'}${unpaidNoFee ? ` (${unpaidNoFee} estudyante sa kursong walang nakatakdang bayad, hindi kasama)` : ''}`)}
-        {unpaidEnrollments.length > 0 && <> <button type="button" className={styles.smallButton} disabled={nudging === 'bulk-tuition'} onClick={() => void nudgeAllUnpaid()}>{pickLang(lang, `一鍵催繳全部未繳（${unpaidEnrollments.length} 人）`, `Remind all unpaid (${unpaidEnrollments.length})`, `Paalalahanan lahat ng hindi pa bayad (${unpaidEnrollments.length})`)}</button></>}
+        {unpaidEnrollments.length > 0 && <> <button type="button" className={styles.smallButton} disabled={nudging === 'bulk-tuition'} onClick={() => void nudgeAllUnpaid()}>{pickLang(lang, `一鍵催繳全部未繳（${unpaidEnrollments.length} 人）`, `Remind all unpaid (${unpaidEnrollments.length})`, `Paalalahanan lahat ng hindi pa bayad (${unpaidEnrollments.length})`)}</button> <button type="button" className={styles.smallButton} disabled={saving} onClick={paymentInstructionsModal}>{center.payment_instructions
+          ? pickLang(lang, '繳費方式設定', 'Payment instructions', 'Paraan ng pagbabayad')
+          : pickLang(lang, '尚未設定繳費方式，催繳通知只會請學員聯絡中心 — 現在設定', 'No payment instructions set — reminders only ask students to contact the center. Set them now', 'Walang naka-set na paraan ng pagbabayad — sasabihin lang ng paalala na makipag-ugnayan sa sentro. I-set ngayon')}</button></>}
       </p>}
       {classes.length && !shownStudentClasses.length ? <Empty title={onlyUnpaid ? pickLang(lang, '沒有未繳費學員', 'No unpaid students', 'Walang estudyanteng hindi pa bayad') : '找不到符合的班別或學員'} text={onlyUnpaid ? pickLang(lang, '所有報名學員都已繳費。', 'Every enrolled student has paid.', 'Nakabayad na ang lahat ng naka-enroll na estudyante.') : '換個關鍵字試試，或清除搜尋。'} /> : classes.length ? <HrRecordTable rows={shownStudentClasses} columns={[
         { label: '班別', as: 'title', cell: row => <><strong>{row.name}</strong><br />{row.certification_name}{row.course_name && <><br /><small>{row.course_name}</small></>}<br />{enrollButton(row)}{isFull(row) && <><br /><small>已額滿</small></>}</>, cardCell: row => row.name },

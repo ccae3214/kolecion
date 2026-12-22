@@ -11,6 +11,7 @@ import { tuitionDueText, paymentInstructionsText } from '@/lib/hr-tc-payment';
 import { taipeiDate } from '@/lib/hr-learning-streak';
 import { attendanceSummary } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
+import { formatMoney } from '@/lib/hr-money';
 
 // 工人訓練頁：華語家教（N1/N2/A1/A2）+ 已報名課程/學習。
 // consent：學員報名及同意書（由 HrMemberPortal 傳入）；今日任務置頂，同意書是其下的提醒卡，不擋任何流程。
@@ -23,6 +24,50 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
   const [streakInfo, setStreakInfo] = useState(null);
   // 自己的出席率與結業證書（第 16 項）：以 enrollmentId 對應課程列。
   const [attendanceByEnrollment, setAttendanceByEnrollment] = useState({});
+  // 繳費回報（第二輪第 9 項）：每門未繳課程的回報表單與已送出狀態。
+  const [reportForms, setReportForms] = useState({});
+  const [reportedIds, setReportedIds] = useState({});
+  const [reportMessage, setReportMessage] = useState('');
+  // 報名／候補意願：可表達意願的班別與自己送出的意願。
+  const [interest, setInterest] = useState(null);
+  const [interestMessage, setInterestMessage] = useState('');
+  const loadInterest = () => fetch('/api/hr/training-requests', { cache: 'no-store' })
+    .then(async response => (response.ok ? response.json() : null))
+    .then(body => { if (body) setInterest(body); })
+    .catch(() => {});
+  useEffect(() => { void loadInterest(); }, []);
+  async function submitPaymentReport(course) {
+    const form = reportForms[course.id] || {};
+    setReportMessage('');
+    try {
+      const response = await fetch('/api/hr/training-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'payment-report', enrollmentId: course.id, amountPaid: form.amount, method: form.method || 'cash', note: form.note || '' }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || pickLang(lang, '送出失敗，請稍後再試。', 'Failed to send. Please try again later.', 'Nabigong ipadala. Subukan muli mamaya.'));
+      setReportedIds(current => ({ ...current, [course.id]: true }));
+      setReportMessage(pickLang(lang, '已回報繳費，等待訓練中心確認；確認後課程會開通。', 'Payment reported. Please wait for the training center to confirm; your course will open once confirmed.', 'Na-report na ang bayad. Hintayin ang kumpirmasyon ng training center; bubukas ang kurso kapag nakumpirma.'));
+    } catch (error) { setReportMessage(error.message); }
+  }
+  async function submitInterest(cls) {
+    setInterestMessage('');
+    try {
+      const response = await fetch('/api/hr/training-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'enrollment-request', classId: cls.id, kind: cls.full ? 'waitlist' : 'enroll' }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || pickLang(lang, '送出失敗，請稍後再試。', 'Failed to send. Please try again later.', 'Nabigong ipadala. Subukan muli mamaya.'));
+      setInterestMessage(body.kind === 'waitlist'
+        ? pickLang(lang, '已送出候補意願，等待訓練中心確認；候補不等於已報名。', 'Waitlist interest sent. Please wait for the training center to confirm; being on the waitlist does not mean you are enrolled.', 'Naipadala na ang interes sa waitlist. Hintayin ang kumpirmasyon ng training center; ang nasa waitlist ay hindi nangangahulugang naka-enroll na.')
+        : pickLang(lang, '已送出報名意願，等待訓練中心核准；意願送出不等於已報名，核准後才算報名成功。', 'Enrollment interest sent. Please wait for the training center to approve; sending interest does not mean you are enrolled yet.', 'Naipadala na ang interes na mag-enroll. Hintayin ang pag-apruba ng training center; ang pagpapadala ng interes ay hindi pa nangangahulugang naka-enroll ka.'));
+      await loadInterest();
+    } catch (error) { setInterestMessage(error.message); }
+  }
+  async function cancelInterest(req) {
+    try {
+      const response = await fetch('/api/hr/training-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel-enrollment-request', requestId: req.id }) });
+      if (response.ok) await loadInterest();
+    } catch { /* 取消失敗維持原狀 */ }
+  }
   const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
@@ -94,7 +139,8 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
     <section className="hr-member-card">
       <h2>{pickLang(lang, '訓練課程', 'Training Courses', 'Mga Kurso sa Pagsasanay')}</h2>
       <p>{intro}</p>
-      {courses.length === 0 && <p>{pickLang(lang, '你目前尚未報名訓練課程。文件核准後，訓練中心或仲介會為你安排。', 'You are not enrolled in any training course yet. After document approval, the training center or agency will arrange it for you.', 'Wala ka pang naka-enroll na training course. Pagkatapos ma-approve ang mga dokumento, iaayos ito ng training center o agency para sa iyo.')}</p>}
+      {reportMessage && <p role="status">{reportMessage}</p>}
+      {courses.length === 0 && <p>{pickLang(lang, '你目前尚未報名訓練課程。文件核准後，訓練中心或仲介會為你安排。你也可以在下方表達報名意願，由訓練中心核准入班。', 'You are not enrolled in any training course yet. After document approval, the training center or agency will arrange it for you. You can also express enrollment interest below for the training center to approve.', 'Wala ka pang naka-enroll na training course. Pagkatapos ma-approve ang mga dokumento, iaayos ito ng training center o agency para sa iyo. Maaari ka ring magpahayag ng interes na mag-enroll sa ibaba para aprubahan ng training center.')}</p>}
       {courses.map(course => {
         const events = trainingEvents(course);
         return <div className="worker-case" key={course.id}>
@@ -129,7 +175,30 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
               {' · '}{howToPay
                 ? pickLang(lang, '繳費後請通知訓練中心確認，收到學費後才能開始上課。', 'After paying, please let the training center know so they can confirm. You can start studying once the tuition is received.', 'Pagkatapos magbayad, ipagbigay-alam sa training center para makumpirma nila. Makakapagsimulang mag-aral kapag natanggap na ang bayad.')
                 : pickLang(lang, '收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。', 'You can start studying once the tuition is received. Please contact the training center or Kolecion.', 'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Makipag-ugnayan sa training center o sa Kolecion.')}</p>
-              {howToPay && <p style={{ whiteSpace: 'pre-wrap' }}>{howToPay}</p>}</>;
+              {howToPay && <p style={{ whiteSpace: 'pre-wrap' }}>{howToPay}</p>}
+              {course.payment_status === 'partial' && <p>{pickLang(lang,
+                `你已部分繳費${course.amount_paid != null ? `（已收 ${formatMoney(course.amount_paid, course.course_currency || 'PHP')}）` : ''}，目前可先預覽單元標題；補齊學費並經訓練中心確認後即可開始上課。`,
+                `You have partially paid${course.amount_paid != null ? ` (${formatMoney(course.amount_paid, course.course_currency || 'PHP')} received)` : ''}. You can preview the unit titles for now; pay the rest and, once the training center confirms, you can start studying.`,
+                `Bahagyang nakabayad ka na${course.amount_paid != null ? ` (${formatMoney(course.amount_paid, course.course_currency || 'PHP')} ang natanggap)` : ''}. Maaari mo munang i-preview ang mga pamagat ng yunit; bayaran ang kulang at, kapag nakumpirma ng training center, makakapagsimula ka nang mag-aral.`)}
+                {' '}<button type="button" className="table-action" onClick={() => setLearningCourseId(course.course_id)}>{pickLang(lang, '預覽單元', 'Preview units', 'I-preview ang mga yunit')}</button></p>}
+              {(course.payment_reported_at || reportedIds[course.id])
+                ? <p><strong>{pickLang(lang, '已回報繳費，等待訓練中心確認中。', 'Payment reported — waiting for the training center to confirm.', 'Na-report na ang bayad — naghihintay ng kumpirmasyon ng training center.')}</strong></p>
+                : <div>
+                    <p>{pickLang(lang, '已經繳費了嗎？填寫金額後按「我已繳費」，訓練中心確認後課程會開通。', 'Already paid? Enter the amount and tap "I have paid" — your course opens once the training center confirms.', 'Nakabayad ka na ba? Ilagay ang halaga at pindutin ang "Nakabayad na ako" — bubukas ang kurso kapag nakumpirma ng training center.')}</p>
+                    <label>{pickLang(lang, '已繳金額', 'Amount paid', 'Halagang binayaran')}{' '}
+                      <input type="number" min="0" step="0.01" value={reportForms[course.id]?.amount ?? ''}
+                        onChange={event => setReportForms(current => ({ ...current, [course.id]: { ...current[course.id], amount: event.target.value } }))} /></label>{' '}
+                    <label>{pickLang(lang, '繳費方式', 'Payment method', 'Paraan ng pagbabayad')}{' '}
+                      <select value={reportForms[course.id]?.method || 'cash'}
+                        onChange={event => setReportForms(current => ({ ...current, [course.id]: { ...current[course.id], method: event.target.value } }))}>
+                        <option value="cash">{pickLang(lang, '現金', 'Cash', 'Cash')}</option>
+                        <option value="gcash">GCash</option>
+                        <option value="bank_transfer">{pickLang(lang, '銀行轉帳', 'Bank transfer', 'Bank transfer')}</option>
+                        <option value="other">{pickLang(lang, '其他', 'Other', 'Iba pa')}</option>
+                      </select></label>{' '}
+                    <button type="button" className="table-action" onClick={() => void submitPaymentReport(course)}>{pickLang(lang, '我已繳費', 'I have paid', 'Nakabayad na ako')}</button>
+                  </div>}
+            </>;
           })()}
           <div className="hr-member-table-wrap"><table><thead><tr><th>{pickLang(lang,'項目','Item','Item')}</th><th>{pickLang(lang,'日期','Date','Petsa')}</th><th>{pickLang(lang,'提醒','Reminder','Paalala')}</th></tr></thead><tbody>
             {events.map(event => {
@@ -141,6 +210,34 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
           </tbody></table></div>
         </div>;
       })}
+    </section>
+
+    <section className="hr-member-card">
+      <h2>{pickLang(lang, '我想報名／候補', 'I want to enroll / join the waitlist', 'Gusto kong mag-enroll / sumali sa waitlist')}</h2>
+      <p>{pickLang(lang,
+        '對下面的班別表達意願後，訓練中心會核准入班或婉拒。提醒你：簽署同意書不等於已報名，送出意願也不等於已報名——核准後才算報名成功。',
+        'Express interest in a class below and the training center will approve or decline. Note: signing the consent form does not mean you are enrolled, and sending interest does not either — you are enrolled only after approval.',
+        'Magpahayag ng interes sa klase sa ibaba at aaprubahan o tatanggihan ito ng training center. Paalala: ang pagpirma sa consent form ay hindi nangangahulugang naka-enroll ka, at ganoon din ang pagpapadala ng interes — naka-enroll ka lang pagkatapos ng pag-apruba.')}</p>
+      {interestMessage && <p role="status">{interestMessage}</p>}
+      {interest?.requests?.filter(req => req.status === 'pending').map(req => <p key={req.id}>
+        {pickLang(lang, `「${req.class_name}」${req.kind === 'waitlist' ? '候補' : '報名'}意願等待訓練中心確認中。`,
+          `Your ${req.kind === 'waitlist' ? 'waitlist' : 'enrollment'} interest for "${req.class_name}" is waiting for the training center to confirm.`,
+          `Ang iyong interes na ${req.kind === 'waitlist' ? 'sumali sa waitlist' : 'mag-enroll'} sa "${req.class_name}" ay naghihintay ng kumpirmasyon ng training center.`)}
+        {' '}<button type="button" className="table-action" onClick={() => void cancelInterest(req)}>{pickLang(lang, '取消意願', 'Cancel interest', 'Kanselahin ang interes')}</button>
+      </p>)}
+      {interest?.classes?.length ? interest.classes.map(cls => {
+        const pending = interest.requests?.some(req => req.status === 'pending' && Number(req.class_id) === Number(cls.id));
+        return <div className="worker-case" key={cls.id}>
+          <h3>{cls.certification_name} · {cls.class_name}</h3>
+          <p>{cls.center_name}{cls.course_name ? ` · ${cls.course_name}` : ''} · {cls.training_start_date} ~ {cls.training_end_date}
+            {cls.fee != null && <> · {formatMoney(cls.fee, cls.currency || 'PHP')}</>}
+            {cls.full && <> · <strong>{pickLang(lang, '已額滿（可候補）', 'Full (waitlist available)', 'Puno na (may waitlist)')}</strong></>}</p>
+          <p><button type="button" className="table-action" disabled={pending} onClick={() => void submitInterest(cls)}>
+            {pending ? pickLang(lang, '已送出意願', 'Interest sent', 'Naipadala na ang interes')
+              : cls.full ? pickLang(lang, '我想候補', 'Join the waitlist', 'Sumali sa waitlist')
+              : pickLang(lang, '我想報名', 'I want to enroll', 'Gusto kong mag-enroll')}</button></p>
+        </div>;
+      }) : <p>{pickLang(lang, '目前沒有可表達意願的班別。', 'No classes are open for enrollment interest right now.', 'Walang klaseng bukas para sa interes na mag-enroll sa ngayon.')}</p>}
     </section>
   </>;
 }

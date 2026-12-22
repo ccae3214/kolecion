@@ -668,3 +668,99 @@ export async function notifyTcQuizFailedToCenter({ centerId, workerName = '', un
     who: short(workerName, 80), unit: short(unitName, 80), percent, attempts, reviewCount,
   }), deps);
 }
+
+// ---------------------------------------------------------------------------
+// 第二輪第 7、9、10 項通知：落後升級（中心／仲介）、學員繳費回報（中心）、
+// 報名意願（中心）與核准結果（學員）、結業證書發證（學員）。
+const TC_FOLLOWUP_COPY = {
+  laggingCenter: {
+    zh: ({ who, className, days }) => `📚 學員落後提醒\n工作者「${who}」在「${className}」班已 ${days} 天沒有學習，系統已自動催促學員。請中心留意，必要時真人聯繫。`,
+    en: ({ who, className, days }) => `📚 Student behind schedule\nWorker "${who}" in the "${className}" class has not studied for ${days} day(s). The system has automatically reminded the student. Please keep an eye on this and contact them personally if needed.`,
+    tl: ({ who, className, days }) => `📚 Nahuhuling estudyante\nAng manggagawang "${who}" sa klaseng "${className}" ay ${days} araw nang hindi nag-aaral. Awtomatikong pinaalalahanan na ng system ang estudyante. Pakibantayan at makipag-ugnayan nang personal kung kailangan.`,
+  },
+  laggingAgency: {
+    zh: ({ who, className, days }) => `⚠️ 學員長期未學習（升級通知）\n工作者「${who}」在訓練班「${className}」已 ${days} 天沒有學習，自動催促未見效果。請仲介協助聯繫學員，了解困難並協助回到課程。`,
+    en: ({ who, className, days }) => `⚠️ Student inactive for a long time (escalation)\nWorker "${who}" in the training class "${className}" has not studied for ${days} day(s), and automatic reminders have not worked. Please help contact the student, understand the difficulty, and help them return to the course.`,
+    tl: ({ who, className, days }) => `⚠️ Matagal nang hindi nag-aaral ang estudyante (escalation)\nAng manggagawang "${who}" sa training class na "${className}" ay ${days} araw nang hindi nag-aaral, at hindi gumana ang mga awtomatikong paalala. Pakitulungan kaming makipag-ugnayan sa estudyante, alamin ang kahirapan, at tulungan siyang bumalik sa kurso.`,
+  },
+  paymentReported: {
+    zh: ({ who, className, amount }) => `💰 學員回報已繳費\n工作者「${who}」回報已繳「${className}」班學費${amount ? `（${amount}）` : ''}，等待中心確認。請到訓練中心「今天」頁一鍵核准或退回。`,
+    en: ({ who, className, amount }) => `💰 Student reported a tuition payment\nWorker "${who}" reports having paid the tuition for the "${className}" class${amount ? ` (${amount})` : ''} and is waiting for the center to confirm. Please approve or reject it on the training center "Today" page.`,
+    tl: ({ who, className, amount }) => `💰 Iniulat ng estudyante na nakabayad na\nIniulat ng manggagawang "${who}" na nakabayad na siya ng matrikula para sa klaseng "${className}"${amount ? ` (${amount})` : ''} at naghihintay ng kumpirmasyon ng sentro. Pakiaaprubahan o tanggihan ito sa "Today" page ng training center.`,
+  },
+  enrollmentRequest: {
+    zh: ({ who, className, waitlist }) => `🙋 學員報名意願\n工作者「${who}」表示${waitlist ? '想候補' : '想報名'}「${className}」班。請到訓練中心「今天」頁核准入班或婉拒。`,
+    en: ({ who, className, waitlist }) => `🙋 Student enrollment interest\nWorker "${who}" would like to ${waitlist ? 'join the waitlist for' : 'enroll in'} the "${className}" class. Please approve or decline on the training center "Today" page.`,
+    tl: ({ who, className, waitlist }) => `🙋 Interes ng estudyante na mag-enroll\nGusto ng manggagawang "${who}" na ${waitlist ? 'sumali sa waitlist ng' : 'mag-enroll sa'} klaseng "${className}". Pakiaaprubahan o tanggihan sa "Today" page ng training center.`,
+  },
+  requestApproved: {
+    zh: ({ className }) => `🎓 報名已確認\n訓練中心已核准你加入「${className}」班。請留意繳費與開課通知，繳費確認後即可開始上課。`,
+    en: ({ className }) => `🎓 Enrollment confirmed\nThe training center has approved you for the "${className}" class. Please watch for tuition and class-start notices; you can start studying once your payment is confirmed.`,
+    tl: ({ className }) => `🎓 Nakumpirma ang enrollment\nInaprubahan ka ng training center para sa klaseng "${className}". Abangan ang mga abiso tungkol sa bayad at simula ng klase; makakapagsimulang mag-aral kapag nakumpirma ang bayad.`,
+  },
+  requestRejected: {
+    zh: ({ className }) => `ℹ️ 報名意願結果\n很抱歉，「${className}」班目前無法安排你加入。如有問題請聯絡訓練中心或你的仲介。`,
+    en: ({ className }) => `ℹ️ Enrollment interest result\nSorry, the "${className}" class cannot take you at this time. If you have questions, please contact the training center or your agency.`,
+    tl: ({ className }) => `ℹ️ Resulta ng interes na mag-enroll\nPaumanhin, hindi ka muna matatanggap ng klaseng "${className}" sa ngayon. Kung may tanong, makipag-ugnayan sa training center o sa iyong ahensya.`,
+  },
+  completionCertificate: {
+    zh: ({ className, certNo }) => `🎓 結業證書已發證\n你的「${className}」班結業證書已發證${certNo ? `（編號 ${certNo}）` : ''}，可在訓練課程頁下載 PDF。`,
+    en: ({ className, certNo }) => `🎓 Completion certificate issued\nYour completion certificate for the "${className}" class has been issued${certNo ? ` (No. ${certNo})` : ''}. You can download the PDF from your training page.`,
+    tl: ({ className, certNo }) => `🎓 Na-issue na ang sertipiko ng pagtatapos\nNa-issue na ang iyong sertipiko ng pagtatapos para sa klaseng "${className}"${certNo ? ` (No. ${certNo})` : ''}. Maaari mong i-download ang PDF mula sa training page.`,
+  },
+};
+
+/** 落後升級：14 天通知中心；21 天通知中心＋學員所屬仲介（菲律賓仲介 agency_id）。 */
+export async function notifyTcLaggingEscalation({ centerId, agencyId = null, workerName = '', className = '', days = 0, escalateAgency = false }, deps = {}) {
+  const run = deps.run || query;
+  const center = centerId ? await centerMembersOf(run, [centerId]) : [];
+  let sent = await sendEach(center, language => TC_FOLLOWUP_COPY.laggingCenter[language]({
+    who: short(workerName, 80), className: short(className, 80), days,
+  }), deps, new Set(), { tag: 'hr-tc-lagging-center' });
+  if (escalateAgency && agencyId) {
+    const agency = await run(`SELECT id, line_user_id, role, email FROM hr_members
+      WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [agencyId]);
+    sent += await sendEach(agency || [], language => TC_FOLLOWUP_COPY.laggingAgency[language]({
+      who: short(workerName, 80), className: short(className, 80), days,
+    }), deps, new Set(), { tag: 'hr-tc-lagging-agency' });
+  }
+  return sent;
+}
+
+/** 學員「我已繳費」回報：通知所屬訓練中心待確認。 */
+export async function notifyTcPaymentReported({ centerId, workerName = '', className = '', amount = '' }, deps = {}) {
+  const run = deps.run || query;
+  if (!centerId) return 0;
+  const recipients = await centerMembersOf(run, [centerId]);
+  return sendEach(recipients, language => TC_FOLLOWUP_COPY.paymentReported[language]({
+    who: short(workerName, 80), className: short(className, 80), amount: short(amount, 40),
+  }), deps, new Set(), { tag: 'hr-tc-payment-reported' });
+}
+
+/** 學員報名／候補意願：通知所屬訓練中心核准。 */
+export async function notifyTcEnrollmentRequest({ centerId, workerName = '', className = '', waitlist = false }, deps = {}) {
+  const run = deps.run || query;
+  if (!centerId) return 0;
+  const recipients = await centerMembersOf(run, [centerId]);
+  return sendEach(recipients, language => TC_FOLLOWUP_COPY.enrollmentRequest[language]({
+    who: short(workerName, 80), className: short(className, 80), waitlist,
+  }), deps, new Set(), { tag: 'hr-tc-enrollment-request' });
+}
+
+/** 意願核准／婉拒結果：通知學員本人。 */
+export async function notifyTcEnrollmentRequestDecided({ workerId, className = '', approved = false }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await workerMembersOf(run, [workerId]);
+  const copy = approved ? TC_FOLLOWUP_COPY.requestApproved : TC_FOLLOWUP_COPY.requestRejected;
+  return sendEach(recipients, language => copy[language]({ className: short(className, 80) }),
+    deps, new Set(), { tag: 'hr-tc-enrollment-request-decided', url: '/hr/training' });
+}
+
+/** 結業證書發證（單發／批次發共用）：通知學員本人可下載。 */
+export async function notifyTcCompletionCertificate({ workerId, className = '', certificateNo = '' }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await workerMembersOf(run, [workerId]);
+  return sendEach(recipients, language => TC_FOLLOWUP_COPY.completionCertificate[language]({
+    className: short(className, 80), certNo: short(certificateNo, 80),
+  }), deps, new Set(), { tag: 'hr-tc-completion-certificate', url: '/hr/training' });
+}

@@ -58,9 +58,11 @@ test('第 4 項：訓練中心可記錄自己班級學員收費，跨中心 403�
 });
 
 test('學習 API：沒收費的工人不能讀課程內容也不能記進度與成績，並回 402 與原因', () => {
-  assert.match(learning, /e\.worker_id=\$2 AND cl\.course_id=co\.id AND e\.payment_status='paid'/);
+  // 第二輪第 9 項：部分繳費只開唯讀預覽（單元標題），寫入仍擋；未繳維持 402。
+  assert.match(learning, /\['paid', 'partial'\]\.includes\(row\.payment_status\)/);
+  assert.match(learning, /preview: row\.payment_status === 'partial'/);
+  assert.match(learning, /fullAccessCourse/, '寫入路徑擋預覽者');
   assert.match(learning, /fail\(UNPAID_MESSAGE, 402\)/);
-  assert.equal((learning.match(/UNPAID_MESSAGE, 402/g) || []).length, 2);
 });
 
 test('工人訓練頁：未收費不顯示「開始學習」，並有三語說明', () => {
@@ -72,7 +74,7 @@ test('工人訓練頁：未收費不顯示「開始學習」，並有三語說�
 test('畫面：顯示收費狀態，管理者與訓練中心都看得到「收費紀錄」按鈕', () => {
   assert.doesNotMatch(ui, /\{!self && <button[^>]*paymentModal/);
   assert.match(ui, /<button type="button" className=\{styles\.smallButton\} disabled=\{saving\} onClick=\{\(\) => paymentModal\(item\)\}>收費紀錄<\/button>/);
-  assert.match(ui, /isPaid\(item\) \? '已收費' : '未收費'/);
+  assert.match(ui, /isPaid\(item\) \? '已收費' : isPartiallyPaid\(item\)/);
 });
 
 test('新增的畫面文字與錯誤訊息都有英文翻譯', () => {

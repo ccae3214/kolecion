@@ -12,7 +12,9 @@ import { inReminderWindow } from '@/lib/hr-schedule-reminders';
 import { migrateOnce } from './migrate-once.js';
 import { daysBetween, teacherCertExpiryMessage, teacherCertReminderPhase } from '@/lib/hr-tc-teacher-cert';
 import { deriveTrainingStatus } from '@/lib/hr-training-auto-status';
-import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted } from '@/lib/hr-member-notices';
+import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted, notifyTcLaggingEscalation } from '@/lib/hr-member-notices';
+import { notifyTcNudge } from '@/lib/hr-tc-nudge';
+import { laggingAutoPhase, tuitionAutoPhase, autoNudgeTooSoon, daysBetweenDates } from '@/lib/hr-tc-followup';
 
 export const CLASS_SOON_DAYS = [3, 1];
 export const COMPLETED_WINDOW_DAYS = 14;
@@ -137,6 +139,125 @@ async function completedReminders(run, today, deps) {
   return sent;
 }
 
+// ---- 第二輪第 7 項：自動催排程＋升級 ----
+// 落後：已繳費、已開班、未結訓、課程未完成者，距上次學習（或開課日）
+// 7 天自動催學員 → 14 天再催＋通知中心 → 21 天升級仲介＋中心（不再催學員）。
+// 防重複：提醒紀錄表以 (lagging-auto, enrollment, phase, 本次落後起點日) claim，
+// 學員重新學習後落後起點改變，下一輪才會再催；同 kind 催促間隔下限再擋一層（不騷擾）。
+const AUTO_NUDGE_RUN_LIMIT = 200;
+async function recordAutoNudge(run, enrollmentId, kind, phase, delivered) {
+  await run(`INSERT INTO hr_tc_nudges(enrollment_id, kind, actor_member_id, source, phase, delivered_count)
+    VALUES($1,$2,NULL,'auto',$3,$4)`, [enrollmentId, kind, phase, delivered]).catch(() => {});
+}
+
+async function laggingAutoReminders(run, today, deps) {
+  let rows;
+  try {
+    rows = await run(`SELECT e.id AS enrollment_id, e.worker_id, w.name AS worker_name, w.agency_id,
+        cl.center_id, cl.name AS class_name, co.name AS course_name, ctr.display_name AS center_name,
+        to_char(cl.training_start_date,'YYYY-MM-DD') AS start_on,
+        to_char(cl.training_end_date,'YYYY-MM-DD') AS end_on,
+        (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS units_total,
+        (SELECT COUNT(*)::int FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
+          WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id) AS units_done,
+        (SELECT MAX(x.at) FROM (
+          SELECT MAX(p.completed_at) AS at FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
+            WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id
+          UNION ALL SELECT MAX(q.created_at) FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
+            WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id
+          UNION ALL SELECT MAX(f.updated_at) FROM hr_flashcard_progress f WHERE f.worker_id=e.worker_id
+          UNION ALL SELECT MAX(a.updated_at) FROM hr_learning_activity a WHERE a.worker_id=e.worker_id
+        ) AS x) AS last_activity_at,
+        (SELECT MAX(n.created_at) FROM hr_tc_nudges n WHERE n.enrollment_id=e.id AND n.kind='lagging') AS last_nudge_at
+      FROM hr_tc_enrollments e
+      JOIN hr_tc_classes cl ON cl.id=e.class_id
+      JOIN hr_tc_courses co ON co.id=cl.course_id
+      JOIN hr_workers w ON w.id=e.worker_id
+      JOIN hr_members ctr ON ctr.id=cl.center_id
+      WHERE e.payment_status='paid' AND cl.training_start_date <= $1::date
+        AND cl.training_end_date >= $1::date
+      ORDER BY e.id LIMIT ${AUTO_NUDGE_RUN_LIMIT}`, [today]);
+  } catch { return 0; }
+  const notifyNudge = deps.notifyNudge || (args => notifyTcNudge(args, deps));
+  const notifyEscalation = deps.notifyEscalation || (args => notifyTcLaggingEscalation(args, deps));
+  let sent = 0;
+  for (const row of rows || []) {
+    const total = Number(row.units_total) || 0;
+    const done = Number(row.units_done) || 0;
+    if (!total || done >= total) continue; // 課程已完成不催
+    const lastActivityOn = row.last_activity_at ? String(row.last_activity_at).slice(0, 10) : null;
+    const episodeStart = lastActivityOn && lastActivityOn > row.start_on ? lastActivityOn : row.start_on;
+    const inactiveDays = daysBetweenDates(episodeStart, today);
+    const phase = laggingAutoPhase(inactiveDays);
+    if (!phase) continue;
+    if (autoNudgeTooSoon({ kind: 'lagging', lastAt: row.last_nudge_at })) continue;
+    sent += await claimAndSend(run,
+      { kind: 'lagging-auto', ref: row.enrollment_id, phase: phase.phase, onDate: episodeStart },
+      async () => {
+        let delivered = 0;
+        if (phase.notifyStudent) {
+          const studentSent = await notifyNudge({
+            kind: 'lagging', workerId: row.worker_id, today,
+            row: { ...row, units_done: done, units_total: total, days_to_end: daysBetweenDates(today, row.end_on) },
+          });
+          await recordAutoNudge(run, row.enrollment_id, 'lagging', phase.phase, studentSent);
+          delivered += studentSent;
+        }
+        if (phase.notifyCenter || phase.notifyAgency) {
+          delivered += await notifyEscalation({
+            centerId: row.center_id, agencyId: row.agency_id, workerName: row.worker_name,
+            className: row.class_name, days: inactiveDays, escalateAgency: phase.notifyAgency,
+          });
+        }
+        return delivered;
+      });
+  }
+  return sent;
+}
+
+// 催繳：未繳／部分繳費且沒有待確認的繳費回報者，開課前 7 天、1 天、開課後、
+// 開課後 7 天各自動催一次（claim 防重複）；學員已回報繳費等確認時不催（不騷擾）。
+async function tuitionAutoReminders(run, today, deps) {
+  let rows;
+  try {
+    rows = await run(`SELECT e.id AS enrollment_id, e.worker_id, e.payment_status, e.amount_paid,
+        cl.center_id, cl.name AS class_name, co.name AS course_name, co.fee, co.currency,
+        ctr.display_name AS center_name,
+        to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
+        COALESCE(tc.payment_instructions,'') AS payment_instructions,
+        (SELECT MAX(n.created_at) FROM hr_tc_nudges n WHERE n.enrollment_id=e.id AND n.kind='tuition') AS last_nudge_at
+      FROM hr_tc_enrollments e
+      JOIN hr_tc_classes cl ON cl.id=e.class_id
+      JOIN hr_tc_courses co ON co.id=cl.course_id
+      JOIN hr_members ctr ON ctr.id=cl.center_id
+      LEFT JOIN hr_training_centers tc ON tc.id=cl.center_id
+      WHERE e.payment_status IN ('unpaid','partial') AND e.payment_reported_at IS NULL
+        AND cl.training_start_date <= $1::date + 7 AND cl.training_start_date >= $1::date - 30
+      ORDER BY e.id LIMIT ${AUTO_NUDGE_RUN_LIMIT}`, [today]);
+  } catch { return 0; }
+  const notifyNudge = deps.notifyNudge || (args => notifyTcNudge(args, deps));
+  let sent = 0;
+  for (const row of rows || []) {
+    const phase = tuitionAutoPhase(daysBetweenDates(today, row.training_start_date));
+    if (!phase) continue;
+    if (autoNudgeTooSoon({ kind: 'tuition', lastAt: row.last_nudge_at })) continue;
+    // 部分繳費只催剩餘金額（同幣別才算得出，否則維持課程費用文案）。
+    const remaining = row.payment_status === 'partial' && row.fee != null && row.amount_paid != null
+      ? Math.max(Number(row.fee) - Number(row.amount_paid), 0) : null;
+    sent += await claimAndSend(run,
+      { kind: 'tuition-auto', ref: row.enrollment_id, phase, onDate: row.training_start_date },
+      async () => {
+        const delivered = await notifyNudge({
+          kind: 'tuition', workerId: row.worker_id, today,
+          row: remaining !== null && remaining > 0 ? { ...row, fee: remaining } : row,
+        });
+        await recordAutoNudge(run, row.enrollment_id, 'tuition', phase, delivered);
+        return delivered;
+      });
+  }
+  return sent;
+}
+
 /**
  * 跑一次訓練中心定時提醒。deps（測試用）：run、notify 類 deps（inbox/webPush/mail）、now、ignoreWindow。
  * 只在台北時間 7:00–20:00 發送（與行程提醒同一時間窗）。
@@ -145,12 +266,19 @@ export async function sendTcReminders(deps = {}) {
   const now = deps.now || new Date();
   if (!deps.ignoreWindow && !inReminderWindow(now)) return { skipped: 'outside_window', sent: 0 };
   const run = deps.run || query;
-  if (!deps.run) await ensureTcReminderLogTable();
+  if (!deps.run) {
+    await ensureTcReminderLogTable();
+    // 自動催要讀催促紀錄新欄位與繳費回報欄位，先保證 schema 已升級（冪等）。
+    const { ensureTrainingCenterSchema } = await import('@/lib/hr-training-center');
+    await ensureTrainingCenterSchema().catch(() => {});
+  }
   const today = deps.today || taipeiToday(now);
   const noticeDeps = { ...deps, run };
   let sent = 0;
   sent += await teacherCertReminders(run, today, noticeDeps);
   sent += await classSoonReminders(run, today, noticeDeps);
   sent += await completedReminders(run, today, noticeDeps);
+  sent += await laggingAutoReminders(run, today, noticeDeps);
+  sent += await tuitionAutoReminders(run, today, noticeDeps);
   return { sent };
 }

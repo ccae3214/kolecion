@@ -343,5 +343,45 @@ export function ensureTrainingCenterSchema() {
       UNIQUE(center_id, certificate_no)
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_completion_certificates_worker ON hr_tc_completion_certificates(worker_id)');
+    // 第二輪第 7 項：催促紀錄加來源（manual／auto）、階段與實際送達人數——
+    // 沒送達不算催過，效果標記（催後已學習／仍無活動／需真人）以送達為準；
+    // kind 加 consent（催簽同意書）與 documents（催補文件），今天頁一鍵動作共用同一套冷卻。
+    await pool.query("ALTER TABLE hr_tc_nudges ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'manual'");
+    await pool.query("ALTER TABLE hr_tc_nudges ADD COLUMN IF NOT EXISTS phase TEXT NOT NULL DEFAULT ''");
+    await pool.query('ALTER TABLE hr_tc_nudges ADD COLUMN IF NOT EXISTS delivered_count INTEGER');
+    await pool.query(`DO $$ BEGIN
+      ALTER TABLE hr_tc_nudges DROP CONSTRAINT IF EXISTS hr_tc_nudges_kind_check;
+      ALTER TABLE hr_tc_nudges ADD CONSTRAINT hr_tc_nudges_kind_check
+        CHECK (kind IN ('lagging','tuition','consent','documents'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    // 第二輪第 9 項：部分繳費（partial，只開唯讀預覽）與學員「我已繳費」回報欄位。
+    // 回報不開通：中心核准才記收費並清回報；退回只清回報。
+    await pool.query(`DO $$ BEGIN
+      ALTER TABLE hr_tc_enrollments DROP CONSTRAINT IF EXISTS hr_tc_enrollments_payment_status_check;
+      ALTER TABLE hr_tc_enrollments ADD CONSTRAINT hr_tc_enrollments_payment_status_check
+        CHECK (payment_status IN ('unpaid','partial','paid'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    await pool.query('ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_at TIMESTAMPTZ');
+    await pool.query('ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_amount NUMERIC(12,2)');
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_method TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_note TEXT NOT NULL DEFAULT ''");
+    // 第二輪第 9 項：學員報名／候補意願，中心核准才真的入班（意願本身不是報名）。
+    // 同一學員同一班別同時只能有一筆待處理意願（partial unique index）。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_enrollment_requests (
+      id BIGSERIAL PRIMARY KEY,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,
+      class_id BIGINT NOT NULL REFERENCES hr_tc_classes(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL DEFAULT 'enroll' CHECK (kind IN ('enroll','waitlist')),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','cancelled')),
+      note TEXT NOT NULL DEFAULT '',
+      decided_by TEXT NOT NULL DEFAULT '',
+      decided_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS hr_tc_enrollment_requests_pending
+      ON hr_tc_enrollment_requests(worker_id, class_id) WHERE status='pending'`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_enrollment_requests_center ON hr_tc_enrollment_requests(center_id, status, created_at)');
   });
 }

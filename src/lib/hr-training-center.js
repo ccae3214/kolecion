@@ -352,6 +352,24 @@ export function ensureTrainingCenterSchema() {
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_attendance_class_date ON hr_tc_attendance(class_id, session_date)');
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_attendance_worker ON hr_tc_attendance(worker_id)');
+    // 點名去中心化（第二輪第 15 項）：學員自簽（source='self'、confirm_status='pending'，
+    // 中心確認後才計入出席率／證據；駁回保留紀錄不計）。舊紀錄預設 center／confirmed，
+    // 口徑不變。teacher 為未來老師登入角色預留值域（本輪不新增角色）。
+    // 班別 class_days＝上課日星期串（'1,2,3,4,5'），空＝未設定（期間內任一天可自簽）。
+    await pool.query("ALTER TABLE hr_tc_attendance ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'center'");
+    await pool.query("ALTER TABLE hr_tc_attendance ADD COLUMN IF NOT EXISTS confirm_status TEXT NOT NULL DEFAULT 'confirmed'");
+    await pool.query("ALTER TABLE hr_tc_attendance ADD COLUMN IF NOT EXISTS confirmed_by TEXT NOT NULL DEFAULT ''");
+    await pool.query('ALTER TABLE hr_tc_attendance ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ');
+    await pool.query(`DO $$ BEGIN
+      ALTER TABLE hr_tc_attendance ADD CONSTRAINT hr_tc_attendance_source_check
+        CHECK (source IN ('self','center','teacher'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    await pool.query(`DO $$ BEGIN
+      ALTER TABLE hr_tc_attendance ADD CONSTRAINT hr_tc_attendance_confirm_status_check
+        CHECK (confirm_status IN ('pending','confirmed','rejected'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_attendance_pending ON hr_tc_attendance(class_id, session_date) WHERE confirm_status = \'pending\'');
+    await pool.query("ALTER TABLE hr_tc_classes ADD COLUMN IF NOT EXISTS class_days TEXT NOT NULL DEFAULT ''");
     // 結業證書（第 16 項）：一筆報名一張證書（UNIQUE enrollment_id，重複發證回傳既有、不換號）；
     // certificate_no 是中心自己的結業證書編號（UNIQUE(center_id, certificate_no) 防重複），
     // batch_certificate_no 快照批次個人證書編號（hr_tc_batch_students.certificate_no，有才填），兩號並列銜接。

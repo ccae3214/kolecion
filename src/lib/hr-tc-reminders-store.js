@@ -280,11 +280,11 @@ async function highRiskReminders(run, today, deps) {
           JOIN hr_tc_course_units u ON u.id=q.unit_id
           WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
         (SELECT COUNT(*)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status<>'leave') AS attendance_sessions,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status<>'leave') AS attendance_sessions,
         (SELECT COUNT(*)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status IN ('present','late')) AS attendance_attended,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed' AND a.status IN ('present','late')) AS attendance_attended,
         (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
-          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id) AS attendance_days,
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.confirm_status='confirmed') AS attendance_days,
         EXISTS(SELECT 1 FROM hr_tc_completion_overrides o WHERE o.enrollment_id=e.id) AS overridden
       FROM hr_tc_enrollments e
       JOIN hr_tc_classes cl ON cl.id=e.class_id

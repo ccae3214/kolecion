@@ -13,6 +13,7 @@ import { assignUnitVocabularyReview } from '@/lib/hr-tc-quiz-review';
 import { notifyTcQuizFailedToCenter } from '@/lib/hr-member-notices';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeLearningUnit, describeQuiz } from '@/lib/hr-worker-log-core';
+import { selfCheckinDecision } from '@/lib/hr-tc-attendance';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -134,7 +135,7 @@ export async function GET(request) {
             COUNT(*) FILTER (WHERE status='absent') AS absent,
             COUNT(*) FILTER (WHERE status='late') AS late,
             COUNT(*) FILTER (WHERE status='leave') AS leave
-          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          FROM hr_tc_attendance WHERE worker_id=$1 AND confirm_status='confirmed' GROUP BY class_id, worker_id) a
           ON a.class_id=e.class_id AND a.worker_id=e.worker_id
         WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
       return NextResponse.json({ enrollments: rows.map(row => ({
@@ -147,9 +148,17 @@ export async function GET(request) {
       })) });
     }
     // 學員自己的出席率與結業證書（第 16 項）：只回傳本人報名的班別，別人的一律不給。
+    // 出席率只計已確認（第二輪第 15 項：自簽待確認不計，中心確認後才計）；
+    // checkin 回傳今天能否自簽與今日紀錄狀態（伺服器台北日期判定）。
     if (params.get('attendance')) {
       if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
-      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id,
+      const today = taipeiDate();
+      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id, cl.name AS class_name,
+          to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
+          to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
+          to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.class_days,
+          today_rec.status AS today_status, today_rec.source AS today_source,
+          today_rec.confirm_status AS today_confirm_status,
           COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
           COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
           cert.certificate_no, cert.batch_certificate_no, cert.student_name, cert.course_name,
@@ -162,20 +171,32 @@ export async function GET(request) {
             COUNT(*) FILTER (WHERE status='absent') AS absent,
             COUNT(*) FILTER (WHERE status='late') AS late,
             COUNT(*) FILTER (WHERE status='leave') AS leave
-          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          FROM hr_tc_attendance WHERE worker_id=$1 AND confirm_status='confirmed' GROUP BY class_id, worker_id) a
           ON a.class_id=e.class_id AND a.worker_id=e.worker_id
+        LEFT JOIN hr_tc_classes cl ON cl.id=e.class_id
+        LEFT JOIN hr_tc_attendance today_rec ON today_rec.class_id=e.class_id
+          AND today_rec.worker_id=e.worker_id AND today_rec.session_date=$2::date
         LEFT JOIN hr_tc_completion_certificates cert ON cert.enrollment_id=e.id
-        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
-      return NextResponse.json({ enrollments: rows.map(row => ({
-        enrollmentId: row.enrollment_id, classId: row.class_id,
+        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId, today]);
+      return NextResponse.json({ enrollments: rows.map(row => {
+        const existing = row.today_confirm_status
+          ? { status: row.today_status, source: row.today_source, confirm_status: row.today_confirm_status } : null;
+        const decision = selfCheckinDecision({ today, startDate: row.training_start_date,
+          endDate: row.training_end_date, examDate: row.exam_date, classDays: row.class_days, existing });
+        return {
+        enrollmentId: row.enrollment_id, classId: row.class_id, className: row.class_name,
         attendance: { present: row.present, absent: row.absent, late: row.late, leave: row.leave },
+        checkin: { today, canCheckIn: decision.ok, code: decision.ok ? 'open' : decision.code,
+          status: existing?.status || null, source: existing?.source || null,
+          confirmStatus: existing?.confirm_status || null },
         certificate: row.certificate_no ? {
           certificateNo: row.certificate_no, batchCertificateNo: row.batch_certificate_no || '',
           studentName: row.student_name, courseName: row.course_name, certificationName: row.certification_name,
           className: row.class_name, centerName: row.center_name,
           trainingStartDate: row.training_start_date, trainingEndDate: row.training_end_date, issuedAt: row.issued_at,
         } : null,
-      })) });
+        };
+      }) });
     }
     const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
@@ -203,6 +224,53 @@ export async function POST(request) {
   if (ctx.role !== 'worker') return fail('只有工作者可以記錄學習進度。', 403);
   let body;
   try { body = await request.json(); } catch { return fail('Invalid JSON'); }
+  // 學員自簽（第二輪第 15 項）：只能簽自己（workerId 取登入身分、不接受指定他人）、
+  // 只能簽今天（伺服器台北日期，忽略學員傳的日期，防補簽／預簽）、班別期間內、
+  // 上課日（班別有設定才限）。自簽先 pending，中心確認後才計入出席率／證據；
+  // 已有紀錄（中心已點名／待確認／被駁回）不覆寫。
+  if (body?.action === 'self-checkin') {
+    if (!validId(body?.classId)) return fail('資料格式不正確。');
+    try {
+      await ensureTrainingCenterSchema();
+      const today = taipeiDate();
+      const row = (await query(`SELECT cl.id AS class_id, cl.name AS class_name, cl.class_days,
+          to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
+          to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
+          to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date,
+          w.name AS worker_name,
+          rec.status AS rec_status, rec.source AS rec_source, rec.confirm_status AS rec_confirm_status
+        FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
+        JOIN hr_workers w ON w.id=e.worker_id
+        LEFT JOIN hr_tc_attendance rec ON rec.class_id=cl.id AND rec.worker_id=e.worker_id
+          AND rec.session_date=$3::date
+        WHERE e.worker_id=$1 AND cl.id=$2`, [ctx.workerId, body.classId, today]))[0];
+      if (!row) return fail('找不到這個班別，或您沒有報名這個班別。', 404);
+      const existing = row.rec_confirm_status
+        ? { status: row.rec_status, source: row.rec_source, confirm_status: row.rec_confirm_status } : null;
+      const decision = selfCheckinDecision({ today, startDate: row.training_start_date,
+        endDate: row.training_end_date, examDate: row.exam_date, classDays: row.class_days, existing });
+      if (!decision.ok) {
+        const messages = {
+          outside_period: '今天不在班別期間內，不能簽到。',
+          not_class_day: '今天不是上課日，不能簽到。',
+          already_pending: '今天已簽到，等待訓練中心確認。',
+          already_recorded: '今天的出席已由訓練中心記錄。',
+          rejected: '今天的簽到已被訓練中心駁回，如有疑問請聯絡訓練中心。',
+        };
+        return fail(messages[decision.code] || '今天不能簽到。', 409);
+      }
+      const inserted = await pool.query(`INSERT INTO hr_tc_attendance
+          (class_id, worker_id, session_date, status, source, confirm_status, recorded_by_member_id, recorded_by)
+          VALUES($1,$2,$3,'present','self','pending',$4,$5)
+          ON CONFLICT(class_id, worker_id, session_date) DO NOTHING`,
+        [row.class_id, ctx.workerId, today, ctx.principal?.id || null, row.worker_name || '']);
+      if (!inserted.rowCount) return fail('今天已簽到，等待訓練中心確認。', 409);
+      return NextResponse.json({ ok: true, date: today, classId: row.class_id, confirmStatus: 'pending' });
+    } catch (error) {
+      console.error('hr_self_checkin_failed', error?.code || error?.name || 'Error');
+      return fail('簽到失敗，請稍後再試。', 500);
+    }
+  }
   if (body?.action === 'flashcards' || body?.action === 'flashcard-import') {
     try {
       await ensureTrainingCenterSchema();

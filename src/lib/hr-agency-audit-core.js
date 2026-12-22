@@ -91,6 +91,7 @@ const PATCH_DESCRIBERS = {
   member: named((n, body) => toggle(n, body.active, '會員帳號', 'member account')),
   'member-profile': named(n => result('edit', n, `編輯了會員帳號${q(n)}的資料`, `Edited the details of member account ${e(n)}`)),
   case: named((n, body) => result('update', n, `將案件 ${n} 的狀態變更為${pickStatus(CASE_STATUS, body.status, 0)}`, `Changed the status of case ${n} to ${pickStatus(CASE_STATUS, body.status, 1)}`)),
+  'case-status': named((n, body) => result('update', n, `將案件 ${n} 的狀態變更為${pickStatus(CASE_STATUS, body.status, 0)}`, `Changed the status of case ${n} to ${pickStatus(CASE_STATUS, body.status, 1)}`)),
   task: named((n, body) => result('update', n, `將待辦${q(n)}的狀態更新為${pickStatus(TASK_STATUS, body.status, 0)}`, `Changed the status of task ${e(n)} to ${pickStatus(TASK_STATUS, body.status, 1)}`)),
   review: named((n, body) => (body.decision === 'approved'
     ? result('approve', n, `核准了${q(n)}`, `Approved ${e(n)}`)

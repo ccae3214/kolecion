@@ -32,10 +32,22 @@ import { ensureTrainingCenterEntitySchema } from '@/lib/hr-training-center-entit
 import { ensureWorkerStatusSyncSchema } from '@/lib/hr-worker-status-sync';
 import { ensureDocumentCheckSchema } from '@/lib/hr-document-precheck-store';
 import { refreshDefaultCourseContent } from '@/lib/hr-tc-course-refresh-store';
+import { migrationWatermarkDone, markMigrationWatermark } from '@/lib/hr-migration-watermark';
+import { ensureJobRunsSchema, recordJobOutcome } from '@/lib/hr-job-runs-store';
+
+// 一次性 data-fix 水位（第四輪第 3 項）：三支裸 UPDATE 以前每次開機重跑，
+// reopen 會把管理員手動再結案的案件「復活」、備註越疊越長。現在跑完寫水位、只跑一次。
+async function runDataFixOnce(key, run) {
+  const query = pool.query.bind(pool);
+  if (await migrationWatermarkDone(query, key, '1')) return;
+  await run();
+  await markMigrationWatermark(query, key, '1');
+}
 
 // 啟動時補齊資料表/欄位。
 export const MIGRATION_STEPS = [
   ['core', () => ensureSchema()],
+  ['job-runs', () => ensureJobRunsSchema(pool)],
   ['identity', () => ensureHrIdentitySchema()],
   ['worker-photos', async () => {
     await ensureWorkerPhotoSchema(pool);
@@ -85,11 +97,11 @@ export const MIGRATION_STEPS = [
   }],
   // 台灣仲介事項暫時隱藏：已入境、停在「抵台安排」階段的案件改為完成（不發通知，資料保留）。
   // 還沒入境的不能完成，維持已錄用（見下方 reopen 誤結案還原）。
-  ['hide-taiwan-agency-steps', async () => {
+  ['hide-taiwan-agency-steps', () => runDataFixOnce('data-fix:hide-taiwan-agency-steps', async () => {
     await pool.query(`UPDATE hr_cases c SET stage='completed',updated_at=NOW() WHERE c.stage='arrangement'
       AND (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
-  }],
+  })],
   // 中文 A1 例句/對話生活化（一次性）：已匯入的預設課程單元，內容仍是舊版才更新（手動編輯過的不覆蓋）；
   // 跑完寫水位（hr_migration_watermarks），之後啟動只查水位、不再跑 UPDATE，見 hr-tc-course-refresh-store。
   ['tc-course-content-refresh', async () => {
@@ -97,8 +109,8 @@ export const MIGRATION_STEPS = [
     if (updated) console.info('tc_course_content_refresh', updated);
   }],
   // 已取消需求單的殘留案件：只有確定工人已到台灣的才補結案（保留資料）；未入境的維持已錄用。
-  ['close-cases-of-cancelled-orders', async () => {
-    await pool.query(`UPDATE hr_cases c SET status='closed',updated_at=NOW()
+  ['close-cases-of-cancelled-orders', () => runDataFixOnce('data-fix:close-cases-of-cancelled-orders', async () => {
+    await pool.query(`UPDATE hr_cases c SET status='closed',closed_at=COALESCE(c.closed_at,NOW()),updated_at=NOW()
       WHERE c.status<>'closed' AND EXISTS (
         SELECT 1 FROM hr_job_order_candidates cand
         JOIN hr_job_order_routes r ON r.id=cand.route_id
@@ -107,23 +119,31 @@ export const MIGRATION_STEPS = [
         WHERE cand.case_id=c.id AND o.status='cancelled')
       AND (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
-  }],
+  })],
   // 還原誤結案：先前自動結案（備註有「案件自動結案」）但工人其實還沒入境的案件，改回進行中（已錄用）。
   // 手動結案沒有該備註，不動。階段停在 completed 但未入境的改回已錄用，之後 refreshCaseStage 會再校正。
-  ['reopen-auto-closed-not-arrived', async () => {
-    await pool.query(`UPDATE hr_cases c SET status='open',updated_at=NOW(),
+  ['reopen-auto-closed-not-arrived', () => runDataFixOnce('data-fix:reopen-auto-closed-not-arrived', async () => {
+    // 已還原過（備註有還原字樣）又被手動結案的，不再打開：水位上線那一次也不能復活手動結案。
+    await pool.query(`UPDATE hr_cases c SET status='open',closed_at=NULL,updated_at=NOW(),
         notes=notes||E'\n工人尚未入境，案件還原為已錄用（結案需確定已到台灣）。'
-      WHERE c.status='closed' AND position('案件自動結案' IN c.notes)>0
+      WHERE c.status='closed' AND position('案件自動結案' IN c.notes)>0 AND position('工人尚未入境，案件還原為已錄用' IN c.notes)=0
       AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
     await pool.query(`UPDATE hr_cases c SET stage='hired',updated_at=NOW()
       WHERE c.stage='completed' AND c.status<>'closed'
       AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
-  }],
+  })],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];
 
-export function runStartupMigrations(options = {}) {
-  return runMigrationSteps({ db: pool, steps: MIGRATION_STEPS, ...options });
+export async function runStartupMigrations(options = {}) {
+  const started = Date.now();
+  const ok = await runMigrationSteps({ db: pool, steps: MIGRATION_STEPS, ...options });
+  // 系統狀態頁看得到最近一次啟動遷移結果（記錄失敗不影響啟動）。
+  await recordJobOutcome('startup-migrations', {
+    ok, durationMs: Date.now() - started, detail: JSON.stringify({ steps: MIGRATION_STEPS.length }),
+    errorCode: ok ? '' : 'migration_failed',
+  });
+  return ok;
 }

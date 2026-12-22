@@ -11,6 +11,7 @@ import {
 } from '@/lib/hr-activity-log-shared';
 import HrActivityLog from './HrActivityLog';
 import HrEmployerActivityLog from './HrEmployerActivityLog';
+import HrSystemStatus from './HrSystemStatus';
 import styles from './HrActivityLog.module.css';
 
 // 管理員操作紀錄頁（第二輪第 14 項）：原四面板（系統管理員／仲介與訓練中心／雇主／
@@ -22,9 +23,10 @@ import styles from './HrActivityLog.module.css';
 const COPY = {
   zh: {
     sourceLabel: '紀錄來源',
-    chips: { admin: '系統管理員', agency: '仲介機構', training: '訓練中心', employer: '雇主', case: '案件歷程' },
+    chips: { admin: '系統管理員', agency: '仲介機構', training: '訓練中心', employer: '雇主', case: '案件歷程', system: '系統狀態' },
     adminTitle: '系統管理員操作紀錄',
     adminLead: '記錄是哪一位系統管理員對雇主、工作者、仲介、會員與案件做了什麼操作。',
+    adminSearchPlaceholder: '人員、對象或操作內容',
     agencyTitle: '仲介機構操作紀錄',
     agencyLead: '系統管理員可查閱所有仲介機構的紀錄；機構成員仍依原有權限查看自己的紀錄。',
     agencySearchPlaceholder: '機構、人員、對象或操作內容',
@@ -37,9 +39,10 @@ const COPY = {
   },
   en: {
     sourceLabel: 'Log source',
-    chips: { admin: 'System admin', agency: 'Agencies', training: 'Training centers', employer: 'Employer', case: 'Case activity' },
+    chips: { admin: 'System admin', agency: 'Agencies', training: 'Training centers', employer: 'Employer', case: 'Case activity', system: 'System status' },
     adminTitle: 'System administrator activity',
     adminLead: 'Which system administrator did what to employers, workers, agencies, members and cases.',
+    adminSearchPlaceholder: 'Person, target or activity',
     agencyTitle: 'Agency activity',
     agencyLead: 'System administrators can review all agencies. Members retain their existing access restrictions.',
     agencySearchPlaceholder: 'Organization, person, target or activity',
@@ -67,7 +70,9 @@ export default function HrAdminActivityLog({ isAdmin = false, caseRows = [] }) {
     switch (current) {
       case 'admin':
         return <HrActivityLog variant="panel" title={t.adminTitle} lead={t.adminLead} showCount
-          endpoint="/api/hr/admin-audit" normalize={normalizeAdminAuditRow} />;
+          endpoint="/api/hr/admin-audit"
+          filters={[{ key: 'q', param: 'q', type: 'search', placeholder: t.adminSearchPlaceholder }]}
+          normalize={normalizeAdminAuditRow} />;
       case 'agency':
         return <HrActivityLog variant="panel" title={t.agencyTitle} lead={t.agencyLead}
           endpoint="/api/hr/organization-audit" fixedParams={{ kind: 'agency' }}
@@ -80,6 +85,8 @@ export default function HrAdminActivityLog({ isAdmin = false, caseRows = [] }) {
           normalize={(row, language) => normalizeOrganizationAuditRow(row, language, 'training')} />;
       case 'employer':
         return <HrEmployerActivityLog variant="panel" />;
+      case 'system':
+        return <HrSystemStatus />;
       default:
         return <HrActivityLog variant="panel" title={t.caseTitle} lead={t.caseLead} showCount
           staticRows={caseRows} normalize={(row, language) => normalizeCaseActivityRow(row, language, t)} />;

@@ -49,7 +49,7 @@ export async function GET(_request, { params }) {
             WHERE jc.worker_id=w.id AND o.employer_id=$5)
           OR (w.agency_id=ANY($6::bigint[]) AND w.status='active'
             AND EXISTS(SELECT 1 FROM hr_agencies pa WHERE pa.id=w.agency_id AND pa.active AND pa.agency_type='philippines')
-            AND NOT EXISTS(SELECT 1 FROM hr_cases open_case WHERE open_case.worker_id=w.id))
+            AND NOT EXISTS(SELECT 1 FROM hr_cases open_case WHERE open_case.worker_id=w.id AND open_case.status<>'closed'))
           OR EXISTS(SELECT 1 FROM hr_job_orders o
             JOIN hr_job_order_agencies oa ON oa.job_order_id=o.id
             JOIN hr_employers employer ON employer.id=o.employer_id AND employer.agency_id=oa.taiwan_agency_id
@@ -57,7 +57,7 @@ export async function GET(_request, { params }) {
             JOIN hr_workers available ON available.id=w.id AND available.agency_id=r.philippines_agency_id
             WHERE o.employer_id=$5 AND o.status='open' AND available.status='active'
               AND ${jobTypeMatchSql('available.job_preference','o.job_type')}
-              AND NOT EXISTS(SELECT 1 FROM hr_cases any_case WHERE any_case.worker_id=available.id))
+              AND NOT EXISTS(SELECT 1 FROM hr_cases any_case WHERE any_case.worker_id=available.id AND any_case.status<>'closed'))
         ))
       )`, [Number(rawId), principal.role, Number(principal.worker_id)||null, Number(principal.agency_id)||null, Number(principal.employer_id)||null, certifiedAgencyIds]);
     if (!rows.length) return NextResponse.json({ error: 'Worker record not found.' }, { status: 404 });

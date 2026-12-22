@@ -1,5 +1,6 @@
 import pool, { get } from '@/lib/db';
 import { MEMBER_TRASH_COLUMN_SQL } from '@/lib/hr-member-trash';
+import { LAST_LOGIN_COLUMN_SQL } from '@/lib/hr-last-login-store';
 import { migrateOnce } from './migrate-once.js';
 
 export const HR_ROLES = new Set(['worker', 'employer', 'agency', 'training_center']);
@@ -106,8 +107,12 @@ async function migrateHrIdentitySchema() {
   await pool.query('ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS training_center_id BIGINT REFERENCES hr_members(id) ON DELETE SET NULL');
   // 新手導覽看過的紀錄：{ 導覽名稱: 版本 }
   await pool.query("ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS onboarding_seen JSONB NOT NULL DEFAULT '{}'::jsonb");
+  // 語言偏好存 member（第四輪第 8 項）：跨裝置一致，不再只靠 localStorage。
+  await pool.query("ALTER TABLE hr_members ADD COLUMN IF NOT EXISTS preferred_language TEXT CHECK (preferred_language IS NULL OR preferred_language IN ('zh','en','tl'))");
   // 「已刪除帳號」（資源回收區）：刪除會員先標記 deleted_at 並停用，之後可還原。
   await pool.query(MEMBER_TRASH_COLUMN_SQL);
+  // 最後登入時間（登入成功時由 auth signIn 事件寫入，見 hr-last-login-store）。
+  await pool.query(LAST_LOGIN_COLUMN_SQL);
   // One agency can have multiple member logins; worker and employer links stay unique.
   await pool.query('ALTER TABLE hr_members DROP CONSTRAINT IF EXISTS hr_members_agency_id_key');
   await pool.query('CREATE INDEX IF NOT EXISTS hr_members_agency_id_idx ON hr_members(agency_id) WHERE agency_id IS NOT NULL');
@@ -169,7 +174,7 @@ export async function getHrPrincipal(session) {
 
   const member = await get(`SELECT m.id, m.email, m.line_user_id, m.display_name, m.role, m.requested_role, m.requested_agency_id, m.requested_info,
       requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,
-      m.worker_id, m.employer_id, m.agency_id, m.training_center_id, m.active, a.agency_type
+      m.worker_id, m.employer_id, m.agency_id, m.training_center_id, m.active, m.preferred_language, a.agency_type
     FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id
     LEFT JOIN hr_agencies requested_agency ON requested_agency.id=m.requested_agency_id
     WHERE m.active=TRUE AND (($1 <> '' AND lower(m.email)=lower($1)) OR ($2 <> '' AND m.line_user_id=$2))`, [email, lineUserId]);

@@ -3,6 +3,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { createHandoff } from '@/lib/hr-line-handoff-store';
 import { buildLineAuthorizeUrl, handoffRedirectUri, loginMessageText, officialAccountMessageUrl } from '@/lib/hr-line-handoff-core';
 import { getOfficialBasicId } from '@/lib/hr-line-official-account';
+import { handoffStartLimiter } from '@/lib/hr-rate-limit';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -14,6 +15,12 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 // 回傳的是錯誤代碼，不是中文訊息；畫面文字由登入頁依語言顯示。
 export async function POST(request) {
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: 'forbidden' }, { status: 403, headers: NO_STORE });
+  // 未登入就能呼叫：依 IP 限速，避免灌爆交接單 pending 上限、擋住正常登入（第四輪第 3 項）。
+  // nginx 會覆寫 X-Real-IP；直連 app port 時可偽造，最壞只是繞過這一層，pending 上限仍在。
+  const ip = String(request.headers.get('x-real-ip') || '').trim().slice(0, 64);
+  if (!handoffStartLimiter.allow(ip)) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { ...NO_STORE, 'Retry-After': '600' } });
+  }
   const channelId = process.env.LINE_LOGIN_CHANNEL_ID;
   if (!channelId || !process.env.LINE_LOGIN_CHANNEL_SECRET) return NextResponse.json({ error: 'unavailable' }, { status: 503, headers: NO_STORE });
   let body = {};

@@ -128,6 +128,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         console.error('hr_worker_log_login_failed', error?.message || 'Error');
       }
       try {
+        // 最後登入時間（所有登入方式；失敗不影響登入）。
+        const lineUserId = signInLineUserId({ user, account, profile });
+        const { recordLastLogin } = await import('@/lib/hr-last-login-store');
+        void recordLastLogin({ lineUserId, email: user?.email || null });
+      } catch (error) {
+        console.error('hr_last_login_failed', error?.message || 'Error');
+      }
+      try {
         // 雇主會員的操作紀錄：記一筆登入（只記雇主會員；失敗不影響登入）。
         const lineUserId = signInLineUserId({ user, account, profile });
         const { recordEmployerLogin } = await import('@/lib/hr-employer-log');

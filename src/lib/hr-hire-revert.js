@@ -31,10 +31,10 @@ export async function revertHire(pool, caseId) {
     const found = await client.query('SELECT id,case_number,worker_id FROM hr_cases WHERE id=$1 FOR UPDATE', [id]);
     const row = found.rows?.[0];
     if (!row) { await client.query('ROLLBACK'); return fail(404, 'case_not_found'); }
-    const hire = (await client.query(`SELECT cand.id,cand.worker_id,cand.deposit_paid_at,oa.job_order_id,w.name AS worker_name
+    const hire = (await client.query(`SELECT cand.id,cand.worker_id,cand.deposit_paid_at,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,e.name AS employer_name,w.name AS worker_name,w.agency_id AS ph_agency_id
         FROM hr_job_order_candidates cand
         JOIN hr_job_order_routes r ON r.id=cand.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
-        JOIN hr_job_orders o ON o.id=oa.job_order_id JOIN hr_workers w ON w.id=cand.worker_id
+        JOIN hr_job_orders o ON o.id=oa.job_order_id JOIN hr_employers e ON e.id=o.employer_id JOIN hr_workers w ON w.id=cand.worker_id
         WHERE cand.case_id=$1 AND cand.status='passed' FOR UPDATE OF cand,o`, [id])).rows?.[0];
     if (!hire) { await client.query('ROLLBACK'); return fail(409, 'not_from_order'); }
     if (hire.deposit_paid_at) { await client.query('ROLLBACK'); return fail(409, 'deposit_paid'); }
@@ -45,7 +45,7 @@ export async function revertHire(pool, caseId) {
         AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed')`, [hire.worker_id, autoMatchNote(hire.job_order_id)]);
     await client.query("UPDATE hr_job_orders SET status='open',updated_at=NOW() WHERE id=$1 AND status='filled'", [hire.job_order_id]);
     await client.query('COMMIT');
-    return { status: 200, body: { ok: true, caseId: id, caseNumber: row.case_number, workerId: hire.worker_id, workerName: hire.worker_name, orderId: hire.job_order_id, candidateId: hire.id } };
+    return { status: 200, body: { ok: true, caseId: id, caseNumber: row.case_number, workerId: hire.worker_id, workerName: hire.worker_name, orderId: hire.job_order_id, candidateId: hire.id, employerId: hire.employer_id, employerName: hire.employer_name, twAgencyId: hire.taiwan_agency_id, phAgencyId: hire.ph_agency_id } };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

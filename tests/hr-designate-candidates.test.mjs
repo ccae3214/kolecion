@@ -27,10 +27,10 @@ test('用語統一：畫面與訊息一律用「指定人選」，不再出現�
 });
 
 test('菲律賓仲介撤回指定後可以再指定；不能蓋掉雇主或管理員的撤回', async () => {
-  const jobOrders = await read('../src/app/api/hr/_post/job-orders.js');
+  const jobOrders = await read('../src/lib/hr-recommend-candidate-store.js');
   assert.match(jobOrders, /status='proposed',interview_at=NULL,proposed_by=CASE WHEN hr_job_order_candidates\.status='rejected'/);
   assert.match(jobOrders, /position\(\$6 IN COALESCE\(hr_job_order_candidates\.notes,''\)\)>0/, '只有帶著「仲介撤回」標記的才能再指定（雇主撤回的標記不同）');
-  assert.match(jobOrders, /\[routeId,workerId,clean\(body\.notes,2000\),principal\.agency_id,principal\.id,WITHDRAWAL_MARKER\]/);
+  assert.match(jobOrders, /\[routeId, workerId, notes, agencyId, principal\.id \|\| null, WITHDRAWAL_MARKER\]/);
   assert.match(await read('../src/app/api/hr/order-assist/route.js'), /jc\.notes LIKE '%\[agency-withdrawal\]%'/, '可挑選清單要把仲介撤回的人選放回來');
 });
 

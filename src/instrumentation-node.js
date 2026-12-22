@@ -6,7 +6,7 @@ import { runStartupMigrations } from '@/lib/hr-migrations';
 import { startExpiryReminderJob } from '@/lib/hr-expiry-reminders-store';
 import { registerCallNotifyHook } from '@/lib/hr-call-notify-store';
 import { startScheduleReminderJob } from '@/lib/hr-schedule-reminders-store';
-import { startLineRichMenuCleanup } from '@/lib/hr-line-rich-menu-cleanup';
+import { startNotificationOutboxJob } from '@/lib/hr-outbox-job-store';
 
 import { startTrainingStatusJob } from '@/lib/hr-training-auto-sync';
 import { documentPrecheckEnabled, startDocumentCheckJob } from '@/lib/hr-document-precheck-store';
@@ -14,11 +14,12 @@ import { documentPrecheckEnabled, startDocumentCheckJob } from '@/lib/hr-documen
 export async function registerNode() {
   // 先登記：這一步不需要資料庫，不能被下面的遷移拖慢或擋住（資料庫剛好連不上時遷移會丟出錯誤）。
   registerCallNotifyHook(); // 有人撥號時通知不在線上的被叫者（網頁推播）
-  startLineRichMenuCleanup(); // LINE Bot 已停用：刪掉所有 rich menu，解除會員各自綁定的選單
   // 公告改用 Reply（推播額度已滿）：會員傳訊息到官方帳號時自動回覆，見 webhook route。
   const migrationsReady = process.env.HR_STARTUP_MIGRATIONS !== 'off' && await runStartupMigrations();
   if (process.env.HR_EXPIRY_REMINDERS !== 'off') startExpiryReminderJob();
   if (migrationsReady && process.env.HR_TRAINING_STATUS_JOB !== 'off') startTrainingStatusJob();
   if (process.env.HR_SCHEDULE_REMINDERS !== 'off') startScheduleReminderJob();
   if (documentPrecheckEnabled()) startDocumentCheckJob();
+  // 通知 outbox 重試執行者（第四輪第 3 項）：HR_NOTIFICATION_OUTBOX_JOB=off 可關閉。
+  if (process.env.HR_NOTIFICATION_OUTBOX_JOB !== 'off') startNotificationOutboxJob();
 }

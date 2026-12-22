@@ -43,7 +43,7 @@ test('成員與中心共用工作區與聊天室；成員不會各自變成一�
   assert.ok(tc.includes("m.role='training_center' AND m.training_center_id IS NULL ORDER BY"));
   const shared = await read('../src/lib/hr-chat-room-access.js');
   assert.ok(shared.includes('m.id=$1 OR m.training_center_id=$1'));
-  assert.ok(shared.includes("principal.role==='training_center'?trainingCenterIdOf(principal)"));
+  assert.ok(shared.includes('sameId(trainingCenterIdOf(principal), room.center_id)'));
   for (const file of ['chat', 'call']) {
     const source = await read(`../src/app/api/hr/${file}/route.js`);
     assert.match(source, /await accessibleRoom\(query,/);

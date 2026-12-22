@@ -6,6 +6,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { HIRE_REVERT_ERRORS, revertHire } from '@/lib/hr-hire-revert';
+import { queueEventNotice } from '@/lib/hr-member-notices';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,11 @@ export async function POST(request) {
       const row = result.body;
       await recordAdminAction({ principal, session, action: '更新', type: 'case', id: row.caseId, name: row.caseNumber,
         phrase: `撤銷了案件「${row.caseNumber}」的錄用，工作者「${row.workerName}」退回需求單 #${row.orderId} 的媒合階段` });
+      // 撤銷錄用通知四方（第 7 項）。
+      queueEventNotice('hire_reverted', { workerId: row.workerId, employerId: row.employerId,
+        twAgencyId: row.twAgencyId, phAgencyId: row.phAgencyId, excludeMemberId: principal.id || null,
+        ref: `candidate:${row.candidateId}:hire-reverted:${row.caseId}`,
+        detail: { who: row.workerName, employer: row.employerName } });
     }
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {

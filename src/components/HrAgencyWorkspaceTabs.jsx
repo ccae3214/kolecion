@@ -44,7 +44,9 @@ import HrFilePicker from '@/components/HrFilePicker';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
 import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
-import { batchApproveCandidates, canBatchApprove } from '@/lib/hr-document-review-queue';
+import HrBatchStepsPanel from '@/components/HrBatchStepsPanel';
+import { batchApproveCandidates, canBatchApprove, canBatchReview } from '@/lib/hr-document-review-queue';
+import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { workerNeedsUpload } from '@/lib/hr-worker-stages';
 import { canManageStep } from '@/lib/hr-case-flow';
 import { workspaceTabsFor, workspaceMoreTabsFor, adminAgencyPrimaryTabsFor, adminAgencyMoreTabsFor } from '@/lib/hr-workspace-routes';
@@ -317,9 +319,8 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
       const order = orderOf(route);
       const dispatch = (matchingData.orderAgencies || []).find(row => Number(row.id) === Number(route.order_agency_id));
       if (!order) return null;
-      const eligibleWorkers = isAdmin
-        ? (data.workers || []).filter(worker => worker.status === 'active')
-        : (data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id)) && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed'));
+      // 代入與成員端同一篩選：本機構、啟用中、職類相符、沒有進行中案件（只有已結案案件的回鍋工人可再指定）。
+      const eligibleWorkers = (data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id) && item.status !== 'closed') && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed'));
       const submitCandidate = async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -338,7 +339,7 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
           : <>
               <form className="agency-choice" onSubmit={submitCandidate}>
                 <label>指定所屬工作者<select name="workerId" required><option value="">選擇工作者</option>{eligibleWorkers.map(worker => <option key={worker.id} value={worker.id}>{worker.name} · {worker.job_preference || '未填意向'}</option>)}</select></label>
-                {eligibleWorkers.length === 0 && <small>目前沒有與此需求單職類相符、尚未建立案件的可用工作者。</small>}
+                {eligibleWorkers.length === 0 && <small>目前沒有與此需求單職類相符、沒有進行中案件的可用工作者。</small>}
                 <label>指定說明<input name="notes" /></label>
                 <button disabled={!eligibleWorkers.length}>指定給雇主面試</button>
               </form>
@@ -367,16 +368,22 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   const [batchApproveIds, setBatchApproveIds] = useState({});
   const [batchWorkerId, setBatchWorkerId] = useState('');
   const batchCandidates = batchApproveCandidates(requirements);
-  const batchSelected = requirements.filter(item => batchApproveIds[item.id] && canBatchApprove(item));
-  async function batchApprove() {
-    if (!batchSelected.length || busy) return;
-    const failed = {};
-    for (const item of batchSelected) {
-      const ok = await act(`review-${item.id}`, () => patch({ type: 'review', submissionId: item.latest_submission_id, decision: 'approved', reason: '' }));
-      if (!ok) failed[item.id] = true;
-    }
-    setBatchApproveIds(failed);
+  const batchSelected = requirements.filter(item => batchApproveIds[item.id] && canBatchReview(item));
+  const batchApproveSelected = batchSelected.filter(canBatchApprove);
+  async function batchReview(decision, reason = '') {
+    const targets = decision === 'approved' ? batchApproveSelected : batchSelected;
+    if (!targets.length || busy) return false;
+    setBusy('review-batch'); setError('');
+    try {
+      const { failedIds } = await reviewBatchRequest(targets, decision, reason);
+      const keep = Object.fromEntries(batchSelected.filter(item => !targets.includes(item) || failedIds.includes(item.id)).map(item => [item.id, true]));
+      setBatchApproveIds(keep);
+      await onChanged();
+      return !failedIds.length;
+    } catch (err) { setError(err.message); return false; } finally { setBusy(''); }
   }
+  const batchApprove = () => batchReview('approved');
+  const batchReturn = reason => batchReview('returned', reason);
   const uploadFile = (file, item) => {
     if (!file || file.size <= 0 || file.size > 10 * 1024 * 1024) { setError('文件大小需介於 1 byte 到 10 MB。'); return Promise.resolve(false); }
     const form = new FormData();
@@ -432,7 +439,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
         <summary>{item.status==='missing'?'上傳文件':'重新上傳'}</summary>
         <form className="upload-row" onSubmit={event=>upload(event,item)}><HrFilePicker name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><HrFilePicker name="file" accept="image/jpeg,image/png" capture="environment"/><small className="upload-hint">PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳</small><input name="note" placeholder="補件說明（選填）"/><button disabled={busy===`upload-${item.id}`}>{busy===`upload-${item.id}`?'上傳中…':item.status==='returned'?'重新上傳':'上傳文件'}</button></form>
       </details>}
-      {canBatchApprove(item)&&<label className="batch-approve-check"><input type="checkbox" checked={Boolean(batchApproveIds[item.id])} disabled={Boolean(busy)} onChange={event=>setBatchApproveIds(current=>({...current,[item.id]:event.target.checked}))}/> 預檢通過，加入批次核准</label>}
+      {canBatchReview(item)&&<label className="batch-approve-check"><input type="checkbox" checked={Boolean(batchApproveIds[item.id])} disabled={Boolean(busy)} onChange={event=>setBatchApproveIds(current=>({...current,[item.id]:event.target.checked}))}/> 加入批次審核{canBatchApprove(item)?'（預檢通過）':''}</label>}
       <div className="document-actions">
         {item.applicability&&item.status!=='submitted'&&<button type="button" className="table-action" disabled={busy===`applicability-${item.id}`} onClick={()=>void setApplicability(item)}>{item.applicable?'標示不適用':'確認適用'}</button>}
         {item.status==='submitted'&&item.latest_submission_id&&<>
@@ -451,9 +458,9 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
   return <section className="hr-member-card">
     <h2>必要文件與審核</h2>
     {error&&<p className="hr-request-error" role="alert">{error}</p>}
-    <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} busy={Boolean(busy)}
+    <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} approveCount={batchApproveSelected.length} busy={Boolean(busy)}
       onSelectAll={() => setBatchApproveIds(Object.fromEntries(batchCandidates.map(item => [item.id, true])))}
-      onClear={() => setBatchApproveIds({})} onApprove={batchApprove} />
+      onClear={() => setBatchApproveIds({})} onApprove={batchApprove} onReturn={batchReturn} />
     {batchWorker&&<div>
       <label>多檔上傳的工作者
         <select value={String(batchWorker.id)} onChange={event => setBatchWorkerId(event.target.value)}>
@@ -640,6 +647,7 @@ export default function HrAgencyWorkspaceTabs({
       {!isTaiwan && !isAdmin && <HrWelfareFollowups />}
       <section className="hr-member-card" style={tabStyle}>
         <h2>來台程序</h2>
+        <HrBatchStepsPanel cases={data.cases || []} onChanged={handlers.refresh} />
         {!isTaiwan && isAdmin && <HrWelfareFollowups key={scopedKey('followups')} agencyId={scopedAgencyId} />}
         <HrSearchBar value={processCaseQuery} onChange={setProcessCaseQuery} placeholder="搜尋案件編號、工作者或雇主" ariaLabel="搜尋案件" style={{ marginBottom: 12 }} />
         {(data.cases || []).length ? (() => {

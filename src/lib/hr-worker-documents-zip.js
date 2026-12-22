@@ -1,22 +1,23 @@
 // 「已核准文件打包下載」的權限與檔名規則（純函式，不碰資料庫，方便單獨測試）。
-// 規則沿用單份文件下載（/api/hr/documents/[submissionId]）：系統管理者、所屬菲律賓仲介、
-// 雇主與雇主所屬的台灣仲介；差別是打包下載只開放給「已配對到雇主（已建案）」的工作者。
+// 規則沿用單份文件下載（hr-document-access.js）：系統管理員、工人本人、所屬菲律賓仲介隨時可下載；
+// 雇主與案件負責台灣仲介只限進行中案件（結案後 90 天寬限期）。
+// 差別是雇主／仲介打包下載仍只開放給「已配對到雇主（已建案）」的工作者；工人本人不受此限。
 
-import { caseTaiwanAgencyId } from './hr-case-agency.js';
+import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from './hr-document-access.js';
 
 export const MAX_ZIP_SOURCE_BYTES = 150 * 1024 * 1024;
 
 // 回傳 null 代表可以下載；否則回傳 { status, message }。
-// worker: { agency_id }；cases: [{ employer_id, employer_agency_id }]（這位工作者所有案件）。
-export function workerDocumentsAccessError(principal, worker, cases) {
+// worker: { id, agency_id }；cases: 這位工作者所有案件（含 status／closed_at／updated_at）。
+export function workerDocumentsAccessError(principal, worker, cases, now = new Date()) {
   if (!principal || !principal.role) return { status: 403, message: 'HR membership required' };
   if (principal.role === 'admin') return null;
+  if (principal.role === 'worker' && Number(principal.worker_id) === Number(worker?.id)) return null;
   if (principal.role !== 'employer' && principal.role !== 'agency') return { status: 403, message: '此帳號無權下載這位工作者的文件。' };
   const matched = Array.isArray(cases) ? cases : [];
-  const related = principal.role === 'employer'
-    ? matched.some(item => Number(item.employer_id) === Number(principal.employer_id))
-    : Number(principal.agency_id) === Number(worker?.agency_id) || matched.some(item => Number(caseTaiwanAgencyId(item)) === Number(principal.agency_id));
-  if (!related) return { status: 403, message: '此帳號無權下載這位工作者的文件。' };
+  if (!canDownloadWorkerDocuments(principal, worker, matched, now)) {
+    return { status: 403, message: documentAccessExpired(principal, worker, matched, now) ? DOCUMENT_ACCESS_EXPIRED_MESSAGE : '此帳號無權下載這位工作者的文件。' };
+  }
   if (!matched.length) return { status: 409, message: '這位工作者尚未配對到雇主，無法打包下載文件。' };
   return null;
 }

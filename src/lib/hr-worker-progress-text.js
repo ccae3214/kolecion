@@ -5,6 +5,8 @@ import { tlText } from './language.js';
 const EN = {
   "待補": "To supply",
   "預檢通過，加入批次核准": "Pre-check passed — include in batch approval",
+  "加入批次審核": "Include in batch review",
+  "預檢通過": "Pre-check passed",
   "多檔上傳的工作者": "Worker for multi-file upload",
   "請先選擇檔案或拍照上傳。": "Please choose a file or take a photo first.",
   "PDF、JPG、PNG，每份 10 MB 以內；手機可直接拍照上傳": "PDF, JPG or PNG, up to 10 MB each; on a phone you can take a photo directly",

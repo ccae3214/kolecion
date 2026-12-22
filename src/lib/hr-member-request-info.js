@@ -14,12 +14,19 @@ export const REQUEST_INFO_ERRORS = {
 
 const clean = (value, max) => (typeof value === 'string' ? value.trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max) : '');
 
-// 回傳 { error: 代碼 } 或 { value }。value 為 null 代表這類申請不需要附加資料（工作者、雇主、訓練中心）。
+// 回傳 { error: 代碼 } 或 { value }。value 為 null 代表這類申請不需要附加資料（訓練中心）。
+// 工作者申請必填電話（第四輪第 8 項）：審核時與仲介已建 worker 比對候選，不自動合併。
+// 雇主選填電話；仲介必填電話，「找不到我的公司」再附新公司資料。
 // agencyType：台灣仲介要 8 碼統一編號；菲律賓仲介的公司登記編號格式不同，所以選填。
 export function normalizeRequestInfo(role, agencyType, input = {}) {
-  if (role !== 'agency') return { value: null };
   const L = REQUEST_INFO_LIMITS;
   const phone = clean(input?.phone, L.phone);
+  if (role === 'worker' || role === 'employer') {
+    if (role === 'worker' && !phone) return { error: 'phone_required' };
+    if (phone && !/^[0-9+()\-#.\s]{6,40}$/.test(phone)) return { error: 'phone_invalid' };
+    return { value: phone ? { phone, newAgency: null } : null };
+  }
+  if (role !== 'agency') return { value: null };
   if (!phone) return { error: 'phone_required' };
   if (!/^[0-9+()\-#.\s]{6,40}$/.test(phone)) return { error: 'phone_invalid' };
   const wantsNew = input?.newAgency && typeof input.newAgency === 'object';

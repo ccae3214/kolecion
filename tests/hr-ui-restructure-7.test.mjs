@@ -66,7 +66,7 @@ test('改版7：成員端與管理員代入版都用同一張清單卡，三卡�
   assert.ok(tabs.includes('<HrAgencyToday'), '共用元件的工作起點是今天要處理清單');
   assert.ok(!portal.includes('HrStalledCases'), '卡關案件卡已併入清單');
   assert.ok(!portal.includes('仲介工作摘要'), '角色摘要卡已併入清單（統計降為小字）');
-  assert.ok(portal.includes('<MemberRoleHome') && portal.includes('<WorkspaceStart'), '雇主／工作者畫面不變');
+  assert.ok(portal.includes('<MemberRoleHome') && portal.includes('<HrWorkerHomeCards'), '雇主／工作者畫面不變（工人下一步改卡點排序卡）');
   const admin = read('src/components/HrAdminAgencyWorkspace.jsx');
   assert.ok(admin.includes('<HrAgencyWorkspaceTabs') && admin.includes('mode="admin"'), '管理員代入版用同一個共用元件、同一張清單卡');
   assert.ok(!admin.includes('<WorkspaceStart'), '管理員代入版不再只有下一步卡');

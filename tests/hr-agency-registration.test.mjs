@@ -6,8 +6,15 @@ import { REGISTRATION_EN } from '../src/lib/hr-translations-registration.js';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
-test('非仲介申請不需要附加資料', () => {
-  for (const role of ['worker', 'employer', 'training_center']) assert.deepEqual(normalizeRequestInfo(role, 'taiwan', { phone: 'x' }), { value: null });
+test('工作者申請必填電話供審核比對、雇主選填、訓練中心不需要（第四輪第 8 項）', () => {
+  assert.equal(normalizeRequestInfo('worker', 'philippines', {}).error, 'phone_required');
+  assert.equal(normalizeRequestInfo('worker', 'philippines', { phone: 'x' }).error, 'phone_invalid');
+  assert.deepEqual(normalizeRequestInfo('worker', 'philippines', { phone: '0917 123 4567' }),
+    { value: { phone: '0917 123 4567', newAgency: null } });
+  assert.deepEqual(normalizeRequestInfo('employer', 'taiwan', {}), { value: null });
+  assert.deepEqual(normalizeRequestInfo('employer', 'taiwan', { phone: '02-2345-6789' }),
+    { value: { phone: '02-2345-6789', newAgency: null } });
+  assert.deepEqual(normalizeRequestInfo('training_center', 'taiwan', { phone: 'x' }), { value: null });
 });
 
 test('仲介申請一定要有聯絡電話，格式要正確', () => {
@@ -52,9 +59,9 @@ test('今天要推與工作摘要合併成一個分頁', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(!portal.includes("['home','工作摘要'"));
   assert.ok(!portal.includes("activeWorkspaceTab==='home'"));
-  assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'[^]*?<MemberRoleHome[^]*?<WorkspaceStart/);
+  assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'[^]*?<MemberRoleHome[^]*?<HrWorkerHomeCards/);
   // 雇主三併一：摘要卡（需求媒合進度＋下一步提示）＋下方需求清單，不再另疊下一步卡
-  assert.match(portal, /activeWorkspaceTab==='matching'&&data\.role==='employer'&&!isEmployerSubPage&&<MemberRoleHome/);
+  assert.match(portal, /activeWorkspaceTab==='matching'&&data\.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome/);
   assert.ok(!/data\.role==='employer'[^]*?<WorkspaceStart/.test(portal.split("activeWorkspaceTab==='matching'")[1] || ''), '雇主不再另疊下一步卡');
   const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
   assert.match(tabs, /activeTab === 'start' &&[\s\S]*?<HrAgencyToday/);

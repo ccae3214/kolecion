@@ -20,7 +20,7 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const exists = path => existsSync(new URL(`../${path}`, import.meta.url));
 
 test('管理員來源篩選：四面板拆成五個來源；非管理員只剩案件歷程（範圍不變）', () => {
-  assert.deepEqual(ADMIN_ACTIVITY_SOURCES, ['admin', 'agency', 'training', 'employer', 'case']);
+  assert.deepEqual(ADMIN_ACTIVITY_SOURCES, ['admin', 'agency', 'training', 'employer', 'case', 'system']);
   assert.deepEqual(adminActivitySources(true), ADMIN_ACTIVITY_SOURCES);
   assert.deepEqual(adminActivitySources(false), ['case']);
   const admin = read('src/components/HrAdminActivityLog.jsx');

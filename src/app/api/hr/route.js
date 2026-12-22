@@ -7,9 +7,9 @@ import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { inheritTrainingOnCaseCreate } from '@/lib/hr-case-inherit-training';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
-import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
+import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure, queueEventNotice } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
-import { trashMember, restoreTrashedMember } from '@/lib/hr-member-trash';
+import { trashMember, restoreTrashedMember, loadTrainingCenterDeleteBlockers } from '@/lib/hr-member-trash';
 import { canManageStep, canUpdateWorkflow, canTransition, workflowBlockReason, STEP_OWNERS, OWNER_LABELS, WORKFLOW_DENIED_MESSAGES, visibleSteps } from '@/lib/hr-case-flow';
 import { refreshCaseStage as refreshStage } from '@/lib/hr-case-stage';
 import { isWithdrawnRecommendation, CASE_DELETED_MARKER } from '@/lib/hr-candidate-withdrawal';
@@ -35,10 +35,11 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
-import { ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
+import { ensureCaseFeeSchema, ensureDefaultCaseFeesForCase, listMyCaseFees } from '@/lib/hr-case-fees-store';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';
+import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。
 const INTERVIEW_NOTICE_FAIL = {
@@ -56,6 +57,15 @@ import { canReviewWorkerRequests } from '@/lib/hr-agency-worker-requests';
 import { countPendingWorkerRequests } from '@/lib/hr-agency-worker-requests-store';
 import { canReviewEmployerRequests, pendingEmployerRequests, reviewEmployerRequest } from '@/lib/hr-employer-request-review';
 import { dispatchPost } from './_post';
+import { updateCaseStatus } from '@/lib/hr-case-status-store';
+import { picklistWorker, workerViewEmployer, workerViewCase } from '@/lib/hr-payload-whitelist';
+import { validateOrderEdit, ORDER_CAPACITY_ERRORS } from '@/lib/hr-order-capacity';
+import { validateSelfBind, isMemberLanguage } from '@/lib/hr-account-binding';
+import { interviewConflict } from '@/lib/hr-batch-ops';
+import { reviewBatch } from '@/lib/hr-review-batch';
+import { applyBatchSteps, ensurePostArrivalTasks } from '@/lib/hr-batch-steps-store';
+import { interviewTimeText } from '@/lib/hr-interview-time';
+import { consumeHandoff } from '@/lib/hr-line-handoff-store';
 import { EMPLOYER_TYPES, APPLICATION_STEPS, clean, cleanWorkerResumeProfile, persistWorkerPhoto, workerProfileWithReference, validId, employerProfileFromBody, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from './_shared';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -120,7 +130,7 @@ export async function GET() {
         ORDER BY s.created_at DESC, s.id DESC LIMIT 200`),
       load('activity', `SELECT a.*, c.case_number FROM hr_case_activity a JOIN hr_cases c ON c.id=a.case_id WHERE TRUE${scope.where.activity} ORDER BY a.created_at DESC, a.id DESC LIMIT 100`),
       load('agencies', 'SELECT * FROM hr_agencies ORDER BY agency_type,name'),
-      load('members', `SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,
+      load('members', `SELECT m.id,m.email,m.line_user_id,m.display_name,m.role,m.requested_role,m.requested_agency_id,m.requested_info,requested_agency.name AS requested_agency_name,requested_agency.agency_type AS requested_agency_type,m.admin_scope,m.worker_id,m.employer_id,m.agency_id,m.training_center_id,(SELECT tc.display_name FROM hr_members tc WHERE tc.id=m.training_center_id) AS training_center_name,m.active,m.deleted_at,m.created_at,m.last_login_at,
         a.name AS agency_name,a.agency_type,w.name AS worker_name,w.agency_id AS worker_agency_id,worker_agency.name AS worker_agency_name,
         e.name AS employer_name,e.agency_id AS employer_agency_id,employer_agency.name AS employer_agency_name
         FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id
@@ -139,7 +149,7 @@ export async function GET() {
         JOIN hr_cases c ON c.id=k.case_id JOIN hr_workers w ON w.id=c.worker_id
         WHERE TRUE${scope.where.certifications}
         ORDER BY (k.status='obtained'),k.updated_at DESC, k.id`),
-      scope.needsWorkersWithCases ? query('SELECT DISTINCT worker_id FROM hr_cases') : Promise.resolve([]),
+      scope.needsWorkersWithCases ? query("SELECT DISTINCT worker_id FROM hr_cases WHERE status<>'closed'") : Promise.resolve([]),
     ]);
     let employers = allEmployers;
     let workers = allWorkers;
@@ -156,10 +166,11 @@ export async function GET() {
     let trainingRoster = [];
     let trainingCourses = [];
     if (principal.role === 'worker') {
-      cases = allCases.filter(item => Number(item.worker_id) === Number(principal.worker_id));
+      // 工人 payload 白名單（第 11 項）：案件內部備註、雇主電話地址不下工人端。
+      cases = allCases.filter(item => Number(item.worker_id) === Number(principal.worker_id)).map(workerViewCase);
       const employerIds = new Set(cases.map(item => Number(item.employer_id)));
       workers = allWorkers.filter(item => Number(item.id) === Number(principal.worker_id));
-      employers = allEmployers.filter(item => employerIds.has(Number(item.id)));
+      employers = allEmployers.filter(item => employerIds.has(Number(item.id))).map(workerViewEmployer);
       // 工人報名的訓練班別：訓練／考證／取證日期，以及該班別最新證照批次的辦件日期與狀態。
       try {
         await ensureTrainingCenterSchema();
@@ -199,7 +210,9 @@ export async function GET() {
       const activePhilippinesAgencyIds = new Set(agencies.filter(item=>item.active&&item.agency_type==='philippines'&&certifiedPhilippinesAgencyIdSet.has(Number(item.id))).map(item=>Number(item.id)));
       const workersWithCases = new Set(workerIdsWithCases.map(item=>Number(item.worker_id)));
       employerAvailableWorkers = employerAgencyId ? allWorkers.filter(item=>item.status==='active'&&activePhilippinesAgencyIds.has(Number(item.agency_id))&&!workersWithCases.has(Number(item.id))) : [];
-      workers = allWorkers.filter(item => ownWorkerIds.has(Number(item.id)) || employerCandidateWorkerIds.has(Number(item.id)));
+      // 挑選清單白名單（第 11 項）：未錄用的人選只給媒合欄位，錄用建案後才給完整履歷。
+      workers = allWorkers.filter(item => ownWorkerIds.has(Number(item.id)) || employerCandidateWorkerIds.has(Number(item.id)))
+        .map(item => ownWorkerIds.has(Number(item.id)) ? item : picklistWorker(item));
       employers = allEmployers.filter(item => Number(item.id) === Number(principal.employer_id));
       const relatedAgencyIds = new Set(workers.map(item => Number(item.agency_id)).filter(Boolean));
       employerAvailableWorkers.forEach(item=>{if(item.agency_id)relatedAgencyIds.add(Number(item.agency_id));});
@@ -360,10 +373,13 @@ export async function GET() {
         approvedAtByRequirement.set(key, item.reviewed_at);
       }
     }
-    const orderIssueById = new Map(jobOrders.map(order => [Number(order.id), order.issue_date]));
+    // 工人端 jobOrders/orderCandidates 已清空（不下到工人頁面），但核准函日期
+    // 自動帶入要用它們推導：改用未過濾的 all* 只取自己案件的發文日（第四輪第 4 項，
+    // 以前工人端核准函步驟永遠「尚未開始」、與仲介看到不一致）。
+    const orderIssueById = new Map(allJobOrders.map(order => [Number(order.id), order.issue_date]));
     const approvalDateByCase = new Map();
-    for (const candidate of orderCandidates) {
-      if (!candidate.case_id) continue;
+    for (const candidate of allCandidates) {
+      if (!candidate.case_id || !caseIds.has(Number(candidate.case_id))) continue;
       const issue = orderIssueById.get(Number(candidate.job_order_id));
       if (issue) approvalDateByCase.set(Number(candidate.case_id), issue);
     }
@@ -372,6 +388,14 @@ export async function GET() {
       const key = Number(item.worker_id);
       if (!classesByWorker.has(key)) classesByWorker.set(key, []);
       classesByWorker.get(key).push({ start: item.training_start_date, end: item.training_end_date });
+    }
+    // 工人自己的班別在 trainingCourses（trainingEnrollments 只給管理員／仲介）：
+    // 不補這段，工人端訓練步驟自動帶入是壞的（同上）。
+    if (principal.role === 'worker' && principal.worker_id) {
+      const key = Number(principal.worker_id);
+      if (!classesByWorker.has(key)) {
+        classesByWorker.set(key, trainingCourses.map(item => ({ start: item.training_start_date, end: item.training_end_date })));
+      }
     }
     const applicationSteps = applyAutoToCaseSteps({
       steps: visibleSteps(allApplicationSteps.filter(item => caseIds.has(Number(item.case_id)))),
@@ -389,7 +413,7 @@ export async function GET() {
       pending_documents: requirements.filter(item => item.status === 'submitted').length,
     };
     workers = workers.map(item=>({...item,resume_profile:Object.fromEntries(Object.entries(item.resume_profile||{}).filter(([key])=>key!=='photoDataUrl'))}));
-    employerAvailableWorkers = employerAvailableWorkers.map(item=>({...item,resume_profile:Object.fromEntries(Object.entries(item.resume_profile||{}).filter(([key])=>key!=='photoDataUrl'))}));
+    employerAvailableWorkers = employerAvailableWorkers.map(item=>picklistWorker(item));
     visibleMembers=visibleMembers.filter(member=>{
       const isSystemAdmin = member.admin_scope === 'system' || member.role === 'system_admin';
       if (!isSystemAdmin || isRootAdmin) return true;
@@ -418,7 +442,73 @@ export async function GET() {
       try { pendingWorkerRequests = await countPendingWorkerRequests(pool, Number(principal.agency_id)); }
       catch (error) { console.error('hr_worker_request_count_failed', error?.code || 'error'); }
     }
-    return NextResponse.json({ agencyProfileGaps, pendingWorkerRequests, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions, applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: session.user.email || 'LINE 登入' } });
+    // 工人首頁補齊（第四輪第 4、9、13 項）：面試常駐卡、自己應付費用與付過清單、
+    // 同意書待簽、學習落後。雇主同樣拿自己應付費用＋付過清單（含訂金）。
+    // 每一塊獨立 try：單一資料表未建不擋整個首頁。
+    let workerInterviews = [];
+    let myFees = [];
+    let myPayments = [];
+    let consentPending = false;
+    let learningLagging = false;
+    if (principal.role === 'worker' && principal.worker_id) {
+      try {
+        workerInterviews = await query(`SELECT cand.id,cand.status,cand.interview_at,o.job_type,e.name AS employer_name
+          FROM hr_job_order_candidates cand
+          JOIN hr_job_order_routes r ON r.id=cand.route_id
+          JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+          JOIN hr_job_orders o ON o.id=oa.job_order_id
+          JOIN hr_employers e ON e.id=o.employer_id
+          WHERE cand.worker_id=$1 AND (cand.status='scheduled' OR cand.interview_at IS NOT NULL)
+          ORDER BY cand.interview_at DESC NULLS LAST, cand.id DESC LIMIT 5`, [principal.worker_id]);
+        // 管理員手動面試通知的的方式／地點／備註存在收件匣 payload，併進常駐卡。
+        const notice = await query(`SELECT payload FROM hr_inbox_notifications
+          WHERE member_id=$1 AND kind='interview' ORDER BY id DESC LIMIT 1`, [principal.id]).catch(() => []);
+        const payload = notice?.[0]?.payload;
+        if (payload?.interviewAt && !workerInterviews.some(row => row.interview_at && new Date(row.interview_at).getTime() === new Date(payload.interviewAt).getTime())) {
+          workerInterviews = [{ id: 'notice', status: 'scheduled', interview_at: payload.interviewAt, job_type: '', employer_name: '',
+            method: payload.method || '', location: payload.location || '', note: payload.note || '' }, ...workerInterviews];
+        } else if (payload && workerInterviews.length) {
+          workerInterviews = workerInterviews.map((row, index) => index === 0
+            ? { ...row, method: payload.method || '', location: payload.location || '', note: payload.note || '' } : row);
+        }
+      } catch (error) { console.error('hr_worker_interviews_load_failed', error?.code || 'error'); }
+      if (trainingCourses.length) {
+        try {
+          const signed = await query(`SELECT 1 FROM hr_worker_consents WHERE worker_id=$1 AND form_code=$2 AND form_version=$3 LIMIT 1`,
+            [principal.worker_id, CONSENT_FORM_CODE, CONSENT_FORM_VERSION]);
+          consentPending = !signed.length;
+        } catch { consentPending = false; }
+        // 落後：已繳費、已開班未結訓、最近學習活動 ≥7 天前（或從未學習且開班 ≥7 天）。
+        const today = taipeiToday();
+        const activePaid = trainingCourses.some(course => course.payment_status === 'paid'
+          && course.training_start_date && course.training_start_date <= today
+          && (!course.training_end_date || course.training_end_date >= today));
+        if (activePaid) {
+          try {
+            const activityRows = await query(`SELECT MAX(at) AS last_at FROM (
+                SELECT MAX(updated_at) AS at FROM hr_tc_unit_progress WHERE worker_id=$1
+                UNION ALL SELECT MAX(created_at) FROM hr_tc_quiz_results WHERE worker_id=$1
+                UNION ALL SELECT MAX(updated_at) FROM hr_flashcard_progress WHERE worker_id=$1
+              ) x`, [principal.worker_id]);
+            const lastAt = activityRows?.[0]?.last_at;
+            const startedDaysAgo = Math.max(...trainingCourses
+              .filter(course => course.training_start_date && course.training_start_date <= today)
+              .map(course => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${course.training_start_date}T00:00:00Z`)) / 86400000)), 0);
+            learningLagging = lastAt
+              ? Date.now() - new Date(lastAt).getTime() >= 7 * 86400000
+              : startedDaysAgo >= 7;
+          } catch { learningLagging = false; }
+        }
+      }
+    }
+    if (principal.role === 'worker' || principal.role === 'employer') {
+      try {
+        await ensureCaseFeeSchema(pool);
+        const mine = await listMyCaseFees(pool, principal);
+        if (mine.status === 200) { myFees = mine.body.fees; myPayments = mine.body.payments; }
+      } catch (error) { console.error('hr_my_fees_load_failed', error?.code || 'error'); }
+    }
+    return NextResponse.json({ agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions, applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
   } catch (error) {
     console.error('hr_management_read_failed', error?.code || error?.name || 'Error', error?.message || '');
     return NextResponse.json({ error: '無法讀取人力仲介資料。請確認 PostgreSQL 已啟動。' }, { status: 503 });
@@ -453,6 +543,14 @@ async function handlePost(request) {
   }
 }
 
+// 需求單已錄用人數（名額驗證用，第 11 項）。
+async function orderHiredCount(run, orderId) {
+  const rows = await run(`SELECT count(*)::int AS n FROM hr_job_order_candidates c
+    JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+    WHERE oa.job_order_id=$1 AND c.status='passed'`, [orderId]);
+  return Number(rows?.[0]?.n || 0);
+}
+
 async function handlePatch(request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
@@ -477,16 +575,83 @@ async function handlePatch(request) {
       }
       return NextResponse.json(result.body, { status: result.status });
     }
+    // 批次文件審核（第 10 項）：後端單交易＋批次退回，前端 4 處共用。
+    if (body.type === 'review-batch') {
+      const result = await reviewBatch(pool, principal, body, actor, {
+        ensureTrainingCenterSchema, notifyAfterDocumentReview, refreshWorkerCases,
+      });
+      return NextResponse.json(result.body, { status: result.status });
+    }
+    // 跨案件批次步驟（第 10 項）：整班 OEC／整批入境登錄。
+    if (body.type === 'application-steps-batch') {
+      const result = await applyBatchSteps(pool, principal, body, actor, {
+        refreshWorkerCases,
+        notifyEntry: notice => queueEventNotice(notice.stepKey === 'actual_entry' ? 'actual_entry' : 'expected_entry', {
+          workerId: notice.workerId, employerId: notice.employerId, twAgencyId: notice.twAgencyId, phAgencyId: notice.phAgencyId,
+          excludeMemberId: principal.id || null, ref: `case:${notice.caseId}:${notice.stepKey}:${notice.when}`,
+          detail: { who: notice.who, employer: notice.employer, when: notice.when },
+        }),
+      });
+      return NextResponse.json(result.body, { status: result.status });
+    }
+    // 自助綁定第二種登入方式（第 8 項）：我的資料補 email＋密碼；LINE 綁定走交接流程。
+    if (body.type === 'member-self-bind') {
+      if (!principal.id) return NextResponse.json({ error: '此帳號無法自助綁定，請聯絡管理員。' }, { status: 400 });
+      const current = (await query('SELECT email,line_user_id,password_hash FROM hr_members WHERE id=$1', [principal.id]))[0];
+      if (!current) return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
+      const checked = validateSelfBind(
+        { email: current.email, lineUserId: current.line_user_id, hasPassword: !!current.password_hash }, body);
+      if (checked.error) return NextResponse.json({ error: checked.error }, { status: 400 });
+      if (checked.email && (await query('SELECT id FROM hr_members WHERE lower(email)=lower($1) AND id<>$2 LIMIT 1', [checked.email, principal.id])).length) {
+        return NextResponse.json({ error: '這個 Email 已屬於另一個會員，請改用不同的 Email 或聯絡管理員。' }, { status: 409 });
+      }
+      const passwordHash = checked.password ? await hashPassword(checked.password) : null;
+      const saved = await query(`UPDATE hr_members SET email=COALESCE($2,email),
+        password_hash=COALESCE($3,password_hash),updated_at=NOW() WHERE id=$1
+        RETURNING id,email,line_user_id`, [principal.id, checked.email || null, passwordHash]);
+      return NextResponse.json({ ok: true, email: saved[0].email, hasLine: !!saved[0].line_user_id, hasPassword: !!passwordHash || !!current.password_hash });
+    }
+    // 自助綁定 LINE（第 8 項）：已登入會員用 LINE 交接確認碼證明 LINE 身分後綁定，
+    // 不接受直接填 LINE User ID（避免冒綁他人帳號）。
+    if (body.type === 'member-self-bind-line') {
+      if (!principal.id) return NextResponse.json({ error: '此帳號無法自助綁定，請聯絡管理員。' }, { status: 400 });
+      const current = (await query('SELECT line_user_id FROM hr_members WHERE id=$1', [principal.id]))[0];
+      if (!current) return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
+      if (current.line_user_id) return NextResponse.json({ error: '此帳號已綁定 LINE，如需更換請聯絡管理員。' }, { status: 409 });
+      const identity = await consumeHandoff({ state: String(body.state || ''), secret: String(body.secret || ''), code: String(body.code || '').replace(/\s+/g, '') });
+      if (!identity?.lineUserId) return NextResponse.json({ error: 'LINE 驗證失敗或確認碼不正確，請重新開始綁定。' }, { status: 400 });
+      if ((await query('SELECT id FROM hr_members WHERE line_user_id=$1 AND id<>$2 LIMIT 1', [identity.lineUserId, principal.id])).length) {
+        return NextResponse.json({ error: '這個 LINE 帳號已綁定其他會員，請聯絡管理員協助合併。' }, { status: 409 });
+      }
+      await query('UPDATE hr_members SET line_user_id=$2,updated_at=NOW() WHERE id=$1 AND line_user_id IS NULL', [principal.id, identity.lineUserId]);
+      return NextResponse.json({ ok: true, hasLine: true });
+    }
+    // 語言偏好存 member（第 8 項）：跨裝置一致。
+    if (body.type === 'member-language') {
+      if (!principal.id) return NextResponse.json({ error: '此帳號無法儲存語言偏好。' }, { status: 400 });
+      if (!isMemberLanguage(body.language)) return NextResponse.json({ error: '語言設定不正確。' }, { status: 400 });
+      await query('UPDATE hr_members SET preferred_language=$2,updated_at=NOW() WHERE id=$1', [principal.id, body.language]);
+      return NextResponse.json({ ok: true, language: body.language });
+    }
     if(body.type==='job-order-admin-status'&&principal.role==='admin'){
       if(!validId(id)||!['open','filled','cancelled'].includes(body.status))return NextResponse.json({error:'媒合需求狀態不正確。'},{status:400});
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
+        const before=await client.query(`SELECT o.status,o.headcount,o.employer_id,e.name AS employer_name,e.agency_id AS tw_agency_id
+          FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1 FOR UPDATE OF o`,[id]);
+        if(!before.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到媒合需求單。'},{status:404});}
+        // 名額與狀態驗證（第 11 項）：已額滿不可改回 open 繼續挑人（先調高名額才可重開）。
+        const capacityError=validateOrderEdit({currentStatus:before.rows[0].status,nextStatus:body.status,headcount:before.rows[0].headcount,hiredCount:await orderHiredCount(async(sql,params)=>(await client.query(sql,params)).rows,id)});
+        if(capacityError){await client.query('ROLLBACK');return NextResponse.json({error:capacityError},{status:409});}
         const changed=await client.query('UPDATE hr_job_orders SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *',[id,body.status]);
-        if(!changed.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到媒合需求單。'},{status:404});}
         // 管理者取消需求單：連動結案這張單錄用建立的案件，避免雇主案件還掛著進行中。
-        if(body.status==='cancelled')await closeCasesForCancelledOrder(client,id);
+        let closedCaseIds=[];
+        if(body.status==='cancelled')closedCaseIds=await closeCasesForCancelledOrder(client,id);
         await client.query('COMMIT');
+        if(body.status==='cancelled'&&before.rows[0].status!=='cancelled')queueEventNotice('order_cancelled',{
+          employerId:before.rows[0].employer_id,twAgencyId:before.rows[0].tw_agency_id,excludeMemberId:principal.id||null,
+          ref:`order:${id}:cancelled`,detail:{orderId:id,employer:before.rows[0].employer_name,caseClosed:closedCaseIds.length>0}});
         return NextResponse.json(changed.rows[0]);
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
@@ -505,12 +670,19 @@ async function handlePatch(request) {
           const broker=await client.query("SELECT id FROM hr_members WHERE id=$1 AND role='agency' AND agency_id=$2 AND active=TRUE",[brokerMemberId,order.rows[0].agency_id]);
           if(!broker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'指定業務必須是雇主所屬仲介的有效會員。'},{status:400});}
         }
+        // 名額與狀態驗證（第 11 項）：headcount 不得小於已錄用、已額滿不可改回 open。
+        const capacityError=validateOrderEdit({currentStatus:order.rows[0].status,nextStatus:body.status??order.rows[0].status,headcount:v.headcount,hiredCount:await orderHiredCount(async(sql,params)=>(await client.query(sql,params)).rows,id)});
+        if(capacityError){await client.query('ROLLBACK');return NextResponse.json({error:capacityError},{status:409});}
         const updated=await client.query('UPDATE hr_job_orders SET job_type=$2,headcount=$3,description=$4,expected_start_date=$5,monthly_salary=$6,care_recipient=$7::jsonb,work_months=$8,work_days=$9,issue_date=$10,status=COALESCE($11,status),updated_at=NOW() WHERE id=$1 RETURNING *',[id,v.jobType,v.headcount,v.description,v.expectedStartDate,v.salary,JSON.stringify(v.care),v.work.months,v.work.days,v.issue,body.status??null]);
         if(body.brokerMemberId!==undefined)await client.query('UPDATE hr_job_order_agencies SET broker_member_id=$3 WHERE job_order_id=$1 AND taiwan_agency_id=$2',[id,order.rows[0].agency_id,brokerMemberId]);
         // 核准函日期單一來源：需求單發文日同步到進度步驟與雇主文件。
         await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:id,date:v.issue,actor});
-        if(body.status==='cancelled')await closeCasesForCancelledOrder(client,id);
+        let closedCaseIds=[];
+        if(body.status==='cancelled')closedCaseIds=await closeCasesForCancelledOrder(client,id);
         await client.query('COMMIT');
+        if(body.status==='cancelled'&&order.rows[0].status!=='cancelled')queueEventNotice('order_cancelled',{
+          employerId:updated.rows[0].employer_id,twAgencyId:order.rows[0].agency_id,excludeMemberId:principal.id||null,
+          ref:`order:${id}:cancelled`,detail:{orderId:id,employer:order.rows[0].employer_name,caseClosed:closedCaseIds.length>0}});
         return NextResponse.json(updated.rows[0]);
       }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
     }
@@ -529,6 +701,7 @@ async function handlePatch(request) {
         if(!order.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此需求單。'},{status:404});}
         if(!canActOnOrder(principal,{employerId:order.rows[0].employer_id,employerAgencyId:order.rows[0].agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_ASSIST_FORBIDDEN},{status:403});}
         if(order.rows[0].status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已確認或結束，無法修改。'},{status:409});}
+        if(headcount<await orderHiredCount(async(sql,params)=>(await client.query(sql,params)).rows,orderId)){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_CAPACITY_ERRORS.headcountBelowHired},{status:409});}
         const activity=await client.query(`SELECT
           EXISTS(SELECT 1 FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1) AS has_routes,
           EXISTS(SELECT 1 FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1) AS has_candidates`,[orderId]);
@@ -548,16 +721,48 @@ async function handlePatch(request) {
     }
     if (body.type === 'job-order-candidate-deposit') {
       const result = await recordCandidateDeposit(pool, principal, body, actor);
+      if (result.status === 200 && result.body.closed) {
+        const info = (await query(`SELECT o.employer_id,w.name AS worker_name FROM hr_job_order_candidates c
+          JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+          JOIN hr_job_orders o ON o.id=oa.job_order_id JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [Number(body.candidateId)]))[0];
+        if (info) queueEventNotice('deposit_recorded', { employerId: info.employer_id, excludeMemberId: principal.id || null,
+          ref: `candidate:${body.candidateId}:deposit`, detail: { who: info.worker_name, amount: result.body.deposit_amount ? `NT$${Number(result.body.deposit_amount).toLocaleString('en-US')}` : '' } });
+      }
       return NextResponse.json(result.body, { status: result.status });
     }
     if (body.type === 'job-order-employer-cancel' || body.type === 'job-order-employer-withdraw') {
       if (!isOrderActor(principal)) return NextResponse.json({ error: ORDER_ASSIST_FORBIDDEN }, { status: 403 });
       const actorPrincipal = { ...principal, name: principal.name || session.user.name || '' };
       const result = body.type === 'job-order-employer-cancel' ? await cancelOrder(pool, actorPrincipal, body) : await withdrawCandidate(pool, actorPrincipal, body);
+      if (result.status === 200 && body.type === 'job-order-employer-cancel') {
+        const info = (await query(`SELECT o.employer_id,e.name AS employer_name,e.agency_id AS tw_agency_id FROM hr_job_orders o
+          JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1`, [Number(body.orderId)]))[0];
+        if (info) queueEventNotice('order_cancelled', { employerId: info.employer_id, twAgencyId: info.tw_agency_id,
+          excludeMemberId: principal.id || null, ref: `order:${body.orderId}:cancelled`,
+          detail: { orderId: body.orderId, employer: info.employer_name } });
+      }
+      if (result.status === 200 && body.type === 'job-order-employer-withdraw') {
+        const info = (await query(`SELECT c.worker_id,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id
+          FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id
+          JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id
+          JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [Number(body.candidateId)]))[0];
+        if (info) queueEventNotice('candidate_withdrawn', { workerId: info.worker_id, employerId: info.employer_id,
+          twAgencyId: info.taiwan_agency_id, phAgencyId: info.ph_agency_id, excludeMemberId: principal.id || null,
+          ref: `candidate:${body.candidateId}:withdrawn`, detail: { orderId: info.job_order_id, who: info.worker_name } });
+      }
       return NextResponse.json(result.body, { status: result.status });
     }
     if (body.type === 'job-order-candidate-withdraw') {
       const result = await withdrawRecommendation(pool, principal, body.candidateId);
+      if (result.status === 200) {
+        const info = (await query(`SELECT c.worker_id,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id
+          FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id
+          JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id
+          JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [Number(body.candidateId)]))[0];
+        if (info) queueEventNotice('candidate_withdrawn', { workerId: info.worker_id, employerId: info.employer_id,
+          twAgencyId: info.taiwan_agency_id, phAgencyId: info.ph_agency_id, excludeMemberId: principal.id || null,
+          ref: `candidate:${body.candidateId}:withdrawn`, detail: { orderId: info.job_order_id, who: info.worker_name } });
+      }
       return NextResponse.json(result.body, { status: result.status });
     }
     if (body.type === 'worker-interview-notice') {
@@ -596,7 +801,7 @@ async function handlePatch(request) {
       if(!interviewAt.ok)return NextResponse.json({error:'面試時間格式不正確。'},{status:400});
       const client=await pool.connect();
       try { await client.query('BEGIN');
-        const candidate=await client.query(`SELECT c.*,r.id route_id,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,o.job_type,o.expected_start_date,o.headcount,o.status AS order_status,e.agency_id AS employer_agency_id FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id JOIN hr_employers e ON e.id=o.employer_id WHERE c.id=$1 FOR UPDATE OF c,o`,[candidateId]);
+        const candidate=await client.query(`SELECT c.*,r.id route_id,r.philippines_agency_id,oa.job_order_id,oa.taiwan_agency_id,o.employer_id,o.job_type,o.expected_start_date,o.headcount,o.status AS order_status,e.agency_id AS employer_agency_id,e.name AS employer_name,w.name AS worker_name FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id JOIN hr_employers e ON e.id=o.employer_id JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1 FOR UPDATE OF c,o`,[candidateId]);
         if(!candidate.rowCount||!canActOnOrder(principal,{employerId:candidate.rows[0].employer_id,employerAgencyId:candidate.rows[0].employer_agency_id,taiwanAgencyId:candidate.rows[0].taiwan_agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:'找不到此工作需求的人選。'},{status:404});}
         const item=candidate.rows[0];let caseId=item.case_id;let createdCaseNumber=null;
         if(item.order_status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已額滿或取消，無法更新面試或錄用。'},{status:409});}
@@ -608,6 +813,15 @@ async function handlePatch(request) {
         if(isWithdrawnRecommendation(item)){
           await client.query('ROLLBACK');
           return NextResponse.json({error:'此指定已撤回，無法安排面試或錄用。'},{status:409});
+        }
+        // 面試撞期檢查（第 10 項）：同一位工人 1 小時內已有另一場面試就擋下。
+        if(status==='scheduled'&&interviewAt.value){
+          const others=await client.query(`SELECT c.id,c.worker_id,c.interview_at FROM hr_job_order_candidates c
+            WHERE c.worker_id=$1 AND c.id<>$2 AND c.status='scheduled' AND c.interview_at IS NOT NULL`,[item.worker_id,candidateId]);
+          if(interviewConflict(others.rows,{candidateId,workerId:item.worker_id,interviewAt:interviewAt.value})){
+            await client.query('ROLLBACK');
+            return NextResponse.json({error:'這位工作者在此時間附近已有另一場面試，請改其他時間。'},{status:409});
+          }
         }
         if(status==='passed'&&!caseId){
           const count=await client.query("SELECT count(*)::int n FROM hr_job_order_candidates WHERE status='passed' AND route_id IN (SELECT r.id FROM hr_job_order_routes r JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1)",[item.job_order_id]);
@@ -639,6 +853,14 @@ async function handlePatch(request) {
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);
         if(status==='passed') await client.query("UPDATE hr_job_orders SET status=CASE WHEN (SELECT count(*) FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND c.status='passed') >= headcount THEN 'filled' ELSE status END,updated_at=NOW() WHERE id=$1",[item.job_order_id]);
         await client.query('COMMIT');
+        // 面試／錄用通知（第 7 項）：安排、改期、未錄用通知工人＋菲仲；錄用通知四方。
+        {
+          const when=interviewTimeText(updated.rows[0].interview_at||interviewAt.value);
+          const base={workerId:item.worker_id,employerId:item.employer_id,twAgencyId:item.taiwan_agency_id,phAgencyId:item.philippines_agency_id,excludeMemberId:principal.id||null};
+          if(status==='scheduled')queueEventNotice(item.interview_at?'interview_rescheduled':'interview_scheduled',{...base,ref:`candidate:${candidateId}:interview:${updated.rows[0].interview_at||interviewAt.value}`,detail:{who:item.worker_name,when}});
+          else if(status==='rejected')queueEventNotice('interview_rejected',{...base,ref:`candidate:${candidateId}:rejected:${item.updated_at||''}`,detail:{who:item.worker_name,employer:item.employer_name}});
+          else if(status==='passed')queueEventNotice('hired',{...base,ref:`candidate:${candidateId}:hired`,detail:{who:item.worker_name,employer:item.employer_name,caseNumber:createdCaseNumber||''}});
+        }
         // 錄用時回傳新建立的案件編號，前端用來顯示「已建立案件 HR-…」。
         return NextResponse.json(createdCaseNumber?{...updated.rows[0],case_number:createdCaseNumber}:updated.rows[0]);
       } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
@@ -897,6 +1119,11 @@ async function handlePatch(request) {
         if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});
         prepared.push({stepKey,step,startedOn:entry.startedOn||null,completedOn:entry.completedOn||null,note:clean(entry.note,1000),detail,hasDetail});
       }
+      // 入境登錄通知（第 7 項）與在台待辦（第 10 項）：先記舊值，日期有變才通知。
+      const entryBefore={};
+      for (const key of ['expected_entry','actual_entry']) {
+        entryBefore[key]=(await query('SELECT completed_on FROM hr_application_steps WHERE case_id=$1 AND step_key=$2',[caseId,key]))[0]?.completed_on||null;
+      }
       const savedRows=[];
       for (const item of prepared) {
         const saved=await query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
@@ -925,6 +1152,17 @@ async function handlePatch(request) {
       }
       if (workerCases[0]?.worker_id) await refreshWorkerCases(workerCases[0].worker_id);
       else await refreshCaseStage(caseId);
+      for (const item of prepared) {
+        if (!['expected_entry','actual_entry'].includes(item.stepKey) || !item.completedOn) continue;
+        const beforeDate=entryBefore[item.stepKey]?String(entryBefore[item.stepKey]).slice(0,10):null;
+        if (item.stepKey==='actual_entry') await ensurePostArrivalTasks(pool,caseId,item.completedOn).catch(error=>console.error('hr_post_arrival_tasks_failed',error?.code||'Error'));
+        if (beforeDate===item.completedOn) continue;
+        const info=(await query(`SELECT c.worker_id,c.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id,e.name AS employer_name,${caseTaiwanAgencySql()} AS tw_agency_id
+          FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`,[caseId]))[0];
+        if (info) queueEventNotice(item.stepKey,{workerId:info.worker_id,employerId:info.employer_id,twAgencyId:info.tw_agency_id,phAgencyId:info.ph_agency_id,
+          excludeMemberId:principal.id||null,ref:`case:${caseId}:${item.stepKey}:${item.completedOn}`,
+          detail:{who:info.worker_name,employer:info.employer_name,when:item.completedOn}});
+      }
       return NextResponse.json(body.type==='application-steps'?{ok:true,updated:savedRows.length,steps:savedRows}:savedRows[0]);
     }
     if (body.type === 'agency') {
@@ -1053,7 +1291,7 @@ async function handlePatch(request) {
               return NextResponse.json({ error: role === 'worker' ? '工作者必須指派給菲律賓仲介。' : '雇主必須指派給台灣仲介。' }, { status: 400 });
             }
           }
-          const member = await client.query('SELECT id,role,worker_id,employer_id,last_worker_id,last_employer_id,agency_id,training_center_id,admin_scope,display_name,line_user_id,email FROM hr_members WHERE id=$1 FOR UPDATE', [id]);
+          const member = await client.query('SELECT id,role,worker_id,employer_id,last_worker_id,last_employer_id,agency_id,training_center_id,admin_scope,display_name,line_user_id,email,requested_info FROM hr_members WHERE id=$1 FOR UPDATE', [id]);
           if (!member.rowCount) {
             await client.query('ROLLBACK');
             return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
@@ -1102,11 +1340,30 @@ async function handlePatch(request) {
             }
           }
           let workerId = null, employerId = null, memberAgencyId = null;
+          // 審核綁定既有 worker（第 8 項）：管理員選同仲介未綁定候選，避免帳號與資料列分裂。
+          const bindWorkerId = role === 'worker' && body.bindWorkerId ? Number(body.bindWorkerId) : null;
+          if (bindWorkerId !== null && !validId(bindWorkerId)) {
+            await client.query('ROLLBACK');
+            return NextResponse.json({ error: '綁定工作者資料不正確。' }, { status: 400 });
+          }
           // 工作者／雇主資料是「會員的身分」，不是每次變更類型就新增一筆：
           // 優先重用目前綁定的資料，其次是會員先前離開此類型時記住的資料，都沒有才新建。
           // 離開類型時資料列不刪除（保留文件與案件），但會停用，避免出現在可媒合的名單中。
           if (role === 'worker') {
-            const reusableWorkerId = current.worker_id || current.last_worker_id || null;
+            if (bindWorkerId) {
+              const bound = await client.query(`UPDATE hr_workers SET agency_id=$2,status='active',updated_at=NOW()
+                WHERE id=$1 AND agency_id=$2 AND NOT EXISTS(SELECT 1 FROM hr_members o WHERE o.worker_id=hr_workers.id AND o.id<>$3)
+                RETURNING id`, [bindWorkerId, agencyId, id]);
+              if (!bound.rowCount) {
+                await client.query('ROLLBACK');
+                return NextResponse.json({ error: '所選工作者不在此仲介或已被其他帳號綁定，請重新整理後再選。' }, { status: 409 });
+              }
+              workerId = bound.rows[0].id;
+              // 申請表電話與既有資料比對只供提示；綁定後把申請電話補進空白的 worker 電話。
+              const requestPhone = readRequestInfo(current.requested_info)?.phone || '';
+              if (requestPhone) await client.query("UPDATE hr_workers SET phone=$2,updated_at=NOW() WHERE id=$1 AND COALESCE(phone,'')=''", [workerId, requestPhone]);
+            }
+            const reusableWorkerId = workerId ? null : (current.worker_id || current.last_worker_id || null);
             if (reusableWorkerId) {
               const updated = await client.query("UPDATE hr_workers SET agency_id=$2,status='active',updated_at=NOW() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM hr_members o WHERE o.worker_id=hr_workers.id AND o.id<>$3) RETURNING id", [reusableWorkerId,agencyId,id]);
               workerId = updated.rows[0]?.id || null;
@@ -1289,6 +1546,14 @@ async function handlePatch(request) {
         throw error;
       } finally { client.release(); }
     }
+    if (body.type === 'case-status') {
+      // 案件狀態下拉（代入工作區與成員端共用）：只改狀態，管理員代入以 agencyId 標明代辦機構。
+      const result = await updateCaseStatus(query, principal, body);
+      if (result.status >= 400) return NextResponse.json(result.body, { status: result.status });
+      await recordActivity(result.body.id, actor, '更新案件', `狀態：${result.body.caseStatus}`);
+      await refreshCaseStage(result.body.id);
+      return NextResponse.json(result.body);
+    }
     if (!validId(body.id)) return NextResponse.json({ error: '資料編號不正確。' }, { status: 400 });
     if (body.type === 'case') {
       if (principal.role !== 'admin' && (principal.role !== 'agency' || principal.agency_type !== 'taiwan')) return NextResponse.json({ error: '案件狀態由台灣仲介或管理者管理。' }, { status: 403 });
@@ -1310,11 +1575,20 @@ async function handlePatch(request) {
           WHERE m.id=$1 AND m.role='agency' AND m.active=TRUE AND ($3::text='admin' OR m.agency_id=$4)`,[assignedMemberId,id,principal.role,principal.agency_id||null]);
         if(!validAssignee.length)return NextResponse.json({error:'請選擇該雇主所屬台灣仲介的有效會員。'},{status:400});
       }
+      const beforeCase=(await query(`SELECT c.status,c.worker_id,c.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id,e.name AS employer_name,${caseTaiwanAgencySql()} AS tw_agency_id
+        FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`,[id]))[0];
       const result = principal.role === 'admin'
-        ? await query(`UPDATE hr_cases SET status=$2,assigned_member_id=CASE WHEN $3 THEN $4 ELSE assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW() WHERE id=$1 RETURNING id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000)])
-        : await query(`UPDATE hr_cases c SET status=$2,assigned_member_id=CASE WHEN $3 THEN $4 ELSE c.assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW()
+        ? await query(`UPDATE hr_cases SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW() WHERE id=$1 RETURNING id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000)])
+        : await query(`UPDATE hr_cases c SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(c.closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE c.assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW()
             FROM hr_employers e WHERE c.id=$1 AND e.id=c.employer_id AND ${caseTaiwanAgencySql()}=$7 RETURNING c.id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000),principal.agency_id]);
       if (!result.length) return NextResponse.json({ error: '找不到案件。' }, { status: 404 });
+      // 案件暫停／結案通知（第 7 項）：狀態真的改變才發。
+      if (beforeCase && beforeCase.status!==status && ['on_hold','closed'].includes(status)) {
+        queueEventNotice(status==='closed'?'case_closed':'case_on_hold',{
+          workerId:beforeCase.worker_id,employerId:beforeCase.employer_id,twAgencyId:beforeCase.tw_agency_id,phAgencyId:beforeCase.ph_agency_id,
+          excludeMemberId:principal.id||null,ref:`case:${id}:${status}`,
+          detail:{who:beforeCase.worker_name,employer:beforeCase.employer_name}});
+      }
       await recordActivity(id, actor, '更新案件', `狀態：${status}`);
       await refreshCaseStage(id);
       return NextResponse.json((await query('SELECT * FROM hr_cases WHERE id=$1',[id]))[0]);
@@ -1396,7 +1670,7 @@ async function handleDelete(request) {
       const client=await pool.connect();
       try{
         await client.query('BEGIN');
-        const member=await client.query('SELECT id,email,line_user_id,role,admin_scope,worker_id,employer_id,deleted_at FROM hr_members WHERE id=$1 FOR UPDATE',[id]);
+        const member=await client.query('SELECT id,email,line_user_id,role,admin_scope,worker_id,employer_id,training_center_id,deleted_at FROM hr_members WHERE id=$1 FOR UPDATE',[id]);
         if(!member.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'找不到會員帳號。'},{status:404});}
         const target=member.rows[0];
         const isSystemTarget = target.admin_scope==='system' || target.role==='system_admin';
@@ -1416,6 +1690,11 @@ async function handleDelete(request) {
           return NextResponse.json({ok:true,trashed:true});
         }
         if(target.role&&!target.deleted_at){await client.query('ROLLBACK');return NextResponse.json({error:'請先將會員帳號移到「已刪除帳號」，再從那裡永久刪除。'},{status:409});}
+        // 訓練中心主帳號：還有課程／班別／聊天室等中心資料就不能永久刪除（會連帶刪掉整個中心，比照刪仲介機構）。
+        if(target.role==='training_center'&&!target.training_center_id){
+          const blockers=await loadTrainingCenterDeleteBlockers(client,id);
+          if(blockers.length){await client.query('ROLLBACK');return NextResponse.json({error:`此訓練中心還有${blockers.join('、')}，請先移轉或刪除後再永久刪除帳號；若只是暫停使用，請改用「停用」或留在「已刪除帳號」。`},{status:409});}
+        }
         // 工作者／雇主會員與其資料是一組：沒有案件或需求單牽連時，一併刪除對應的工作者／雇主資料。
         if(target.worker_id){
           const used=(await client.query(`SELECT EXISTS(SELECT 1 FROM hr_cases WHERE worker_id=$1) AS has_cases,

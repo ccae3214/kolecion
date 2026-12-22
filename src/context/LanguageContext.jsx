@@ -36,11 +36,14 @@ export const LanguageProvider = ({ children }) => {
     if (typeof document !== 'undefined') document.documentElement.lang = htmlLangFor(lang);
   }, [lang]);
 
-  const handleSetLang = useCallback((newLang, { persist = true } = {}) => {
+  const handleSetLang = useCallback((newLang, { persist = true, server = true } = {}) => {
     if (!isSupportedLanguage(newLang)) return;
     setLang(newLang);
     if (persist && typeof window !== 'undefined') {
       localStorage.setItem('language', newLang);
+      // 語言偏好存 member 跨裝置（第四輪第 8 項）：未登入／待審核時後端會拒絕，忽略即可。
+      if (server) fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'member-language', language: newLang }) }).catch(() => {});
     }
   }, []);
 

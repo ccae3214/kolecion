@@ -54,10 +54,7 @@ test('第 2 項：最後 window.confirm 與 alert 已清掉，改站內對話框
   assert.ok(!adminWorkspace.includes('window.confirm'));
   assert.match(adminWorkspace, /hrConfirm\(translateHrText\(`確定要移除工作者/);
   assert.ok(adminWorkspace.includes("confirmLabel: translateHrText('移除工作者', lang)"));
-  const contact = await read('src/components/ContactModal.jsx');
-  assert.ok(!/(^|[^.\w])alert\(/.test(contact));
-  assert.match(contact, /formStatus === 'error'/);
-  assert.match(contact, /role="alert"/);
+  // ContactModal 已於第四輪死碼刪減移除（無引用）。
 });
 
 test('第 3 項：管理端訊息橫幅 sticky toast，成功自動收起、錯誤留到關閉', async () => {

@@ -8,6 +8,7 @@ import { deriveTrainingStatus, taipeiToday, TRAINING_STATUS_RANK } from '@/lib/h
 import { entryGateClosedSql } from '@/lib/hr-requirements';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
 import { syncBatchCertificationRecords, syncCavCertificationRecord, projectCertificationRecordsToCases } from '@/lib/hr-certification-record';
+import { recordJobRun } from '@/lib/hr-job-runs-store';
 
 export async function syncTrainingStatuses({ db = pool, today = taipeiToday(), refresh = refreshWorkerCases } = {}) {
   // certified 者平常不掃；但個人紀錄已無 obtained（證據退回／更正撤銷）時要掃進來退狀態。
@@ -17,6 +18,7 @@ export async function syncTrainingStatuses({ db = pool, today = taipeiToday(), r
        OR NOT EXISTS(SELECT 1 FROM hr_tc_certification_records r
          WHERE r.worker_id=en.worker_id AND r.status='obtained')
     ORDER BY en.worker_id`)).rows;
+  let changed = 0;
   for (const { worker_id: workerId } of candidates) {
     const client = await db.connect();
     const run = async (sql, params) => (await client.query(sql, params)).rows;
@@ -64,11 +66,13 @@ export async function syncTrainingStatuses({ db = pool, today = taipeiToday(), r
       }
       await refresh(run, workerId, { openOnly: true });
       await client.query('COMMIT');
+      changed += 1;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
       console.error('hr_training_auto_sync_failed', error?.code || error?.name || 'Error');
     } finally { client.release(); }
   }
+  return { processed: candidates.length, changed };
 }
 
 export function startTrainingStatusJob({ intervalMs = 15 * 60 * 1000, firstDelayMs = 60 * 1000 } = {}) {
@@ -77,7 +81,7 @@ export function startTrainingStatusJob({ intervalMs = 15 * 60 * 1000, firstDelay
   const tick = async () => {
     if (running) return;
     running = true;
-    try { await syncTrainingStatuses(); }
+    try { await recordJobRun('training-status', () => syncTrainingStatuses()); }
     catch (error) { console.error('hr_training_status_job_failed', error?.code || error?.name || 'Error'); }
     finally { running = false; }
   };

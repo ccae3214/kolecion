@@ -129,6 +129,8 @@ export function ensureTrainingCenterSchema() {
       UNIQUE(worker_id, card_id)
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_due ON hr_flashcard_progress(worker_id, next_review_at)');
+    // 行程提醒每 30 分鐘掃全站到期字卡（next_review_at <= NOW()），沒有這個索引是全表掃描。
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_next_review ON hr_flashcard_progress(next_review_at) WHERE next_review_at IS NOT NULL');
     // 字卡雙軌合一：舊 card_id 帶 level 前綴，同一詞多列進度；合併為詞主鍵一列（保留 known/較長間隔）。
     // 水位守衛：只跑一次（新寫入已正規化為詞主鍵，不會再產生前綴列）。
     // DELETE 加 id 決勝：兩列完全相同時保留 id 最小者，否則改名 UPDATE 會撞 UNIQUE。
@@ -201,6 +203,8 @@ export function ensureTrainingCenterSchema() {
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_note TEXT NOT NULL DEFAULT ''");
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_enrollments_worker ON hr_tc_enrollments(worker_id)');
+    // 班級名單／聊天室存取都以 class_id 查報名（第四輪第 6 項補索引）。
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_enrollments_class ON hr_tc_enrollments(class_id, worker_id)');
     // 催促紀錄：訓練中心一鍵推播提醒落後學員（lagging）或催繳學費（tuition）時記一筆，
     // 畫面顯示已催次數與上次催促時間；報名取消時一併刪除。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_nudges (

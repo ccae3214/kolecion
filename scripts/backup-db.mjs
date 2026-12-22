@@ -89,6 +89,7 @@ export async function main(argv = process.argv.slice(2)) {
 
   await mkdir(options.out, { recursive: true });
   const skipped = [];
+  let mainBackupName = '';
   for (const database of databases) {
     // 第一個是 HR 主資料庫，一定要備份成功；其餘是選填的 DEMO/NOTE，資料庫還沒建立就跳過並提醒，不要讓整個備份中斷。
     if (database !== db && databaseExists(compose, user, database) === false) {
@@ -105,6 +106,7 @@ export async function main(argv = process.argv.slice(2)) {
       if (size === 0) throw new Error('備份檔是空的，備份失敗。');
       await runWithFileInput([...compose, 'exec', '-T', 'postgres', 'pg_restore', '--list'], partialPath);
       await rename(partialPath, finalPath);
+      if (database === db) mainBackupName = path.basename(finalPath);
       console.log(`備份完成：${finalPath}（${(size / 1024 / 1024).toFixed(2)} MB）`);
       if (r2Config) {
         const uploaded = await uploadBackupToR2({ file: finalPath, database, config: r2Config });
@@ -124,6 +126,19 @@ export async function main(argv = process.argv.slice(2)) {
       config: r2Config,
     });
     console.log(`加密 .env 已上傳並驗證：${uploaded.key}（${uploaded.size} bytes，SHA-256 ${uploaded.sha256}）`);
+  }
+
+  // 把最後備份時間寫回資料庫，管理員「系統狀態」頁看得到（第四輪第 12 項）。
+  // 寫入失敗只警告，不讓已成功的備份變成失敗。
+  try {
+    const stamp = new Date().toISOString();
+    const sql = `CREATE TABLE IF NOT EXISTS hr_system_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`
+      + ` INSERT INTO hr_system_meta(key,value,detail,updated_at) VALUES('last_backup_at','${stamp}','${mainBackupName}',NOW())`
+      + ` ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, detail=EXCLUDED.detail, updated_at=NOW();`;
+    const recorded = spawnSync(compose[0], [...compose.slice(1), 'exec', '-T', 'postgres', 'psql', '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-Atc', sql], { cwd: root, encoding: 'utf8' });
+    if (recorded.status !== 0) console.warn('備份完成，但最後備份時間寫入資料庫失敗（系統狀態頁會顯示舊時間或未設定）。');
+  } catch {
+    console.warn('備份完成，但最後備份時間寫入資料庫失敗（系統狀態頁會顯示舊時間或未設定）。');
   }
 
   // 新備份確定成功之後，才清掉超過保留份數的舊備份。

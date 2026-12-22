@@ -190,22 +190,27 @@ function walk(dir, out = []) {
   return out;
 }
 
-test('費用資料只出現在管理員專用檔案，不外洩到工人／雇主／其他 API', () => {
+test('費用資料只出現在費用專用檔案；付款人只讀自己應付（第四輪第 13 項）', () => {
   const src = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return src(path);
     return ['.js', '.jsx', '.mjs', '.css'].includes(path.slice(path.lastIndexOf('.'))) ? [path] : [];
   });
   const needle = /case-fee|case_fees|hr_case_fees|HrCaseFees/i;
-  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrCaseFeesAdmin.jsx', 'components/HrCaseFeesAdmin.module.css', 'components/HrCaseFeesMonthly.jsx', 'components/HrManagement.jsx', 'lib/hr-migrations.js', 'app/api/hr/route.js']);
+  const allowed = new Set(['lib/hr-case-fees.js', 'lib/hr-case-fees-store.js', 'app/api/hr/case-fees/route.js', 'components/HrCaseFees.jsx', 'components/HrCaseFeesAdmin.jsx', 'components/HrCaseFeesAdmin.module.css', 'components/HrCaseFeesMonthly.jsx', 'components/HrManagement.jsx', 'components/HrWorkerHomeCards.jsx', 'lib/hr-expiry-reminders-store.js', 'lib/hr-migrations.js', 'app/api/hr/route.js', 'app/api/hr/_post/cases.js']);
   const files = src(SRC).filter(path => needle.test(readFileSync(path, 'utf8'))).map(path => path.slice(SRC.length).replace(/\\/g, '/'));
   for (const f of files) assert.ok(allowed.has(f), 'unexpected file references case fees: ' + f);
   for (const required of ['lib/hr-case-fees-store.js','app/api/hr/case-fees/route.js','components/HrCaseFees.jsx','components/HrCaseFeesAdmin.jsx']) assert.ok(files.includes(required), 'missing: '+required);
 
-  // 錄用建案時可自動建立預設費用（伺服器內部），但 route.js 不可讀取/回傳費用資料。
+  // 錄用建案時自動建立預設費用；首頁只經 listMyCaseFees 讀付款人自己應付，
+  // 不可直接查 hr_case_fees 或用管理員的 listCaseFees。
+  // 錄用／手動建案時可自動建立預設費用（伺服器內部，第四輪第 11 項手動建案共用副作用），但 route.js 不可讀取/回傳費用資料。
   const hrRoute = readFileSync(join(SRC, 'app/api/hr/route.js'), 'utf8');
   assert.match(hrRoute, /ensureDefaultCaseFeesForCase\(client, caseId, actor\)/);
+  assert.match(hrRoute, /listMyCaseFees\(pool, principal\)/);
   assert.doesNotMatch(hrRoute, /listCaseFees|createCaseFees|voidCaseFee|hr_case_fees/);
+  const store = readFileSync(join(SRC, 'lib/hr-case-fees-store.js'), 'utf8');
+  assert.match(store, /f\.payer=\$2/, '付款人查詢必須以 payer=角色過濾');
 
   const mgmt = readFileSync(join(SRC, 'components/HrManagement.jsx'), 'utf8');
   assert.match(mgmt, /<HrCaseFeesAdmin admin=\{data\.role==='admin'\}\/?>/);

@@ -230,7 +230,7 @@ test('案件層 training 步驟自動帶班別日期（applyAutoToCaseSteps）',
 // ---- 接線：建案兩條路、CAV、測驗不及格 ----
 test('接線：建案／錄用繼承、CAV 推進、測驗不及格派複習與通知', async () => {
   const cases = await read('../src/app/api/hr/_post/cases.js');
-  assert.match(cases, /inheritTrainingOnCaseCreate\(pool, \{ caseId: result\[0\]\.id/);
+  assert.match(cases, /inheritTrainingOnCaseCreate\(client, \{ caseId: result\[0\]\.id/);
   const route = await read('../src/app/api/hr/route.js');
   assert.match(route, /inheritTrainingOnCaseCreate\(client,\{caseId,workerId:item\.worker_id\}\)/);
   assert.match(route, /document_name === 'CAV／NC2 TESDA'/);

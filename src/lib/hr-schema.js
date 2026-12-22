@@ -45,6 +45,9 @@ export function ensureSchema() {
     )`);
     await ensureHrIdentitySchema();
     await pool.query('ALTER TABLE hr_cases ADD COLUMN IF NOT EXISTS assigned_member_id BIGINT REFERENCES hr_members(id) ON DELETE SET NULL');
+    // 結案時間：文件下載寬限期（結案後 90 天，見 hr-document-access.js）的起點；舊結案案件以 updated_at 回填。
+    await pool.query('ALTER TABLE hr_cases ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ');
+    await pool.query("UPDATE hr_cases SET closed_at=updated_at WHERE status='closed' AND closed_at IS NULL");
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_job_orders (
       id BIGSERIAL PRIMARY KEY, employer_id BIGINT NOT NULL REFERENCES hr_employers(id),
       job_type TEXT NOT NULL DEFAULT '', headcount INTEGER NOT NULL CHECK(headcount>0),

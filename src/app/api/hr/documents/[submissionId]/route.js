@@ -4,6 +4,8 @@ import pool from '@/lib/db';
 import { auth } from '@/auth';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
+import { ensureSchema } from '@/lib/hr-schema';
+import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from '@/lib/hr-document-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,24 +19,26 @@ export async function GET(request, { params }) {
   const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) return NextResponse.json({ error: '文件加密金鑰尚未設定。' }, { status: 503 });
   try {
+    await ensureSchema();
     await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
-    // 文件屬於工人：本人、所屬菲律賓仲介、管理者可下載；雇主與台灣仲介只能下載已與自己建案的工人的文件（台灣仲介依案件的負責台灣仲介判斷）。
-    const result = await pool.query(`SELECT f.*,s.requirement_id,r.worker_id,w.agency_id AS worker_agency_id,
-      COALESCE(array_agg(DISTINCT c.employer_id) FILTER (WHERE c.id IS NOT NULL),ARRAY[]::bigint[]) AS employer_ids,
-      COALESCE(array_agg(DISTINCT ${caseTaiwanAgencySql()}) FILTER (WHERE c.id IS NOT NULL AND ${caseTaiwanAgencySql()} IS NOT NULL),ARRAY[]::bigint[]) AS case_taiwan_agency_ids
+    // 文件屬於工人：本人、所屬菲律賓仲介、管理者隨時可下載；雇主與案件負責台灣仲介
+    // 只限進行中案件（結案後 90 天寬限期），見 hr-document-access.js。
+    const result = await pool.query(`SELECT f.*,s.requirement_id,r.worker_id,w.agency_id AS worker_agency_id
       FROM hr_document_files f
       JOIN hr_document_submissions s ON s.id=f.submission_id JOIN hr_worker_documents r ON r.id=s.requirement_id
-      JOIN hr_workers w ON w.id=r.worker_id LEFT JOIN hr_cases c ON c.worker_id=w.id LEFT JOIN hr_employers e ON e.id=c.employer_id
-      WHERE f.submission_id=$1 GROUP BY f.submission_id,s.requirement_id,r.worker_id,w.agency_id`, [id]);
+      JOIN hr_workers w ON w.id=r.worker_id
+      WHERE f.submission_id=$1`, [id]);
     if (!result.rowCount) return NextResponse.json({ error: '找不到文件。' }, { status: 404 });
     const file = result.rows[0];
-    const allowed = principal.role === 'admin' ||
-      (principal.role === 'worker' && Number(principal.worker_id) === Number(file.worker_id)) ||
-      (principal.role === 'employer' && file.employer_ids.map(Number).includes(Number(principal.employer_id))) ||
-      (principal.role === 'agency' && (Number(principal.agency_id) === Number(file.worker_agency_id) || file.case_taiwan_agency_ids.map(Number).includes(Number(principal.agency_id))));
-    if (!allowed) return NextResponse.json({ error: '此帳號無權下載這份文件。' }, { status: 403 });
+    const worker = { id: file.worker_id, agency_id: file.worker_agency_id };
+    const cases = (await pool.query(`SELECT c.employer_id,e.agency_id AS employer_agency_id,${caseTaiwanAgencySql()} AS case_taiwan_agency_id,c.status,c.closed_at,c.updated_at
+      FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id WHERE c.worker_id=$1`, [file.worker_id])).rows;
+    if (!canDownloadWorkerDocuments(principal, worker, cases)) {
+      const expired = documentAccessExpired(principal, worker, cases);
+      return NextResponse.json({ error: expired ? DOCUMENT_ACCESS_EXPIRED_MESSAGE : '此帳號無權下載這份文件。' }, { status: 403 });
+    }
     const decipher = createDecipheriv('aes-256-gcm', key, file.iv);
     decipher.setAuthTag(file.auth_tag);
     const data = Buffer.concat([decipher.update(file.encrypted_data),decipher.final()]);

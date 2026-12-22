@@ -49,7 +49,7 @@ async function lookupTarget(type, id) {
       case 'agency': return await one('SELECT name, CASE WHEN active THEN \'active\' ELSE \'inactive\' END AS status FROM hr_agencies WHERE id=$1', [id]);
       case 'member': case 'member-profile': case 'member-admin-scope': case 'member-restore':
         return await one('SELECT display_name AS name, role, admin_scope, CASE WHEN active THEN \'active\' ELSE \'inactive\' END AS status FROM hr_members WHERE id=$1', [id]);
-      case 'case': case 'workflow': case 'application-step': case 'application-steps': return await one('SELECT case_number AS name, status FROM hr_cases WHERE id=$1', [id]);
+      case 'case': case 'case-status': case 'workflow': case 'application-step': case 'application-steps': return await one('SELECT case_number AS name, status FROM hr_cases WHERE id=$1', [id]);
       case 'task': return await one('SELECT t.title AS name, c.case_number FROM hr_case_tasks t JOIN hr_cases c ON c.id=t.case_id WHERE t.id=$1', [id]);
       case 'certification': return await one('SELECT c.case_number AS name FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id WHERE k.id=$1', [id]);
       case 'job-order': case 'job-order-update': case 'job-order-employer-cancel': case 'job-order-admin-update': case 'job-order-admin-status': return await one('SELECT e.name || \'的\' || o.job_type AS name, o.status FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id WHERE o.id=$1', [id]);

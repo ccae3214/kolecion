@@ -14,6 +14,8 @@ async function migrateInboxSchema(db) {
     read_at TIMESTAMPTZ
   )`);
   await db.query('CREATE INDEX IF NOT EXISTS hr_inbox_member ON hr_inbox_notifications(member_id, id DESC)');
+  // 未讀數每次輪詢都算（member_id + read_at IS NULL），partial index 只含未讀列。
+  await db.query('CREATE INDEX IF NOT EXISTS hr_inbox_member_unread ON hr_inbox_notifications(member_id) WHERE read_at IS NULL');
 }
 
 export async function createInboxNotice(db, memberId, kind, payload) {

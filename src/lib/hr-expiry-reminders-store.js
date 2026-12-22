@@ -1,12 +1,15 @@
 // 到期提醒的資料層：讀出工人的體檢過期日／核准函發函日、畫面提醒清單、收件匣＋網頁推播／email 備援（含防重複）與背景排程。
 // 規則與訊息文字在 hr-expiry-reminders.js（純函式）。
-import { query } from '@/lib/db';
+import pool, { query } from '@/lib/db';
 import { buildExpiryReminders, expiryMessage, taipeiToday } from '@/lib/hr-expiry-reminders';
 import { migrateOnce } from './migrate-once.js';
 import { caseTaiwanAgencySql } from './hr-case-agency.js';
 import { POST_ARRIVAL_KINDS, POST_ARRIVAL_STEP_KEYS, buildPostArrivalReminders, postArrivalMessage } from './hr-post-arrival.js';
 import { notifyMembersWeb } from '@/lib/hr-web-notify';
-import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
+import { recordJobRun } from '@/lib/hr-job-runs-store';
+import { sendDueCaseFeeReminders } from './hr-case-fees-store.js';
+import { WORKER_POST_ARRIVAL_KINDS } from './hr-worker-home.js';
+import { sendStalledPushes } from './hr-stalled-push-store.js';
 
 const STEP_KEYS = [...new Set(['medical', 'medical_expiry', 'contract_issue', ...POST_ARRIVAL_STEP_KEYS])];
 
@@ -49,10 +52,11 @@ export async function collectExpiryReminders(run = query, { workerIds = null, ki
   return result.sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
-// 依登入者角色決定畫面上看得到哪些提醒：管理者與仲介看全部；工人只看自己的體檢；其他角色不顯示。
+// 依登入者角色決定畫面上看得到哪些提醒：管理者與仲介看全部；工人看自己的體檢
+// 與入境後在台期限（居留證／健檢／護照，第四輪第 9 項，逾期罰工人本人）；其他角色不顯示。
 export function reminderKindsForRole(role) {
   if (role === 'admin' || role === 'agency') return ['medical', 'medical_recheck', 'contract', ...POST_ARRIVAL_KINDS];
-  if (role === 'worker') return ['medical', 'medical_recheck'];
+  if (role === 'worker') return ['medical', 'medical_recheck', ...WORKER_POST_ARRIVAL_KINDS];
   return null;
 }
 
@@ -76,12 +80,15 @@ export function recipientAgencyIds({ kind, agencyId, taiwanAgencyId }) {
   return ids.filter(Boolean);
 }
 
-// 收件人：體檢 → 工人本人 ＋ 菲律賓仲介成員；合約核准函 → 菲律賓仲介成員（啟用中會員皆可，收件匣不需要 LINE/email）。
+// 收件人：體檢與在台期限（居留證／健檢／護照）→ 工人本人 ＋ 對應仲介成員；
+// 合約核准函 → 菲律賓仲介成員（啟用中會員皆可，收件匣不需要 LINE/email）。
+export const workerGetsReminder = kind =>
+  ['medical', 'medical_recheck'].includes(kind) || WORKER_POST_ARRIVAL_KINDS.includes(kind);
 async function reminderRecipients(reminder) {
   return query(`SELECT DISTINCT m.id, m.line_user_id, m.email, m.role FROM hr_members m
     WHERE m.active=TRUE
       AND (($1::boolean AND m.role='worker' AND m.worker_id=$2) OR (m.role='agency' AND m.agency_id = ANY($3::bigint[])))`,
-  [['medical', 'medical_recheck', 'passport_expiry'].includes(reminder.kind), reminder.workerId, recipientAgencyIds(reminder)]);
+  [workerGetsReminder(reminder.kind), reminder.workerId, recipientAgencyIds(reminder)]);
 }
 
 // 每個「工人＋種類＋到期日＋階段（快到期／已過期）」只推一次；先寫入紀錄再推播，避免兩個程序同時送出。
@@ -98,7 +105,7 @@ export async function sendDueExpiryReminders({ now = new Date() } = {}) {
     const recipients = await reminderRecipients(reminder);
     const delivered = await notifyMembersWeb(recipients,
       language => (POST_ARRIVAL_KINDS.includes(reminder.kind) ? postArrivalMessage(language, reminder) : expiryMessage(language, reminder)),
-      { tag: `hr-expiry-${reminder.kind}` });
+      { tag: `hr-expiry-${reminder.kind}`, url: '/hr' });
     if (!delivered) await query('DELETE FROM hr_expiry_reminder_log WHERE worker_id=$1 AND kind=$2 AND due_on=$3::date AND phase=$4', [reminder.workerId, reminder.kind, reminder.dueOn, phase]);
     sent += delivered;
   }
@@ -112,7 +119,14 @@ export function startExpiryReminderJob({ intervalMs = 6 * 60 * 60 * 1000, firstD
   const run = async () => {
     if (running) return;
     running = true;
-    try { await sendDueExpiryReminders(); await sendTcReminders(); } catch (error) { console.error('hr_expiry_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
+    // 訓練中心提醒只由行程提醒 job 驅動（每 30 分鐘），這裡不再重複掃描（第四輪第 3 項）。
+    try {
+      await recordJobRun('expiry-reminders', () => sendDueExpiryReminders());
+      // 案件費用到期催收（第 13 項）：同一排程，失敗不影響其他提醒。
+      await sendStalledPushes().catch(error => console.error('hr_stalled_push_failed', error?.code || error?.message || 'error'));
+      await sendDueCaseFeeReminders(pool, { today: taipeiToday() })
+        .catch(error => console.error('hr_case_fee_reminder_failed', error?.code || error?.message || 'error'));
+    } catch (error) { console.error('hr_expiry_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
   };
   globalThis.__hrExpiryReminderJob = { first: setTimeout(run, firstDelayMs), repeat: setInterval(run, intervalMs) };
   globalThis.__hrExpiryReminderJob.first.unref?.();

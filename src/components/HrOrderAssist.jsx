@@ -6,7 +6,7 @@ import { copyFor } from '@/lib/language';
 import { translateHrText } from '@/lib/hr-translations';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import { orderJourney, orderAllowsPicking, MATCH_STEPS } from '@/lib/hr-workflow';
-import { canCancelOrder, canWithdrawCandidate } from '@/lib/hr-order-retract';
+import { canCancelOrder, canWithdrawCandidate } from '@/lib/hr-order-retract-shared';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import { interviewInputToIso, interviewIsoToInput, interviewTimeLabel } from '@/lib/hr-interview-time';
 import styles from './HrOrderAssist.module.css';

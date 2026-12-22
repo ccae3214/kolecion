@@ -1,4 +1,4 @@
-import { getReaderKey, isOwnChatMessage, accessibleRoom, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
+import { getReaderKey, isOwnChatMessage, accessibleRoom, caseRoomAgencySql, caseRoomMemberSql, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
@@ -40,7 +40,7 @@ async function recipientKeys(room,senderKey) {
     ? await query('SELECT m.id FROM hr_members m WHERE m.active=TRUE AND m.agency_id=$1',[room.agency_id])
     : room.room_type==='training_center'
     ? await query(`SELECT DISTINCT m.id FROM hr_members m WHERE m.active=TRUE AND (${TRAINING_CENTER_MEMBER_SQL})`,[room.center_id])
-    : await query('SELECT DISTINCT m.id FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND (m.worker_id=c.worker_id OR m.employer_id=c.employer_id OR m.agency_id=e.agency_id OR m.agency_id=w.agency_id)',[room.case_id]);
+    : await query(`SELECT DISTINCT m.id FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND ${caseRoomMemberSql()}`,[room.case_id]);
   return rows.map(row=>`member:${row.id}`).filter(key=>key!==senderKey);
 }
 // 通知失敗不影響訊息送出：只記 log。
@@ -92,7 +92,7 @@ export async function GET(request) {
       const room=await accessibleRoom(query, Number(roomId),principal,session);
       if(!room)return NextResponse.json({error:'你沒有權限查看此聊天室。'},{status:404});
       // 案件上下文（第二輪第 15 項）：案件房標題點開時才另外查，不進 8 秒訊息輪詢。
-      // 權限沿用 accessibleRoom——能進這間案件房的人（管理員、案件的工作者／雇主、負責的台灣仲介）
+      // 權限沿用 accessibleRoom——能進這間案件房的人（管理員、案件的工作者／雇主、菲律賓與台灣仲介全體）
       // 本來就看得到該案件與文件狀態；非案件房一律 404，不洩漏案件是否存在。
       if(searchParams.get('caseContext')==='1'){
         if(room.room_type!=='case'||!room.case_id)return NextResponse.json({error:'此聊天室沒有連結的案件。',en:'This chat is not linked to a case.'},{status:404});
@@ -116,7 +116,7 @@ export async function GET(request) {
         : room.room_type==='training_center'
         ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id WHERE m.active=TRUE AND (${TRAINING_CENTER_MEMBER_SQL}) ORDER BY m.display_name`,[room.center_id])
         : room.room_type==='case'
-        ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND (m.worker_id=c.worker_id OR m.employer_id=c.employer_id OR m.agency_id=e.agency_id OR m.agency_id=w.agency_id) ORDER BY m.display_name`,[room.case_id])
+        ? await query(`SELECT DISTINCT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND ${caseRoomMemberSql()} ORDER BY m.display_name`,[room.case_id])
         : await query(`SELECT id,display_name,role,NULL::text AS agency_name FROM hr_members WHERE id IN (SELECT member_id FROM hr_chat_participants WHERE room_id=$1 AND member_id IS NOT NULL) ORDER BY display_name`,[room.id]);
       const peer=room.room_type==='direct'?(await query(`SELECT display_name FROM hr_chat_participants WHERE room_id=$1 AND participant_key<>$2 LIMIT 1`,[room.id,getReaderKey(principal,session)]))[0]?.display_name:null;
       // sender_key 含管理員的 email／LINE ID，只用來判斷 isMine，不回傳給前端。
@@ -125,31 +125,27 @@ export async function GET(request) {
     }
     const readerKey=getReaderKey(principal,session);
     const rooms=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,a.name agency_name,c.case_number,w.name worker_name,e.name employer_name,cm.display_name center_name,
-      (SELECT p.display_name FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key<>$7 LIMIT 1) peer_name,
+      (SELECT p.display_name FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key<>$6 LIMIT 1) peer_name,
       (SELECT json_build_object('body',m.body,'created_at',m.created_at) FROM hr_chat_messages m WHERE m.room_id=r.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
       ,(SELECT COUNT(*)::int FROM hr_chat_messages unread
-        LEFT JOIN hr_chat_reads reads ON reads.room_id=r.id AND reads.reader_key=$7
+        LEFT JOIN hr_chat_reads reads ON reads.room_id=r.id AND reads.reader_key=$6
         WHERE unread.room_id=r.id AND unread.id>COALESCE(reads.last_read_message_id,0)
-          AND unread.sender_key IS DISTINCT FROM $7
-          AND ($8::bigint IS NULL OR unread.member_id IS DISTINCT FROM $8::bigint)) AS unread_count
+          AND unread.sender_key IS DISTINCT FROM $6
+          AND ($7::bigint IS NULL OR unread.member_id IS DISTINCT FROM $7::bigint)) AS unread_count
       FROM hr_chat_rooms r LEFT JOIN hr_agencies a ON a.id=r.agency_id LEFT JOIN hr_cases c ON c.id=r.case_id
       LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id LEFT JOIN hr_members cm ON cm.id=r.center_id
-      WHERE (r.room_type='direct' AND EXISTS(SELECT 1 FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key=$7))
+      WHERE (r.room_type='direct' AND EXISTS(SELECT 1 FROM hr_chat_participants p WHERE p.room_id=r.id AND p.participant_key=$6))
         OR $1::text='admin'
         OR ($1::text='agency' AND r.room_type='agency' AND r.agency_id=$2)
         OR ($1::text='worker' AND r.room_type='case' AND c.worker_id=$3)
         OR ($1::text='employer' AND r.room_type='case' AND c.employer_id=$4)
-        OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$6)
+        OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$5)
         OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id
           WHERE cl.center_id=r.center_id AND en.worker_id=$3))
         OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id JOIN hr_workers tw ON tw.id=en.worker_id
           WHERE cl.center_id=r.center_id AND tw.agency_id=$2))
-        OR ($1::text='agency' AND $5::text='taiwan' AND r.room_type='case' AND (
-          EXISTS(SELECT 1 FROM hr_job_order_candidates jc JOIN hr_job_order_routes jr ON jr.id=jc.route_id JOIN hr_job_order_agencies ja ON ja.id=jr.order_agency_id
-            WHERE jc.case_id=c.id AND ja.taiwan_agency_id=$2 AND (ja.broker_member_id IS NULL OR ja.broker_member_id=$6))
-          OR (NOT EXISTS(SELECT 1 FROM hr_job_order_candidates jc WHERE jc.case_id=c.id) AND e.agency_id=$2)
-        )) ORDER BY r.created_at DESC`,
-    [principal.role,principal.agency_id||null,principal.worker_id||null,principal.employer_id||null,principal.agency_type||null,principal.role==='training_center'?trainingCenterIdOf(principal):principal.id||null,readerKey,principal.id||null]);
+        OR ($1::text='agency' AND r.room_type='case' AND ${caseRoomAgencySql('$2')}) ORDER BY r.created_at DESC`,
+    [principal.role,principal.agency_id||null,principal.worker_id||null,principal.employer_id||null,principal.role==='training_center'?trainingCenterIdOf(principal):principal.id||null,readerKey,principal.id||null]);
     return NextResponse.json({rooms:rooms.map(room=>presentRoom(room,room.last_message))});
   } catch(error) {
     console.error('hr_chat_read_failed',error?.code||error?.name||'Error');
@@ -194,7 +190,7 @@ export async function POST(request) {
         ? await query(`SELECT id,display_name FROM hr_members WHERE active=TRUE AND agency_id=$1 AND id=$2`,[source.agency_id,targetId])
         : source.room_type==='training_center'
         ? await query(`SELECT m.id,m.display_name FROM hr_members m WHERE m.active=TRUE AND m.id=$2 AND (${TRAINING_CENTER_MEMBER_SQL})`,[source.center_id,targetId])
-        : await query(`SELECT m.id,m.display_name FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND m.id=$2 AND (m.worker_id=c.worker_id OR m.employer_id=c.employer_id OR m.agency_id=e.agency_id OR m.agency_id=w.agency_id)`,[source.case_id,targetId]);
+        : await query(`SELECT m.id,m.display_name FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND m.id=$2 AND ${caseRoomMemberSql()}`,[source.case_id,targetId]);
       if(!eligible[0]||Number(targetId)===Number(principal.id))return NextResponse.json({error:'只能私訊此群組內的其他會員。'},{status:403});
       // 對方若是用環境變數登記的管理員，他實際登入時的識別碼是 admin:<email>，私訊與來電要送到那個識別碼。
       const targetRow=(await query('SELECT id,email,line_user_id FROM hr_members WHERE id=$1',[targetId]))[0];

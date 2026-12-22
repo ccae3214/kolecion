@@ -2,7 +2,7 @@
 // 每個 handler 自己宣告 allow（哪些角色能用）；沒有任何 handler 符合時由 index.js 回 403／400。
 import pool, { query } from '@/lib/db';
 import { NextResponse } from 'next/server';
-import { WITHDRAWAL_MARKER, isWithdrawnRecommendation } from '@/lib/hr-candidate-withdrawal';
+import { isWithdrawnRecommendation } from '@/lib/hr-candidate-withdrawal';
 import { isAgencyPairCertified, assertPhilippinesAgenciesCertified } from '@/lib/hr-agency-certification-store';
 import { cleanCareRecipient, jobOrderExtrasError, needsCareRecipient, parseIssueDate, parseMonthlySalary, parseWorkPeriod } from '@/lib/hr-employer-profile';
 import { clean, validId, validDate } from '../_shared';
@@ -11,6 +11,10 @@ import { isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 import { syncApprovalDateFromOrder } from '@/lib/hr-approval-date-sync';
+import { recommendCandidate as recommendCandidateStore } from '@/lib/hr-recommend-candidate-store';
+import { queueEventNotice } from '@/lib/hr-member-notices';
+import { queueAgencySystemPush } from '@/lib/hr-chat-system-push';
+import { canPickMore, ORDER_CAPACITY_ERRORS } from '@/lib/hr-order-capacity';
 
 // 雇主本人，或雇主所屬台灣仲介代雇主建立（body.employerId 指定雇主，下方驗證 agency_id 相符）。
 export const createJobOrder = {
@@ -54,7 +58,13 @@ export const createJobOrder = {
       for(const assignment of agencyAssignments) await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)',[order.rows[0].id,assignment.agencyId,assignment.brokerMemberId]);
       // 核准函日期單一來源：建單填的發文日同步到雇主文件（還沒有案件時先同步這處）。
       await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:order.rows[0].id,date:orderIssueDate.value,actor});
-      await client.query('COMMIT'); return NextResponse.json(order.rows[0],{status:201});
+      const employerName=(await client.query('SELECT name FROM hr_employers WHERE id=$1',[employerId])).rows[0]?.name||'';
+      await client.query('COMMIT');
+      // 雇主建單通知台仲（第 7 項）：有指定業務只通知業務。
+      queueEventNotice('order_created',{twAgencyId:agencyIds[0],brokerMemberId:agencyAssignments[0]?.brokerMemberId||null,brokerOnly:!!agencyAssignments[0]?.brokerMemberId,
+        excludeMemberId:principal.id||null,ref:`order:${order.rows[0].id}:created`,
+        detail:{orderId:order.rows[0].id,employer:employerName,jobType,headcount}});
+      return NextResponse.json(order.rows[0],{status:201});
     } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
   },
 };
@@ -84,6 +94,8 @@ export const adminCreateJobOrder = {
       await client.query('INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) VALUES($1,$2,$3)', [order.rows[0].id, employer.rows[0].agency_id, brokerMemberId]);
       await syncApprovalDateFromOrder(async(sql,params)=>(await client.query(sql,params)).rows,{orderId:order.rows[0].id,date:v.issue});
       await client.query('COMMIT');
+      queueEventNotice('order_created',{twAgencyId:employer.rows[0].agency_id,brokerMemberId,brokerOnly:!!brokerMemberId,
+        ref:`order:${order.rows[0].id}:created`,detail:{orderId:order.rows[0].id,employer:employer.rows[0].name,jobType:v.jobType,headcount:v.headcount}});
       return NextResponse.json({ ...order.rows[0], name: `${employer.rows[0].name}的${v.jobType}` }, { status: 201 });
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
   },
@@ -103,6 +115,12 @@ export const assignTaiwanAgency = {
     if(brokerMemberId){const broker=await query("SELECT id FROM hr_members WHERE id=$1 AND role='agency' AND agency_id=$2 AND active=TRUE",[brokerMemberId,agencyId]);if(!broker.length)return NextResponse.json({error:'業務必須是該仲介機構底下的啟用會員。'},{status:400});}
     const assignment=await query(`INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id) SELECT o.id,$2,$3 FROM hr_job_orders o WHERE o.id=$1 ON CONFLICT(job_order_id,taiwan_agency_id) DO UPDATE SET broker_member_id=EXCLUDED.broker_member_id RETURNING *`,[jobOrderId,agencyId,brokerMemberId]);
     if(!assignment.length)return NextResponse.json({error:'找不到媒合需求單。'},{status:404});
+    // 管理員指派通知台仲（第 7 項）。
+    const orderInfo=(await query(`SELECT e.name AS employer_name,a.name AS agency_name FROM hr_job_orders o
+      JOIN hr_employers e ON e.id=o.employer_id JOIN hr_agencies a ON a.id=$2 WHERE o.id=$1`,[jobOrderId,agencyId]))[0];
+    queueEventNotice('agency_assigned',{twAgencyId:agencyId,brokerMemberId,brokerOnly:!!brokerMemberId,
+      ref:`order:${jobOrderId}:assigned:${agencyId}:${brokerMemberId||''}`,
+      detail:{orderId:jobOrderId,employer:orderInfo?.employer_name||'',agencyName:orderInfo?.agency_name||''}});
     return NextResponse.json(assignment[0],{status:201});
   },
 };
@@ -136,6 +154,7 @@ export const assignPhilippinesAgencies = {
           VALUES($1,$2,'管理者直接指派') ON CONFLICT(order_agency_id,philippines_agency_id) DO NOTHING RETURNING id,order_agency_id,philippines_agency_id`,[orderAgencyId,agency.id]);
         if(route.rowCount)newRoutes.push({...route.rows[0],philippines_agency_name:agency.name});
       }
+      const systemRooms=[];
       for(const route of newRoutes){
         const message=`管理者已將媒合需求單 #${dispatch.rows[0].job_order_id}（${dispatch.rows[0].employer_name}）直接指派給台灣仲介 ${dispatch.rows[0].taiwan_agency_name} 與菲律賓仲介 ${route.philippines_agency_name}，請雙方直接聯繫媒合。`;
         for(const agencyId of [Number(dispatch.rows[0].taiwan_agency_id),Number(route.philippines_agency_id)]){
@@ -143,25 +162,29 @@ export const assignPhilippinesAgencies = {
             ON CONFLICT(agency_id) WHERE room_type='agency' DO UPDATE SET agency_id=EXCLUDED.agency_id RETURNING id`,[agencyId]);
           await client.query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
             VALUES($1,$2,$3,'admin',$4)`,[room.rows[0].id,principal.id||null,principal.name||session.user.name||'管理者',message]);
+          systemRooms.push({roomId:room.rows[0].id,agencyId,body:message,route});
         }
       }
       const routes=await client.query(`SELECT r.id,r.order_agency_id,r.philippines_agency_id,a.name AS philippines_agency_name
         FROM hr_job_order_routes r JOIN hr_agencies a ON a.id=r.philippines_agency_id WHERE r.order_agency_id=$1 ORDER BY a.name`,[orderAgencyId]);
       await client.query('COMMIT');
+      // 聊天系統訊息走推播＋指派通知（第 7 項）。
+      for(const item of systemRooms)queueAgencySystemPush([{roomId:item.roomId,agencyId:item.agencyId}],{senderMemberId:principal.id||null,senderName:principal.name||'管理者',body:item.body});
+      for(const route of newRoutes)queueEventNotice('agency_assigned',{twAgencyId:dispatch.rows[0].taiwan_agency_id,phAgencyId:route.philippines_agency_id,
+        ref:`order:${dispatch.rows[0].job_order_id}:assigned-ph:${route.philippines_agency_id}`,
+        detail:{orderId:dispatch.rows[0].job_order_id,employer:dispatch.rows[0].employer_name,agencyName:route.philippines_agency_name}});
       return NextResponse.json({routes:routes.rows},{status:201});
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   },
 };
 
+// 菲律賓仲介指定人選；系統管理員代入菲律賓工作區時以 body.agencyId 指定代辦機構（見 hr-recommend-candidate-store）。
 export const recommendCandidate = {
   types: ["job-order-candidate"],
-  allow: principal => principal.role === 'agency' && principal.agency_type === 'philippines',
-  async run({ principal, session, body, actor }) {
-    const routeId=Number(body.routeId),workerId=Number(body.workerId);
-    if(String(body.notes||'').includes(WITHDRAWAL_MARKER.trim()))return NextResponse.json({error:'指定說明包含保留的系統標記。'},{status:400});
-    if(!validId(routeId)||!validId(workerId))return NextResponse.json({error:'請選擇工作需求與所屬工作者。'},{status:400});
-    const result=await query(`INSERT INTO hr_job_order_candidates(route_id,worker_id,notes,proposed_by) SELECT r.id,w.id,$3,$5 FROM hr_job_order_routes r JOIN hr_workers w ON w.id=$2 JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id JOIN hr_job_orders o ON o.id=oa.job_order_id WHERE r.id=$1 AND r.philippines_agency_id=$4 AND w.agency_id=$4 AND o.status='open' AND w.status='active' AND ${jobTypeMatchSql('w.job_preference','o.job_type')} AND EXISTS(SELECT 1 FROM hr_agency_certifications ac WHERE ac.taiwan_agency_id=oa.taiwan_agency_id AND ac.philippines_agency_id=r.philippines_agency_id AND ac.status='certified') AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id) ON CONFLICT(route_id,worker_id) DO UPDATE SET notes=EXCLUDED.notes,status='proposed',interview_at=NULL,proposed_by=CASE WHEN hr_job_order_candidates.status='rejected' THEN EXCLUDED.proposed_by ELSE hr_job_order_candidates.proposed_by END,updated_at=NOW() WHERE (hr_job_order_candidates.status='proposed' AND hr_job_order_candidates.interview_at IS NULL AND hr_job_order_candidates.case_id IS NULL) OR (hr_job_order_candidates.status='rejected' AND hr_job_order_candidates.case_id IS NULL AND position($6 IN COALESCE(hr_job_order_candidates.notes,''))>0) RETURNING *`,[routeId,workerId,clean(body.notes,2000),principal.agency_id,principal.id,WITHDRAWAL_MARKER]);
-    if(!result.length)return NextResponse.json({error:'只能指定所屬菲律賓仲介、工作意向與需求單職類相符（家庭看護與家庭幫傭可互挑）、尚未建立任何案件，且已與該台灣仲介完成相互認證的工作者。'},{status:403});return NextResponse.json(result[0],{status:201});
+  allow: principal => principal.role === 'admin' || (principal.role === 'agency' && principal.agency_type === 'philippines'),
+  async run({ principal, body }) {
+    const result = await recommendCandidateStore(query, principal, body, { queueEventNotice });
+    return NextResponse.json(result.body, { status: result.status });
   },
 };
 
@@ -181,6 +204,11 @@ export const employerPickCandidate = {
       const orderItem=order.rows[0];
       if(!canActOnOrder(principal,{employerId:orderItem.employer_id,employerAgencyId:orderItem.agency_id})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_ASSIST_FORBIDDEN},{status:403});}
       if(orderItem.status!=='open'){await client.query('ROLLBACK');return NextResponse.json({error:'此需求單已額滿或取消，無法再挑選工作者。'},{status:409});}
+      // 挑選 API 看已錄用人數（第 11 項）：狀態被改回 open 也不能超額挑人。
+      const hiredCount=(await client.query(`SELECT count(*)::int AS n FROM hr_job_order_candidates c
+        JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+        WHERE oa.job_order_id=$1 AND c.status='passed'`,[orderId])).rows[0].n;
+      if(!canPickMore({status:orderItem.status,headcount:orderItem.headcount,hiredCount})){await client.query('ROLLBACK');return NextResponse.json({error:ORDER_CAPACITY_ERRORS.noSlots},{status:409});}
       const advanced=await client.query(`SELECT 1 FROM hr_job_order_candidates c
         JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
         WHERE oa.job_order_id=$1 AND c.status IN ('scheduled','passed') LIMIT 1`,[orderId]);
@@ -199,9 +227,9 @@ export const employerPickCandidate = {
       const worker=await client.query(`SELECT w.id,w.name,w.agency_id,a.name philippines_agency_name
         FROM hr_workers w JOIN hr_agencies a ON a.id=w.agency_id AND a.active=TRUE AND a.agency_type='philippines'
         WHERE w.id=$1 AND w.status='active' AND w.job_preference=ANY($2::text[])
-          AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id)
+          AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id AND c.status<>'closed')
         FOR UPDATE OF w`,[workerId,pickableWorkerJobTypes(orderItem.job_type)]);
-      if(!worker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此工作者不符合工作類型（家庭看護與家庭幫傭可互挑）、已停用或已建立案件。'},{status:409});}
+      if(!worker.rowCount){await client.query('ROLLBACK');return NextResponse.json({error:'此工作者不符合工作類型（家庭看護與家庭幫傭可互挑）、已停用或已有進行中案件。'},{status:409});}
       if(!(await isAgencyPairCertified(client,orderItem.agency_id,worker.rows[0].agency_id))){await client.query('ROLLBACK');return NextResponse.json({error:'您的台灣仲介尚未與此工作者所屬的菲律賓仲介完成相互認證，無法挑選。'},{status:403});}
       const selectedRoute=await client.query(`INSERT INTO hr_job_order_routes(order_agency_id,philippines_agency_id,notes)
         VALUES($1,$2,'雇主直接挑選工作者') ON CONFLICT(order_agency_id,philippines_agency_id)
@@ -222,13 +250,20 @@ export const employerPickCandidate = {
         ?`系統管理者已將工作者 ${worker.rows[0].name} 指定到需求單 #${orderId}（雇主 ${orderItem.employer_name}，${orderItem.job_type}）。請台灣仲介與菲律賓仲介聯繫安排後續面試。`
         :`雇主 ${orderItem.employer_name} 已從需求單 #${orderId} 挑選工作者 ${worker.rows[0].name}（${orderItem.job_type}）。請台灣仲介與菲律賓仲介聯繫安排後續面試。`;
       const chatBody=(principal.role==='admin'?'':pickActorPrefix(principal.role))+message;
+      const systemRooms=[];
       for(const agencyId of [Number(orderItem.agency_id),Number(worker.rows[0].agency_id)]){
         const room=await client.query(`INSERT INTO hr_chat_rooms(room_type,agency_id) VALUES('agency',$1)
           ON CONFLICT(agency_id) WHERE room_type='agency' DO UPDATE SET agency_id=EXCLUDED.agency_id RETURNING id`,[agencyId]);
         await client.query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_name,sender_role,body)
           VALUES($1,$2,$3,$5,$4)`,[room.rows[0].id,principal.id||null,principal.name||session.user.name||'雇主',chatBody,principal.role]);
+        systemRooms.push({roomId:room.rows[0].id,agencyId});
       }
       await client.query('COMMIT');
+      // 聊天系統訊息走推播＋挑選通知工人／菲仲／台仲（第 7 項）。
+      queueAgencySystemPush(systemRooms,{senderMemberId:principal.id||null,senderName:principal.name||session.user.name||'雇主',body:chatBody});
+      queueEventNotice('candidate_picked',{workerId,twAgencyId:orderItem.agency_id,phAgencyId:worker.rows[0].agency_id,
+        excludeMemberId:principal.id||null,ref:`candidate:${selected.rows[0].id}:picked`,
+        detail:{orderId,who:worker.rows[0].name,employer:orderItem.employer_name}});
       return NextResponse.json(selected.rows[0],{status:201});
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   },

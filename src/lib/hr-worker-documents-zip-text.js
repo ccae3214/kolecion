@@ -12,6 +12,7 @@ export const ZIP_TEXT_EN = {
   '無法產生文件壓縮檔，請確認文件加密金鑰正確後再試。': 'Unable to create the document ZIP. Please check that the document encryption key is correct and try again.',
   '這位工作者尚未配對到雇主，無法打包下載文件。': 'This worker has not been matched to an employer yet, so the documents cannot be downloaded as a ZIP.',
   '此帳號無權下載這位工作者的文件。': 'This account is not allowed to download this worker\'s documents.',
+  '案件已結案且超過 90 天寬限期，無法再下載這位工作者的文件；如仍需文件，請聯絡系統管理員。': 'This case was closed more than 90 days ago, so this worker\'s documents can no longer be downloaded. Contact a system administrator if you still need them.',
   '這位工作者目前沒有已審核通過的文件可以下載。': 'This worker has no approved documents to download yet.',
   '已核准文件的總大小超過打包上限，請改為逐份下載。': 'The approved documents are too large to package together. Please download them one by one.',
   '文件加密金鑰尚未設定。': 'The document encryption key has not been configured.',

@@ -13,6 +13,7 @@ const PICKED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已從需求�
 const ADMIN_DESIGNATED = /^系統管理者已將工作者 (.+) 指定到需求單 #(\d+)（雇主 (.+)，([^（）]+)）。請台灣仲介與菲律賓仲介聯繫安排後續面試。$/;
 const ADMIN_WITHDREW = /^系統管理者已撤回需求單 #(\d+) 的人選 (.+)（雇主 (.+)）。$/;
 const CANCELLED = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已取消需求單 #(\d+)（([^（）]+)）。$/;
+const MISSED_CALL = /^📞 未接來電：(.+) 撥打了(視訊|語音)通話，(無人接聽|對方已拒接)。$/;
 const WITHDREW = /^(系統管理者代|台灣仲介代)?雇主 (.+) 已撤回需求單 #(\d+) 的人選 (.+)。$/;
 const actorOf = (behalf, employer) => (!behalf ? `Employer ${employer}` : `${behalf === '系統管理者代' ? 'A system administrator' : 'The Taiwan agency'}, on behalf of employer ${employer},`);
 
@@ -39,6 +40,8 @@ export function translateChatSystemPattern(text, translate = value => value) {
   if (adminWithdrew) return `A system administrator withdrew candidate ${adminWithdrew[2]} from job order #${adminWithdrew[1]} (employer ${adminWithdrew[3]}).`;
   const cancelled = trimmed.match(CANCELLED);
   if (cancelled) return `${actorOf(cancelled[1], cancelled[2])} cancelled job order #${cancelled[3]} (${translate(cancelled[4])}).`;
+  const missed = trimmed.match(MISSED_CALL);
+  if (missed) return `📞 Missed call: ${missed[1]} started a ${missed[2] === '視訊' ? 'video' : 'voice'} call; ${missed[3] === '對方已拒接' ? 'it was declined' : 'no one answered'}.`;
   const withdrew = trimmed.match(WITHDREW);
   if (withdrew) return `${actorOf(withdrew[1], withdrew[2])} withdrew candidate ${withdrew[4]} from job order #${withdrew[3]}.`;
   return '';

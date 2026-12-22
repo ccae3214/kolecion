@@ -1,4 +1,3 @@
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
@@ -9,24 +8,14 @@ import { describeDocumentUpload } from '@/lib/hr-worker-log-core';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { documentPrecheckEnabled, enqueueDocumentCheck, ensureDocumentCheckSchema, kickDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { queueEventNotice } from '@/lib/hr-member-notices';
+import { MAX_UPLOAD_SIZE, cleanFilename, detectContentType, documentKey, encryptFile } from '@/lib/hr-file-crypto';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MAX_SIZE = 10 * 1024 * 1024;
+const MAX_SIZE = MAX_UPLOAD_SIZE;
 const clean = (value, max = 1000) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
-function documentKey() {
-  const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
-  return key.length === 32 ? key : null;
-}
-
-function detectContentType(data) {
-  if (data.subarray(0, 5).toString('ascii') === '%PDF-') return 'application/pdf';
-  if (data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return 'image/png';
-  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'image/jpeg';
-  return null;
-}
 
 export async function POST(request) {
   const session = await auth();
@@ -53,13 +42,8 @@ export async function POST(request) {
   const plain = Buffer.from(await file.arrayBuffer());
   const contentType = detectContentType(plain);
   if (!contentType) return NextResponse.json({ error: '目前只接受 PDF、JPG 與 PNG 文件。' }, { status: 415 });
-  const rawName = clean(file.name, 180).replace(/[\\/\x00-\x1f]/g, '_');
-  const originalFilename = rawName || '文件';
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-  const sha256 = createHash('sha256').update(plain).digest('hex');
+  const originalFilename = cleanFilename(file.name, '文件');
+  const { iv, authTag, encrypted, sha256 } = encryptFile(plain, key);
   const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
   // OCR 預檢：同一個交易裡登記待處理，送出後由背景工作在本機 OCR（見 hr-document-precheck-store.js）
   const precheck = documentPrecheckEnabled() && await ensureDocumentCheckSchema().then(() => true, error => {

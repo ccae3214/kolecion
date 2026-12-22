@@ -5,6 +5,7 @@
 import { runStartupMigrations } from '@/lib/hr-migrations';
 import { startExpiryReminderJob } from '@/lib/hr-expiry-reminders-store';
 import { registerCallNotifyHook } from '@/lib/hr-call-notify-store';
+import { registerMissedCallHook } from '@/lib/hr-missed-call';
 import { startScheduleReminderJob } from '@/lib/hr-schedule-reminders-store';
 import { startNotificationOutboxJob } from '@/lib/hr-outbox-job-store';
 
@@ -14,6 +15,7 @@ import { documentPrecheckEnabled, startDocumentCheckJob } from '@/lib/hr-documen
 export async function registerNode() {
   // 先登記：這一步不需要資料庫，不能被下面的遷移拖慢或擋住（資料庫剛好連不上時遷移會丟出錯誤）。
   registerCallNotifyHook(); // 有人撥號時通知不在線上的被叫者（網頁推播）
+  registerMissedCallHook(); // 未接來電寫進聊天室系統訊息＋推播（第四輪第 15 項）
   // 公告改用 Reply（推播額度已滿）：會員傳訊息到官方帳號時自動回覆，見 webhook route。
   const migrationsReady = process.env.HR_STARTUP_MIGRATIONS !== 'off' && await runStartupMigrations();
   if (process.env.HR_EXPIRY_REMINDERS !== 'off') startExpiryReminderJob();

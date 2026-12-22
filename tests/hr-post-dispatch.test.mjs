@@ -33,6 +33,9 @@ const expected = {
   'job-order-admin-philippines-assignment': { admin: ['assignPhilippinesAgencies'] },
   'job-order-candidate': { admin: ['recommendCandidate'], philippinesAgency: ['recommendCandidate'] },
   'job-order-employer-candidate': { employer: ['employerPickCandidate'], admin: ['employerPickCandidate'], taiwanAgency: ['employerPickCandidate'] },
+  // 批次指定（第四輪第 15 項）：與單筆同一套角色
+  'job-order-candidate-batch': { admin: ['recommendCandidateBatch'], philippinesAgency: ['recommendCandidateBatch'] },
+  'job-order-employer-candidate-batch': { employer: ['employerPickCandidateBatch'], admin: ['employerPickCandidateBatch'], taiwanAgency: ['employerPickCandidateBatch'] },
   worker: { philippinesAgency: ['createAgencyWorker'], admin: ['createEmployerOrWorker'] },
   employer: { admin: ['createEmployerOrWorker'] },
   agency: { admin: ['createAgency'] },
@@ -44,7 +47,7 @@ const expected = {
 
 test('每種 POST type 只有指定角色的 handler 會接手，其餘角色不會誤入別人的邏輯', async () => {
   const handlers = await loadHandlers();
-  assert.equal(handlers.length, 13);
+  assert.equal(handlers.length, 15);
   for (const [type, perRole] of Object.entries(expected)) {
     for (const [roleName, principal] of Object.entries(roles)) {
       const matched = handlers.filter(item => item.types.includes(type) && item.allow(principal)).map(item => item.name);

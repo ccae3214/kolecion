@@ -31,12 +31,13 @@ export function cleanMedia(value, video = false) {
 // ---------------------------------------------------------------- 通話邏輯（與連線方式無關，可單獨測試）
 export class CallHub {
   // onNotify(call)：有人撥號時通知「不在線上」的被叫者（網頁推播／LINE），見 hr-call-notify-store.js。通知失敗不影響通話。
-  constructor({ secret, ringMs = RING_MS, nudgeMs = NUDGE_MS, dropGraceMs = DROP_GRACE_MS, onNotify = null, setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() } = {}) {
+  constructor({ secret, ringMs = RING_MS, nudgeMs = NUDGE_MS, dropGraceMs = DROP_GRACE_MS, onNotify = null, onMissed = null, setTimer = setTimeout, clearTimer = clearTimeout, now = () => Date.now() } = {}) {
     this.secret = secret;
     this.ringMs = ringMs;
     this.nudgeMs = nudgeMs;
     this.dropGraceMs = dropGraceMs;
     this.onNotify = onNotify;
+    this.onMissed = onMissed; // 未接來電（響鈴到結束沒人接）：寫系統訊息＋推播，見 hr-missed-call.js
     this.setTimer = setTimer;
     this.clearTimer = clearTimer;
     this.now = now;
@@ -115,7 +116,7 @@ export class CallHub {
     const call = {
       id: crypto.randomUUID(), roomId, title: String(ticket.ct || ticket.title || '').slice(0, 200), video: !!message.video,
       startedBy: conn.key, startedByName: conn.name, invitees: new Set(invitees),
-      participants: new Map(), declined: new Set(), dropped: new Set(), ringing: true, timer: null, emptyTimer: null,
+      participants: new Map(), declined: new Set(), dropped: new Set(), ringing: true, timer: null, emptyTimer: null, answered: false,
       sfu: ticket.sfu === true, // 這通電話的影像聲音走 SFU 還是彼此直連，由第一個開始通話的人的票證決定
     };
     this.calls.set(roomId, call);
@@ -160,6 +161,7 @@ export class CallHub {
     if (call.emptyTimer) { this.clearTimer(call.emptyTimer); call.emptyTimer = null; }
     call.dropped.delete(conn.key);
     call.participants.set(conn.id, conn);
+    if (call.participants.size > 1) call.answered = true; // 有第二個人加入＝接通，之後結束不再算未接
     conn.roomId = roomId;
     conn.send({ t: 'joined', callId: call.id, roomId, id: conn.id, video: call.video, title: call.title, peers, ...(call.sfu ? { sfu: true } : {}) });
     const joined = { t: 'peer-joined', peer: this.peerInfo(conn, call) };
@@ -221,6 +223,14 @@ export class CallHub {
   endCall(call, reason) {
     if (this.calls.get(call.roomId) !== call) return;
     this.calls.delete(call.roomId);
+    // 未接來電：從沒接通、確實有被叫者，通話就結束（逾時／全員拒接／撥打者先掛斷或斷線）。
+    if (!call.answered && call.invitees.size > 0 && this.onMissed) {
+      try {
+        this.onMissed({ roomId: call.roomId, callId: call.id, title: call.title, video: call.video,
+          from: call.startedByName, startedBy: call.startedBy, reason,
+          keys: [...call.invitees].filter(key => !call.declined.has(key)) });
+      } catch { /* 未接紀錄失敗不影響通話收尾 */ }
+    }
     if (call.timer) { this.clearTimer(call.timer); call.timer = null; }
     if (call.nudgeTimer) { this.clearTimer(call.nudgeTimer); call.nudgeTimer = null; }
     if (call.emptyTimer) { this.clearTimer(call.emptyTimer); call.emptyTimer = null; }
@@ -275,6 +285,7 @@ function rejectUpgrade(socket, status, text) {
 
 // 通知掛鉤由 Next 那邊（instrumentation）登記在 globalThis；server.js 不直接碰資料庫。
 const notifyViaGlobalHook = call => globalThis.__hrCallNotifyHook?.(call);
+const missedViaGlobalHook = call => globalThis.__hrCallMissedHook?.(call);
 
 // 網站只允許從自己的頁面連線（避免別的網站利用使用者的瀏覽器連進來）；沒有 Origin 的非瀏覽器用戶端放行。
 function sameOriginUpgrade(req) {
@@ -319,7 +330,7 @@ export function controlFrameAction(opcode, hasFragments) {
   }
 }
 
-export function attachCallSignaling(httpServer, { path = '/api/hr/call/ws', secret, hub = new CallHub({ secret, onNotify: notifyViaGlobalHook }), heartbeatMs = 25000, log = console } = {}) {
+export function attachCallSignaling(httpServer, { path = '/api/hr/call/ws', secret, hub = new CallHub({ secret, onNotify: notifyViaGlobalHook, onMissed: missedViaGlobalHook }), heartbeatMs = 25000, log = console } = {}) {
   const sockets = new Set();
   httpServer.on('upgrade', (req, socket, head) => {
     let url;

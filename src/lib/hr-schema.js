@@ -225,6 +225,17 @@ export function ensureChatSchema() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(reader_key,room_id)
     )`);
+    // 聊天附件（第四輪第 15 項）：複用文件加密儲存（同一把金鑰、AES-256-GCM），
+    // 一則訊息一個附件；下載權限同房間存取（accessibleRoom），不另外放寬。
+    await query(`CREATE TABLE IF NOT EXISTS hr_chat_attachments (
+      id BIGSERIAL PRIMARY KEY,
+      message_id BIGINT NOT NULL UNIQUE REFERENCES hr_chat_messages(id) ON DELETE CASCADE,
+      room_id BIGINT NOT NULL REFERENCES hr_chat_rooms(id) ON DELETE CASCADE,
+      original_filename TEXT NOT NULL, content_type TEXT NOT NULL, size_bytes INTEGER NOT NULL,
+      sha256 TEXT NOT NULL, iv BYTEA NOT NULL, auth_tag BYTEA NOT NULL, encrypted_data BYTEA NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await query('CREATE INDEX IF NOT EXISTS hr_chat_attachments_room ON hr_chat_attachments(room_id,id DESC)');
     await query("INSERT INTO hr_chat_rooms(room_type,agency_id) SELECT 'agency',id FROM hr_agencies WHERE active=TRUE ON CONFLICT DO NOTHING");
     await query("INSERT INTO hr_chat_rooms(room_type,case_id) SELECT 'case',id FROM hr_cases ON CONFLICT DO NOTHING");
     await query("INSERT INTO hr_chat_rooms(room_type,center_id) SELECT 'training_center',id FROM hr_members WHERE role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT DO NOTHING");

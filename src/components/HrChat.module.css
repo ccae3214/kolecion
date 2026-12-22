@@ -137,3 +137,22 @@
 .caseActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .caseAction{min-height:40px;padding:6px 14px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .caseAction:hover{background:#e4f3ec}
+
+.attachWrap{display:flex;align-items:center;gap:6px;color:#425449;font-size:13px}
+.attachment{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #d3dfd8;border-radius:12px;background:#fff;color:#176b54;text-decoration:none;font-weight:700;overflow-wrap:anywhere}
+.attachment small{color:#7a8a80;font-weight:400}
+.loadOlder{align-self:center;margin:0 auto 12px;padding:8px 16px;border:1px solid #d3dfd8;border-radius:999px;background:#fff;color:#176b54;font-weight:700;cursor:pointer}
+.loadOlder:disabled{opacity:.5;cursor:not-allowed}
+.searchPanel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;background:#f6faf7;border-bottom:1px solid #e8eeea}
+.searchPanel input[type=search]{flex:1 1 200px;min-height:38px;padding:8px 12px;border:1px solid #d3dfd8;border-radius:10px;font:inherit}
+.searchPanel button{min-height:38px;padding:0 14px;border:1px solid #d3dfd8;border-radius:10px;background:#fff;color:#176b54;font-weight:700;cursor:pointer}
+.searchResults{flex-basis:100%;max-height:220px;overflow:auto}
+.searchResults p{margin:8px 0;padding:8px 10px;background:#fff;border-radius:10px;overflow-wrap:anywhere}
+.callPicker{padding:12px 18px;background:#f6faf7;border-bottom:1px solid #e8eeea}
+.callPicker p{margin:4px 0 10px;color:#425449}
+.callPickerList{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.callPickerList label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.callPickerActions{display:flex;gap:10px;justify-content:flex-end}
+.callPickerActions button{min-height:40px;padding:0 16px;border:1px solid #d3dfd8;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+.callPickerActions .callPickerGo{background:#176b54;color:#fff;border-color:#176b54}
+.callPickerActions button:disabled{opacity:.5;cursor:not-allowed}

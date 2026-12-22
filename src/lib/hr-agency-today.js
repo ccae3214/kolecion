@@ -7,6 +7,8 @@ import { stalledItems } from './hr-agency-stalled.js';
 import { workspaceTasks, isActiveMatchingOrder } from './hr-workflow.js';
 import { workerNeedsUpload } from './hr-worker-stages.js';
 import { sortChatRooms } from './hr-chat-ui.js';
+import { deadlineChain } from './hr-tc-deadline-chain.js';
+import { taipeiToday } from './hr-training-auto-status.js';
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
@@ -55,7 +57,7 @@ function mergeTodayRows(items, data) {
     const caseId = item.target?.caseId ?? (item.kind === 'stalled' && item.stalledKind === 'case' ? item.id : null);
     const caseItem = caseId != null ? caseById.get(String(caseId)) : null;
     const workerId = item.target?.workerId ?? caseItem?.worker_id ?? null;
-    const mergeable = ['missing', 'review', 'expiry', 'stalled'].includes(item.kind)
+    const mergeable = ['missing', 'review', 'expiry', 'stalled', 'deadline-chain'].includes(item.kind)
       && !item.profileGaps && (workerId != null || caseId != null);
     const key = mergeable ? (workerId != null ? `worker:${workerId}` : `case:${caseId}`) : item.key;
     let row = rowByKey.get(key);
@@ -83,6 +85,54 @@ function mergeTodayRows(items, data) {
 
 // chatRooms：/api/hr/chat 的房間清單（成員端由 HrAgencyToday 自己抓，管理員代入版不傳，
 // 聊天在管理頁處理）。未讀房間一間一列，點了開該房（第三輪第 4 項）。
+// 期限全鏈風險列（第二輪第 16 項）：用 /api/hr 已回傳的 trainingEnrollments
+// （結訓／考證／取證）、applicationSteps（PDOS／OEC／機票／預定／實際入境）、
+// cases 與需求單期限逐案推算；只列來不及（late）與緩衝緊繃（tight），
+// 缺日期無法判定（unknown）在訓練中心今天頁顯示、不在仲介今天頁洗版。
+export function deadlineChainRows(data = {}, today = taipeiToday()) {
+  const stepOf = (caseId, key) => (data.applicationSteps || [])
+    .find(step => sameId(step.case_id, caseId) && step.step_key === key)?.completed_on || '';
+  const orderOf = caseId => {
+    const candidate = (data.orderCandidates || []).find(item => sameId(item.case_id, caseId));
+    return candidate ? (data.jobOrders || []).find(order => sameId(order.id, candidate.job_order_id)) : null;
+  };
+  const rows = [];
+  for (const caseItem of data.cases || []) {
+    if (caseItem.status === 'closed') continue;
+    const enrollment = (data.trainingEnrollments || [])
+      .filter(item => sameId(item.worker_id, caseItem.worker_id))
+      .sort((a, b) => String(b.training_end_date || '').localeCompare(String(a.training_end_date || '')))[0];
+    if (!enrollment) continue;
+    const order = orderOf(caseItem.id);
+    const chain = deadlineChain({
+      today,
+      trainingEndDate: enrollment.training_end_date,
+      examDate: enrollment.exam_date,
+      certPlannedDate: enrollment.certificate_issue_source === 'planned' ? enrollment.certificate_issue_date : '',
+      certIssuedDate: enrollment.certificate_issue_source === 'personal_records' ? enrollment.certificate_issue_date : '',
+      certified: enrollment.certification_record_status === 'obtained',
+      pdosDate: stepOf(caseItem.id, 'pdos'),
+      oecDate: stepOf(caseItem.id, 'oec'),
+      ticketDate: stepOf(caseItem.id, 'ticket'),
+      expectedEntryDate: stepOf(caseItem.id, 'expected_entry'),
+      actualEntryDate: stepOf(caseItem.id, 'actual_entry'),
+      caseExpectedStartDate: caseItem.expected_start_date,
+      orderExpectedStartDate: order?.expected_start_date,
+      orderIssueDate: order?.issue_date,
+    });
+    if (!['late', 'tight'].includes(chain.status)) continue;
+    rows.push({
+      key: `deadline-chain:${caseItem.id}`, kind: 'deadline-chain',
+      rank: chain.status === 'late' ? 1 : 4, tab: 'process',
+      workerName: caseItem.worker_name || '', className: enrollment.class_name || '',
+      chainStatus: chain.status, minBufferDays: chain.minBufferDays,
+      bottleneckKey: chain.bottleneckKey, anchor: chain.anchor,
+      target: { workerId: caseItem.worker_id ?? null, caseId: caseItem.id },
+    });
+  }
+  return rows.sort((a, b) => (a.minBufferDays ?? 0) - (b.minBufferDays ?? 0));
+}
+
 export function agencyTodayList(data = {}, chatRooms = []) {
   const agencyType = data.role === 'agency' ? data.agencyType : null;
   const stats = {
@@ -137,8 +187,11 @@ export function agencyTodayList(data = {}, chatRooms = []) {
     lastMessage: room.lastMessage || '', target: { roomId: room.id },
   }));
 
+  const chains = deadlineChainRows(data);
   const items = mergeTodayRows(
-    [...next, ...chat, ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow, ...expiry.filter(row => !row.overdue)],
+    [...next, ...chat, ...chains.filter(row => row.chainStatus === 'late'),
+      ...expiry.filter(row => row.overdue), ...stalled, ...missing, ...review, ...gapRow,
+      ...expiry.filter(row => !row.overdue), ...chains.filter(row => row.chainStatus !== 'late')],
     data,
   );
   return { items, stats };

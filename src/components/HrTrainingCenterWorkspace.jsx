@@ -28,6 +28,7 @@ import { derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } fr
 import { attendanceSummary, ATTENDANCE_STATUSES, certificateEligibility } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
 import { certificationRecordsWithoutBatchEntry, obtainedSupporters } from '@/lib/hr-certification-record';
+import { deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-chain';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -310,7 +311,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
   if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
-  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], enrollmentRequests = [], attendanceToday = [] } = data;
+  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], enrollmentRequests = [], attendanceToday = [], deadlineChains = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
   const unitsOf = courseId => units.filter(item => Number(item.course_id) === Number(courseId));
   // 英文介面優先顯示英文欄位，沒填英文就顯示中文。
@@ -937,6 +938,12 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       // 未繳口徑與學員頁一致（全部未繳／部分繳費），人數去重、標籤數分開標明。
       const studentOf = new Map(progressGroups.flatMap(group => group.students.map(student => [Number(student.enrollmentId), { ...student, cls: group.cls }])));
       const exceptionIds = new Set(exceptions.map(student => Number(student.enrollmentId)));
+      // 期限全鏈風險（第二輪第 16 項）：後端逐筆推算，來不及／緊繃進今日待辦標籤，
+      // 無法判定（缺關鍵日期）在下方全鏈面板明說，不假裝安全；只示警不擋流程。
+      const chainOf = new Map(deadlineChains.map(row => [Number(row.enrollment_id), row]));
+      const chainAlerts = deadlineChains.filter(row => ['late', 'tight'].includes(row.chain?.status))
+        .sort((a, b) => (a.chain.minBufferDays ?? 0) - (b.chain.minBufferDays ?? 0));
+      const chainUnknown = deadlineChains.filter(row => row.chain?.status === 'unknown');
       const strugglingIds = new Set(struggling.map(student => Number(student.enrollmentId)));
       const todayText = today();
       const todoRows = enrollments.map(item => {
@@ -953,6 +960,10 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         if (!item.consent_signed) tags.push({ kind: 'consent', overdue: classStarted });
         if (item.missing_documents?.length) tags.push({ kind: 'documents', overdue: classEnded, detail: item.missing_documents.join('、') });
         if (exceptionIds.has(Number(item.id))) tags.push({ kind: 'exception', overdue: Boolean(student?.risk?.daysLeft !== null && student?.risk?.daysLeft < 0) });
+        const chainRow = chainOf.get(Number(item.id));
+        if (chainRow && ['late', 'tight'].includes(chainRow.chain?.status)) {
+          tags.push({ kind: 'deadline-chain', overdue: chainRow.chain.status === 'late', detail: deadlineChainSummary(lang, chainRow.chain) });
+        }
         if (strugglingIds.has(Number(item.id))) tags.push({ kind: 'struggling' });
         if (classEnded && !certificateOf(item.id)) tags.push({ kind: 'certificate', overdue: true });
         return { workerId: item.worker_id, name: item.worker_name, enrollmentId: item.id, classId: item.class_id, className: cls.name || '', tags };
@@ -973,6 +984,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         exception: pickLang(lang, '結訓證據未達標', 'Completion evidence below bar', 'Mababa ang ebidensya ng pagtatapos'),
         struggling: pickLang(lang, '一直考不過', 'Repeatedly failing quizzes', 'Paulit-ulit na bumabagsak sa quiz'),
         certificate: pickLang(lang, '結業證書待發', 'Completion certificate to issue', 'Sertipiko ng pagtatapos na i-issue'),
+        'deadline-chain': pickLang(lang, '期限全鏈風險', 'Deadline-chain risk', 'Panganib sa deadline chain'),
       };
       const todoAction = (person, tag) => {
         const item = enrollments.find(row => Number(row.id) === Number(tag.enrollmentId)) || {};
@@ -1087,6 +1099,24 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             ? <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void cancelOverride(student)}>{pickLang(lang, '取消放行', 'Cancel release', 'Kanselahin ang release')}</button>
             : <button type="button" className={styles.smallButton} disabled={saving} onClick={() => overrideModal(student)}>{pickLang(lang, '確認放行', 'Confirm release', 'Kumpirmahin ang release')}</button>} />
             : <Empty title={pickLang(lang, '沒有結訓例外', 'No completion exceptions', 'Walang eksepsyon sa pagtatapos')} text={pickLang(lang, '30 天內到期限的學員學習證據都達標。', 'Every student with a deadline within 30 days meets the learning-evidence bar.', 'Natutugunan ng lahat ng estudyanteng may deadline sa loob ng 30 araw ang pamantayan ng ebidensya.')} />}
+        </section>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}><div><h2>{pickLang(lang, '期限全鏈風險', 'Deadline-chain risk', 'Panganib sa deadline chain')}</h2><p>{pickLang(lang,
+            '結訓 → 考證 → 取證 → PDOS → OEC → 出發／入境全鏈推算：每環預計完成日對下一環期限算緩衝天數，緩衝為負＝來不及、0–3 天＝緊繃。缺考證／取證日期用最短前置天數推估（標「推估」）；缺入境期限（預定入境／案件或需求單預計開始）明說無法判定，不假裝安全。只示警、不擋流程；來不及或緊繃且接近期限時，系統會自動通知中心與菲律賓仲介（7 天冷卻）。',
+            'Full-chain projection: training end → exam → certification → PDOS → OEC → departure/arrival. Each link is checked against the next deadline; negative buffer means too late, 0–3 days means tight. Missing exam/certification dates are estimated from minimum lead days (marked est.); a missing arrival deadline (expected entry / case or request expected start) is shown as cannot-be-judged, never as safe. Warning only — nothing is blocked. When a chain is late or tight near its deadline, the center and the Philippines agency are notified automatically (7-day cooldown).',
+            'Buong chain na tantya: pagtatapos ng training → exam → sertipikasyon → PDOS → OEC → pag-alis/pagdating. Bawat link ay sinusuri laban sa susunod na deadline; negatibong buffer ay hindi aabot, 0–3 araw ay masikip. Ang kulang na petsa ng exam/sertipikasyon ay tinatantya mula sa minimum lead days (may markang tantya); ang kulang na deadline ng pagdating ay ipinapakitang hindi mahusgahan, hindi ligtas. Babala lamang — walang hinaharang. Kapag hindi aabot o masikip malapit sa deadline, awtomatikong inaabisuhan ang sentro at ahensya sa Pilipinas (7 araw na cooldown).')}</p></div>
+            <span className={styles.rowCount}>{pickLang(lang, `${chainAlerts.length} 位需注意 · ${chainUnknown.length} 位無法判定`, `${chainAlerts.length} to watch · ${chainUnknown.length} cannot be judged`, `${chainAlerts.length} babantayan · ${chainUnknown.length} hindi mahusgahan`)}</span></div>
+          {chainAlerts.length ? <HrRecordTable rows={chainAlerts} rowKey={row => `dc:${row.enrollment_id}`} columns={[
+            { label: '學員', as: 'title', cell: row => <strong>{row.worker_name}</strong> },
+            { label: '班別', cell: row => row.class_name },
+            { label: pickLang(lang, '全鏈狀態', 'Chain status', 'Status ng chain'), as: 'badge', cell: row => <Pill tone="warn">{row.chain.status === 'late' ? pickLang(lang, '來不及', 'Too late', 'Hindi aabot') : pickLang(lang, '緊繃', 'Tight', 'Masikip')}</Pill> },
+            { label: pickLang(lang, '瓶頸與緩衝', 'Bottleneck & buffer', 'Bottleneck at buffer'), as: 'body', cell: row => <>{deadlineChainSummary(lang, row.chain)}<br /><small>{deadlineChainTrail(lang, row.chain)}</small></> },
+          ]} /> : <Empty title={pickLang(lang, '沒有全鏈來不及或緊繃的學員', 'No late or tight deadline chains', 'Walang hindi aabot o masikip na deadline chain')} text={pickLang(lang, '已排定日期的學員全鏈緩衝都大於 3 天；無法判定者見下方。', 'Every student with scheduled dates has more than 3 days of buffer; cannot-be-judged cases are below.', 'Lahat ng estudyanteng may naka-iskedyul na petsa ay may higit sa 3 araw na buffer; ang hindi mahusgahan ay nasa ibaba.')} />}
+          {chainUnknown.length > 0 && <p className={styles.formHint} style={{ padding: '0 20px 16px' }}>{pickLang(lang,
+            `無法判定 ${chainUnknown.length} 位（缺關鍵日期，請補齊後再看）：`,
+            `Cannot be judged for ${chainUnknown.length} student(s) (missing key dates — add them and recheck): `,
+            `Hindi mahusgahan ang ${chainUnknown.length} estudyante (kulang ang mahahalagang petsa — idagdag at tingnan muli): `)}
+            {chainUnknown.map(row => `${row.worker_name}（${deadlineChainSummary(lang, row.chain)}）`).join('、')}</p>}
         </section>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>{pickLang(lang, '一直考不過', 'Repeatedly failing quizzes', 'Paulit-ulit na bumabagsak sa quiz')}</h2><p>{pickLang(lang, '同一個單元測驗作答 2 次以上仍未通過的學員。不及格時系統已自動把該單元詞彙字卡派回複習，並通知中心；請老師留意是否需要輔導。', 'Students who have attempted the same unit quiz at least twice without passing. On each fail the system assigns that unit\'s vocabulary flashcards for review and notifies the center; please check whether tutoring is needed.', 'Mga estudyanteng dalawa o higit pang beses nang sumubok sa parehong unit quiz nang hindi pumapasa. Sa bawat pagbagsak, awtomatikong itinalaga ng system ang vocabulary flashcards ng yunit para i-review at inaabisuhan ang sentro; pakitingnan kung kailangan ng tutoring.')}</p></div><span className={styles.rowCount}>{`${struggling.length} 位學員`}</span></div>
@@ -1405,6 +1435,16 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             { label: '最近一次測驗', cell: student => student.quizLast ? <>{`${student.quizLast.percent}%`}{student.strugglingUnits.length ? <> <Pill tone="warn">一直考不過</Pill></> : null}<br /><small>{dayText(student.quizLast.at)}</small></> : '—' },
             { label: '出席率', cell: student => attendanceText(student.attendance) },
             { label: '結訓證據', as: 'badge', cell: student => student.evidence.met ? <Pill tone="open">證據達標</Pill> : <Pill tone="warn">證據未達標</Pill> },
+            { label: pickLang(lang, '期限全鏈', 'Deadline chain', 'Deadline chain'), as: 'badge', cell: student => {
+              const row = deadlineChains.find(item => Number(item.enrollment_id) === Number(student.enrollmentId));
+              if (!row?.chain) return '—';
+              const tone = ['late', 'tight'].includes(row.chain.status) ? 'warn' : row.chain.status === 'unknown' ? 'neutral' : 'open';
+              return <><Pill tone={tone}>{pickLang(lang,
+                { late: '來不及', tight: '緊繃', unknown: '無法判定', ok: '正常', done: '已入境' }[row.chain.status] || row.chain.status,
+                { late: 'Too late', tight: 'Tight', unknown: 'Cannot judge', ok: 'On track', done: 'Arrived' }[row.chain.status] || row.chain.status,
+                { late: 'Hindi aabot', tight: 'Masikip', unknown: 'Hindi mahusgahan', ok: 'Maayos', done: 'Dumating na' }[row.chain.status] || row.chain.status)}</Pill>
+                {row.chain.minBufferDays !== null && <><br /><small>{pickLang(lang, `緩衝 ${row.chain.minBufferDays} 天`, `Buffer ${row.chain.minBufferDays}d`, `Buffer ${row.chain.minBufferDays} araw`)}</small></>}</>;
+            } },
             { label: '字卡', cell: student => `已會 ${student.flashcards.known} · 到期 ${student.flashcards.due}` },
             { label: '連續天數', cell: student => student.streak ? `${student.streak} 天` : '—' },
             { label: '最近學習', cell: student => <>{dayText(student.lastActivity)}{student.laggingBucket === 'lagging' && <> <Pill tone="warn">落後</Pill></>}{student.laggingBucket === 'unpaid' && <> <Pill tone="warn">未收費</Pill></>}{student.laggingBucket === 'class_not_started' && <> <Pill>未開班</Pill></>}{student.lastUnitName && <small>{` · ${pick(student.lastUnitName, student.lastUnitNameEn)}`}</small>}</> },

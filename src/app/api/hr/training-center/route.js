@@ -23,6 +23,7 @@ import { taipeiDate } from '@/lib/hr-learning-streak';
 import { DEFAULT_COURSES, importDefaultCourse } from '@/lib/hr-tc-default-courses';
 import { validateAttendanceRecords, attendanceDateInRange, certificateEligibility, completionCertificateNo, ATTENDANCE_STATUS_ZH } from '@/lib/hr-tc-attendance';
 import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
+import { readDeadlineChains } from '@/lib/hr-tc-deadline-chain-store';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -251,8 +252,11 @@ export async function GET(request) {
              FROM hr_tc_completion_certificates WHERE center_id=$1 ORDER BY issued_at DESC, id DESC`, [center.id]),
 
     ]);
+    // 期限全鏈風險（第二輪第 16 項）：結訓→考證→取證→PDOS→OEC→出發/入境逐筆推算，
+    // 只示警不擋流程；缺入境錨點等關鍵日期時 status='unknown' 明說無法判定。
+    const deadlineChains = await readDeadlineChains(query, { centerId: center.id, today: taipeiToday() });
     return NextResponse.json({
-      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday,
+      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday, deadlineChains,
       courses: courses.map(course => ({ ...course, hours: course.unit_hours ?? null })),
       holdings: withDates(holdings, ['issued_date', 'expires_date']),
       classes: withDates(classes, ['training_start_date', 'training_end_date', 'exam_date', 'certificate_issue_date']),

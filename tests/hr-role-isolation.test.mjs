@@ -15,13 +15,17 @@ import { applyAutoToCaseSteps } from '../src/lib/hr-worker-progress-auto.js';
 import { centerScopeSql, missingDocumentsSql } from '../src/lib/hr-tc-eligibility.js';
 import { trainingCenterIdOf } from '../src/lib/hr-training-center-scope.js';
 import { picklistWorker, workerViewCase, workerViewEmployer } from '../src/lib/hr-payload-whitelist.js';
+import { createHash } from 'node:crypto';
+import { parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE } from '../src/lib/hr-payload-split.js';
+import { caseStepsProjectionSql } from '../src/lib/hr-step-source.js';
+import { withMatchRecommendation } from '../src/lib/hr-match-recommend.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
-const start = source.indexOf('export async function GET() {');
+const start = source.indexOf('// ETag / 304');
 const end = source.indexOf('// All record/member updates below', start);
 assert.ok(start > 0 && end > start, '找不到 GET 處理程式，請更新這個測試的擷取範圍');
-const getSource = source.slice(start, end).replace('export async function GET()', 'async function GET()');
+const getSource = source.slice(start, end).replace('export async function GET(request)', 'async function GET(request)');
 
 const DATA = {
   employers: [
@@ -83,11 +87,15 @@ const ROUTES = [
   [/FROM hr_tc_enrollments/, () => []],
   [/FROM hr_case_acknowledgments/, () => []],
   [/FROM hr_workers w LEFT JOIN hr_agencies a ON a\.id=w\.agency_id LEFT JOIN hr_worker_health_training/, () => []],
+  // 第 15 項媒合分數聚合：回每位工作者的文件統計，讓 withMatchRecommendation 真的跑到
+  [/AS doc_total/, () => DATA.workers.map(w => ({ id: w.id, doc_total: 0, doc_approved: 0, doc_returned: 0, training_status: null }))],
 ];
 
 async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLog = []) {
   const doubles = {
-    NextResponse: { json: (body, init = {}) => ({ status: init.status || 200, body }) },
+    NextResponse: class { constructor(text, init = {}) { this.status = init.status || 200; this.body = text ? JSON.parse(text) : null; this.headers = init.headers; }
+      static json(body, init = {}) { return { status: init.status || 200, body }; } },
+    createHash, withMatchRecommendation, parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE,
     auth: async () => ({ user }),
     getHrPrincipal: async () => principal,
     isHrRootAdminSession: () => false,
@@ -96,7 +104,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     ensureSchema: async () => {},
     ensureTrainingCenterSchema: async () => {},
     canReviewWorkerRequests, countPendingWorkerRequests: async () => 0,
-    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf, picklistWorker, workerViewCase, workerViewEmployer,
+    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, caseStepsProjectionSql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf, picklistWorker, workerViewCase, workerViewEmployer,
     certifiedPhilippinesAgencyIds: async () => new Set([20]),
     entryGateClosedSql: () => 'FALSE',
     reminderKindsForRole: () => null,
@@ -112,7 +120,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     },
   };
   const scope = new Proxy({}, { has: (_, key) => key in doubles, get: (_, key) => doubles[key] });
-  const run = new AsyncFunction('scope', `with (scope) { ${getSource}\n return GET(); }`);
+  const run = new AsyncFunction('scope', `with (scope) { ${getSource}\n return GET({ url: 'http://localhost/api/hr', headers: { get: () => null } }); }`);
   const response = await run(scope);
   assert.equal(response.status, 200, JSON.stringify(response.body));
   return response.body;
@@ -137,7 +145,8 @@ test('工作者只看得到自己的工作者資料、案件、文件、待辦�
   assert.deepEqual(body.submissions.map(row => Number(row.worker_id)), [1]);
   assert.deepEqual(caseIdsOf(body.tasks), [1]);
   assert.deepEqual(caseIdsOf(body.applicationSteps), [1]);
-  assert.deepEqual(caseIdsOf(body.activity), [1]);
+  // 第 14 項：activity 只有管理員畫面消費，非管理員主 payload 不下（per-view 另抓）。
+  assert.deepEqual(body.activity, []);
   assert.deepEqual(body.members, []);
   assert.deepEqual(body.jobOrders, []);
   assert.deepEqual(ids(body.agencies), [20]);

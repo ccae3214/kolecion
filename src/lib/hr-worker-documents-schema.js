@@ -145,8 +145,8 @@ export async function migrateWorkerDocuments(pool) {
     // 舊文件列改為非必要／不適用（檔案保留，不列入必要文件進度）。可重複執行。
     const hasProgress = (await client.query("SELECT to_regclass('hr_worker_progress_steps') AS name")).rows[0].name !== null;
     if (hasProgress) {
-      await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by)
-        SELECT worker_id,'tdos',updated_at::date,'由已核准的 TDOS 文件轉入','system' FROM hr_worker_documents
+      await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by,source)
+        SELECT worker_id,'tdos',updated_at::date,'由已核准的 TDOS 文件轉入','system','tdos_document' FROM hr_worker_documents
         WHERE name=$1 AND status='approved' AND worker_id IS NOT NULL
         ON CONFLICT(worker_id,step_key) DO NOTHING`, [TDOS_NAME]);
     }

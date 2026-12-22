@@ -2,6 +2,7 @@
 // 管理員代入仲介工作區與台灣仲介成員端共用，只改狀態（不動備註／預計日期／負責業務）。
 // query 注入方便測試；回傳 { status, body }，路由層負責活動紀錄與階段重算。
 import { caseTaiwanAgencySql } from './hr-case-agency.js';
+import { caseArrivedSql } from './hr-step-source.js';
 
 export const CASE_STATUS_VALUES = new Set(['open', 'on_hold', 'closed']);
 
@@ -26,8 +27,7 @@ export async function updateCaseStatus(query, principal, body) {
   }
   const rows = await query(`SELECT c.id,c.status,w.agency_id AS worker_agency_id,
       ${caseTaiwanAgencySql()} AS case_taiwan_agency_id,
-      (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-        OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)) AS arrived
+      ${caseArrivedSql('c')} AS arrived
     FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
     WHERE c.id=$1`, [id]);
   const found = rows?.[0];

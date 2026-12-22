@@ -12,7 +12,7 @@
 // - 未來若再有同類一次性內容更新：換 REFRESH_VERSION（或新 key）即可再跑一次，不必刪水位表。
 // 更新與寫水位在同一個 transaction：中途失敗整批 rollback、不寫水位，下次啟動再試。
 import { COURSE_CONTENT_REFRESH } from './hr-tc-course-content-refresh.js';
-import { CREATE_WATERMARKS_SQL } from './hr-migration-watermark.js';
+import { CREATE_WATERMARKS_SQL, CREATE_MIGRATION_HISTORY_SQL } from './hr-migration-watermark.js';
 
 export { CREATE_WATERMARKS_SQL };
 
@@ -25,6 +25,7 @@ export async function refreshDefaultCourseContent(pool) {
   try {
     await client.query('BEGIN');
     await client.query(CREATE_WATERMARKS_SQL);
+    await client.query(CREATE_MIGRATION_HISTORY_SQL);
     const done = (await client.query(
       'SELECT version FROM hr_migration_watermarks WHERE key=$1', [COURSE_REFRESH_WATERMARK_KEY])).rows?.[0];
     if (done?.version === COURSE_REFRESH_VERSION) {
@@ -46,6 +47,10 @@ export async function refreshDefaultCourseContent(pool) {
     await client.query(
       `INSERT INTO hr_migration_watermarks(key, version, detail) VALUES($1,$2,$3)
        ON CONFLICT(key) DO UPDATE SET version=EXCLUDED.version, detail=EXCLUDED.detail, applied_at=NOW()`,
+      [COURSE_REFRESH_WATERMARK_KEY, COURSE_REFRESH_VERSION, `updated_units=${updated}`],
+    );
+    await client.query(
+      `INSERT INTO hr_migration_history(key,version,status,detail) VALUES($1,$2,'applied',$3)`,
       [COURSE_REFRESH_WATERMARK_KEY, COURSE_REFRESH_VERSION, `updated_units=${updated}`],
     );
     await client.query('COMMIT');

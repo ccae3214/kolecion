@@ -20,6 +20,7 @@ import { centerScopeSql } from '@/lib/hr-tc-eligibility';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { syncManualCertificationRecord } from '@/lib/hr-certification-record';
+import { writeWorkerStep } from '@/lib/hr-step-source-store';
 
 // 菲律賓仲介（與系統管理者）管理「底下工作者」的文件審核與進度安排；訓練中心只能更新「訓練」狀態。
 // 文件的審核、適用性切換、上傳與預覽沿用既有 API（/api/hr、/api/hr/documents）；
@@ -90,9 +91,9 @@ export async function GET(request, { params }) {
         LEFT JOIN hr_document_reviews v ON v.submission_id=s.id LEFT JOIN hr_document_files f ON f.submission_id=s.id
         WHERE d.worker_id=$1 ORDER BY s.requirement_id,s.version_number DESC`, [workerId]),
       query(`SELECT step_key,to_char(started_on,'YYYY-MM-DD') AS started_on,to_char(completed_on,'YYYY-MM-DD') AS completed_on,
-          note,detail,updated_by,updated_at FROM hr_worker_progress_steps WHERE worker_id=$1`, [workerId]),
+          note,detail,updated_by,updated_at,source,corrected_at FROM hr_worker_progress_steps WHERE worker_id=$1`, [workerId]),
       query(`SELECT DISTINCT ON (s.step_key) s.step_key,to_char(s.started_on,'YYYY-MM-DD') AS started_on,
-          to_char(s.completed_on,'YYYY-MM-DD') AS completed_on,s.note,s.detail,s.updated_by,s.updated_at
+          to_char(s.completed_on,'YYYY-MM-DD') AS completed_on,s.note,s.detail,s.updated_by,s.updated_at,s.source,s.corrected_at
         FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id
         WHERE c.worker_id=$1 AND (s.started_on IS NOT NULL OR s.completed_on IS NOT NULL OR s.note<>'')
         ORDER BY s.step_key,s.updated_at DESC`, [workerId]),
@@ -159,7 +160,7 @@ export async function GET(request, { params }) {
       return applyAutoStep({
         step_key: stepKey, label,
         started_on: picked?.started_on || '', completed_on: picked?.completed_on || '', note: picked?.note || '', detail: picked?.detail || '',
-        updated_at: picked?.updated_at || null, source: picked?.source || null,
+        updated_at: picked?.updated_at || null, source: picked?.source || null, corrected_at: picked?.corrected_at || null,
         updated_by: access.isAdmin ? (picked?.updated_by || '') : undefined,
       }, autoSteps[stepKey]);
     });
@@ -251,17 +252,10 @@ export async function PATCH(request, { params }) {
         await client.query('BEGIN');
         await client.query('SELECT id FROM hr_workers WHERE id=$1 FOR UPDATE', [workerId]);
         for (const item of prepared) {
-          await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,updated_by,detail,updated_at)
-            VALUES($1,$2,$3::date,$4::date,$5,$6,$7,NOW())
-            ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-              note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-          [workerId, item.stepKey, item.startedOn || null, item.completedOn || null, item.note, actor, item.detail.value]);
-          // 同步到這位工作者尚未結案的案件，讓案件頁（台灣仲介、雇主、工作者）看到同一份進度。
-          await client.query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
-            SELECT c.id,$2,$3,$4::date,$5::date,$6,$8,$7,NOW() FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'
-            ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-              note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-          [workerId, item.stepKey, item.step[1], item.startedOn || null, item.completedOn || null, item.note, actor, item.detail.value]);
+          // 單一事實來源（第 16 項）：只寫工人層，案件層投影由 trigger 同步。
+          await writeWorkerStep(client, { workerId, stepKey: item.stepKey,
+            startedOn: item.startedOn || null, completedOn: item.completedOn || null,
+            note: item.note, detail: item.detail.value, actor, source: 'manual' });
           await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
             SELECT c.id,$2,'更新申請程序',$3 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`,
           [workerId, actor, `${item.step[1]} · ${item.completedOn || item.startedOn || '更新備註'}`]);

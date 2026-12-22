@@ -1,17 +1,19 @@
 // 期限全鏈風險的資料讀取（第二輪第 16 項）：每筆報名一列，把結訓／考證／
-// 取證（班別＋個人紀錄）、PDOS／OEC／機票／預定／實際入境（工作者進度與
-// 案件進度取最近更新者）、案件與需求單期限湊齊，交給 hr-tc-deadline-chain
+// 取證（班別＋個人紀錄）、PDOS／OEC／機票／預定／實際入境（工人層單一來源，
+// 案件層只補舊資料）、案件與需求單期限湊齊，交給 hr-tc-deadline-chain
 // 純函式推算。中心今天頁（限本中心）與定時預警（全站）共用同一份查詢，
 // 口徑一致。只讀，不寫任何資料、不擋流程。
 import { deadlineChain } from './hr-tc-deadline-chain.js';
 
-const stepDateSql = key => `to_char((SELECT completed_on FROM (
-    SELECT completed_on, updated_at FROM hr_worker_progress_steps
-      WHERE worker_id=e.worker_id AND step_key='${key}'
-    UNION ALL
-    SELECT s.completed_on, s.updated_at FROM hr_application_steps s
+// 工人層單一事實來源為準（含已清空的更正，不 fallback）；工人層沒列才看案件舊值。
+const stepDateSql = key => `to_char(COALESCE(
+    (SELECT completed_on FROM hr_worker_progress_steps
+      WHERE worker_id=e.worker_id AND step_key='${key}'),
+    (SELECT s.completed_on FROM hr_application_steps s
       WHERE s.case_id=cs.id AND s.step_key='${key}'
-  ) x WHERE completed_on IS NOT NULL ORDER BY updated_at DESC LIMIT 1),'YYYY-MM-DD')`;
+        AND NOT EXISTS (SELECT 1 FROM hr_worker_progress_steps w
+          WHERE w.worker_id=e.worker_id AND w.step_key='${key}'))
+  ),'YYYY-MM-DD')`;
 
 // centerId 有給 → 只讀該中心班別；沒給 → 全站（定時預警用，呼叫端自行限窗）。
 export function deadlineChainSql(centerId) {

@@ -211,8 +211,8 @@ test('建案繼承：先取證後建案複製狀態、步驟與班別日期，�
   assert.equal(result.trainingStatus, 'certified', '批次 issued 推導取證，證據未達標不擋');
   assert.equal(result.stepsCopied, 1);
   assert.ok(calls.some(([sql, params]) => sql.includes('UPDATE hr_cases SET training_status') && params[1] === 'certified'));
-  const trainingStep = calls.find(([sql]) => sql.includes("step_key='training'"));
-  assert.deepEqual(trainingStep[1], [42, '2026-11-01', '2026-12-01'], 'training 步驟帶班別開始與結訓日');
+  const trainingStep = calls.find(([sql, params]) => sql.includes('INSERT INTO hr_worker_progress_steps') && params?.[1] === 'training');
+  assert.deepEqual([trainingStep[1][2], trainingStep[1][3]], ['2026-11-01', '2026-12-01'], 'training 步驟寫工人層帶班別開始與結訓日');
   assert.ok(calls.some(([sql, params]) => sql.startsWith('UPDATE hr_case_certifications') && params[1] === 'obtained'));
 });
 

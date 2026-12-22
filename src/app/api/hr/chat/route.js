@@ -10,6 +10,7 @@ import { query } from '@/lib/db';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { notifyChat } from '@/lib/hr-call-notify-store';
 import { caseContextActions, presentCaseContext } from '@/lib/hr-chat-case-context';
+import { parseChatHistoryParams, escapeLike } from '@/lib/hr-chat-history';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -108,9 +109,26 @@ export async function GET(request) {
         // 跳轉入口依角色由後端決定（第三輪第 14 項）；能進房才拿得到，權限不放寬。
         return NextResponse.json({caseContext:{...presentCaseContext({caseRow,steps,documents}),actions:caseContextActions(principal)}});
       }
-      const messages=await query(`SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM (
-        SELECT id,room_id,member_id,sender_key,sender_name,sender_role,body,created_at FROM hr_chat_messages WHERE room_id=$1 ORDER BY created_at DESC,id DESC LIMIT 200
-      ) recent ORDER BY created_at,id`,[room.id]);
+      // 歷史分頁＋伺服器搜尋（第四輪第 15 項）：預設最新 200 則（既有行為）；
+      // beforeId 往前翻舊訊息、q 在本房內搜尋。權限都先過 accessibleRoom，非成員查不到。
+      const history=parseChatHistoryParams(searchParams);
+      if(history.error)return NextResponse.json({error:history.error},{status:400});
+      const messageColumns=`m.id,m.room_id,m.member_id,m.sender_key,m.sender_name,m.sender_role,m.body,m.created_at,
+        CASE WHEN a.id IS NULL THEN NULL ELSE json_build_object('id',a.id,'filename',a.original_filename,'contentType',a.content_type,'sizeBytes',a.size_bytes) END AS attachment`;
+      const messageFrom=`FROM hr_chat_messages m LEFT JOIN hr_chat_attachments a ON a.message_id=m.id`;
+      let messages,hasMore=false;
+      if(history.mode==='search'){
+        messages=await query(`SELECT ${messageColumns} ${messageFrom}
+          WHERE m.room_id=$1 AND m.body ILIKE $2 ESCAPE '\\' ORDER BY m.created_at DESC,m.id DESC LIMIT $3`,
+          [room.id,`%${escapeLike(history.q)}%`,history.limit]);
+        // 搜尋結果最新在前，畫面顯示時再依時間排；這裡回傳順序保持最新優先方便標示。
+      }else{
+        const rows=await query(`SELECT ${messageColumns} ${messageFrom}
+          WHERE m.room_id=$1 AND ($2::bigint IS NULL OR m.id<$2) ORDER BY m.created_at DESC,m.id DESC LIMIT $3`,
+          [room.id,history.beforeId,history.limit+1]);
+        hasMore=rows.length>history.limit;
+        messages=rows.slice(0,history.limit).reverse();
+      }
       const members=room.room_type==='agency'
         ? await query(`SELECT m.id,m.display_name,m.role,a.name agency_name FROM hr_members m LEFT JOIN hr_agencies a ON a.id=m.agency_id WHERE m.active=TRUE AND m.agency_id=$1 ORDER BY m.display_name`,[room.agency_id])
         : room.room_type==='training_center'
@@ -121,7 +139,7 @@ export async function GET(request) {
       const peer=room.room_type==='direct'?(await query(`SELECT display_name FROM hr_chat_participants WHERE room_id=$1 AND participant_key<>$2 LIMIT 1`,[room.id,getReaderKey(principal,session)]))[0]?.display_name:null;
       // sender_key 含管理員的 email／LINE ID，只用來判斷 isMine，不回傳給前端。
       const messagesWithMine=messages.map(message=>{const {sender_key,...rest}=message;return {...rest,isMine:isOwnChatMessage(message,principal,session)};});
-      return NextResponse.json({room:presentRoom({...room,peer_name:peer},messages[messages.length-1]),messages:messagesWithMine,members:members.map(member=>({id:Number(member.id),name:member.display_name,role:member.role,agencyName:member.agency_name||''}))});
+      return NextResponse.json({room:presentRoom({...room,peer_name:peer},history.mode==='search'?null:messages[messages.length-1]),messages:messagesWithMine,hasMore,oldestId:messages.length?Number(messages[0].id):null,search:history.mode==='search'?history.q:null,members:members.map(member=>({id:Number(member.id),name:member.display_name,role:member.role,agencyName:member.agency_name||'',isMe:principal.id!=null&&Number(member.id)===Number(principal.id)}))});
     }
     const readerKey=getReaderKey(principal,session);
     const rooms=await query(`SELECT r.id,r.room_type,r.agency_id,r.case_id,r.center_id,a.name agency_name,c.case_number,w.name worker_name,e.name employer_name,cm.display_name center_name,

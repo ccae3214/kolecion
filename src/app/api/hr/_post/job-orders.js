@@ -15,6 +15,7 @@ import { recommendCandidate as recommendCandidateStore } from '@/lib/hr-recommen
 import { queueEventNotice } from '@/lib/hr-member-notices';
 import { queueAgencySystemPush } from '@/lib/hr-chat-system-push';
 import { canPickMore, ORDER_CAPACITY_ERRORS } from '@/lib/hr-order-capacity';
+import { validateBatchIds, summarizeBatchResults, batchResultRow } from '@/lib/hr-batch-match';
 
 // 雇主本人，或雇主所屬台灣仲介代雇主建立（body.employerId 指定雇主，下方驗證 agency_id 相符）。
 export const createJobOrder = {
@@ -266,5 +267,48 @@ export const employerPickCandidate = {
         detail:{orderId,who:worker.rows[0].name,employer:orderItem.employer_name}});
       return NextResponse.json(selected.rows[0],{status:201});
     }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+  },
+};
+
+// 批次指定（第四輪第 15 項）：逐筆走既有單筆路徑（同一套權限／名額／認證檢查），
+// 一筆失敗不擋其他筆，逐筆回報成功或失敗原因。雇主挑選與菲仲指定各一支。
+export const employerPickCandidateBatch = {
+  types: ["job-order-employer-candidate-batch"],
+  allow: principal => principal.role === 'employer' || principal.role === 'admin' || (principal.role === 'agency' && principal.agency_type === 'taiwan'),
+  async run(ctx) {
+    const { body } = ctx;
+    const checked = validateBatchIds(body.workerIds);
+    if (checked.error) return NextResponse.json({ error: checked.error }, { status: 400 });
+    const results = [];
+    for (const workerId of checked.ids) {
+      try {
+        const response = await employerPickCandidate.run({ ...ctx, body: { ...body, workerId } });
+        results.push(await batchResultRow(workerId, response));
+      } catch (error) {
+        console.error('hr_batch_pick_item_failed', workerId, error?.code || error?.name || 'Error');
+        results.push({ id: workerId, ok: false, status: 500, error: '處理失敗，請稍後再試。' });
+      }
+    }
+    return NextResponse.json(summarizeBatchResults(results));
+  },
+};
+
+export const recommendCandidateBatch = {
+  types: ["job-order-candidate-batch"],
+  allow: principal => principal.role === 'admin' || (principal.role === 'agency' && principal.agency_type === 'philippines'),
+  async run({ principal, body }) {
+    const checked = validateBatchIds(body.workerIds);
+    if (checked.error) return NextResponse.json({ error: checked.error }, { status: 400 });
+    const results = [];
+    for (const workerId of checked.ids) {
+      try {
+        const result = await recommendCandidateStore(query, principal, { ...body, workerId }, { queueEventNotice });
+        results.push(await batchResultRow(workerId, result));
+      } catch (error) {
+        console.error('hr_batch_recommend_item_failed', workerId, error?.code || error?.name || 'Error');
+        results.push({ id: workerId, ok: false, status: 500, error: '處理失敗，請稍後再試。' });
+      }
+    }
+    return NextResponse.json(summarizeBatchResults(results));
   },
 };

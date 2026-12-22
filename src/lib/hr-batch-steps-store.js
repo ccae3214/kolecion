@@ -5,6 +5,7 @@ import { validateBatchSteps, postArrivalTasks } from './hr-batch-ops.js';
 import { canManageStep, STEP_OWNERS, OWNER_LABELS } from './hr-case-flow.js';
 import { caseTaiwanAgencySql } from './hr-case-agency.js';
 import { WORKER_PROGRESS_STEPS } from './hr-worker-progress.js';
+import { writeWorkerStep } from './hr-step-source-store.js';
 
 const fail = (status, error) => ({ status, body: { error } });
 
@@ -42,23 +43,19 @@ export async function applyBatchSteps(pool, principal, body, actor, deps = {}) {
     for (const caseId of caseIds) {
       await client.query('SAVEPOINT batch_step');
       try {
-        const saved = await client.query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,updated_by,updated_at)
-          SELECT c.id,$2,$3,$4,$5,$6,$7,NOW() FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id
-          JOIN hr_employers e ON e.id=c.employer_id
-          WHERE c.id=$1 AND c.status<>'closed' AND ($8::text='admin' OR ($8::text='agency' AND (($10::text='philippines' AND w.agency_id=$9) OR ($10::text='taiwan' AND ${caseTaiwanAgencySql()}=$9))))
-          ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING *`,
-          [caseId, stepKey, label, startedOn, completedOn, note, actor, principal.role, principal.agency_id || null, principal.agency_type || null]);
-        if (!saved.rowCount) {
+        // 權限檢查（與單案 application-step 相同口徑，只限進行中案件），
+        // 通過後寫工人層單一事實來源，案件層投影由 trigger 同步（detail 保留原值）。
+        const target = await client.query(`SELECT c.id,c.worker_id FROM hr_cases c
+          JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+          WHERE c.id=$1 AND c.status<>'closed' AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,
+          [caseId, principal.role, principal.agency_id || null, principal.agency_type || null]);
+        if (!target.rowCount) {
           await client.query('ROLLBACK TO SAVEPOINT batch_step');
           results.push({ caseId, ok: false, error: '找不到可管理的案件。' });
           continue;
         }
-        await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
-          SELECT c.worker_id,s.step_key,s.started_on,s.completed_on,s.note,s.detail,s.updated_by,NOW()
-          FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id WHERE s.id=$1 AND c.status<>'closed'
-          ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`, [saved.rows[0].id]);
+        await writeWorkerStep(client, { workerId: target.rows[0].worker_id, stepKey,
+          startedOn, completedOn, note, detailMode: 'preserve', actor, source: 'batch' });
         const info = (await client.query(`SELECT c.worker_id,c.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id,
             e.name AS employer_name,${caseTaiwanAgencySql()} AS tw_agency_id
           FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`, [caseId])).rows[0];

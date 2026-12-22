@@ -237,7 +237,7 @@ test('核准函同步：從需求單同步到雇主文件與步驟', async () =>
   assert.match(sql, /UPDATE hr_job_orders SET issue_date/);
   assert.match(sql, /UPDATE hr_employer_documents SET approval_date/);
   assert.match(sql, /INSERT INTO hr_worker_progress_steps/);
-  assert.match(sql, /INSERT INTO hr_application_steps/);
+  assert.doesNotMatch(sql, /INSERT INTO hr_application_steps/, '案件層是投影，不再雙寫');
   assert.ok(calls.every(call => !call.params || call.params.includes('2026-02-01') || call.params.includes(5)));
 });
 

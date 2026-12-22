@@ -6,6 +6,8 @@
 // 不含聯絡方式與身分個資；錄用建立案件後，雇主才由案件工人列拿到完整履歷。
 export const PICKLIST_WORKER_FIELDS = [
   'id', 'name', 'nationality', 'job_preference', 'agency_id', 'status', 'has_photo',
+  // 配對媒合（第 15 項）：分數與理由代碼、文件統計、訓練狀態——媒合判斷用，不含個資。
+  'match_score', 'match_reasons', 'doc_approved', 'doc_total', 'doc_returned', 'training_status',
 ];
 export const PICKLIST_RESUME_FIELDS = [
   'referenceNo', 'gender', 'height', 'weight', 'maritalStatus',

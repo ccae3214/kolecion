@@ -121,12 +121,9 @@ export function isValidDateText(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-// 同一個項目同時有工作者層級與案件層級的資料時，採用最近更新的那一筆。
+// 單一事實來源（第 16 項）：工人層為準（含已清空的更正墓碑），
+// 工人層完全沒有列時才用案件層舊值（fallback）。函式名保留舊名相容呼叫端。
 export function pickLatestStep(workerRow, caseRow) {
-  if (workerRow && caseRow) {
-    return new Date(caseRow.updated_at).getTime() > new Date(workerRow.updated_at).getTime()
-      ? { ...caseRow, source: 'case' } : { ...workerRow, source: 'worker' };
-  }
   if (workerRow) return { ...workerRow, source: 'worker' };
   if (caseRow) return { ...caseRow, source: 'case' };
   return null;

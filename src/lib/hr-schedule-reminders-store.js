@@ -6,18 +6,13 @@ import { buildScheduleItems, inReminderWindow, scheduleMessage, scheduleModeFrom
 import { migrateOnce } from './migrate-once.js';
 import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
 import { recordJobRun } from '@/lib/hr-job-runs-store';
+import { effectiveStepsCteSql } from './hr-step-source.js';
 
 const STEP_KEYS = ['medical', 'pdos', 'owwa'];
 
-// 今天的進度項目（工作者層級與案件層級誰較新就用誰，與到期提醒一致）與今天開課／考試的訓練班。
+// 今天的進度項目（工人層單一事實來源為準，案件層只補舊資料）與今天開課／考試的訓練班。
 export async function loadTodaySchedule(run = query, today = taipeiToday()) {
-  const steps = await run(`WITH s AS (
-      SELECT worker_id, step_key, started_on, completed_on, updated_at FROM hr_worker_progress_steps WHERE step_key = ANY($1::text[])
-      UNION ALL
-      SELECT c.worker_id, a.step_key, a.started_on, a.completed_on, a.updated_at FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id WHERE a.step_key = ANY($1::text[])
-    ), latest AS (
-      SELECT DISTINCT ON (worker_id, step_key) worker_id, step_key, started_on, completed_on FROM s ORDER BY worker_id, step_key, updated_at DESC
-    )
+  const steps = await run(`WITH ${effectiveStepsCteSql(1)}
     SELECT l.worker_id, l.step_key FROM latest l JOIN hr_workers w ON w.id=l.worker_id
     WHERE w.status='active' AND ((l.step_key IN ('medical','pdos') AND l.completed_on=$2::date) OR (l.step_key='owwa' AND l.started_on=$2::date))`,
   [STEP_KEYS, today]);

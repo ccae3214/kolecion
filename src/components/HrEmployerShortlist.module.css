@@ -43,3 +43,6 @@
 .root.root .notice { color:var(--sw-accent); padding:12px; background:var(--sw-soft); }
 @media(max-width:600px) { .root { padding:20px 12px calc(20px + env(safe-area-inset-bottom,0px)); } .card { padding:20px 16px; } .identity { gap:16px; } .facts>div { grid-template-columns:72px minmax(0,1fr); } .selected { align-items:stretch; } .selected .detailActions { width:100%; } .selected .detailActions>.primary { flex:1 0 100%; width:100%; } .modes { width:100%; } .modes button { flex:1; } }
 @media(prefers-reduced-motion:reduce) { .root.root.root button { transition:none; } .card { transform:none!important; } }
+
+.recommend { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; margin:0 0 14px; padding:10px 12px; border-radius:10px; background:var(--sw-soft); color:var(--sw-accent); }
+.recommend span { color:var(--sw-muted); font-size:14px; }

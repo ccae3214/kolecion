@@ -2,7 +2,7 @@
 //
 // 同一張核准函的日期以前要填三次、互不同步：
 //   1. 需求單發文日      hr_job_orders.issue_date
-//   2. 進度步驟發函日    contract_issue（hr_worker_progress_steps＋hr_application_steps）
+//   2. 進度步驟發函日    contract_issue（工人層單一來源，案件層為投影）
 //   3. 雇主文件核准日期  hr_employer_documents.approval_date（doc_type='approval_letter'）
 // 到期提醒只認步驟那份（hr-expiry-reminders-store 讀 contract_issue）。
 //
@@ -33,25 +33,19 @@ async function syncOrderAndDocument(run, employerId, date) {
   );
 }
 
-// 把日期寫進這些工作者的 contract_issue 步驟（工作者層級＋未結案案件層級）。
+// 把日期寫進這些工作者的 contract_issue 步驟（只寫工人層單一事實來源，
+// 案件層投影由 trigger 同步；手動更正撤銷過的步驟不復活）。
 async function syncStepsForWorkers(run, workerIds, date, actor) {
   const ids = [...new Set((workerIds || []).map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
   if (!ids.length) return;
   await run(
-    `INSERT INTO hr_worker_progress_steps(worker_id, step_key, completed_on, updated_by, updated_at)
-     SELECT id, 'contract_issue', $2::date, $3, NOW() FROM hr_workers WHERE id = ANY($1::bigint[])
+    `INSERT INTO hr_worker_progress_steps(worker_id, step_key, completed_on, updated_by, source, updated_at)
+     SELECT id, 'contract_issue', $2::date, $3, 'approval_sync', NOW() FROM hr_workers WHERE id = ANY($1::bigint[])
      ON CONFLICT(worker_id, step_key) DO UPDATE
-       SET completed_on=EXCLUDED.completed_on, updated_by=EXCLUDED.updated_by, updated_at=NOW()
-       WHERE hr_worker_progress_steps.completed_on IS DISTINCT FROM EXCLUDED.completed_on`,
-    [ids, date, actor || ''],
-  );
-  await run(
-    `INSERT INTO hr_application_steps(case_id, step_key, label, completed_on, updated_by, updated_at)
-     SELECT c.id, 'contract_issue', '核准函（合約）發函日', $2::date, $3, NOW()
-     FROM hr_cases c WHERE c.worker_id = ANY($1::bigint[]) AND c.status<>'closed'
-     ON CONFLICT(case_id, step_key) DO UPDATE
-       SET completed_on=EXCLUDED.completed_on, updated_by=EXCLUDED.updated_by, updated_at=NOW()
-       WHERE hr_application_steps.completed_on IS DISTINCT FROM EXCLUDED.completed_on`,
+       SET completed_on=EXCLUDED.completed_on, updated_by=EXCLUDED.updated_by, source=EXCLUDED.source, updated_at=NOW()
+       WHERE hr_worker_progress_steps.completed_on IS DISTINCT FROM EXCLUDED.completed_on
+         AND NOT (hr_worker_progress_steps.corrected_at IS NOT NULL
+           AND hr_worker_progress_steps.completed_on IS NULL)`,
     [ids, date, actor || ''],
   );
 }

@@ -32,16 +32,14 @@ import { ensureTrainingCenterEntitySchema } from '@/lib/hr-training-center-entit
 import { ensureWorkerStatusSyncSchema } from '@/lib/hr-worker-status-sync';
 import { ensureDocumentCheckSchema } from '@/lib/hr-document-precheck-store';
 import { refreshDefaultCourseContent } from '@/lib/hr-tc-course-refresh-store';
-import { migrationWatermarkDone, markMigrationWatermark } from '@/lib/hr-migration-watermark';
+import { runVersionedMigration } from '@/lib/hr-migration-watermark';
+import { ensureRetentionSchema } from '@/lib/hr-retention-store';
 import { ensureJobRunsSchema, recordJobOutcome } from '@/lib/hr-job-runs-store';
 
 // 一次性 data-fix 水位（第四輪第 3 項）：三支裸 UPDATE 以前每次開機重跑，
 // reopen 會把管理員手動再結案的案件「復活」、備註越疊越長。現在跑完寫水位、只跑一次。
 async function runDataFixOnce(key, run) {
-  const query = pool.query.bind(pool);
-  if (await migrationWatermarkDone(query, key, '1')) return;
-  await run();
-  await markMigrationWatermark(query, key, '1');
+  await runVersionedMigration(pool.query.bind(pool), { key, version: '1' }, run);
 }
 
 // 啟動時補齊資料表/欄位。
@@ -134,6 +132,7 @@ export const MIGRATION_STEPS = [
       AND NOT (EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
         OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`);
   })],
+  ['data-retention', () => ensureRetentionSchema(pool)],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
 ];
 

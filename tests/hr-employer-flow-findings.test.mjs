@@ -53,8 +53,8 @@ test('1. 雇主安排面試要先選時間，送出 interviewAt；已安排時�
 });
 
 test('2. 錄用時自動帶入「配工／雇主面試日期」（面試當天，沒有就錄用當天，台灣日期）', () => {
-  assert.match(route, /INSERT INTO hr_worker_progress_steps\(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at\)\s+VALUES\(\$1,'match_date'/);
-  assert.match(route, /COALESCE\(\(\$2::timestamptz AT TIME ZONE 'Asia\/Taipei'\)::date,\(NOW\(\) AT TIME ZONE 'Asia\/Taipei'\)::date\)/);
+  assert.match(route, /writeWorkerStep\(client,\{workerId:item\.worker_id,stepKey:'match_date',completedOn:matchDate/);
+  assert.match(route, /COALESCE\(\(\$1::timestamptz AT TIME ZONE 'Asia\/Taipei'\)::date,\(NOW\(\) AT TIME ZONE 'Asia\/Taipei'\)::date\)/);
 });
 
 test('3. 案件階段顯示中文，不顯示 intake 代碼', () => {

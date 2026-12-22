@@ -10,6 +10,7 @@ import { startNotificationOutboxJob } from '@/lib/hr-outbox-job-store';
 
 import { startTrainingStatusJob } from '@/lib/hr-training-auto-sync';
 import { documentPrecheckEnabled, startDocumentCheckJob } from '@/lib/hr-document-precheck-store';
+import { startDataRetentionJob } from '@/lib/hr-retention-store';
 
 export async function registerNode() {
   // 先登記：這一步不需要資料庫，不能被下面的遷移拖慢或擋住（資料庫剛好連不上時遷移會丟出錯誤）。
@@ -22,4 +23,6 @@ export async function registerNode() {
   if (documentPrecheckEnabled()) startDocumentCheckJob();
   // 通知 outbox 重試執行者（第四輪第 3 項）：HR_NOTIFICATION_OUTBOX_JOB=off 可關閉。
   if (process.env.HR_NOTIFICATION_OUTBOX_JOB !== 'off') startNotificationOutboxJob();
+  // 資料保留清理（第 16 項）：每日檢查、每月執行，第一次只計數；HR_DATA_RETENTION=off 可停用。
+  if (process.env.HR_DATA_RETENTION !== 'off') startDataRetentionJob();
 }

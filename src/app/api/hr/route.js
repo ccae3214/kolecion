@@ -24,6 +24,8 @@ import { syncCavCertificationRecord, syncManualCertificationRecord, projectCerti
 import { centerScopeSql, missingDocumentsSql } from '@/lib/hr-tc-eligibility';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { cleanStepDetail } from '@/lib/hr-worker-progress';
+import { caseStepsProjectionSql, caseArrivedSql } from '@/lib/hr-step-source';
+import { writeCaseStep, writeWorkerStep } from '@/lib/hr-step-source-store';
 import { collectExpiryReminders, reminderKindsForRole } from '@/lib/hr-expiry-reminders-store';
 import { LinkedRecordError, updateLinkedRecord, updateLinkedMemberProfile } from '@/lib/hr-linked-record-store';
 import { normalizePersonName } from '@/lib/person-name';
@@ -138,7 +140,7 @@ export async function GET() {
         LEFT JOIN hr_workers w ON w.id=m.worker_id LEFT JOIN hr_agencies worker_agency ON worker_agency.id=w.agency_id
         LEFT JOIN hr_employers e ON e.id=m.employer_id LEFT JOIN hr_agencies employer_agency ON employer_agency.id=e.agency_id
         ORDER BY m.role NULLS FIRST,m.created_at DESC,m.display_name`),
-      load('steps', `SELECT * FROM hr_application_steps${scope.where.steps} ORDER BY case_id,id`),
+      load('steps', caseStepsProjectionSql(scope.where.steps)),
       load('jobOrders', `SELECT o.*,e.name employer_name,e.employer_type,e.agency_id employer_agency_id,ea.name employer_agency_name
         FROM hr_job_orders o JOIN hr_employers e ON e.id=o.employer_id LEFT JOIN hr_agencies ea ON ea.id=e.agency_id WHERE TRUE${scope.where.jobOrders} ORDER BY o.created_at DESC, o.id DESC`),
       load('orderAgencies', `SELECT oa.*,a.name taiwan_agency_name,m.id broker_id,m.display_name broker_name FROM hr_job_order_agencies oa JOIN hr_agencies a ON a.id=oa.taiwan_agency_id LEFT JOIN hr_members m ON m.id=oa.broker_member_id AND m.role='agency' AND m.agency_id=oa.taiwan_agency_id AND m.active=TRUE${scope.where.orderAgencies} ORDER BY oa.id`),
@@ -841,10 +843,8 @@ async function handlePatch(request) {
             await client.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) VALUES($1,$2,$3,$4)',[caseId,actor,'面試錄用並建立正式申辦案件',caseNumber]);
             // 「配工／雇主面試日期」自動帶入：有面試時間用面試當天（台灣日期），沒有就用錄用當天。
             // 寫在工作者層級，由 hr_worker_steps_sync_cases trigger 同步到這位工作者尚未結案的案件（含剛建立的這件）。
-            await client.query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
-              VALUES($1,'match_date',NULL,COALESCE(($2::timestamptz AT TIME ZONE 'Asia/Taipei')::date,(NOW() AT TIME ZONE 'Asia/Taipei')::date),$3,'',$4,NOW())
-              ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=NULL,completed_on=EXCLUDED.completed_on,note=EXCLUDED.note,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
-            [item.worker_id,item.interview_at||null,autoMatchNote(item.job_order_id),actor]);
+            const matchDate=(await client.query("SELECT COALESCE(($1::timestamptz AT TIME ZONE 'Asia/Taipei')::date,(NOW() AT TIME ZONE 'Asia/Taipei')::date)::text AS d",[item.interview_at||null])).rows[0].d;
+            await writeWorkerStep(client,{workerId:item.worker_id,stepKey:'match_date',completedOn:matchDate,note:autoMatchNote(item.job_order_id),actor,source:'hire'});
             // 建案繼承（第 9 項）：先結訓／取證後錄用建案，複製 training_status、worker 層步驟與班別日期，不卡訓練階段。
             await inheritTrainingOnCaseCreate(client,{caseId,workerId:item.worker_id});
             await refreshStage(async(sql,params)=>(await client.query(sql,params)).rows,caseId);
@@ -1119,30 +1119,32 @@ async function handlePatch(request) {
         if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});
         prepared.push({stepKey,step,startedOn:entry.startedOn||null,completedOn:entry.completedOn||null,note:clean(entry.note,1000),detail,hasDetail});
       }
+      // 權限與案件存在檢查（口徑與舊雙寫相同）：管理員或所屬仲介（菲律賓看工人所屬、台灣看案件所屬）。
+      const caseRow=(await query(`SELECT c.id,c.worker_id,c.status FROM hr_cases c
+        JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+        WHERE c.id=$1 AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,
+        [caseId,principal.role,principal.agency_id||null,principal.agency_type||null]))[0];
+      if (!caseRow) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
       // 入境登錄通知（第 7 項）與在台待辦（第 10 項）：先記舊值，日期有變才通知。
+      // 舊值讀單一事實來源：進行中案件看工人層（沒列才看案件舊值），已結案看歷史列。
       const entryBefore={};
       for (const key of ['expected_entry','actual_entry']) {
-        entryBefore[key]=(await query('SELECT completed_on FROM hr_application_steps WHERE case_id=$1 AND step_key=$2',[caseId,key]))[0]?.completed_on||null;
+        entryBefore[key]=(await query(`SELECT CASE WHEN c.status<>'closed' AND w.worker_id IS NOT NULL THEN w.completed_on ELSE s.completed_on END AS completed_on
+          FROM hr_cases c LEFT JOIN hr_application_steps s ON s.case_id=c.id AND s.step_key=$2
+          LEFT JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=$2
+          WHERE c.id=$1`,[caseId,key]))[0]?.completed_on||null;
       }
       const savedRows=[];
       for (const item of prepared) {
-        const saved=await query(`INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,updated_at)
-          SELECT c.id,$2,$3,$4,$5,$6,$11,$7,NOW() FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id
-          JOIN hr_employers e ON e.id=c.employer_id
-          WHERE c.id=$1 AND ($8::text='admin' OR ($8::text='agency' AND (($10::text='philippines' AND w.agency_id=$9) OR ($10::text='taiwan' AND ${caseTaiwanAgencySql()}=$9))))
-          ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,detail=CASE WHEN $12::boolean THEN EXCLUDED.detail ELSE hr_application_steps.detail END,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING *`,
-          [caseId,item.stepKey,item.step[1],item.startedOn,item.completedOn,item.note,actor,principal.role,principal.agency_id||null,principal.agency_type||null,item.detail.value,item.hasDetail]);
-        if (!saved.length) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
-        // 進度以工作者層級為準：尚未結案的案件存檔時，同一份進度也寫到工作者層級
-        // （資料庫 trigger 會再同步到這位工作者其他尚未結案的案件，見 hr-worker-status-sync.js）。已結案的案件只改歷史，不影響工作者。
-        await query(`INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,updated_at)
-          SELECT c.worker_id,s.step_key,s.started_on,s.completed_on,s.note,s.detail,s.updated_by,NOW()
-          FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id WHERE s.id=$1 AND c.status<>'closed'
-          ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
-            note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,[saved[0].id]);
+        // 單一事實來源（第 16 項）：進行中案件寫工人層、trigger 投影回案件層；
+        // 已結案案件只更正歷史列，不回寫工人層。detail 沒傳就保留原值。
+        const saved=await writeCaseStep(query,caseRow,{
+          stepKey:item.stepKey,startedOn:item.startedOn,completedOn:item.completedOn,
+          note:item.note,detail:item.detail.value,detailMode:item.hasDetail?'set':'preserve',
+          actor,source:'manual'});
+        if (!saved) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
         await recordActivity(caseId,actor,'更新申請程序',`${item.step[1]} · ${item.completedOn||item.startedOn||'更新備註'}`);
-        savedRows.push(saved[0]);
+        savedRows.push(saved);
       }
       const workerCases=await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]);
       // 核准函日期單一來源：步驟發函日同步回需求單發文日與雇主文件核准日期。
@@ -1511,7 +1513,7 @@ async function handlePatch(request) {
             (${caseTaiwanAgencySql()}=$2) AS agency_can_manage,
             EXISTS(SELECT 1 FROM hr_worker_documents r WHERE r.worker_id=c.worker_id AND r.entry_gate AND r.applicable AND r.status<>'approved') AS gate_closed,
             EXISTS(SELECT 1 FROM hr_worker_documents r WHERE r.worker_id=c.worker_id AND r.required AND r.applicable AND r.status<>'approved') AS documents_open,
-            EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL) AS arrived
+            ${caseArrivedSql('c')} AS arrived
             FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`, [caseId,principal.agency_id||null]);
           if (!previous.length) return NextResponse.json({ error: '找不到案件。' }, { status: 404 });
           if (principal.role === 'agency' && !previous[0].agency_can_manage) return NextResponse.json({ error: '無權管理其他台灣仲介的案件。' }, { status: 403 });
@@ -1561,9 +1563,7 @@ async function handlePatch(request) {
       if (!CASE_STATUSES.has(status)) return NextResponse.json({ error: '案件狀態不正確。' }, { status: 400 });
       // 結案只能在確定工人已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
       if (status === 'closed') {
-        const arrivedRows = await query(`SELECT 1 FROM hr_cases c WHERE c.id=$1 AND (
-          EXISTS(SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-          OR EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`, [id]);
+        const arrivedRows = await query(`SELECT 1 FROM hr_cases c WHERE c.id=$1 AND ${caseArrivedSql('c')}`, [id]);
         if (!arrivedRows.length) return NextResponse.json({ error: '工人尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。' }, { status: 409 });
       }
       const assignedMemberProvided = Object.prototype.hasOwnProperty.call(body,'assignedMemberId');

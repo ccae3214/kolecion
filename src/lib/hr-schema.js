@@ -156,6 +156,11 @@ export function ensureSchema() {
     // 簽證類型、OWWA 雇主、機票資訊等「日期以外的欄位」。
     await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
+    // 步驟單一事實來源（第 16 項）：來源標記＋更正墓碑，投影查詢會讀。
+    await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
     // UMID 已改名 National ID；舊資料改到新 step_key，保留已填日期／備註，讓舊案件與舊工作者不會消失。
     await pool.query(`UPDATE hr_application_steps AS n
       SET started_on=COALESCE(n.started_on,u.started_on), completed_on=COALESCE(n.completed_on,u.completed_on),
@@ -278,6 +283,8 @@ export function ensureWorkerProgressSchema() {
       PRIMARY KEY (worker_id, step_key)
     )`);
     await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS detail TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''");
+    await pool.query("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ");
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_worker_health_training (
       worker_id BIGINT PRIMARY KEY REFERENCES hr_workers(id) ON DELETE CASCADE,
       medical_status TEXT NOT NULL DEFAULT 'not_scheduled',

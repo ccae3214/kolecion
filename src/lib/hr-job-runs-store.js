@@ -13,6 +13,7 @@ export const KNOWN_JOBS = [
   'tc-reminders',
   'training-status',
   'document-checks',
+  'data-retention',
 ];
 
 export function ensureJobRunsSchema(db = pool) {
@@ -69,8 +70,7 @@ export async function recordJobRun(jobName, fn, { db = pool } = {}) {
     const inserted = await db.query(
       "INSERT INTO hr_job_runs(job_name,status) VALUES($1,'running') RETURNING id", [jobName]);
     runId = inserted.rows?.[0]?.id ?? null;
-    // 紀錄只留 90 天，避免無限長大（有 started_at 索引，成本低）。
-    await db.query("DELETE FROM hr_job_runs WHERE started_at < NOW() - INTERVAL '90 days'").catch(() => {});
+    // 保留期由資料保留政策統一管理（hr-retention.js，job 紀錄 180 天），不在這裡刪。
   } catch { /* 記錄失敗不擋 job */ }
   const finish = async (status, { sent = null, detail = '', errorCode = '' } = {}) => {
     if (!runId) return;

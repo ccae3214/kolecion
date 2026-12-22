@@ -19,7 +19,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': '啟動遷移', 'notification-outbox': '通知寄送重試', 'expiry-reminders': '到期提醒',
       'schedule-reminders': '行程提醒', 'tc-reminders': '訓練中心提醒', 'training-status': '訓練狀態同步',
-      'document-checks': '文件 OCR 預檢',
+      'document-checks': '文件 OCR 預檢', 'data-retention': '資料保留清理',
     },
     outbox: '通知寄送佇列（outbox）', pending: '待寄', retry: '待重試', processing: '寄送中',
     failed: '失敗（已放棄）', sent24h: '24 小時已寄', oldestWaiting: '最舊待寄',
@@ -36,7 +36,15 @@ const COPY = {
       passed_without_case: '已錄用但沒有案件', order_filled_below_headcount: '需求單已額滿但錄用人數不足',
       order_open_at_headcount: '需求單媒合中但錄用人數已滿', certified_without_record: '訓練狀態已取證但無取證紀錄',
       member_worker_active_mismatch: '會員與工作者啟用狀態不一致',
+      step_projection_drift: '進行中案件步驟投影與工人層不一致', step_projection_missing: '工人層有步驟但案件投影缺列',
     },
+    registry: '版本化遷移註冊表', expectedVersion: '預期版本', registryState: '狀態',
+    registryStates: { applied: '已套用', outdated: '版本落後', pending: '待套用' },
+    history: '遷移套用歷史（最近 50 筆）', noHistory: '尚無遷移歷史。', detail: '明細', duration: '耗時（毫秒）',
+    retention: '資料保留政策', retentionLead: '收件匣／操作紀錄／聊天／log 的保留期，每月清理一次；第一次只計數，30 天後才刪除。進行中案件相關資料永遠不刪。',
+    retentionTable: '資料表', retentionDays: '保留天數', firstScan: '首次掃描（只計數）', lastRetention: '上次清理完成',
+    retentionMode: '目前模式', retentionModes: { count: '只計數（尚未刪除）', delete: '刪除已過期' },
+    retentionNever: '尚未執行', daysUnit: '天',
     unknown: '無法檢查', none: '—',
   },
   en: {
@@ -49,7 +57,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': 'Startup migrations', 'notification-outbox': 'Notification retry', 'expiry-reminders': 'Expiry reminders',
       'schedule-reminders': 'Schedule reminders', 'tc-reminders': 'Training center reminders', 'training-status': 'Training status sync',
-      'document-checks': 'Document OCR checks',
+      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup',
     },
     outbox: 'Notification queue (outbox)', pending: 'Pending', retry: 'Waiting to retry', processing: 'Sending',
     failed: 'Failed (given up)', sent24h: 'Sent in 24h', oldestWaiting: 'Oldest waiting',
@@ -66,7 +74,15 @@ const COPY = {
       passed_without_case: 'Hired candidates without a case', order_filled_below_headcount: 'Filled orders below headcount',
       order_open_at_headcount: 'Open orders already at headcount', certified_without_record: 'Certified status without a certification record',
       member_worker_active_mismatch: 'Member and worker active states differ',
+      step_projection_drift: 'Open-case step projection differs from worker record', step_projection_missing: 'Worker step without case projection row',
     },
+    registry: 'Versioned migration registry', expectedVersion: 'Expected version', registryState: 'State',
+    registryStates: { applied: 'Applied', outdated: 'Outdated', pending: 'Pending' },
+    history: 'Migration history (latest 50)', noHistory: 'No migration history yet.', detail: 'Detail', duration: 'Duration (ms)',
+    retention: 'Data retention policy', retentionLead: 'Retention for inbox, audit logs, chat and system logs, cleaned monthly. The first run only counts; deletion starts 30 days later. Data tied to open cases is never deleted.',
+    retentionTable: 'Table', retentionDays: 'Retention days', firstScan: 'First scan (count only)', lastRetention: 'Last cleanup finished',
+    retentionMode: 'Current mode', retentionModes: { count: 'Count only (nothing deleted yet)', delete: 'Deleting expired data' },
+    retentionNever: 'Not run yet', daysUnit: 'days',
     unknown: 'Could not check', none: '—',
   },
   tl: {
@@ -79,7 +95,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': 'Startup migrations', 'notification-outbox': 'Notification retry', 'expiry-reminders': 'Expiry reminders',
       'schedule-reminders': 'Schedule reminders', 'tc-reminders': 'Training center reminders', 'training-status': 'Training status sync',
-      'document-checks': 'Document OCR checks',
+      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup',
     },
     outbox: 'Pila ng notification (outbox)', pending: 'Naghihintay', retry: 'Magre-retry', processing: 'Ipinapadala',
     failed: 'Bigo (sinukuan na)', sent24h: 'Naipadala sa 24 oras', oldestWaiting: 'Pinakalumang naghihintay',
@@ -96,7 +112,15 @@ const COPY = {
       passed_without_case: 'Natanggap na kandidato na walang kaso', order_filled_below_headcount: 'Filled na order pero kulang ang natanggap',
       order_open_at_headcount: 'Open na order pero puno na ang natanggap', certified_without_record: 'Certified status na walang certification record',
       member_worker_active_mismatch: 'Hindi tugma ang active state ng member at worker',
+      step_projection_drift: 'Hindi tugma ang step projection ng open case sa worker record', step_projection_missing: 'May worker step pero walang case projection row',
     },
+    registry: 'Registry ng versioned migrations', expectedVersion: 'Inaasahang bersyon', registryState: 'Status',
+    registryStates: { applied: 'Na-apply na', outdated: 'Luma ang bersyon', pending: 'Naghihintay' },
+    history: 'Kasaysayan ng migrations (pinakabagong 50)', noHistory: 'Wala pang migration history.', detail: 'Detalye', duration: 'Tagal (ms)',
+    retention: 'Patakaran sa data retention', retentionLead: 'Retention ng inbox, audit logs, chat at system logs; nililinis buwan-buwan. Sa unang takbo, bibilangin lang; magsisimula ang pag-delete pagkalipas ng 30 araw. Hindi kailanman binubura ang data ng open cases.',
+    retentionTable: 'Table', retentionDays: 'Araw ng retention', firstScan: 'Unang scan (bilang lang)', lastRetention: 'Huling natapos na paglilinis',
+    retentionMode: 'Kasalukuyang mode', retentionModes: { count: 'Bilang lang (wala pang binubura)', delete: 'Nagbubura ng expired na data' },
+    retentionNever: 'Hindi pa tumatakbo', daysUnit: 'araw',
     unknown: 'Hindi masuri', none: '—',
   },
 };
@@ -213,6 +237,43 @@ export default function HrSystemStatus() {
               </tr>)}</tbody>
             </table></div>
             : <p className={styles.empty}>{t.noWatermarks}</p>}
+          <h3 style={{ marginTop: 14 }}>{t.registry}</h3>
+          <div className={styles.tableWrap}><table className={styles.table}>
+            <thead><tr><th>{t.watermarkKey}</th><th>{t.expectedVersion}</th><th>{t.version}</th><th>{t.registryState}</th><th>{t.appliedAt}</th></tr></thead>
+            <tbody>{(data.migrations?.registry || []).map(row => <tr key={row.key}>
+              <td className={styles.wrap}>{row.key}</td><td>{row.expectedVersion}</td><td>{row.appliedVersion || t.none}</td>
+              <td><span className={`${styles.badge} ${row.state === 'applied' ? styles.ok : styles.warn}`}>{t.registryStates[row.state] || row.state}</span></td>
+              <td>{time(row.appliedAt)}</td>
+            </tr>)}</tbody>
+          </table></div>
+          <h3 style={{ marginTop: 14 }}>{t.history}</h3>
+          {data.migrations?.history?.length
+            ? <div className={styles.tableWrap}><table className={styles.table}>
+              <thead><tr><th>{t.watermarkKey}</th><th>{t.version}</th><th>{t.status}</th><th>{t.detail}</th><th>{t.duration}</th><th>{t.appliedAt}</th></tr></thead>
+              <tbody>{data.migrations.history.map((row, index) => <tr key={`${row.key}-${index}`}>
+                <td className={styles.wrap}>{row.key}</td><td>{row.version}</td>
+                <td>{row.status === 'applied' ? t.registryStates.applied : t.statusNames.failed}</td>
+                <td className={styles.wrap}>{row.detail || t.none}</td><td>{row.durationMs ?? t.none}</td><td>{time(row.appliedAt)}</td>
+              </tr>)}</tbody>
+            </table></div>
+            : <p className={styles.empty}>{t.noHistory}</p>}
+        </div>
+
+        <div className={styles.section}>
+          <h3>{t.retention}</h3>
+          <p className={styles.lead} style={{ marginBottom: 8 }}>{t.retentionLead}</p>
+          {data.retention ? <>
+            <p className={styles.empty}>{t.firstScan}: {data.retention.firstScanAt ? time(data.retention.firstScanAt) : t.retentionNever}
+              {' · '}{t.lastRetention}: {data.retention.lastCompletedAt ? time(data.retention.lastCompletedAt) : t.retentionNever}
+              {' · '}{t.retentionMode}: {t.retentionModes[data.retention.mode] || data.retention.mode}</p>
+            <div className={styles.tableWrap}><table className={styles.table}>
+              <thead><tr><th>{t.retentionTable}</th><th>{t.retentionDays}</th></tr></thead>
+              <tbody>{data.retention.policies.map(policy => <tr key={policy.key}>
+                <td className={styles.wrap}>{policy.table} ({policy.key})</td>
+                <td>{policy.days} {t.daysUnit}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </> : <p className={styles.empty}>{t.unknown}</p>}
         </div>
 
         <div className={styles.section}>

@@ -4,6 +4,7 @@
 import { migrateOnce } from './migrate-once.js';
 import { caseTaiwanAgencySql } from './hr-case-agency.js';
 import { POST_ARRIVAL_STEP_KEYS } from './hr-post-arrival.js';
+import { effectiveStepsCteSql, caseArrivedSql } from './hr-step-source.js';
 import {
   NOTICE_REQUIRED, PLACEMENT_ERRORS, buildPlacementView, canAccessAgency, normalizeEndInput, normalizeNoticeInput, normalizePermitInput,
   normalizeReopenInput, placementActor, sortPlacements, summarizePlacements,
@@ -31,13 +32,12 @@ async function migratePlacementSchema(db) {
   )`);
 }
 
-// 工作者目前是否已入境：工作者層級或任一案件層級的「實際入境」有日期即可（與 workerHasArrived 一致）。
-const ARRIVED_SQL = `(EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-  OR EXISTS(SELECT 1 FROM hr_application_steps s JOIN hr_cases c2 ON c2.id=s.case_id WHERE c2.worker_id=c.worker_id AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL))`;
+// 工作者目前是否已入境：工人層實際入境為準（舊資料 fallback 與已結案歷史見 hr-step-source）。
+const ARRIVED_SQL = caseArrivedSql('c');
 
 // 名單：已入境的案件（或已有在台紀錄的案件）。已結案的案件只有在它是該工作者最新一筆案件、或已有在台紀錄時才列入，
 // 這樣換雇主前的舊案件不會重複出現，案件結案後仍在台灣的工作者也不會消失。台灣仲介只看自己機構負責的案件；管理者看全部。
-// 進度日期取「工作者層級與案件層級誰較新就用誰」，與到期提醒、工作者進度頁一致。
+// 進度日期取工人層單一事實來源（案件層只補舊資料），與到期提醒、工作者進度頁一致。
 export async function listPlacements(db, principal, today, requestedAgencyId = null) {
   const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');
@@ -47,14 +47,10 @@ export async function listPlacements(db, principal, today, requestedAgencyId = n
           ${caseTaiwanAgencySql('c', 'e')} AS agency_id
         FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id JOIN hr_workers w ON w.id=c.worker_id) x
       WHERE x.agency_id IS NOT NULL AND ($1::bigint IS NULL OR x.agency_id=$1)
-    ), s AS (
-      SELECT worker_id,step_key,completed_on,updated_at FROM hr_worker_progress_steps WHERE step_key=ANY($2::text[]) AND worker_id IN (SELECT worker_id FROM mine)
-      UNION ALL
-      SELECT c.worker_id,a.step_key,a.completed_on,a.updated_at FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id
-        WHERE a.step_key=ANY($2::text[]) AND c.worker_id IN (SELECT worker_id FROM mine)
-    ), latest AS (
-      SELECT DISTINCT ON (worker_id,step_key) worker_id,step_key,completed_on FROM s ORDER BY worker_id,step_key,updated_at DESC
-    ), dates AS (
+    ), ${effectiveStepsCteSql(2, {
+      extraWorkerWhere: ' AND w.worker_id IN (SELECT worker_id FROM mine)',
+      extraCaseWhere: ' AND c.worker_id IN (SELECT worker_id FROM mine)',
+    })}, dates AS (
       SELECT worker_id,jsonb_object_agg(step_key,to_char(completed_on,'YYYY-MM-DD')) FILTER (WHERE completed_on IS NOT NULL) AS step_dates FROM latest GROUP BY worker_id
     )
     SELECT m.case_id,m.case_number,m.case_status,m.worker_id,m.worker_name,m.nationality,m.employer_name,m.agency_id,d.step_dates,

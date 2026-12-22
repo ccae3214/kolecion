@@ -9,19 +9,14 @@ import { notifyMembersWeb } from '@/lib/hr-web-notify';
 import { recordJobRun } from '@/lib/hr-job-runs-store';
 import { sendDueCaseFeeReminders } from './hr-case-fees-store.js';
 import { WORKER_POST_ARRIVAL_KINDS } from './hr-worker-home.js';
+import { effectiveStepsCteSql } from './hr-step-source.js';
 import { sendStalledPushes } from './hr-stalled-push-store.js';
 
 const STEP_KEYS = [...new Set(['medical', 'medical_expiry', 'contract_issue', ...POST_ARRIVAL_STEP_KEYS])];
 
-// 每位工人這些進度項目「最新」的一筆（工作者層級與案件層級誰較新就用誰，與工作者進度頁一致）。
+// 每位工人這些進度項目的有效值：工人層單一事實來源為準，案件層只補舊資料。
 export async function loadExpiryInputs(run = query, workerIds = null) {
-  return run(`WITH s AS (
-      SELECT worker_id, step_key, completed_on, updated_at FROM hr_worker_progress_steps WHERE step_key = ANY($1::text[])
-      UNION ALL
-      SELECT c.worker_id, a.step_key, a.completed_on, a.updated_at FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id WHERE a.step_key = ANY($1::text[])
-    ), latest AS (
-      SELECT DISTINCT ON (worker_id, step_key) worker_id, step_key, completed_on FROM s ORDER BY worker_id, step_key, updated_at DESC
-    )
+  return run(`WITH ${effectiveStepsCteSql(1)}
     SELECT w.id AS worker_id, w.name AS worker_name, w.agency_id,
       to_char(MAX(CASE WHEN l.step_key='medical' THEN l.completed_on END),'YYYY-MM-DD') AS medical_on,
       to_char(MAX(CASE WHEN l.step_key='medical_expiry' THEN l.completed_on END),'YYYY-MM-DD') AS medical_expiry_on,

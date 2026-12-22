@@ -3,6 +3,7 @@
 // run(sql, params) 要回傳資料列陣列；在交易中請傳入 async (sql, params) => (await client.query(sql, params)).rows。
 import { computeCaseStage, summarizeSteps } from '@/lib/hr-case-flow';
 import { entryGateClosedSql } from '@/lib/hr-requirements';
+import { workerArrivedSql } from './hr-step-source.js';
 
 export async function refreshCaseStage(run, caseId) {
   const [state] = await run(`SELECT c.stage AS previous_stage,c.medical_status,c.training_status,
@@ -11,7 +12,19 @@ export async function refreshCaseStage(run, caseId) {
     EXISTS(SELECT 1 FROM hr_case_certifications k WHERE k.case_id=c.id AND k.status<>'obtained') AS certification_open
     FROM hr_cases c WHERE c.id=$1`, [caseId]);
   if (!state) return null;
-  const steps = await run('SELECT step_key,completed_on FROM hr_application_steps WHERE case_id=$1 AND completed_on IS NOT NULL', [caseId]);
+  // 階段看有效步驟：進行中案件以工人層為準（投影同步前的瞬間也正確），
+  // 已結案看歷史列，工人層沒列才用案件舊值；工人層有、投影缺的步驟也算。
+  const steps = await run(`SELECT step_key,completed_on FROM (
+      SELECT s.step_key,
+        CASE WHEN c.status<>'closed' AND w.worker_id IS NOT NULL THEN w.completed_on ELSE s.completed_on END AS completed_on
+      FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id
+      LEFT JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=s.step_key
+      WHERE s.case_id=$1
+      UNION ALL
+      SELECT w.step_key,w.completed_on FROM hr_worker_progress_steps w
+      JOIN hr_cases c ON c.worker_id=w.worker_id AND c.id=$1 AND c.status<>'closed'
+      WHERE NOT EXISTS (SELECT 1 FROM hr_application_steps s WHERE s.case_id=$1 AND s.step_key=w.step_key)
+    ) effective WHERE completed_on IS NOT NULL`, [caseId]);
   const stage = computeCaseStage({
     gateClosed: state.gate_closed,
     documentsOpen: state.documents_open,
@@ -42,11 +55,8 @@ export async function refreshWorkerCases(run, workerId, { openOnly = false } = {
   for (const row of await run(sql, [workerId])) await refreshCaseStage(run, row.id);
 }
 
-// 工人層級（尚未建案也能記錄）的「是否已入境」：看工人層級進度或任一案件的實際入境日期。
+// 工人層級（尚未建案也能記錄）的「是否已入境」：工人層實際入境為準，舊資料 fallback。
 export async function workerHasArrived(run, workerId) {
-  const [row] = await run(`SELECT (
-      EXISTS(SELECT 1 FROM hr_worker_progress_steps s WHERE s.worker_id=$1 AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-      OR EXISTS(SELECT 1 FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id WHERE c.worker_id=$1 AND s.step_key='actual_entry' AND s.completed_on IS NOT NULL)
-    ) AS arrived`, [workerId]);
+  const [row] = await run(`SELECT ${workerArrivedSql(1)} AS arrived`, [workerId]);
   return Boolean(row?.arrived);
 }

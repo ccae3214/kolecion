@@ -6,10 +6,9 @@
 // 誰能操作：雇主本人、系統管理者、雇主所屬台灣仲介（canActOnOrder）。
 import { canActOnOrder, ORDER_ASSIST_FORBIDDEN, pickActorPrefix } from './hr-order-assist.js';
 import { queueAgencySystemPush } from './hr-chat-system-push.js';
+import { EMPLOYER_WITHDRAWAL_MARKER, canCancelOrder, canWithdrawCandidate, isEmployerWithdrawn } from './hr-order-retract-shared.js';
 
-export const EMPLOYER_WITHDRAWAL_MARKER = '\n[employer-withdrawal] ';
-
-export const isEmployerWithdrawn = candidate => candidate?.status === 'rejected' && String(candidate.notes || '').includes(EMPLOYER_WITHDRAWAL_MARKER);
+export { EMPLOYER_WITHDRAWAL_MARKER, canCancelOrder, canWithdrawCandidate, isEmployerWithdrawn };
 
 export const RETRACT_ERRORS = {
   badOrder: '需求單資料不正確。',
@@ -22,17 +21,6 @@ export const RETRACT_ERRORS = {
   notWithdrawable: '只能撤回還沒錄用的人選（待面試或已安排面試）。',
   forbidden: ORDER_ASSIST_FORBIDDEN,
 };
-
-// 需求單是否還能取消：進行中、而且還沒有錄用（錄用會建立案件）的人選。
-export function canCancelOrder(order, candidates = []) {
-  if (order?.status !== 'open') return false;
-  return !candidates.some(row => Number(row.job_order_id) === Number(order.id) && (row.status === 'passed' || row.case_id));
-}
-
-// 人選是否還能撤回：待面試或已安排面試、還沒有案件、不是已經撤回。
-export function canWithdrawCandidate(candidate) {
-  return ['proposed', 'scheduled'].includes(candidate?.status) && !candidate.case_id;
-}
 
 const validId = value => /^\d+$/.test(String(value ?? '')) && Number(value) > 0 && Number(value) <= Number.MAX_SAFE_INTEGER;
 const fail = (status, error) => ({ status, body: { error } });

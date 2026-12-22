@@ -46,7 +46,7 @@ import HrAgencyCertifications from '@/components/HrAgencyCertifications';
 import HrCaseCertifications from '@/components/HrCaseCertifications';
 import HrEmployerDocuments from '@/components/HrEmployerDocuments';
 import HrEmployerShortlist from '@/components/HrEmployerShortlist';
-import { canCancelOrder, canWithdrawCandidate, isEmployerWithdrawn } from '@/lib/hr-order-retract';
+import { canCancelOrder, canWithdrawCandidate, isEmployerWithdrawn } from '@/lib/hr-order-retract-shared';
 import HrWorkerActivityLog from '@/components/HrWorkerActivityLog';
 import HrEmployerActivityLog from '@/components/HrEmployerActivityLog';
 import HrInstallApp from '@/components/HrInstallApp';

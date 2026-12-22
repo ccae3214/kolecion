@@ -321,7 +321,9 @@ export function PortalStyles() {
 .hr-member-shell .application-form-notice{display:flex;align-items:flex-start;gap:10px;margin-top:3px;padding:12px 14px;border:1px solid #e5ece7;border-radius:11px;background:#f6f9f7}
 .hr-member-shell .application-form-notice>span{display:grid;flex:0 0 19px;place-items:center;width:19px;height:19px;border-radius:50%;background:#e2eee6;color:#176b54;font-size:12px;font-weight:800}
 .hr-member-shell .application-form-notice p{margin:0;color:#63756b;font-size:12px;line-height:1.65}
-.hr-member-shell .application-form-link{align-self:flex-start;min-height:44px;padding:4px 0;border:0;background:none;color:#176b54;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+/* 權重高過 .hr-member-card button 綠底通用規則，透明底線連結不變綠實心鈕。 */
+.hr-member-shell .hr-member-card button.application-form-link{align-self:flex-start;min-height:44px;padding:4px 0;border:0;background:none;color:#176b54;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;box-shadow:none}
+.hr-member-shell .hr-member-card button.application-form-link:hover:not(:disabled){background:none;transform:none;box-shadow:none;filter:none}
 .hr-member-shell .application-supplement{margin-top:12px;padding:0 14px 12px;border:1px solid #e5ece7;border-radius:11px;background:#fff}
 .hr-member-shell .application-supplement summary{display:flex;align-items:center;min-height:44px;color:#176b54;font-weight:700;cursor:pointer}
 .hr-member-shell .application-form .application-form-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-height:49px;margin-top:3px;border-radius:11px;background:linear-gradient(100deg,#176b54,#27866b);box-shadow:0 7px 16px #176b5426;color:#fff;font-size:14px;transition:transform .18s,box-shadow .18s}
@@ -382,10 +384,11 @@ export function PortalStyles() {
 .hr-member-shell .workspace-tabs button:focus-visible{outline:none;box-shadow:var(--ring)}
 .hr-member-shell .workspace-chat-page[hidden]{display:none}
 .hr-member-shell .workspace-more-list{display:grid;gap:8px}
-.hr-member-shell .workspace-more-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--line-soft);border-radius:13px;background:var(--g-50);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer;transition:background .18s,border-color .18s}
-.hr-member-shell .workspace-more-list button:hover{background:var(--g-100);border-color:var(--g-200)}
-.hr-member-shell .workspace-more-list button span{flex:1}
-.hr-member-shell .workspace-more-list button svg{flex:none;color:var(--g-700)}
+/* 多加 .hr-member-card 升權重：原本與通用綠底規則同權重但定義在前，「更多」清單列整列變深綠磚。 */
+.hr-member-shell .hr-member-card .workspace-more-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--line-soft);border-radius:13px;background:var(--g-50);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer;box-shadow:none;transition:background .18s,border-color .18s}
+.hr-member-shell .hr-member-card .workspace-more-list button:hover:not(:disabled){background:var(--g-100);border-color:var(--g-200);transform:none;box-shadow:none;filter:none}
+.hr-member-shell .hr-member-card .workspace-more-list button span{flex:1}
+.hr-member-shell .hr-member-card .workspace-more-list button svg{flex:none;color:var(--g-700)}
 .hr-member-shell .hr-member-card,.hr-member-shell .hr-member-footer{max-width:1100px;margin:0 auto 18px}
 .hr-member-shell .hr-member-card{padding:24px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);animation:hr-portal-in .4s ease both}
 .hr-member-shell .hr-member-card h2{margin:0 0 16px;font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.005em}

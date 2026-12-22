@@ -15,8 +15,10 @@
 .unitTitle strong { display: block; }
 .badge { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--line-soft, #edf2ee); }
 .badgeDone { background: #e3f4ea; color: #14633b; }
-.button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line, #cfd9d3); background: #fff; cursor: pointer; font: inherit; }
-.buttonPrimary { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+/* 三重 class：課程包在 .hr-member-card 裡，蓋過綠底通用規則，白底鈕／發音鈕／步驟 tab 才分得出選中狀態。 */
+.button.button.button { min-height: 0; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line, #cfd9d3); background: #fff; color: inherit; cursor: pointer; font: inherit; box-shadow: none; }
+.buttonPrimary.buttonPrimary.buttonPrimary { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+.button.button.button:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
 .button:disabled { opacity: .6; cursor: default; }
 .section { margin-top: 18px; }
 .section h4 { margin: 0 0 8px; }
@@ -33,9 +35,10 @@
 .speechOption { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .speechOption select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line, #cfd9d3); background: #fff; }
 .speakGroup { display: inline-flex; flex: none; gap: 6px; }
-.speakButton { min-width: 40px; height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line, #cfd9d3); background: #fff; cursor: pointer; font: inherit; font-size: 14px; line-height: 1; }
+.speakButton.speakButton.speakButton { min-width: 40px; height: 40px; min-height: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line, #cfd9d3); background: #fff; color: inherit; cursor: pointer; font: inherit; font-size: 14px; line-height: 1; box-shadow: none; }
+.speakButton.speakButton.speakButton:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
 .speakButton:disabled { opacity: .5; cursor: default; }
-.speakActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+.speakActive.speakActive.speakActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
 .speaking { background: #fff8d6; border-radius: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; align-items: center; }
 .error { color: #b42318; }
@@ -56,8 +59,9 @@
 .notice { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid #fcd34d; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: 14px; line-height: 1.5; }
 
 .stepTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.stepTab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #cfd9d3); background: #fff; cursor: pointer; font: inherit; }
-.stepTabActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 700; }
+.stepTab.stepTab.stepTab { min-height: 0; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #cfd9d3); background: #fff; color: inherit; cursor: pointer; font: inherit; box-shadow: none; }
+.stepTab.stepTab.stepTab:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
+.stepTabActive.stepTabActive.stepTabActive { background: #1f7a4d; border-color: #1f7a4d; color: #fff; font-weight: 700; }
 .stepNav { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding: 12px 0; background: var(--card-bg, #fff); border-top: 1px solid var(--line, #e1e9e4); }
 .autoNotice { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: #e3f4ea; color: #14633b; font-weight: 600; }
 

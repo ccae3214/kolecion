@@ -150,9 +150,10 @@
   gap: 6px;
 }
 
-.actions button,
-.item > button,
-.form button {
+/* 三重 class：蓋過 .hr-member-card button 綠底通用規則，白底次要鈕不變綠實心。 */
+.actions.actions.actions button,
+.item.item.item > button,
+.form.form.form button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -167,24 +168,28 @@
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
+  box-shadow: none;
 }
 
-.actions button:hover:not(:disabled),
-.item > button:hover:not(:disabled),
-.form button:hover:not(:disabled) {
+.actions.actions.actions button:hover:not(:disabled),
+.item.item.item > button:hover:not(:disabled),
+.form.form.form button:hover:not(:disabled) {
   background: #f2f9f5;
+  transform: none;
+  box-shadow: none;
+  filter: none;
 }
 
-.actions button:focus-visible,
-.item > button:focus-visible,
-.form button:focus-visible {
+.actions.actions.actions button:focus-visible,
+.item.item.item > button:focus-visible,
+.form.form.form button:focus-visible {
   outline: 3px solid rgba(31, 131, 102, .3);
   outline-offset: 2px;
 }
 
-.actions button:disabled,
-.item > button:disabled,
-.form button:disabled {
+.actions.actions.actions button:disabled,
+.item.item.item > button:disabled,
+.form.form.form button:disabled {
   opacity: .55;
   cursor: not-allowed;
 }
@@ -256,8 +261,8 @@
     justify-content: flex-start;
   }
 
-  .actions button,
-  .item > button {
+  .actions.actions.actions button,
+  .item.item.item > button {
     min-height: 38px;
     padding: 7px 10px;
   }
@@ -270,7 +275,7 @@
     flex-basis: 100%;
   }
 
-  .form > button {
+  .form.form.form > button {
     width: 100%;
   }
 }

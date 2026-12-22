@@ -59,25 +59,34 @@
   gap: 8px;
 }
 
-.approve,
-.reject {
+/* 三重 class：管理員代入版包在 .hr-member-card 裡，蓋過綠底通用規則，拒絕鈕維持白底。 */
+.approve.approve.approve,
+.reject.reject.reject {
   min-height: 36px;
   padding: 0 16px;
   border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: none;
 }
 
-.approve {
+.approve.approve.approve {
   border: 1px solid #176b54;
   background: #176b54;
   color: #fff;
 }
 
-.reject {
+.reject.reject.reject {
   border: 1px solid #d5ddd8;
   background: #fff;
   color: #263a32;
+}
+
+.approve.approve.approve:hover:not(:disabled),
+.reject.reject.reject:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  filter: none;
 }
 
 .approve:disabled,

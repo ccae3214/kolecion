@@ -4,6 +4,8 @@
 .unpaid { color: #b45309; }
 .date { color: #64748b; }
 .amountInput { width: 9rem; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-.button { padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+/* 三重 class：需求與配對卡片（.hr-member-card）裡蓋過綠底通用規則。 */
+.button.button.button { min-height: 0; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; box-shadow: none; }
+.button.button.button:hover:not(:disabled) { transform: none; box-shadow: none; filter: none; }
 .button:disabled { opacity: 0.6; cursor: default; }
 .error { flex-basis: 100%; margin: 0; color: #b91c1c; }

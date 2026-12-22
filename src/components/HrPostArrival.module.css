@@ -11,8 +11,10 @@
 .statWarn strong{color:#8a1c10}
 
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.filter,.filterActive{padding:5px 14px;border:1px solid #cfdad4;border-radius:999px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer}
-:global(.hr-member-shell) .filterActive{background:#14532d;border-color:#14532d;color:#fff}
+/* chip／小鈕選擇器三重 class：蓋過 .hr-member-card button 綠底通用規則，篩選選中狀態才分得出來。 */
+.filter.filter.filter,.filterActive.filterActive.filterActive{min-height:0;padding:5px 14px;border:1px solid #cfdad4;border-radius:999px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
+.filterActive.filterActive.filterActive{background:#14532d;border-color:#14532d;color:#fff}
+.filter.filter.filter:hover:not(:disabled),.filterActive.filterActive.filterActive:hover:not(:disabled){transform:none;box-shadow:none;filter:none}
 
 .list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .item{display:grid;gap:8px;padding:12px 16px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5)}
@@ -30,7 +32,8 @@
 .badge_urgent{background:#fdecea;color:#8a1c10}
 .badge_soon{background:#fff3d6;color:#7a5b00}
 
-.smallButton{min-height:34px;padding:5px 12px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer}
+.smallButton.smallButton.smallButton{min-height:34px;padding:5px 12px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
+.smallButton.smallButton.smallButton:hover:not(:disabled){transform:none;box-shadow:none;filter:none}
 .smallButton:disabled{opacity:.6;cursor:default}
 :global(.hr-member-shell) .smallButton.danger{border:1px solid #f0cdc9;background:#fff;color:#b42318;box-shadow:none}
 :global(.hr-member-shell) .smallButton.danger:hover:not(:disabled){background:#fdecea;border-color:#f1a9a0;box-shadow:none;transform:none}
@@ -51,4 +54,4 @@
   .inlineForm{grid-template-columns:minmax(0,1fr)}
   .actions{justify-content:flex-start}
 }
-.searchBox{display:flex;align-items:center;gap:8px;height:40px;margin:0 0 12px;padding:0 12px;border:1px solid #d3dfd8;border-radius:11px;background:#fff;color:var(--ink-3,#72837a)}.searchBox:focus-within{border-color:#1f8366;box-shadow:0 0 0 3px rgba(31,131,102,.2)}.searchBox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;color:var(--ink,#14231d)}.searchBox button{display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer}@media(max-width:720px){.searchBox{height:44px}}
+.searchBox{display:flex;align-items:center;gap:8px;height:40px;margin:0 0 12px;padding:0 12px;border:1px solid #d3dfd8;border-radius:11px;background:#fff;color:var(--ink-3,#72837a)}.searchBox:focus-within{border-color:#1f8366;box-shadow:0 0 0 3px rgba(31,131,102,.2)}.searchBox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;color:var(--ink,#14231d)}.searchBox.searchBox.searchBox button{display:grid;place-items:center;min-height:0;padding:4px;border:0;background:transparent;color:inherit;cursor:pointer;box-shadow:none}.searchBox.searchBox.searchBox button:hover:not(:disabled){background:transparent;transform:none;box-shadow:none;filter:none}@media(max-width:720px){.searchBox{height:44px}}

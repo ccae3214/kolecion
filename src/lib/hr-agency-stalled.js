@@ -1,6 +1,6 @@
 // 「卡關案件」：需求單或來台案件超過幾天沒有任何進度，列出來提醒仲介去追。
 // 純函式（不碰資料庫、不改資料），只回傳代碼；畫面依語言轉成中文或英文。
-import { orderJourney } from '@/lib/hr-workflow';
+import { orderJourney, isActiveMatchingOrder } from '@/lib/hr-workflow';
 import { caseNextSteps, orderNextSteps } from '@/lib/hr-agency-next-steps';
 
 export const STALL_DAYS = 3;
@@ -23,7 +23,7 @@ export function lastCaseActivity(caseItem, steps = []) {
 
 // 單一需求單或案件目前的「下一步」與停留天數；已完成、已取消、暫停中的回傳 null。
 export function orderStatus(order, { assignments = [], routes = [], candidates = [], agencyType, now = Date.now() }) {
-  if (!order || order.status !== 'open') return null;
+  if (!order || !isActiveMatchingOrder(order, assignments, routes, candidates)) return null;
   const flow = orderJourney(order, assignments, routes, candidates);
   const guide = orderNextSteps(order, flow, agencyType);
   if (!guide || !guide.actions.length) return null;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { ORDER_PROGRESS_FILTERS, orderProgressGroup, orderProgressCounts, filterOrdersByProgress } from '../src/lib/hr-workflow.js';
+import { ORDER_PROGRESS_FILTERS, orderProgressGroup, orderProgressCounts, filterOrdersByProgress, isActiveMatchingOrder } from '../src/lib/hr-workflow.js';
 import { ORDER_FILTER_EN } from '../src/lib/hr-translations-order-filter.js';
 
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
@@ -39,30 +39,35 @@ test('已取消的需求單即使有人選也只算在「已取消」', () => {
   assert.equal(orderProgressGroup(cancelled, [], [], people), 'cancelled');
 });
 
-test('各篩選組的數量加總等於全部', () => {
+test('各篩選組的數量加總等於全部，進行中只算還在配對中的單', () => {
   const counts = orderProgressCounts(orders, assignments, routes, candidates);
-  assert.deepEqual(counts, { all: 6, created: 2, candidates: 1, interview: 1, hired: 1, cancelled: 1 });
-  const sum = ORDER_PROGRESS_FILTERS.filter(([key]) => key !== 'all').reduce((total, [key]) => total + counts[key], 0);
+  assert.deepEqual(counts, { all: 6, active: 4, created: 2, candidates: 1, interview: 1, hired: 1, cancelled: 1 });
+  const sum = ORDER_PROGRESS_FILTERS.filter(([key]) => !['all', 'active'].includes(key)).reduce((total, [key]) => total + counts[key], 0);
   assert.equal(sum, counts.all);
+  assert.equal(counts.active, counts.created + counts.candidates + counts.interview);
 });
 
 test('篩選：全部回傳原清單，其餘只回傳該進度的需求單', () => {
   assert.equal(filterOrdersByProgress(orders, 'all', assignments, routes, candidates), orders);
   assert.deepEqual(filterOrdersByProgress(orders, 'interview', assignments, routes, candidates).map(order => order.id), [4]);
   assert.deepEqual(filterOrdersByProgress(orders, 'cancelled', assignments, routes, candidates).map(order => order.id), [6]);
+  assert.deepEqual(filterOrdersByProgress(orders, 'hired', assignments, routes, candidates).map(order => order.id), [5]);
+  // 預設（進行中）不列已取消與已錄用額滿。
+  assert.deepEqual(filterOrdersByProgress(orders, 'active', assignments, routes, candidates).map(order => order.id), [1, 2, 3, 4]);
+  assert.deepEqual(filterOrdersByProgress(orders, undefined, assignments, routes, candidates).map(order => order.id), [1, 2, 3, 4]);
   assert.deepEqual(filterOrdersByProgress([], 'hired'), []);
 });
 
-test('選項依序為：全部、四個進度、已取消，且 key 不重複', () => {
+test('選項依序為：進行中（預設）、四個進度、已取消、全部，且 key 不重複', () => {
   const keys = ORDER_PROGRESS_FILTERS.map(([key]) => key);
-  assert.deepEqual(keys, ['all', 'created', 'candidates', 'interview', 'hired', 'cancelled']);
+  assert.deepEqual(keys, ['active', 'created', 'candidates', 'interview', 'hired', 'cancelled', 'all']);
   assert.equal(new Set(keys).size, keys.length);
 });
 
 test('雇主需求單列表有進度篩選列，並用篩選後的清單渲染', async () => {
   const source = await read('../src/components/HrMemberPortal.jsx');
   // 第三輪第 12 項：進度篩選存 sessionStorage，重新整理保留。
-  assert.ok(source.includes("useListMemoryState('member-employer-orders-progress','all')"));
+  assert.ok(source.includes("useListMemoryState('member-employer-orders-progress-v2','active')"));
   assert.ok(source.includes('aria-label="需求單進度篩選"'));
   assert.ok(source.includes('filterOrdersByProgress(data.jobOrders,orderProgressFilter,data.orderAgencies,data.orderRoutes,data.orderCandidates).filter(order=>{')); // 之後再套搜尋關鍵字才 map
   assert.ok(source.includes('目前沒有符合的需求單。'));

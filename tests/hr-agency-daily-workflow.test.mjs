@@ -55,7 +55,7 @@ test('雇主案件總覽：依雇主整理需求、案件與訂金，卡關多�
   const wang = employerOverview({ id: 10, name: '王家' }, context);
   assert.equal(wang.orders.length, 2);
   assert.equal(wang.cases.length, 1);
-  assert.equal(wang.openOrders, 1);
+  assert.equal(wang.openOrders, 0, '已錄用額滿與已取消不算進行中需求');
   assert.equal(wang.cases[0].done, 1);
   assert.deepEqual(wang.deposits.map(row => row.amount), [null]);
   const li = employerOverview({ id: 11, name: '李家' }, context);

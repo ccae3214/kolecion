@@ -53,7 +53,7 @@ import { needsCareRecipient } from '@/lib/hr-employer-profile';
 import { latestEmployerOrder, orderFormCopyPatch } from '@/lib/hr-form-prefill';
 import { OrderJourney } from '@/components/HrJourney';
 import HrNextSteps from '@/components/HrNextSteps';
-import { orderJourney } from '@/lib/hr-workflow';
+import { isActiveMatchingOrder } from '@/lib/hr-workflow';
 import HrOrderAssist from '@/components/HrOrderAssist';
 import HrSearchBar from '@/components/HrSearchBar';
 import { useListMemoryState } from '@/lib/hr-list-memory';
@@ -186,7 +186,8 @@ const matchingQueryHit = (order, query) => {
 function ActForEmployerPanel({ mode, employers, jobOrders, matchingData, act, onNavigate, onEditEmployer }) {
   const isAdmin = mode === 'admin';
   const actEmployer = employers.find(item => Number(item.id) === Number(act.employerId)) || null;
-  const actOrders = actEmployer ? jobOrders.filter(order => Number(order.employer_id) === Number(actEmployer.id)) : [];
+  // 已取消／已錄用額滿的需求單配對已完成，不出現在需求與配對（含代雇主操作列表）。
+  const actOrders = actEmployer ? jobOrders.filter(order => Number(order.employer_id) === Number(actEmployer.id) && isActiveMatchingOrder(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates)) : [];
   return <section className="hr-member-card" style={isAdmin ? { marginTop: 20 } : undefined}>
     <h2>代雇主操作</h2>
     <p>{isAdmin
@@ -223,7 +224,7 @@ function ActForEmployerPanel({ mode, employers, jobOrders, matchingData, act, on
           <label className="form-wide">工作內容／條件<textarea rows="3" value={act.orderEditForm.description} onChange={event => act.setOrderEditForm(current => ({ ...current, description: event.target.value }))} /></label>
           <div className="candidate-actions"><button type="submit" disabled={act.orderSubmitting}>儲存修改</button><button type="button" onClick={() => act.cancelOrderEdit()}>取消</button></div>
         </form>}
-      </article>) : <p>這位雇主目前還沒有需求單。</p>}
+      </article>) : <p>這位雇主目前沒有進行中的需求單。</p>}
     </>}
   </section>;
 }
@@ -281,9 +282,10 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
   if (isTaiwan) {
     const dispatches = matchingData.orderAgencies || [];
     // 成員端資料已由伺服器限縮為自己機構；管理員版要再依選定機構與搜尋字過濾。
+    // 已取消／已錄用額滿的需求單不出現在需求與配對（成員端與管理員代入版相同）。
     const shown = isAdmin
-      ? dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && Number(dispatch.taiwan_agency_id) === Number(agencyId) && matchingQueryHit(order, matchingQuery); })
-      : dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && matchingQueryHit(order, matchingQuery); });
+      ? dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && Number(dispatch.taiwan_agency_id) === Number(agencyId) && isActiveMatchingOrder(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates) && matchingQueryHit(order, matchingQuery); })
+      : dispatches.filter(dispatch => { const order = orderOf(dispatch); return order && isActiveMatchingOrder(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates) && matchingQueryHit(order, matchingQuery); });
     if (!isAdmin && !dispatches.length) return null;
     return <section className="hr-member-card" style={isAdmin ? { marginTop: 20 } : undefined}>
       {header}
@@ -305,8 +307,8 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
 
   const routes = matchingData.orderRoutes || [];
   const shown = isAdmin
-    ? routes.filter(route => { const order = orderOf(route); return order && Number(route.philippines_agency_id) === Number(agencyId) && matchingQueryHit(order, matchingQuery); })
-    : routes.filter(route => { const order = orderOf(route); return order && matchingQueryHit(order, matchingQuery); });
+    ? routes.filter(route => { const order = orderOf(route); return order && Number(route.philippines_agency_id) === Number(agencyId) && isActiveMatchingOrder(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates) && matchingQueryHit(order, matchingQuery); })
+    : routes.filter(route => { const order = orderOf(route); return order && isActiveMatchingOrder(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates) && matchingQueryHit(order, matchingQuery); });
   if (!isAdmin && !routes.length) return null;
   return <section className="hr-member-card" style={isAdmin ? { marginTop: 20 } : undefined}>
     {header}
@@ -314,7 +316,6 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
       const order = orderOf(route);
       const dispatch = (matchingData.orderAgencies || []).find(row => Number(row.id) === Number(route.order_agency_id));
       if (!order) return null;
-      if (!isAdmin && !orderJourney(order, matchingData.orderAgencies, matchingData.orderRoutes, matchingData.orderCandidates).actionable) return null;
       const eligibleWorkers = isAdmin
         ? (data.workers || []).filter(worker => worker.status === 'active')
         : (data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id)) && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed'));

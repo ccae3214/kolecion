@@ -4,7 +4,7 @@
 // 每列帶 tab＋target 定位（UI 第二輪第 6 項）：點列不只跳分頁，還帶工作者／案件／
 // 需求單與文件篩選，落點直接展開該對象。統計數字只回傳給標題旁小字。
 import { stalledItems } from './hr-agency-stalled.js';
-import { workspaceTasks } from './hr-workflow.js';
+import { workspaceTasks, isActiveMatchingOrder } from './hr-workflow.js';
 import { workerNeedsUpload } from './hr-worker-stages.js';
 import { sortChatRooms } from './hr-chat-ui.js';
 
@@ -87,9 +87,9 @@ export function agencyTodayList(data = {}, chatRooms = []) {
   const agencyType = data.role === 'agency' ? data.agencyType : null;
   const stats = {
     cases: (data.cases || []).length,
-    openOrders: (data.jobOrders || []).filter(order => order.status === 'open').length,
+    openOrders: (data.jobOrders || []).filter(order => isActiveMatchingOrder(order, data.orderAgencies, data.orderRoutes, data.orderCandidates)).length,
     interviews: (data.orderCandidates || []).filter(candidate => candidate.status === 'scheduled'
-      && (data.jobOrders || []).some(order => sameId(order.id, candidate.job_order_id) && order.status === 'open')).length,
+      && (data.jobOrders || []).some(order => sameId(order.id, candidate.job_order_id) && isActiveMatchingOrder(order, data.orderAgencies, data.orderRoutes, data.orderCandidates))).length,
     openTasks: (data.tasks || []).filter(task => task.status !== 'done').length,
   };
   if (!agencyType) return { items: [], stats };

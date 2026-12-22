@@ -7,7 +7,7 @@ import { HR_INLINE_HELP_ROLES, HR_TOUR_START_EVENT } from '../src/lib/hr-help-ev
 const read = async path => (await readFile(new URL(path, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
 // 訓練中心會員頁要和工作者頁面一樣：功能選單（nav.workspace-tabs）手機時固定在畫面底部，
-// 「使用導覽」與「介紹影片」按鈕放在「今天」裡，不再用左下角浮動按鈕（浮動按鈕會擋到底部選單）。
+// 「使用導覽」按鈕放在「今天」裡，不再用左下角浮動按鈕（浮動按鈕會擋到底部選單）。
 test('訓練中心不再顯示左下角的浮動導覽按鈕', () => {
   for (const role of ['worker', 'employer', 'agency', 'training_center']) assert.ok(HR_INLINE_HELP_ROLES.includes(role), role);
   assert.ok(!HR_INLINE_HELP_ROLES.includes('admin'), '管理者仍使用浮動按鈕');
@@ -33,7 +33,7 @@ test('每一個導航分組都有圖示（新增分組卻忘了補圖示會讓�
   for (const id of groups) assert.ok(icons.includes(id), `分組 ${id} 沒有圖示`);
 });
 
-test('使用導覽與介紹影片按鈕都在「今天」裡；導覽按鈕只在會員頁（self）顯示', async () => {
+test('使用導覽按鈕在「今天」裡、舊介紹影片已移除；導覽按鈕只在會員頁（self）顯示', async () => {
   const source = await read('../src/components/HrTrainingCenterWorkspace.jsx');
   const start = source.indexOf("{tab === 'today' && (() => {");
   const end = source.indexOf("{tab === 'teachers'");
@@ -41,7 +41,7 @@ test('使用導覽與介紹影片按鈕都在「今天」裡；導覽按鈕只�
   const today = source.slice(start, end);
   assert.ok(today.includes('{self && <button'), '導覽按鈕只在訓練中心自己的頁面顯示（管理者頁面沒有這個導覽）');
   assert.ok(today.includes('window.dispatchEvent(new CustomEvent(HR_TOUR_START_EVENT))'));
-  assert.ok(today.includes('setIntroOpen(true)'));
+  assert.ok(!today.includes('介紹影片'), '舊版介紹影片已移除');
   assert.ok(today.includes("pickLang(lang, '使用導覽', 'Quick tour')"), '導覽按鈕要有英文');
   assert.match(source, /import \{ HR_TOUR_START_EVENT \} from '@\/lib\/hr-help-events';/);
   assert.equal(HR_TOUR_START_EVENT, 'hr-help:start-tour');

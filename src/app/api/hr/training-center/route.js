@@ -126,7 +126,7 @@ export async function GET(request) {
                MAX(f.updated_at) AS last_at FROM hr_flashcard_progress f
              WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=f.worker_id AND cl.center_id=$1)
              GROUP BY f.worker_id`, [center.id]),
-      query(`SELECT a.worker_id, a.activity_date::text AS d FROM hr_learning_activity a
+      query(`SELECT a.worker_id, a.activity_date::text AS d, a.updated_at, a.kind, a.last_unit_id FROM hr_learning_activity a
              WHERE EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=a.worker_id AND cl.center_id=$1)`, [center.id]),
     ]);
     return NextResponse.json({

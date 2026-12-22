@@ -118,6 +118,8 @@ export function ensureTrainingCenterSchema() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(worker_id, activity_date)
     )`);
+    // 最近開啟/觀看的單元：學員有在學但還沒標記完成時，訓練中心也看得到學到哪。
+    await pool.query('ALTER TABLE hr_learning_activity ADD COLUMN IF NOT EXISTS last_unit_id BIGINT REFERENCES hr_tc_course_units(id) ON DELETE SET NULL');
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_classes (
       id BIGSERIAL PRIMARY KEY,
       center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,

@@ -1,7 +1,7 @@
 "use client";
 
 import { groupUnitsByCategory } from '@/lib/hr-learning-units';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { learningProgress, parseLessonLines, unitLearningSteps, quizAvailable } from '@/lib/hr-learning';
 import { SPEECH_RATES, SPEECH_TEXT, buildUnitSpeechQueue, rowSpeechItems } from '@/lib/hr-speech';
@@ -56,6 +56,18 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
 
   // 換單元或回到清單時停止朗讀，並回到第一段。
   useEffect(() => { stopSpeech(); setStepIndex(0); setAutoNotice(''); }, [unitId, stopSpeech]);
+
+  // 開啟單元/播放影片就記錄學習活動（同一單元同一種只送一次）：
+  // 學員有在學但還沒標記完成時，訓練中心才看得到最近學習，不會誤判沒在學。
+  const reportedActivity = useRef(new Set());
+  const reportActivity = (targetUnitId, kind) => {
+    if (!targetUnitId || data?.readOnly) return;
+    const key = `${targetUnitId}:${kind}`;
+    if (reportedActivity.current.has(key)) return;
+    reportedActivity.current.add(key);
+    fetch('/api/hr/learning', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'activity', unitId: targetUnitId, kind }) }).catch(() => {});
+  };
+  useEffect(() => { if (unitId) reportActivity(unitId, 'study'); }, [unitId, data?.readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 中文 A1 課程之後可能整改：單元講解影片（菲律賓語）已提供，內容調整後可能重製。
   const courseNotice = isMandarinA1Course && <p className={styles.notice} role="note">{pickLang(lang,
@@ -155,7 +167,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
       {pick(unit.category, unit.category_en) && <p className={styles.category}>{pick(unit.category, unit.category_en)}</p>}
       <h3>{pick(unit.name, unit.name_en)}</h3>
       {courseNotice}
-      <HrUnitVideo key={unit.id} src={unitVideoSrc(index, isMandarinA1Course)} title={pickLang(lang, '講解影片（菲律賓語）', 'Lesson video (Filipino)', 'Video ng aralin (Filipino)')} />
+      <HrUnitVideo key={unit.id} onPlay={() => reportActivity(unit.id, 'video')} src={unitVideoSrc(index, isMandarinA1Course)} title={pickLang(lang, '講解影片（菲律賓語）', 'Lesson video (Filipino)', 'Video ng aralin (Filipino)')} />
       {speech.supported && hasSpeakable && <div className={styles.speechBar}>
         <button type="button" className={`${styles.button} ${speech.playingKey ? '' : styles.buttonPrimary}`} onClick={speech.playingKey ? speech.stop : playUnit}>
           <span aria-hidden="true">{speech.playingKey ? '⏹' : '🔊'}</span>{' '}<span>{speech.playingKey ? speechText.stop : speechText.playUnit}</span>

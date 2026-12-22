@@ -11,7 +11,7 @@ test('舊版中文 A1 教學影音檔不在 repo 裡（新版講解影片由管�
 
 test('學習頁有單元講解影片播放器，路徑依單元順序', async () => {
   const component = await read('src/components/HrWorkerLearning.jsx');
-  assert.match(component, /<HrUnitVideo key=\{unit\.id\} src=\{unitVideoSrc\(index, isMandarinA1Course\)\}/);
+  assert.match(component, /<HrUnitVideo key=\{unit\.id\} onPlay=\{\(\) => reportActivity\(unit\.id, 'video'\)\} src=\{unitVideoSrc\(index, isMandarinA1Course\)\}/);
   assert.doesNotMatch(component, /\/videos\/mandarin-a1-unit|filipinoUnitMediaUrls/);
 });
 
@@ -24,7 +24,6 @@ test('中文 A1 課程頁有「內容之後可能整改」的說明，單元清�
   assert.match(component, /const courseNotice = isMandarinA1Course &&/);
 });
 
-test('訓練中心介紹影片（不是課程影片）仍然保留', async () => {
-  assert.equal(existsSync(new URL('../public/videos/training-center-intro.mp4', import.meta.url)), true);
-  assert.match(await read('src/components/HrTrainingCenterWorkspace.jsx'), /training-center-intro\.mp4/);
+test('訓練中心舊版介紹影片已移除（20 單元舊內容）', async () => {
+  assert.doesNotMatch(await read('src/components/HrTrainingCenterWorkspace.jsx'), /training-center-intro|介紹影片/);
 });

@@ -63,18 +63,20 @@ export const TRAINING_EVIDENCE_SQL = `COALESCE((SELECT json_agg(json_build_objec
               JOIN hr_tc_course_units u ON u.id=q.unit_id
               WHERE q.worker_id=w.id AND q.passed AND EXISTS(SELECT 1 FROM hr_tc_enrollments en
                 JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id AND cl.course_id=u.course_id)),
-            -- 出席證據（第 16 項＋第二輪第 11 項）：只算目前仍報名的班別；分母不含請假（leave）。
+            -- 出席證據（第 16 項＋第二輪第 11、15 項）：只算目前仍報名的班別；分母不含請假（leave）；
+            -- 只計已確認紀錄（confirm_status='confirmed'）：學員自簽未確認（pending）與被駁回
+            -- （rejected）不計入證據，中心確認後才計，自簽不能自己灌水。
             -- attendance_days＝點名覆蓋天數；attendance_expected＝有進行中班別（已開課未結訓，
             -- 台北日期）應該已開始點名，完全沒紀錄時 learningEvidence 列 attendance_none 警告；
             -- 已結訓舊班不預期點名，維持不警告（舊資料相容）。
             'attendance_sessions', (SELECT COUNT(*)::int FROM hr_tc_attendance a
-              WHERE a.worker_id=w.id AND a.status<>'leave'
+              WHERE a.worker_id=w.id AND a.confirm_status='confirmed' AND a.status<>'leave'
                 AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
             'attendance_attended', (SELECT COUNT(*)::int FROM hr_tc_attendance a
-              WHERE a.worker_id=w.id AND a.status IN ('present','late')
+              WHERE a.worker_id=w.id AND a.confirm_status='confirmed' AND a.status IN ('present','late')
                 AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
             'attendance_days', (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
-              WHERE a.worker_id=w.id
+              WHERE a.worker_id=w.id AND a.confirm_status='confirmed'
                 AND EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id AND en.class_id=a.class_id)),
             'attendance_expected', EXISTS(SELECT 1 FROM hr_tc_enrollments en
               JOIN hr_tc_classes cl ON cl.id=en.class_id

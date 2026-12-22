@@ -238,6 +238,26 @@ const COPY = {
         tl: ({ who }) => `ℹ️ Update sa progreso ng kaso\nBumalik ng isang yugto ang progreso ng aplikasyon ng manggagawang "${who}". Ia-update ka ng iyong ahensya sa bagong iskedyul.`,
       },
     },
+    // 期限全鏈風險（第二輪第 16 項）：結訓→考證→取證→PDOS→OEC→出發/入境
+    // 任一環來不及或緩衝緊繃 → 中心＋菲律賓仲介收完整版、雇主收摘要。
+    // detail 是已組好的全鏈摘要（瓶頸環、緩衝天數、錨點日期）。
+    deadline_chain: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 期限全鏈風險\n工作者「${who}」${className ? `（${className}班）` : ''}的結訓→考證→取證→PDOS→OEC→出發全鏈推算有來不及或緩衝緊繃的環節。${detail ? `\n${detail}` : ''}\n請與訓練中心確認各環日期，必要時調整出發安排。`,
+        en: ({ who, className, detail }) => `⚠️ Deadline-chain risk\nWorker "${who}"${className ? ` (${className} class)` : ''} has a link in the training-end → exam → certification → PDOS → OEC → departure chain that is too late or very tight.${detail ? `\n${detail}` : ''}\nPlease confirm each date with the training center and adjust the departure plan if needed.`,
+        tl: ({ who, className, detail }) => `⚠️ Panganib sa deadline chain\nMay link sa chain na pagtatapos ng training → exam → sertipikasyon → PDOS → OEC → pag-alis ng manggagawang "${who}"${className ? ` (klaseng ${className})` : ''} na hindi aabot o napakasikip.${detail ? `\n${detail}` : ''}\nPakikumpirma ang bawat petsa sa training center at ayusin ang plano ng pag-alis kung kailangan.`,
+      },
+      center: {
+        zh: ({ who, className, detail }) => `⚠️ 期限全鏈風險\n學員「${who}」${className ? `（${className}班）` : ''}的結訓→考證→取證→PDOS→OEC→出發全鏈推算有來不及或緩衝緊繃的環節。${detail ? `\n${detail}` : ''}\n請確認考證／取證日期，並與仲介確認 PDOS／OEC 與出發安排。`,
+        en: ({ who, className, detail }) => `⚠️ Deadline-chain risk\nStudent "${who}"${className ? ` (${className} class)` : ''} has a link in the training-end → exam → certification → PDOS → OEC → departure chain that is too late or very tight.${detail ? `\n${detail}` : ''}\nPlease confirm the exam/certification dates and check PDOS/OEC and departure plans with the agency.`,
+        tl: ({ who, className, detail }) => `⚠️ Panganib sa deadline chain\nMay link sa chain na pagtatapos ng training → exam → sertipikasyon → PDOS → OEC → pag-alis ng estudyanteng "${who}"${className ? ` (klaseng ${className})` : ''} na hindi aabot o napakasikip.${detail ? `\n${detail}` : ''}\nPakikumpirma ang petsa ng exam/sertipikasyon at tingnan ang PDOS/OEC at plano ng pag-alis kasama ang ahensya.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 來台時程提醒\n工作者「${who}」的結訓、考證與出發時程有延誤風險，仲介與訓練中心已在跟進。`,
+        en: ({ who }) => `ℹ️ Arrival schedule notice\nWorker "${who}"'s training, exam and departure schedule is at risk of delay; the agency and training center are following up.`,
+        tl: ({ who }) => `ℹ️ Abiso sa iskedyul ng pagdating\nMay panganib ng pagkaantala ang iskedyul ng training, exam at pag-alis ng manggagawang "${who}"; fina-follow up na ito ng ahensya at training center.`,
+      },
+    },
   },
   // ---- 帳號 ----
   accountDisabled: {
@@ -686,7 +706,7 @@ export function queueStageMilestoneNotice({ caseId, fromStage, toStage }, opts =
 // 階段退回 → 菲律賓仲介收完整版、雇主收摘要版。防重複節流：hr_tc_agency_alert_log
 // 以 (kind, ref) 記錄上次送出；同一事件 ref 只送一次，高風險類 ref 固定（enrollment）
 // 以 cooldownDays 冷卻。送達 0 人不寫紀錄，下次還能再試（與提醒機制一致）。
-export const TC_AGENCY_ALERT_KINDS = ['class_delayed', 'high_risk', 'cert_revoked', 'stage_retreat'];
+export const TC_AGENCY_ALERT_KINDS = ['class_delayed', 'high_risk', 'cert_revoked', 'stage_retreat', 'deadline_chain'];
 export function agencyAlertShouldSend(lastSentAt, now = new Date(), cooldownDays = 7) {
   if (!lastSentAt) return true;
   const last = Date.parse(lastSentAt);
@@ -701,9 +721,10 @@ function ensureAgencyAlertTable(run) {
     .catch(error => { agencyAlertTableReady = null; throw error; });
   return agencyAlertTableReady;
 }
+const copyHasCenter = kind => Boolean(COPY.tcAgency[kind]?.center);
 // workerIds 可多位（結訓日延後是整班）：逐位查所屬菲律賓仲介與案件雇主，
 // 同一位仲介／雇主會員在同一次呼叫只收一則（sendEach seen 去重，先到先得）。
-export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId = null, className = '', detail = '', cooldownDays = 7 }, deps = {}) {
+export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId = null, className = '', detail = '', cooldownDays = 7, centerId = null }, deps = {}) {
   if (!TC_AGENCY_ALERT_KINDS.includes(kind) || !ref) return 0;
   const run = deps.run || query;
   const ids = [...new Set([...(workerIds || []), workerId].map(Number).filter(Boolean))];
@@ -725,10 +746,15 @@ export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId 
     const employer = worker.employer_id
       ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE employer_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.employer_id]) || [])
         .map(m => ({ ...m, audience: 'employer' })) : [];
+    // 期限全鏈（第 16 項）同時示警訓練中心本人＋子帳號；其他 kind 不帶 centerId 不受影響。
+    const center = centerId && copyHasCenter(kind)
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members
+          WHERE role='training_center' AND (id=$1 OR training_center_id=$1) AND ${NOTIFIABLE_MEMBER}`, [centerId]) || [])
+        .map(m => ({ ...m, audience: 'center' })) : [];
     const copy = COPY.tcAgency[kind];
-    sent += await sendEach([...ph, ...employer],
+    sent += await sendEach([...ph, ...employer, ...center],
       (language, r) => (copy[r.audience] || copy.ph)[language]({
-        who: short(worker.name, 80), className: short(className, 80), detail: short(detail, 300),
+        who: short(worker.name, 80), className: short(className, 80), detail: short(typeof detail === 'function' ? detail(language) : detail, 300),
       }), deps, seen, { tag: `hr-tc-agency-${kind}` });
   }
   if (sent > 0) {

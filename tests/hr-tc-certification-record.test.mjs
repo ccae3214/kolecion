@@ -103,7 +103,7 @@ test('CAV 同步：核准 obtained、退回 pending，來源標 cav_document', a
   assert.equal(calls[1][6], 'pending', 'CAV 退回後個人紀錄跟著退');
 });
 
-test('投影案件證照：可往前也可退回；只有 pending 不拉回手動較後狀態；無紀錄不動', async () => {
+test('投影案件證照：可往前也可退回；唯讀投影一律以個人紀錄為準；無紀錄不動', async () => {
   const updates = [];
   const makeRunner = records => ({ query: async (sql, params) => {
     if (sql.includes('FROM hr_tc_certification_records')) return { rows: records };
@@ -118,10 +118,17 @@ test('投影案件證照：可往前也可退回；只有 pending 不拉回手�
     { status: 'revoked', source: 'batch', case_certification_name: 'Caregiving NC2' },
   ]), 7), 1);
   assert.deepEqual(updates.at(-1), [11, 'training']);
-  // 只有 pending（剛報名）不把手動已取得拉回去。
+  // 只有 pending 也投影（第二輪第 14 項唯讀投影）：手動已取得本身就是一筆
+  // case_certification 個人紀錄，推導取較後狀態，不會被 pending 批次紀錄拉回去；
+  // 真的只有 pending 時案件就退回訓練中，不保留舊雙寫的已取得。
   assert.equal(await projectCertificationRecordsToCases(makeRunner([
     { status: 'pending', source: 'batch', case_certification_name: 'Caregiving NC2' },
-  ]), 7), 0);
+  ]), 7), 1);
+  assert.deepEqual(updates.at(-1), [11, 'training']);
+  assert.equal(await projectCertificationRecordsToCases(makeRunner([
+    { status: 'pending', source: 'batch', case_certification_name: 'Caregiving NC2' },
+    { status: 'obtained', source: 'case_certification', case_certification_name: 'Caregiving NC2' },
+  ]), 7), 0, '手動已取得紀錄撐著，pending 不拉回');
   // 沒有個人紀錄的舊案件維持手動值（並行期相容）。
   assert.equal(await projectCertificationRecordsToCases(makeRunner([]), 7), 0);
 });

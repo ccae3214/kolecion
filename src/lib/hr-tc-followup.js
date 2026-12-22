@@ -81,8 +81,8 @@ export function nudgeEffect({ deliveredCount = 0, lastDeliveredAt = null, lastAc
 // 排序：逾期標籤在前，其次依標籤嚴重度與標籤數。數字口徑：counts 以「人」計（去重後），
 // tagCounts 以標籤計，畫面兩者都標明，不再出現同頁數字對不起來。
 export const TODO_TAG_PRIORITY = {
-  'payment-reported': 0, 'enrollment-request': 1, 'needs-human': 2, lagging: 3,
-  unpaid: 4, consent: 5, documents: 6, exception: 7, struggling: 8, certificate: 9,
+  'payment-reported': 0, 'enrollment-request': 1, 'needs-human': 2, 'deadline-chain': 3, lagging: 4,
+  unpaid: 5, consent: 6, documents: 7, exception: 8, struggling: 9, certificate: 10,
 };
 export function buildTodayTodos(rows = []) {
   const byWorker = new Map();

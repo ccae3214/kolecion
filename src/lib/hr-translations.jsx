@@ -441,7 +441,7 @@ const EN_MORE = {
   'OEC（出境許可）': 'OEC (overseas employment certificate)', '簽證 VISA': 'Visa', '籌備中': 'Preparing', '已核發': 'Issued',
   '訓練未安排': 'Training not scheduled', '訓練已安排': 'Training scheduled', '訓練進行中': 'Training in progress', '訓練完成': 'Training completed',
   '開訓／結訓': 'Training start / end', '證照辦件': 'Certificate filing', '尚未辦件': 'Not filed yet', '必備證照': 'Required certificates',
-  '已取得': 'Obtained', '取證中': 'In progress', '未開始': 'Not started', '考照中': 'Taking the exam', '案件必備證照與取證進度': 'Required certificates for this case and progress', '尚未報名訓練中心的班別。': 'Not enrolled in any training center class yet.',
+  '已取得': 'Obtained', '取證中': 'In progress', '未開始': 'Not started', '考照中': 'Taking the exam', '案件必備證照與取證進度': 'Required certificates for this case and progress', '實際發證日期': 'Actual issue date', '證書編號': 'Certificate no.', '個人取證紀錄': 'Personal certification record', '儲存個人紀錄': 'Save personal record', '尚未報名訓練中心的班別。': 'Not enrolled in any training center class yet.',
   '訓練中心的訓練': 'Training center training', '仲介的進度': 'Agency progress',
   '搜尋案件編號、工作者、雇主或進度狀態': 'Search case number, worker, employer or progress status',
   '找不到符合的案件，請調整關鍵字或清除搜尋。': 'No matching cases. Adjust the keyword or clear the search.',

@@ -64,3 +64,14 @@ test('每個匯出的 ensure*Schema／ensureLogTable 都有登記到 hr-migratio
   }
   assert.deepEqual(missing, []);
 });
+
+test('TDOS backfill 前先補 source/corrected_at 欄位且失敗只降級（舊 schema 迴歸）', () => {
+  const source = readFileSync(join(srcDir, 'lib/hr-worker-documents-schema.js'), 'utf8');
+  const alterSource = source.indexOf("ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source");
+  const alterCorrected = source.indexOf('ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at');
+  const insert = source.indexOf('INSERT INTO hr_worker_progress_steps(worker_id,step_key,completed_on,note,updated_by,source)');
+  assert.ok(alterSource >= 0 && alterSource < insert, 'source 欄位必須在 TDOS backfill 之前建立');
+  assert.ok(alterCorrected >= 0 && alterCorrected < insert, 'corrected_at 欄位必須在 TDOS backfill 之前建立');
+  assert.match(source, /SAVEPOINT tdos_backfill/);
+  assert.match(source, /ROLLBACK TO SAVEPOINT tdos_backfill/);
+});

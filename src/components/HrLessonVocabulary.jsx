@@ -10,7 +10,7 @@ import { useLessonTl } from '@/lib/use-lesson-tl';
 // 詞彙表：一個詞有多個意思時，逐一列出意思編號；每個詞下面可接造句（可標示是在示範第幾個意思）。
 // 中文、拼音與英文／Filipino 說明都標 translate="no"：網站的自動翻譯不可把課文改掉（例如「是」變成 Oo）。
 // 朗讀按鈕由學習頁傳入（speakButtons／isSpeaking），這裡只負責排版。
-export default function HrLessonVocabulary({ entries, speechOn = false, listenLabel = '', isSpeaking = () => false, speakButtons = () => null }) {
+export default function HrLessonVocabulary({ entries, speechOn = false, listenLabel = '', isSpeaking = () => false, speakButtons = () => null, cardStatus = null }) {
   const { lang } = useLanguage();
   const text = copyFor(LESSON_TEXT, lang);
   const lessonTl = useLessonTl(lang);
@@ -24,7 +24,7 @@ export default function HrLessonVocabulary({ entries, speechOn = false, listenLa
           <tr className={isSpeaking('vocabulary', i) ? styles.speaking : ''}>
             <td className={styles.zh} translate="no">{entry.zh}</td>
             <td translate="no">{entry.pinyin}</td>
-            <td translate="no">{multi ? <>
+            <td translate="no">{cardStatus?.(entry.zh) && <small>{cardStatus(entry.zh) === 'known' ? pickLang(lang, '✓ 已會 ', '✓ Known ', '✓ Alam na ') : pickLang(lang, '↻ 複習中 ', '↻ Reviewing ', '↻ Review ')}</small>}{multi ? <>
               <span className={styles.multiBadge}>{text.multiMeaning(entry.senses.length)}</span>
               <ol className={styles.senses}>{entry.senses.map((sense, k) => <li key={k}><span className={styles.senseNo}>{senseMark(k + 1)}</span> {sense}</li>)}</ol>
             </> : entry.en}{lessonTl(entry.en) && <small lang="fil" className={styles.filipino}>{lessonTl(entry.en)}</small>}</td>

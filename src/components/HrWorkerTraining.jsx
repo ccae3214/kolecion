@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from 'react';
 import { trainingEvents, daysUntil, whenLabel, TRAINING_REMINDER_DAYS, nextUpcomingTrainingEvent, reviewCardCount } from '@/lib/hr-worker-training';
@@ -9,6 +9,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { pickLang } from '@/lib/language';
 import { tuitionDueText } from '@/lib/hr-tc-payment';
 import { taipeiDate } from '@/lib/hr-learning-streak';
+import { attendanceSummary } from '@/lib/hr-tc-attendance';
+import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
 
 // 工人訓練頁：華語家教（N1/N2/A1/A2）+ 已報名課程/學習。
 // consent：學員報名及同意書（由 HrMemberPortal 傳入）；今日任務置頂，同意書是其下的提醒卡，不擋任何流程。
@@ -19,6 +21,8 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
   const [todayProgress, setTodayProgress] = useState(null);
   const [reviewCount, setReviewCount] = useState(0);
   const [streakInfo, setStreakInfo] = useState(null);
+  // 自己的出席率與結業證書（第 16 項）：以 enrollmentId 對應課程列。
+  const [attendanceByEnrollment, setAttendanceByEnrollment] = useState({});
   const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
@@ -29,6 +33,10 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
     fetch('/api/hr/learning?flashcards=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body && typeof body.dueCount === 'number') setReviewCount(body.dueCount); })
+      .catch(() => {});
+    fetch('/api/hr/learning?attendance=1', { cache: 'no-store' })
+      .then(async response => (response.ok ? response.json() : null))
+      .then(body => { if (body?.enrollments) setAttendanceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
       .catch(() => {});
     fetch('/api/hr/learning?streak=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
@@ -92,6 +100,22 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
         return <div className="worker-case" key={course.id}>
           <h3>{course.certification_name} · {course.class_name}</h3>
           <p>{course.center_name}{course.course_name ? ` · ${course.course_name}` : ''}{course.hours ? ` · ${course.hours} ${pickLang(lang, '小時', 'hours', 'oras')}` : ''}</p>
+          {(() => {
+            const mine = attendanceByEnrollment[Number(course.id)];
+            if (!mine) return null;
+            const stat = attendanceSummary(mine.attendance || {});
+            return <>
+              {stat.percent !== null && <p>{pickLang(lang,
+                `出席率 ${stat.percent}%（出席 ${stat.present} · 遲到 ${stat.late} · 缺席 ${stat.absent} · 請假 ${stat.leave}）`,
+                `Attendance ${stat.percent}% (present ${stat.present} · late ${stat.late} · absent ${stat.absent} · leave ${stat.leave})`,
+                `Attendance ${stat.percent}% (present ${stat.present} · late ${stat.late} · absent ${stat.absent} · leave ${stat.leave})`)}</p>}
+              {mine.certificate && <p>{pickLang(lang,
+                `結業證書已發證（編號 ${mine.certificate.certificateNo}）`,
+                `Your completion certificate has been issued (No. ${mine.certificate.certificateNo})`,
+                `Na-isyu na ang iyong sertipiko ng pagtatapos (No. ${mine.certificate.certificateNo})`)}
+                {' '}<button type="button" className="table-action" onClick={() => void downloadCompletionCertificatePdf(mine.certificate, lang)}>{pickLang(lang, '下載結業證書', 'Download certificate', 'I-download ang sertipiko')}</button></p>}
+            </>;
+          })()}
           {course.course_id && course.payment_status === 'paid' && <p><button type="button" className="table-action" onClick={() => setLearningCourseId(course.course_id)}>{pickLang(lang, '進入學習', 'Start learning', 'Simulan ang pag-aaral')}</button></p>}
           {course.course_id && course.payment_status !== 'paid' && (() => {
             // 未繳費提示顯示應繳金額與繳費期限（開課日）；課程沒設定費用就只顯示期限，不編造金額。

@@ -4,6 +4,7 @@ import { learningProgress, QUIZ_PASS_PERCENT } from './hr-learning.js';
 import { learningStreak, isLagging, taipeiDate } from './hr-learning-streak.js';
 import { isPaid } from './hr-tc-payment.js';
 import { learningEvidence, completionRisk, taipeiToday } from './hr-training-auto-status.js';
+import { attendanceSummary } from './hr-tc-attendance.js';
 
 const sum = (list, pick) => list.reduce((total, item) => total + (Number(pick(item)) || 0), 0);
 const latestOf = values => values.filter(Boolean).reduce((best, value) => (!best || Date.parse(value) > Date.parse(best) ? value : best), null);
@@ -20,7 +21,10 @@ export function learningStatus({ total, done, quiz, hasActivity = false }) {
 
 // progress：{ worker_id, unit_id, completed_at }；quizzes：每位工人每個單元一列的彙總
 // { worker_id, unit_id, attempts, best_percent, passed, last_percent, last_correct, last_total, last_at }。
-export function buildStudentProgress({ classes = [], enrollments = [], units = [], progress = [], quizzes = [], flashcards = [], activity = [], now = new Date() } = {}) {
+// attendance（第 16 項）：每位學員在每個班別一列的出席彙總
+// { class_id, worker_id, present, absent, late, leave }；沒給或沒紀錄＝出席率 null、不警告。
+export function buildStudentProgress({ classes = [], enrollments = [], units = [], progress = [], quizzes = [], flashcards = [], activity = [], attendance = [], now = new Date() } = {}) {
+  const attendanceOf = new Map((attendance || []).map(row => [`${Number(row.class_id)}:${Number(row.worker_id)}`, attendanceSummary(row)]));
   const unitsByCourse = new Map();
   for (const unit of units) {
     const key = Number(unit.course_id);
@@ -86,13 +90,17 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
       const classStarted = !startDate || startDate <= taipeiDate(now);
       const inactive = isLagging({ total: progressStat.total, done: progressStat.done, lastActivity }, now);
       const laggingBucket = !inactive ? null : !paid ? 'unpaid' : !classStarted ? 'class_not_started' : 'lagging';
+      const attendanceStat = attendanceOf.get(`${Number(cls.id)}:${Number(item.worker_id)}`) || attendanceSummary();
       return {
         enrollmentId: item.id, workerId: item.worker_id, name: item.worker_name, units: rows, ...progressStat, quiz,
         quizLast, strugglingUnits,
+        // 出席彙總（第 16 項）：percent 為 null 表示尚無出席紀錄。
+        attendance: attendanceStat,
         // 結訓證據（只警告不擋結訓）與「誰會來不及」風險（剩餘完成率÷剩餘天數）。
         evidence: learningEvidence({
           totalUnits: progressStat.total, doneUnits: progressStat.done,
           quizTakenUnits: quiz.taken, quizPassedUnits: quiz.passed,
+          attendanceSessions: attendanceStat.sessions, attendanceAttended: attendanceStat.attended,
         }),
         risk: completionRisk({ percent: progressStat.percent, endDate: cls.training_end_date, today: taipeiToday(now) }),
         flashcards: { known: flash?.known || 0, due: flash?.due || 0 },

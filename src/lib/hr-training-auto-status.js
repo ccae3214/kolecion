@@ -13,31 +13,40 @@
 export const TRAINING_STATUS_RANK = { not_scheduled: 0, scheduled: 1, in_progress: 2, completed: 3, certified: 4 };
 
 // 結訓證據門檻（可調）：單元完成率至少 80%，且有測驗紀錄的單元中通過率至少 60%
-// （與單元測驗及格線 QUIZ_PASS_PERCENT 同為 60）。課程沒有單元時不要求證據（無從判斷，不警告）。
-export const COMPLETION_EVIDENCE_THRESHOLDS = { minUnitPercent: 80, minQuizPassPercent: 60 };
+// （與單元測驗及格線 QUIZ_PASS_PERCENT 同為 60），出席率至少 80%（第 16 項）。
+// 課程沒有單元時不要求單元／測驗證據；沒有出席紀錄（舊班別未點名）不要求出席證據，
+// 兩者都是無從判斷就不警告（舊資料相容、不擋結訓）。
+export const COMPLETION_EVIDENCE_THRESHOLDS = { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 };
 
 // 台灣時間的今天（YYYY-MM-DD）。
 export function taipeiToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-// 學習證據是否達標。輸入可為 { totalUnits, doneUnits, quizTakenUnits, quizPassedUnits }
-// 或 SQL 聚合的 { total_units, done_units, quiz_taken_units, quiz_passed_units }。
-// 回傳 { unitPercent, quizPassPercent, met, reasons }：reasons 列未達標原因代碼
-// （'unit_completion' 單元完成率不足、'quiz_none' 尚無測驗紀錄、'quiz_pass' 測驗通過率不足）。
+// 學習證據是否達標。輸入可為 { totalUnits, doneUnits, quizTakenUnits, quizPassedUnits,
+// attendanceSessions, attendanceAttended } 或 SQL 聚合的 snake_case 同名字段
+// （attendance_sessions／attendance_attended，出席率分母不含請假，見 hr-tc-attendance）。
+// 回傳 { unitPercent, quizPassPercent, attendancePercent, met, reasons }：reasons 列未達標原因代碼
+// （'unit_completion' 單元完成率不足、'quiz_none' 尚無測驗紀錄、'quiz_pass' 測驗通過率不足、
+// 'attendance' 出席率不足）。沒有單元不判單元／測驗、沒有出席紀錄不判出席，彼此獨立。
 export function learningEvidence(input = {}, thresholds = COMPLETION_EVIDENCE_THRESHOLDS) {
   const total = Number(input.totalUnits ?? input.total_units) || 0;
   const done = Number(input.doneUnits ?? input.done_units) || 0;
   const taken = Number(input.quizTakenUnits ?? input.quiz_taken_units) || 0;
   const passed = Number(input.quizPassedUnits ?? input.quiz_passed_units) || 0;
-  if (!total) return { unitPercent: null, quizPassPercent: null, met: true, reasons: [] };
-  const unitPercent = Math.round((done / total) * 100);
-  const quizPassPercent = taken ? Math.round((passed / taken) * 100) : null;
+  const sessions = Number(input.attendanceSessions ?? input.attendance_sessions) || 0;
+  const attended = Number(input.attendanceAttended ?? input.attendance_attended) || 0;
+  const unitPercent = total ? Math.round((done / total) * 100) : null;
+  const quizPassPercent = total && taken ? Math.round((passed / taken) * 100) : null;
+  const attendancePercent = sessions ? Math.round((attended / sessions) * 100) : null;
   const reasons = [];
-  if (unitPercent < thresholds.minUnitPercent) reasons.push('unit_completion');
-  if (!taken) reasons.push('quiz_none');
-  else if (quizPassPercent < thresholds.minQuizPassPercent) reasons.push('quiz_pass');
-  return { unitPercent, quizPassPercent, met: reasons.length === 0, reasons };
+  if (total) {
+    if (unitPercent < thresholds.minUnitPercent) reasons.push('unit_completion');
+    if (!taken) reasons.push('quiz_none');
+    else if (quizPassPercent < thresholds.minQuizPassPercent) reasons.push('quiz_pass');
+  }
+  if (sessions && attendancePercent < (thresholds.minAttendancePercent ?? 80)) reasons.push('attendance');
+  return { unitPercent, quizPassPercent, attendancePercent, met: reasons.length === 0, reasons };
 }
 
 const DAY_MS = 86400000;

@@ -10,6 +10,7 @@
 import { deriveTrainingStatus, taipeiToday, TRAINING_STATUS_RANK } from './hr-training-auto-status.js';
 import { TRAINING_EVIDENCE_SQL } from './hr-training-evidence.js';
 import { advanceCaseCertificationsFromTraining } from './hr-requirements.js';
+import { projectCertificationRecordsToCases } from './hr-certification-record.js';
 
 const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
 
@@ -23,12 +24,17 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
   let status = TRAINING_STATUS_RANK[health?.training_status] === undefined ? 'not_scheduled' : health.training_status;
   let classes = [];
   let certificateApproved = false;
+  let cavApproved = false;
   const [tcReady] = await run(`SELECT to_regclass('hr_tc_enrollments') IS NOT NULL
-    AND to_regclass('hr_tc_batch_students') IS NOT NULL AS ready`);
+    AND to_regclass('hr_tc_batch_students') IS NOT NULL
+    AND to_regclass('hr_tc_certification_records') IS NOT NULL AS ready`);
   if (tcReady?.ready) {
     const [evidence] = await run(`SELECT ${TRAINING_EVIDENCE_SQL} FROM hr_workers w WHERE w.id=$1`, [workerId]);
     classes = evidence?.enrolled_classes || [];
     certificateApproved = Boolean(evidence?.certificate_approved);
+    // certificate_approved 現在含任何個人紀錄 obtained；CAV 專屬推進只認 CAV 來源紀錄。
+    cavApproved = (evidence?.certification_records || []).some(
+      record => record.status === 'obtained' && ['cav_document', 'backfill_cav'].includes(record.source));
     if (classes.length) {
       const derived = deriveTrainingStatus({
         manualStatus: status, classes, certificateApproved, today,
@@ -78,11 +84,13 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
   if (submittedNames.length) {
     await advanceCaseCertificationsFromTraining(run, workerId, { certificationNames: submittedNames, stage: 'assessment', source: 'system:case-inherit' });
   }
-  if (issuedNames.length || certificateApproved) {
+  if (issuedNames.length || cavApproved) {
     await advanceCaseCertificationsFromTraining(run, workerId, {
-      certificationNames: issuedNames, cavApproved: certificateApproved, source: 'system:case-inherit',
+      certificationNames: issuedNames, cavApproved, source: 'system:case-inherit',
     });
   }
+  // 個人取證紀錄投影（第 14 項）：新案件的必備證照直接繼承個人紀錄推導結果並標來源。
+  if (tcReady?.ready) await projectCertificationRecordsToCases(run, workerId).catch(() => 0);
 
   return { trainingStatus: status, stepsCopied: copied.length };
 }

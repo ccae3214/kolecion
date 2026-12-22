@@ -102,9 +102,15 @@ async function completedReminders(run, today, deps) {
     // 用既有 deriveTrainingStatus 推導；只處理最近結訓者。
     rows = await run(`SELECT w.id AS worker_id, w.name AS worker_name,
         json_agg(json_build_object('end', to_char(cl.training_end_date,'YYYY-MM-DD'),
-          'issued', EXISTS(SELECT 1 FROM hr_tc_batches b WHERE b.class_id=cl.id AND b.status='issued'),
+          'issued', EXISTS(SELECT 1 FROM hr_tc_certification_records r WHERE r.worker_id=en.worker_id AND r.class_id=cl.id AND r.status='obtained')
+            OR EXISTS(SELECT 1 FROM hr_tc_batches b WHERE b.class_id=cl.id AND b.status='issued'
+              AND (NOT b.has_roster OR EXISTS(SELECT 1 FROM hr_tc_batch_students bs
+                WHERE bs.batch_id=b.id AND bs.worker_id=en.worker_id AND bs.result<>'failed'))
+              AND NOT EXISTS(SELECT 1 FROM hr_tc_certification_records r
+                WHERE r.batch_id=b.id AND r.worker_id=en.worker_id AND r.status IN ('failed','revoked'))),
           'center_id', cl.center_id, 'class_name', cl.name) ORDER BY cl.training_end_date) AS classes,
-        EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved') AS certificate_approved,
+        (EXISTS(SELECT 1 FROM hr_tc_certification_records r WHERE r.worker_id=w.id AND r.status='obtained')
+          OR EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved')) AS certificate_approved,
         MAX(cl.training_end_date)::text AS last_end_on
       FROM hr_tc_enrollments en
       JOIN hr_tc_classes cl ON cl.id=en.class_id

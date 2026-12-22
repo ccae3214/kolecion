@@ -1,4 +1,4 @@
-﻿import a1Data from "@/lib/mandarin-a1-cards.json";
+import a1Data from "@/lib/mandarin-a1-cards.json";
 import { buildFlashcardQuiz } from "@/lib/hr-flashcard-srs";
 export const buildTutorQuiz = buildFlashcardQuiz;
 
@@ -13,7 +13,7 @@ export const TUTOR_LEVELS = [
 
 function toCard(c, level) {
   return {
-    id: `${level}-${c.id}`,
+    id: c.id, // 同一詞一份進度：字卡 id 以詞為主鍵，不再帶 level 前綴（舊進度由 migration 合併）
     sourceId: c.id,
     level,
     zh: c.zh,
@@ -78,3 +78,22 @@ export const WORKPLACE_TEMPLATES = [
   { id: 'work3', zh: '對不起，我不太懂，可以再說一次嗎？', pinyin: 'Duìbuqǐ, wǒ bú tài dǒng, kěyǐ zài shuō yí cì ma?', en: 'Sorry, I do not quite understand. Can you say it again?', tl: 'Pasensya po, hindi ko masyadong naintindihan. Pwede po bang ulitin?' },
   { id: 'work4', zh: '我可以休息一下嗎？', pinyin: 'Wǒ kěyǐ xiūxi yíxià ma?', en: 'May I take a short rest?', tl: 'Pwede po ba akong magpahinga sandali?' },
 ];
+
+// 舊字卡 id 帶 level 前綴（N1-zh-...），同一詞在不同 level 是不同進度列；
+// 統一正規化為詞主鍵（sourceId），讓家教與 23 單元共用同一份進度。
+export function normalizeFlashcardId(cardId) {
+  return String(cardId || '').replace(/^(N1|N2|A1|A2)-/, '');
+}
+
+const CARD_BY_WORD = new Map();
+for (const c of BAND_A_POOL) if (!CARD_BY_WORD.has(c.zh)) CARD_BY_WORD.set(c.zh, toCard(c, 'A2'));
+
+// 單元詞彙 → 家教字卡（同一詞同一張卡）；找不到回 null（該詞不在家教 1000 字內）。
+export function getTutorCardByWord(zh) {
+  return CARD_BY_WORD.get(String(zh || '').trim()) || null;
+}
+
+// 某單元（sourceUnit）對應的家教字卡，家教複習優先派已學單元詞彙時用。
+export function getUnitTutorWords(unitNumber) {
+  return BAND_A_POOL.filter((c) => Number(c.sourceUnit) === Number(unitNumber)).map((c) => toCard(c, 'A2'));
+}

@@ -24,6 +24,8 @@ import { isPaid } from '@/lib/hr-tc-payment';
 import { teacherAssignmentCheck } from '@/lib/hr-tc-teacher-cert';
 import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-center-nav';
 import { batchStudentCount, derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } from '@/lib/hr-form-prefill';
+import { attendanceSummary, ATTENDANCE_STATUSES } from '@/lib/hr-tc-attendance';
+import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -48,7 +50,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function classPhase(item) {
   const now = today();
   const start = dateText(item.training_start_date), end = dateText(item.training_end_date);
-  const exam = item.exam_date ? dateText(item.exam_date) : '', issue = item.certificate_issue_date ? dateText(item.certificate_issue_date) : '';
+  const exam = item.exam_date ? dateText(item.exam_date) : '', issue = item.derived_certificate_issue_date || (item.certificate_issue_date ? dateText(item.certificate_issue_date) : '');
   if (issue && now >= issue) return ['已取證', 'open'];
   if (exam && now >= exam) return ['待取證', 'warn'];
   if (now > end) return ['待考證', 'warn'];
@@ -195,6 +197,11 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const [studentQuery, setStudentQuery] = useState('');
   // 學習預覽：用工人看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
   const [learningCourseId, setLearningCourseId] = useState(null);
+  // 逐日點名（第 16 項）：開啟的班別、點名日期、編輯中狀態（workerId → status，預設全到）。
+  const [attendanceClassId, setAttendanceClassId] = useState('');
+  const [attendanceDate, setAttendanceDate] = useState(today());
+  const [attendanceEdits, setAttendanceEdits] = useState({});
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
   const learningRef = useRef(null);
 
   const load = useCallback(async id => {
@@ -222,6 +229,22 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     return () => window.removeEventListener('hr:open-training-center-tab', openReminderTarget);
   }, [extraTabIdsKey]);
   useEffect(() => { if (learningCourseId) learningRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [learningCourseId]);
+  // 點名面板開啟或換日期：讀該日既有紀錄；沒有紀錄的學員預設出席（全到），老師只改缺席／遲到／請假者。
+  useEffect(() => {
+    if (!attendanceClassId || !attendanceDate) return undefined;
+    let cancelled = false;
+    setAttendanceLoading(true);
+    fetch(`/api/hr/training-center?attendanceClassId=${encodeURIComponent(attendanceClassId)}&attendanceDate=${encodeURIComponent(attendanceDate)}`, { cache: 'no-store' })
+      .then(async response => ({ ok: response.ok, body: await response.json().catch(() => ({})) }))
+      .then(({ ok, body }) => {
+        if (cancelled) return;
+        if (!ok) { setMessage({ type: 'error', text: body.error || '讀取出席紀錄失敗。' }); setAttendanceEdits({}); return; }
+        setAttendanceEdits(Object.fromEntries((body.records || []).map(row => [Number(row.worker_id), row.status])));
+      })
+      .catch(() => { if (!cancelled) setAttendanceEdits({}); })
+      .finally(() => { if (!cancelled) setAttendanceLoading(false); });
+    return () => { cancelled = true; };
+  }, [attendanceClassId, attendanceDate]);
 
   async function request(method, body, query = '') {
     const response = await fetch(`/api/hr/training-center${query}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -274,7 +297,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
   if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
-  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [] } = data;
+  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
   const unitsOf = courseId => units.filter(item => Number(item.course_id) === Number(courseId));
   // 英文介面優先顯示英文欄位，沒填英文就顯示中文。
@@ -530,6 +553,43 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       result: edit.result ?? row.result ?? 'pending', certificateNo: edit.certificateNo ?? row.certificate_no ?? '', note: row.note || '',
     }, '已記錄考證結果');
   };
+  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回。
+  const certRecordOf = (batch, workerId) => certificationRecords.find(row =>
+    Number(row.batch_id) === Number(batch.id) && Number(row.worker_id) === Number(workerId));
+  const certStatusText = status => ({
+    pending: pickLang(lang, '待確認', 'Pending', 'Nakabinbin'),
+    assessment: pickLang(lang, '考照中', 'In assessment', 'Sumasailalim sa pagsusulit'),
+    obtained: pickLang(lang, '已取得', 'Obtained', 'Nakuha na'),
+    failed: pickLang(lang, '未過', 'Failed', 'Bumagsak'),
+    revoked: pickLang(lang, '已撤銷', 'Revoked', 'Binawi'),
+  }[status] || status || '—');
+  const certSourceText = source => ({
+    batch: pickLang(lang, '批次', 'Batch', 'Batch'),
+    backfill_batch: pickLang(lang, '批次（舊資料）', 'Batch (legacy)', 'Batch (luma)'),
+    cav_document: pickLang(lang, 'CAV 文件', 'CAV document', 'Dokumento ng CAV'),
+    backfill_cav: pickLang(lang, 'CAV 文件（舊資料）', 'CAV document (legacy)', 'Dokumento ng CAV (luma)'),
+    manual: pickLang(lang, '手動標記', 'Manual', 'Manwal'),
+    backfill_manual: pickLang(lang, '手動標記（舊資料）', 'Manual (legacy)', 'Manwal (luma)'),
+    case_certification: pickLang(lang, '案件必備證照', 'Case requirement', 'Kinakailangan ng kaso'),
+    backfill_case: pickLang(lang, '案件必備證照（舊資料）', 'Case requirement (legacy)', 'Kinakailangan ng kaso (luma)'),
+  }[source] || source || '');
+  const correctionModal = record => setModal({
+    title: pickLang(lang, `更正取證紀錄：${record.worker_name}`, `Correct certification record: ${record.worker_name}`, `Iwasto ang rekord ng sertipikasyon: ${record.worker_name}`),
+    hint: pickLang(lang,
+      '個人取證紀錄是取證的單一事實來源；更正後訓練狀態與案件必備證照會跟著推導（可退回）。退回或撤銷必須填原因，更正會留下操作紀錄，且不再被批次／CAV 同步覆寫。',
+      'The personal certification record is the single source of truth; training status and case requirements follow it (including retreating). Retreating or revoking requires a reason, is audit-logged, and will not be overwritten by batch/CAV sync.',
+      'Ang personal na rekord ng sertipikasyon ang iisang pinagmumulan ng katotohanan; sumusunod dito ang status ng pagsasanay at mga kinakailangan ng kaso (kasama ang pagbawi). Ang pagbawi ay nangangailangan ng dahilan, naka-log, at hindi na mapapatungan ng batch/CAV sync.'),
+    fields: [
+      { name: 'status', label: pickLang(lang, '取證狀態', 'Certification status', 'Status ng sertipikasyon'), type: 'select', noEmpty: true,
+        options: ['pending', 'assessment', 'obtained', 'failed', 'revoked'].map(value => [value, certStatusText(value)]) },
+      { name: 'certificateNo', label: pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko') },
+      { name: 'issuedDate', label: pickLang(lang, '發證日期', 'Issue date', 'Petsa ng paglabas'), type: 'date' },
+      { name: 'note', label: pickLang(lang, '更正原因（退回／撤銷必填）', 'Correction reason (required to retreat/revoke)', 'Dahilan ng pagwawasto (kinakailangan sa pagbawi)'), type: 'textarea', maxLength: 300 },
+    ],
+    initial: { status: record.status, certificateNo: record.certificate_no || '', issuedDate: record.issued_date || '', note: '' },
+    submit: values => save('PATCH', { resource: 'certification-record', recordId: record.id, ...values },
+      pickLang(lang, '已更正取證紀錄', 'Certification record corrected', 'Naiwasto ang rekord ng sertipikasyon')),
+  });
   // 結訓證據未達標確認放行（第 7 項）：留紀錄、不擋結訓；可取消。
   const overrideModal = student => setModal({
     title: pickLang(lang, `確認放行：${student.name}`, `Confirm release: ${student.name}`, `Kumpirmahin ang pag-release: ${student.name}`),
@@ -546,6 +606,65 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       await request('DELETE', null, `?resource=completion-override&id=${encodeURIComponent(student.enrollmentId)}`);
       await load(centerId);
       setMessage({ type: 'success', text: '已取消確認放行' });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+    finally { setSaving(false); }
+  };
+  // 出席率顯示（第 16 項）：尚無紀錄顯示「尚無紀錄」，不誤報 0%。
+  const attendanceText = stat => stat?.percent === null || stat?.percent === undefined
+    ? pickLang(lang, '尚無紀錄', 'No records', 'Wala pang rekord')
+    : `${stat.percent}%（${stat.attended}/${stat.sessions}）`;
+  const attendanceStatOf = (classId, workerId) => attendanceSummary(
+    attendance.find(row => Number(row.class_id) === Number(classId) && Number(row.worker_id) === Number(workerId)) || {});
+  const ATTENDANCE_LABELS = {
+    present: pickLang(lang, '出席', 'Present', 'Present'),
+    absent: pickLang(lang, '缺席', 'Absent', 'Absent'),
+    late: pickLang(lang, '遲到', 'Late', 'Late'),
+    leave: pickLang(lang, '請假', 'On leave', 'Naka-leave'),
+  };
+  // 儲存整班點名：未改動的學員以預設「出席」送出（全到只按儲存即可）。
+  const saveAttendance = async cls => {
+    const roster = enrolledIn(cls);
+    if (!roster.length) { setMessage({ type: 'error', text: pickLang(lang, '這個班別還沒有學員報名。', 'No students are enrolled in this class yet.', 'Wala pang estudyanteng naka-enroll sa klaseng ito.') }); return; }
+    setSaving(true);
+    try {
+      const result = await request('POST', {
+        resource: 'attendance', classId: cls.id, date: attendanceDate,
+        records: roster.map(item => ({ workerId: item.worker_id, status: attendanceEdits[Number(item.worker_id)] || 'present' })),
+      });
+      await load(centerId);
+      setMessage({ type: 'success', text: pickLang(lang, `已記錄 ${cls.name} ${result.date} 出席（${result.saved} 位）。`, `Attendance saved for ${cls.name} on ${result.date} (${result.saved} students).`, `Na-save ang attendance ng ${cls.name} noong ${result.date} (${result.saved} estudyante).`) });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+    finally { setSaving(false); }
+  };
+  const clearAttendanceDay = async cls => {
+    const ask = pickLang(lang, `清除 ${cls.name} ${attendanceDate} 的整日出席紀錄？`, `Clear all attendance records for ${cls.name} on ${attendanceDate}?`, `Burahin ang lahat ng attendance record ng ${cls.name} noong ${attendanceDate}?`);
+    if (!(await hrConfirm(ask, { lang, confirmLabel: pickLang(lang, '清除', 'Clear', 'Burahin') }))) return;
+    setSaving(true);
+    try {
+      await request('DELETE', null, `?resource=attendance&id=${encodeURIComponent(cls.id)}&date=${encodeURIComponent(attendanceDate)}`);
+      setAttendanceEdits({});
+      await load(centerId);
+      setMessage({ type: 'success', text: pickLang(lang, '已清除該日出席紀錄。', 'Attendance records for that day cleared.', 'Nabura na ang attendance record sa araw na iyon.') });
+    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+    finally { setSaving(false); }
+  };
+  // 結業證書（第 16 項）：已發證直接下載 PDF；未發證且班別已結訓才顯示發證按鈕（後端再驗資格）。
+  const certificateOf = enrollmentId => completionCertificates.find(row => Number(row.enrollment_id) === Number(enrollmentId)) || null;
+  const certificatePdfData = cert => ({
+    studentName: cert.student_name, courseName: cert.course_name, certificationName: cert.certification_name,
+    className: cert.class_name, centerName: cert.center_name,
+    trainingStartDate: dateText(cert.training_start_date) === '—' ? '' : dateText(cert.training_start_date),
+    trainingEndDate: dateText(cert.training_end_date) === '—' ? '' : dateText(cert.training_end_date),
+    certificateNo: cert.certificate_no, batchCertificateNo: cert.batch_certificate_no || '', issuedAt: cert.issued_at,
+  });
+  const issueCertificate = async item => {
+    setSaving(true);
+    try {
+      const result = await request('POST', { resource: 'completion-certificate', enrollmentId: item.id });
+      await load(centerId);
+      setMessage({ type: 'success', text: result.alreadyIssued
+        ? pickLang(lang, `${item.worker_name} 的結業證書已發過（編號 ${result.certificate.certificate_no}）。`, `${item.worker_name}'s completion certificate was already issued (No. ${result.certificate.certificate_no}).`, `Na-isyu na ang sertipiko ni ${item.worker_name} (No. ${result.certificate.certificate_no}).`)
+        : pickLang(lang, `已發給 ${item.worker_name} 結業證書（編號 ${result.certificate.certificate_no}），可下載 PDF。`, `Completion certificate issued to ${item.worker_name} (No. ${result.certificate.certificate_no}). You can download the PDF now.`, `Na-isyu na ang sertipiko kay ${item.worker_name} (No. ${result.certificate.certificate_no}). Maaari nang i-download ang PDF.`) });
     } catch (error) { setMessage({ type: 'error', text: error.message }); }
     finally { setSaving(false); }
   };
@@ -591,7 +710,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       // 久沒學習的學員（全部班別，不受下方明細的班別篩選影響）分三區，不催錯對象：
       // 落後（已繳費且已開班）／未繳費（還進不了學習頁，要催繳）／未開班（還沒開始，不催）。
       // 最久沒學習的排最前面，從未學習的在最前。
-      const progressGroups = buildStudentProgress({ classes, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [] });
+      const progressGroups = buildStudentProgress({ classes, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [], attendance });
       const bucketList = bucket => progressGroups
         .flatMap(group => group.students.filter(student => student.laggingBucket === bucket).map(student => ({ ...student, cls: group.cls })))
         .sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || '')));
@@ -646,12 +765,13 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           ]} actions={student => chatButton({ ...enrollmentOf(student), worker_name: student.name })} />
         </section>}
         <section className={styles.panel}>
-          <div className={styles.panelHeader}><div><h2>{pickLang(lang, '結訓風險與例外', 'Completion risk & exceptions', 'Panganib at eksepsyon sa pagtatapos')}</h2><p>{pickLang(lang, '學習證據未達標（單元完成率未滿 80% 或測驗通過率未滿 60%）、且 30 天內結訓的學員，依「剩餘完成率 ÷ 剩餘天數」排序，最來不及的在最前面。證據只警告、不擋結訓；中心可確認放行並留紀錄。', 'Students whose learning evidence is below the bar (unit completion under 80% or quiz pass rate under 60%) and who finish within 30 days, sorted by remaining completion ÷ days left — most at risk first. Evidence only warns and never blocks completion; the center can confirm release with a record.', 'Mga estudyanteng mababa sa pamantayan ang ebidensya ng pag-aaral (wala pang 80% ang natapos na yunit o wala pang 60% ang quiz pass rate) at magtatapos sa loob ng 30 araw, nakaayos ayon sa natitirang porsyento ÷ natitirang araw — pinakananganganib muna. Babala lamang ang ebidensya at hindi hinaharangan ang pagtatapos; maaaring kumpirmahin ng sentro ang pag-release nang may rekord.')}</p></div><span className={styles.rowCount}>{`${exceptions.length} 位學員`}</span></div>
+          <div className={styles.panelHeader}><div><h2>{pickLang(lang, '結訓風險與例外', 'Completion risk & exceptions', 'Panganib at eksepsyon sa pagtatapos')}</h2><p>{pickLang(lang, '學習證據未達標（單元完成率未滿 80%、測驗通過率未滿 60% 或出席率未滿 80%）、且 30 天內結訓的學員，依「剩餘完成率 ÷ 剩餘天數」排序，最來不及的在最前面。證據只警告、不擋結訓；中心可確認放行並留紀錄。', 'Students whose learning evidence is below the bar (unit completion under 80%, quiz pass rate under 60%, or attendance under 80%) and who finish within 30 days, sorted by remaining completion ÷ days left — most at risk first. Evidence only warns and never blocks completion; the center can confirm release with a record.', 'Mga estudyanteng mababa sa pamantayan ang ebidensya ng pag-aaral (wala pang 80% ang natapos na yunit, wala pang 60% ang quiz pass rate, o wala pang 80% ang attendance) at magtatapos sa loob ng 30 araw, nakaayos ayon sa natitirang porsyento ÷ natitirang araw — pinakananganganib muna. Babala lamang ang ebidensya at hindi hinaharangan ang pagtatapos; maaaring kumpirmahin ng sentro ang pag-release nang may rekord.')}</p></div><span className={styles.rowCount}>{`${exceptions.length} 位學員`}</span></div>
           {exceptions.length ? <HrRecordTable rows={exceptions} rowKey={student => `ex:${student.cls.id}:${student.workerId}`} columns={[
             { label: '學員', as: 'title', cell: student => <strong>{student.name}</strong> },
             { label: '班別', cell: student => student.cls.name },
             { label: '學習進度', cell: student => <>{`${student.percent}%`}<br /><small>{`${student.done} / ${student.total} 個單元`}</small></> },
             { label: '測驗通過', cell: student => student.evidence.quizPassPercent === null ? pickLang(lang, '尚無測驗', 'No quiz yet', 'Wala pang quiz') : `${student.quiz.passed} / ${student.quiz.taken}（${student.evidence.quizPassPercent}%）` },
+            { label: '出席率', cell: student => attendanceText(student.attendance) },
             { label: '結訓倒數', cell: student => <>{whenText(student.risk.daysLeft)}<br /><small>{student.risk.requiredPerDay === Infinity ? pickLang(lang, '已過結訓日', 'Past end date', 'Lumampas na sa petsa ng pagtatapos') : pickLang(lang, `每天至少推進 ${student.risk.requiredPerDay}%`, `Needs ${student.risk.requiredPerDay}%/day`, `Kailangan ng ${student.risk.requiredPerDay}%/araw`)}</small></> },
             { label: '證據狀態', as: 'badge', cell: student => student.overridden ? <Pill tone="open">{pickLang(lang, '已確認放行', 'Release confirmed', 'Na-confirm ang release')}</Pill> : <Pill tone="warn">{pickLang(lang, '證據未達標', 'Evidence below bar', 'Mababa ang ebidensya')}</Pill> },
           ]} actions={student => student.overridden
@@ -747,11 +867,49 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         { label: '授課老師', cell: row => row.teacher_name || '尚未指定' },
         { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ～ {dateText(row.training_end_date)}</> },
         { label: '考證日期', cell: row => <>{dateText(row.exam_date)}{row.exam_location ? <><br /><small>{row.exam_location}</small></> : null}</> },
-        { label: '取證日期', cell: row => dateText(row.certificate_issue_date) },
+        { label: '取證日期', cell: row => row.derived_certificate_issue_date
+          ? <>{dateText(row.derived_certificate_issue_date)}<br /><small>{pickLang(lang, '個人紀錄實際發證', 'Actual issue (personal records)', 'Aktwal na paglabas (personal na rekord)')}</small></>
+          : <>{dateText(row.certificate_issue_date)}{row.certificate_issue_date ? <><br /><small>{pickLang(lang, '預計', 'Planned', 'Plano')}</small></> : null}</> },
         { label: '招生', cell: row => row.capacity ?? '—' },
         { label: '進度', as: 'badge', cell: row => { const [phase, tone] = classPhase(row); return <Pill tone={tone}>{phase}</Pill>; } },
-      ]} actions={row => <><button className={styles.smallButton} onClick={() => classModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('class', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無班別" text={courses.some(item => item.active) ? '新增班別並排定訓練、考證與取證日期。' : '請先新增課程，才能開班。'} />}
+      ]} actions={row => <><button type="button" className={styles.smallButton} onClick={() => { setAttendanceClassId(attendanceClassId === String(row.id) ? '' : String(row.id)); setAttendanceDate(today() < dateText(row.training_start_date) ? dateText(row.training_start_date) : today() > dateText(row.training_end_date) ? dateText(row.training_end_date) : today()); }}>{pickLang(lang, '點名', 'Attendance', 'Attendance')}</button><button className={styles.smallButton} onClick={() => classModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('class', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無班別" text={courses.some(item => item.active) ? '新增班別並排定訓練、考證與取證日期。' : '請先新增課程，才能開班。'} />}
     </section>}
+
+    {/* 逐日點名（第 16 項）：選日期、預設全到、只改缺席／遲到／請假者，一次儲存整班。 */}
+    {tab === 'classes' && attendanceClassId && (() => {
+      const cls = classes.find(row => String(row.id) === String(attendanceClassId));
+      if (!cls) return null;
+      const roster = enrolledIn(cls);
+      return <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div><h2>{pickLang(lang, `點名：${cls.name}`, `Attendance: ${cls.name}`, `Attendance: ${cls.name}`)}</h2>
+            <p>{pickLang(lang, '預設全員出席，只改缺席、遲到或請假的學員，再按儲存。出席率＝（出席＋遲到）÷（出席＋缺席＋遲到），請假不計入；出席率未滿 80% 會在結訓證據警告（只警告、不擋結訓）。',
+              'Everyone defaults to present — only change absent, late or on-leave students, then save. Attendance rate = (present + late) ÷ (present + absent + late); leave is excluded. Below 80% triggers a completion-evidence warning (warning only, never blocks completion).',
+              'Present ang default ng lahat — baguhin lang ang absent, late o naka-leave, saka i-save. Attendance rate = (present + late) ÷ (present + absent + late); hindi kasama ang leave. Ang mas mababa sa 80% ay magbibigay ng babala sa ebidensya ng pagtatapos (babala lamang, hindi hinaharangan ang pagtatapos).')}</p></div>
+          <label className={styles.filterField}>{pickLang(lang, '點名日期', 'Date', 'Petsa')}
+            <input type="date" className={styles.inlineSelect} value={attendanceDate}
+              min={dateText(cls.training_start_date)} max={cls.exam_date && dateText(cls.exam_date) > dateText(cls.training_end_date) ? dateText(cls.exam_date) : dateText(cls.training_end_date)}
+              onChange={event => setAttendanceDate(event.target.value)} /></label>
+        </div>
+        {attendanceLoading ? <p className={styles.formHint} style={{ padding: '0 20px' }}>{pickLang(lang, '讀取中…', 'Loading…', 'Nilo-load…')}</p>
+          : roster.length ? <>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 20px 8px' }}>
+              <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => setAttendanceEdits({})}>{pickLang(lang, '全部出席', 'Mark all present', 'Markahang present lahat')}</button>
+              <button type="button" className={styles.primaryButton} disabled={saving || !attendanceDate} onClick={() => void saveAttendance(cls)}>{saving ? pickLang(lang, '儲存中…', 'Saving…', 'Sine-save…') : pickLang(lang, '儲存點名', 'Save attendance', 'I-save ang attendance')}</button>
+              <button type="button" className={styles.smallButton} disabled={saving || !attendanceDate} onClick={() => void clearAttendanceDay(cls)}>{pickLang(lang, '清除該日紀錄', 'Clear this day', 'Burahin ang araw na ito')}</button>
+              <button type="button" className={styles.smallButton} onClick={() => setAttendanceClassId('')}>{pickLang(lang, '關閉', 'Close', 'Isara')}</button>
+            </div>
+            <HrRecordTable rows={roster} rowKey={item => item.id} columns={[
+              { label: '學員', as: 'title', cell: item => <strong translate="no">{item.worker_name}</strong> },
+              { label: '出席狀態', cell: item => <select aria-label={`${item.worker_name} 出席狀態`} value={attendanceEdits[Number(item.worker_id)] || 'present'}
+                  onChange={event => setAttendanceEdits(current => ({ ...current, [Number(item.worker_id)]: event.target.value }))}>
+                  {ATTENDANCE_STATUSES.map(status => <option key={status} value={status}>{ATTENDANCE_LABELS[status]}</option>)}
+                </select> },
+              { label: '出席率', cell: item => attendanceText(attendanceStatOf(cls.id, item.worker_id)) },
+            ]} />
+          </> : <Empty title={pickLang(lang, '尚無學員', 'No students yet', 'Wala pang estudyante')} text={pickLang(lang, '這個班別還沒有學員報名，先到「學員」頁報名後再點名。', 'No students are enrolled in this class yet. Enroll students on the Students page first.', 'Wala pang estudyanteng naka-enroll sa klaseng ito. Mag-enroll muna sa Students page.')} />}
+      </section>;
+    })()}
 
     {tab === 'batches' && <section className={styles.panel}>
       <div className={styles.panelHeader}><div><h2>證照批次</h2><p>{pickLang(lang, '班別辦理證照的批次、學員名單與辦理狀態；已發證只推進名單內未標「未過」的學員並通知取證。舊批次沒有名單時視為全班。刪除班別時，該班別的批次會一併刪除。', 'Certification batches, their student rosters and status. Issuing only certifies roster students not marked "failed" and notifies them. Legacy batches without a roster count as the whole class. Deleting a class also deletes its batches.', 'Mga certification batch, roster ng estudyante at status. Ang pag-issue ay magse-certify lamang sa mga nasa roster na hindi minarkahang "failed" at aabisuhan sila. Ang lumang batch na walang roster ay buong klase. Ang pagtanggal ng klase ay magtatanggal din ng mga batch nito.')}</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
@@ -785,7 +943,16 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
               const value = batchEdits[editKey]?.certificateNo ?? item.certificate_no ?? '';
               return <input aria-label={`${item.worker_name} 證書編號`} value={value} maxLength={80} onChange={event => setBatchEdits(current => ({ ...current, [editKey]: { ...current[editKey], certificateNo: event.target.value } }))} />;
             } },
-          ]} actions={item => <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void saveBatchStudent(row, item)}>{pickLang(lang, '儲存結果', 'Save result', 'I-save ang resulta')}</button>} />;
+            { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: item => {
+              const record = certRecordOf(row, item.worker_id);
+              if (!record) return pickLang(lang, '尚未同步', 'Not synced yet', 'Hindi pa naka-sync');
+              return <>{certStatusText(record.status)}<br /><small>{certSourceText(record.source)}{record.corrected_at ? pickLang(lang, ' · 已更正', ' · corrected', ' · naiwasto') : ''}{record.issued_date ? ` · ${record.issued_date}` : ''}</small></>;
+            } },
+          ]} actions={item => {
+            const record = certRecordOf(row, item.worker_id);
+            return <><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void saveBatchStudent(row, item)}>{pickLang(lang, '儲存結果', 'Save result', 'I-save ang resulta')}</button>
+              {record && <button type="button" className={styles.smallButton} disabled={saving} onClick={() => correctionModal(record)}>{pickLang(lang, '更正／退回', 'Correct / retreat', 'Iwasto / bawiin')}</button>}</>;
+          }} />;
         }} /> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
     </section>}
 
@@ -816,7 +983,14 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             {isPaid(item) && item.amount_paid != null && <small className={tc.studentMeta}>{`${moneyText(item.amount_paid, item.payment_currency)} · ${dateText(item.paid_date)}`}</small>}
             {!isPaid(item) && <small className={tc.studentMeta}>{nudgeMeta(item, 'tuition')}</small>}
             {item.missing_documents?.length > 0 && <small className={tc.studentMeta}>{`待補文件：${item.missing_documents.join('、')}`}</small>}
-            <span className={tc.studentActions}>{!isPaid(item) && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:tuition`} onClick={() => void nudgeOne(item.id, 'tuition', item.worker_name)}>{pickLang(lang, '催繳', 'Remind to pay', 'Paalala sa bayad')}</button>}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button><button type="button" className={styles.smallButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>
+            {attendanceStatOf(row.id, item.worker_id).sessions > 0 && <small className={tc.studentMeta}>{pickLang(lang, `出席率 ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`, `Attendance ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`, `Attendance ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`)}</small>}
+            <span className={tc.studentActions}>{!isPaid(item) && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:tuition`} onClick={() => void nudgeOne(item.id, 'tuition', item.worker_name)}>{pickLang(lang, '催繳', 'Remind to pay', 'Paalala sa bayad')}</button>}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>{(() => {
+              // 結業證書（第 16 項）：已發證顯示編號＋下載；班別已結訓未發證顯示發證按鈕。
+              const cert = certificateOf(item.id);
+              if (cert) return <><small className={tc.studentMeta}>{pickLang(lang, `結業證書 ${cert.certificate_no}`, `Certificate ${cert.certificate_no}`, `Sertipiko ${cert.certificate_no}`)}</small><button type="button" className={styles.smallButton} onClick={() => void downloadCompletionCertificatePdf(certificatePdfData(cert), lang)}>{pickLang(lang, '下載證書', 'Download certificate', 'I-download ang sertipiko')}</button></>;
+              if (dateText(row.training_end_date) < today()) return <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void issueCertificate(item)}>{pickLang(lang, '發結業證書', 'Issue certificate', 'Mag-isyu ng sertipiko')}</button>;
+              return null;
+            })()}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>
           </div>)}</div></> : '—'; } },
       ]} cardActions={row => <>{enrollButton(row)}{isFull(row) && <small>已額滿</small>}</>} />
         : <Empty title="還沒有班別" text="請先到「開班與日期」建立班別，再報名工作者。" />}
@@ -836,7 +1010,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     {/* 「今天」下半部：舊「學習與成績」的完整明細（篩選、進度條、字卡、連續天數、單元明細）。 */}
     {tab === 'today' && (() => {
       const shown = classes.filter(item => !progressClassId || String(item.id) === String(progressClassId));
-      const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [] })
+      const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [], attendance })
         .map(group => ({ ...group, students: [...group.students].sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || ''))) }));
       const all = groups.flatMap(group => group.students);
       const averages = all.map(item => item.quiz.average).filter(value => value !== null);
@@ -869,6 +1043,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             { label: '通過測驗', cell: student => `${student.quiz.passed} / ${student.quiz.taken} 個單元` },
             { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
             { label: '最近一次測驗', cell: student => student.quizLast ? <>{`${student.quizLast.percent}%`}{student.strugglingUnits.length ? <> <Pill tone="warn">一直考不過</Pill></> : null}<br /><small>{dayText(student.quizLast.at)}</small></> : '—' },
+            { label: '出席率', cell: student => attendanceText(student.attendance) },
             { label: '結訓證據', as: 'badge', cell: student => student.evidence.met ? <Pill tone="open">證據達標</Pill> : <Pill tone="warn">證據未達標</Pill> },
             { label: '字卡', cell: student => `已會 ${student.flashcards.known} · 到期 ${student.flashcards.due}` },
             { label: '連續天數', cell: student => student.streak ? `${student.streak} 天` : '—' },

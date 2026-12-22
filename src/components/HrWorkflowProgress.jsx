@@ -42,7 +42,7 @@ function EnrollmentCard({ item }) {
       <div><dt>訓練中心</dt><dd>{item.center_name || '未設定'}</dd></div>
       <div><dt>開訓／結訓</dt><dd>{range}</dd></div>
       <div><dt>考證日期</dt><dd>{item.exam_date ? `${item.exam_date}${item.exam_location ? ` · ${item.exam_location}` : ''}` : '未設定'}</dd></div>
-      <div><dt>取證日期</dt><dd>{item.certificate_issue_date || '未設定'}</dd></div>
+      <div><dt>取證日期</dt><dd>{item.certificate_issue_date ? `${item.certificate_issue_date}${item.certificate_issue_source === 'personal_records' ? '（個人紀錄）' : item.certificate_issue_source === 'planned' ? '（預計）' : ''}` : '未設定'}</dd></div>
       <div><dt>證照辦件</dt><dd>{item.batch_status ? <><span>{BATCH_LABELS[item.batch_status] || item.batch_status}</span>{item.batch_applied_date ? ` · ${item.batch_applied_date}` : ''}</> : '尚未辦件'}</dd></div>
     </dl>
   </div>;

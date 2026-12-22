@@ -182,6 +182,8 @@ export const TRAINING_CENTER_EN = {
   '考證日期': 'Exam date',
   '考證地點': 'Exam location',
   '取證日期': 'Certificate issue date',
+  '（個人紀錄）': '(personal record)',
+  '（預計）': '(planned)',
   '日期': 'Date',
   '招生': 'Enrollment',
   '招生人數': 'Enrollment capacity',

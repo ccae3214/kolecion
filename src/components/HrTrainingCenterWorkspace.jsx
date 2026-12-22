@@ -48,7 +48,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function classPhase(item) {
   const now = today();
   const start = dateText(item.training_start_date), end = dateText(item.training_end_date);
-  const exam = item.exam_date ? dateText(item.exam_date) : '', issue = item.certificate_issue_date ? dateText(item.certificate_issue_date) : '';
+  const exam = item.exam_date ? dateText(item.exam_date) : '', issue = item.derived_certificate_issue_date || (item.certificate_issue_date ? dateText(item.certificate_issue_date) : '');
   if (issue && now >= issue) return ['已取證', 'open'];
   if (exam && now >= exam) return ['待取證', 'warn'];
   if (now > end) return ['待考證', 'warn'];
@@ -274,7 +274,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
   if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
-  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [] } = data;
+  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
   const unitsOf = courseId => units.filter(item => Number(item.course_id) === Number(courseId));
   // 英文介面優先顯示英文欄位，沒填英文就顯示中文。
@@ -530,6 +530,43 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       result: edit.result ?? row.result ?? 'pending', certificateNo: edit.certificateNo ?? row.certificate_no ?? '', note: row.note || '',
     }, '已記錄考證結果');
   };
+  // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回。
+  const certRecordOf = (batch, workerId) => certificationRecords.find(row =>
+    Number(row.batch_id) === Number(batch.id) && Number(row.worker_id) === Number(workerId));
+  const certStatusText = status => ({
+    pending: pickLang(lang, '待確認', 'Pending', 'Nakabinbin'),
+    assessment: pickLang(lang, '考照中', 'In assessment', 'Sumasailalim sa pagsusulit'),
+    obtained: pickLang(lang, '已取得', 'Obtained', 'Nakuha na'),
+    failed: pickLang(lang, '未過', 'Failed', 'Bumagsak'),
+    revoked: pickLang(lang, '已撤銷', 'Revoked', 'Binawi'),
+  }[status] || status || '—');
+  const certSourceText = source => ({
+    batch: pickLang(lang, '批次', 'Batch', 'Batch'),
+    backfill_batch: pickLang(lang, '批次（舊資料）', 'Batch (legacy)', 'Batch (luma)'),
+    cav_document: pickLang(lang, 'CAV 文件', 'CAV document', 'Dokumento ng CAV'),
+    backfill_cav: pickLang(lang, 'CAV 文件（舊資料）', 'CAV document (legacy)', 'Dokumento ng CAV (luma)'),
+    manual: pickLang(lang, '手動標記', 'Manual', 'Manwal'),
+    backfill_manual: pickLang(lang, '手動標記（舊資料）', 'Manual (legacy)', 'Manwal (luma)'),
+    case_certification: pickLang(lang, '案件必備證照', 'Case requirement', 'Kinakailangan ng kaso'),
+    backfill_case: pickLang(lang, '案件必備證照（舊資料）', 'Case requirement (legacy)', 'Kinakailangan ng kaso (luma)'),
+  }[source] || source || '');
+  const correctionModal = record => setModal({
+    title: pickLang(lang, `更正取證紀錄：${record.worker_name}`, `Correct certification record: ${record.worker_name}`, `Iwasto ang rekord ng sertipikasyon: ${record.worker_name}`),
+    hint: pickLang(lang,
+      '個人取證紀錄是取證的單一事實來源；更正後訓練狀態與案件必備證照會跟著推導（可退回）。退回或撤銷必須填原因，更正會留下操作紀錄，且不再被批次／CAV 同步覆寫。',
+      'The personal certification record is the single source of truth; training status and case requirements follow it (including retreating). Retreating or revoking requires a reason, is audit-logged, and will not be overwritten by batch/CAV sync.',
+      'Ang personal na rekord ng sertipikasyon ang iisang pinagmumulan ng katotohanan; sumusunod dito ang status ng pagsasanay at mga kinakailangan ng kaso (kasama ang pagbawi). Ang pagbawi ay nangangailangan ng dahilan, naka-log, at hindi na mapapatungan ng batch/CAV sync.'),
+    fields: [
+      { name: 'status', label: pickLang(lang, '取證狀態', 'Certification status', 'Status ng sertipikasyon'), type: 'select', noEmpty: true,
+        options: ['pending', 'assessment', 'obtained', 'failed', 'revoked'].map(value => [value, certStatusText(value)]) },
+      { name: 'certificateNo', label: pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko') },
+      { name: 'issuedDate', label: pickLang(lang, '發證日期', 'Issue date', 'Petsa ng paglabas'), type: 'date' },
+      { name: 'note', label: pickLang(lang, '更正原因（退回／撤銷必填）', 'Correction reason (required to retreat/revoke)', 'Dahilan ng pagwawasto (kinakailangan sa pagbawi)'), type: 'textarea', maxLength: 300 },
+    ],
+    initial: { status: record.status, certificateNo: record.certificate_no || '', issuedDate: record.issued_date || '', note: '' },
+    submit: values => save('PATCH', { resource: 'certification-record', recordId: record.id, ...values },
+      pickLang(lang, '已更正取證紀錄', 'Certification record corrected', 'Naiwasto ang rekord ng sertipikasyon')),
+  });
   // 結訓證據未達標確認放行（第 7 項）：留紀錄、不擋結訓；可取消。
   const overrideModal = student => setModal({
     title: pickLang(lang, `確認放行：${student.name}`, `Confirm release: ${student.name}`, `Kumpirmahin ang pag-release: ${student.name}`),
@@ -747,7 +784,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         { label: '授課老師', cell: row => row.teacher_name || '尚未指定' },
         { label: '訓練日期', wide: true, cell: row => <>{dateText(row.training_start_date)} ～ {dateText(row.training_end_date)}</> },
         { label: '考證日期', cell: row => <>{dateText(row.exam_date)}{row.exam_location ? <><br /><small>{row.exam_location}</small></> : null}</> },
-        { label: '取證日期', cell: row => dateText(row.certificate_issue_date) },
+        { label: '取證日期', cell: row => row.derived_certificate_issue_date
+          ? <>{dateText(row.derived_certificate_issue_date)}<br /><small>{pickLang(lang, '個人紀錄實際發證', 'Actual issue (personal records)', 'Aktwal na paglabas (personal na rekord)')}</small></>
+          : <>{dateText(row.certificate_issue_date)}{row.certificate_issue_date ? <><br /><small>{pickLang(lang, '預計', 'Planned', 'Plano')}</small></> : null}</> },
         { label: '招生', cell: row => row.capacity ?? '—' },
         { label: '進度', as: 'badge', cell: row => { const [phase, tone] = classPhase(row); return <Pill tone={tone}>{phase}</Pill>; } },
       ]} actions={row => <><button className={styles.smallButton} onClick={() => classModal(row)}>編輯</button><button className={styles.smallButton} disabled={saving} onClick={() => remove('class', row.id, row.name)}>刪除</button></>} /> : <Empty title="尚無班別" text={courses.some(item => item.active) ? '新增班別並排定訓練、考證與取證日期。' : '請先新增課程，才能開班。'} />}
@@ -785,7 +824,16 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
               const value = batchEdits[editKey]?.certificateNo ?? item.certificate_no ?? '';
               return <input aria-label={`${item.worker_name} 證書編號`} value={value} maxLength={80} onChange={event => setBatchEdits(current => ({ ...current, [editKey]: { ...current[editKey], certificateNo: event.target.value } }))} />;
             } },
-          ]} actions={item => <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void saveBatchStudent(row, item)}>{pickLang(lang, '儲存結果', 'Save result', 'I-save ang resulta')}</button>} />;
+            { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: item => {
+              const record = certRecordOf(row, item.worker_id);
+              if (!record) return pickLang(lang, '尚未同步', 'Not synced yet', 'Hindi pa naka-sync');
+              return <>{certStatusText(record.status)}<br /><small>{certSourceText(record.source)}{record.corrected_at ? pickLang(lang, ' · 已更正', ' · corrected', ' · naiwasto') : ''}{record.issued_date ? ` · ${record.issued_date}` : ''}</small></>;
+            } },
+          ]} actions={item => {
+            const record = certRecordOf(row, item.worker_id);
+            return <><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void saveBatchStudent(row, item)}>{pickLang(lang, '儲存結果', 'Save result', 'I-save ang resulta')}</button>
+              {record && <button type="button" className={styles.smallButton} disabled={saving} onClick={() => correctionModal(record)}>{pickLang(lang, '更正／退回', 'Correct / retreat', 'Iwasto / bawiin')}</button>}</>;
+          }} />;
         }} /> : <Empty title="尚無證照批次" text={classes.length ? '為班別新增辦理證照的批次。' : '請先到「開班與日期」建立班別。'} />}
     </section>}
 

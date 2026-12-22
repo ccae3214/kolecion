@@ -22,7 +22,7 @@ export function trainingEvents(course) {
     { key: 'end', label: '結訓日期', date: course.training_end_date },
     { key: 'exam', label: course.exam_location ? `考證日期（${course.exam_location}）` : '考證日期', date: course.exam_date },
     { key: 'applied', label: batchLabel ? `證照辦件日期（${batchLabel}）` : '證照辦件日期', date: course.batch_applied_date },
-    { key: 'issue', label: '預計取證日期', date: course.certificate_issue_date },
+    { key: 'issue', label: course.certificate_issue_source === 'personal_records' ? '實際取證日期' : '預計取證日期', date: course.certificate_issue_date },
   ].filter(event => event.date);
 }
 

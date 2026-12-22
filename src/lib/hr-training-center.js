@@ -193,6 +193,95 @@ export function ensureTrainingCenterSchema() {
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_batch_students_worker ON hr_tc_batch_students(worker_id)');
     // 結訓證據未達標的確認放行紀錄（第 7 項）：證據只警告不擋結訓，中心確認放行時留紀錄（誰、何時、備註）。
+    // 個人取證紀錄＝取證單一事實來源（第 14 項）：批次名單與 CAV 文件是證據來源，
+    // 同步進這張表並標 source；訓練狀態 certified、案件必備證照、班別取證日改由它推導。
+    // 更正過的紀錄（corrected_at）不被證據同步覆寫，狀態可退（revoked／failed）。
+    // 批次／班別刪除時紀錄保留（SET NULL），個人取證事實不跟著證據容器消失。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_certification_records (
+      id BIGSERIAL PRIMARY KEY,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      center_id BIGINT REFERENCES hr_members(id) ON DELETE SET NULL,
+      class_id BIGINT REFERENCES hr_tc_classes(id) ON DELETE SET NULL,
+      batch_id BIGINT REFERENCES hr_tc_batches(id) ON DELETE SET NULL,
+      certification_name TEXT NOT NULL DEFAULT '',
+      case_certification_name TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','assessment','obtained','failed','revoked')),
+      certificate_no TEXT NOT NULL DEFAULT '',
+      issued_date DATE,
+      source TEXT NOT NULL DEFAULT 'manual',
+      source_key TEXT NOT NULL UNIQUE,
+      corrected_by TEXT NOT NULL DEFAULT '',
+      correction_note TEXT NOT NULL DEFAULT '',
+      corrected_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_worker ON hr_tc_certification_records(worker_id, status)');
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_class ON hr_tc_certification_records(class_id, status)');
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_center ON hr_tc_certification_records(center_id)');
+    // 舊資料 backfill（冪等：source_key 衝突就跳過，不覆寫更正過的紀錄；標記 backfill_* 來源）：
+    // 1) 批次名單列 → 個人紀錄（未過優先、已發證＝已取得、送件＝考照中）。
+    const caseNameSql = `CASE
+      WHEN cert.name ~* 'caregiving|caregiver' OR cert.name LIKE '%看護%' OR cert.name LIKE '%照顧服務%' THEN 'Caregiving NC2'
+      WHEN cert.name ~* 'nc[[:space:]]*(2|ii)|nc2|cav'
+        AND cert.name !~* 'cookery|welding|housekeeping|bread|pastry|electrical|plumbing|carpentry|masonry|barista|tourism|computer|electronics|automotive|smaw'
+        AND cert.name NOT LIKE '%烹飪%' AND cert.name NOT LIKE '%焊接%' AND cert.name NOT LIKE '%家政%'
+        THEN 'Caregiving NC2' ELSE '' END`;
+    await pool.query(`INSERT INTO hr_tc_certification_records
+        (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
+         status, certificate_no, issued_date, source, source_key)
+      SELECT bs.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
+        CASE WHEN bs.result='failed' THEN 'failed' WHEN b.status='issued' THEN 'obtained'
+             WHEN b.status='submitted' THEN 'assessment' ELSE 'pending' END,
+        bs.certificate_no,
+        CASE WHEN b.status='issued' AND bs.result<>'failed' THEN cl.certificate_issue_date END,
+        'backfill_batch', 'batch:' || b.id || ':worker:' || bs.worker_id
+      FROM hr_tc_batch_students bs JOIN hr_tc_batches b ON b.id=bs.batch_id
+      JOIN hr_tc_classes cl ON cl.id=b.class_id JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
+      ON CONFLICT (source_key) DO NOTHING`);
+    // 2) 舊批次無名單且已送件／已發證：全班報名者各一筆（維持舊的「全班一起」語意，但落到個人紀錄）。
+    await pool.query(`INSERT INTO hr_tc_certification_records
+        (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
+         status, issued_date, source, source_key)
+      SELECT e.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
+        CASE WHEN b.status='issued' THEN 'obtained' ELSE 'assessment' END,
+        CASE WHEN b.status='issued' THEN cl.certificate_issue_date END,
+        'backfill_batch', 'batch:' || b.id || ':worker:' || e.worker_id
+      FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id
+      JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
+      JOIN hr_tc_enrollments e ON e.class_id=cl.id
+      WHERE NOT b.has_roster AND b.status IN ('submitted','issued')
+      ON CONFLICT (source_key) DO NOTHING`);
+    // 3) CAV 文件已核准、4) 訓練狀態手動 certified、5) 案件必備證照已取得：
+    // 這些表可能還沒建（單獨呼叫本 schema 時），先確認存在再 backfill，不擋既有流程。
+    const [{ docs, health, cases }] = (await pool.query(`SELECT
+      to_regclass('hr_worker_documents') IS NOT NULL AS docs,
+      to_regclass('hr_worker_health_training') IS NOT NULL AS health,
+      to_regclass('hr_case_certifications') IS NOT NULL AND to_regclass('hr_cases') IS NOT NULL AS cases`)).rows;
+    if (docs) await pool.query(`INSERT INTO hr_tc_certification_records
+        (worker_id, certification_name, case_certification_name, status, source, source_key)
+      SELECT worker_id, 'Caregiving NC2', 'Caregiving NC2', 'obtained', 'backfill_cav', 'cav:worker:' || worker_id
+      FROM hr_worker_documents WHERE name='CAV／NC2 TESDA' AND applicable AND status='approved'
+      ON CONFLICT (source_key) DO NOTHING`);
+    if (cases) await pool.query(`INSERT INTO hr_tc_certification_records
+        (worker_id, certification_name, case_certification_name, status, source, source_key)
+      SELECT DISTINCT ON (c.worker_id, k.name) c.worker_id, k.name, k.name, 'obtained', 'backfill_case',
+        'case_certification:worker:' || c.worker_id || ':' || k.name
+      FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id
+      WHERE k.status='obtained'
+        AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
+          WHERE r.worker_id=c.worker_id AND r.case_certification_name=k.name AND r.status='obtained')
+      ORDER BY c.worker_id, k.name, k.updated_at DESC
+      ON CONFLICT (source_key) DO NOTHING`);
+    // 手動 certified 不知道是哪張證照：名稱留空，只支撐訓練狀態推導，不投影案件必備證照。
+    if (health) await pool.query(`INSERT INTO hr_tc_certification_records
+        (worker_id, certification_name, case_certification_name, status, source, source_key)
+      SELECT h.worker_id, '', '', 'obtained', 'backfill_manual',
+        'manual:worker:' || h.worker_id || ':training-status'
+      FROM hr_worker_health_training h WHERE h.training_status='certified'
+        AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
+          WHERE r.worker_id=h.worker_id AND r.status='obtained')
+      ON CONFLICT (source_key) DO NOTHING`);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_overrides (
       enrollment_id BIGINT PRIMARY KEY REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
       note TEXT NOT NULL DEFAULT '',

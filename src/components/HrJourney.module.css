@@ -8,8 +8,10 @@
 .directory{padding:24px}.tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}.tools label{display:grid;gap:5px;flex:1;min-width:180px;font-size:13px;color:#52675b}.tools input,.tools select{padding:10px;border:1px solid #cbd8cf;border-radius:8px;background:#fff;color:#1b2b26;min-width:0;width:100%;box-sizing:border-box}.agencyCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}.agencyCard{border:1px solid #dce7e1;border-radius:12px;padding:18px}.agencyCard h3{font-size:18px;margin:6px 0;font-weight:750}.facts{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin:14px 0;color:#52675b}.actions{display:flex;gap:8px;flex-wrap:wrap}.detail{margin-top:24px;padding-top:22px;border-top:1px solid #dce7e1}.detailHeader{display:flex;justify-content:space-between;gap:15px;align-items:start}.relationGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}.relationGrid h3{font-weight:750;margin:16px 0 10px}.relationGrid ul{padding-left:20px;line-height:1.8}.relationGrid li{margin:6px 0}.notice{background:#fff8e7;padding:12px 16px;border-radius:8px}.empty{padding:22px;color:#60716a;background:#f6f8f6;border-radius:10px}
 @media(max-width:600px){.start{align-items:stretch;flex-direction:column;padding:18px}.nextAction{min-width:0}.onboarding{margin:16px auto}.steps{display:grid;gap:10px}.directory{padding:16px}.detailHeader{flex-direction:column}.journey ol{display:grid;grid-template-columns:1fr 1fr}.tools label{min-width:100%}}
 .helpRow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.start .helpBtn{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font-weight:700}
-.start .helpBtn:hover{background:#f2f9f5}
+/* 權重要高過 PortalStyles 的「.hr-member-card button」綠底主按鈕規則，
+   否則在卡片裡的「使用導覽」會變整塊綠色大按鈕。 */
+div.helpRow button.helpBtn{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 16px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-weight:700;cursor:pointer;box-shadow:none}
+div.helpRow button.helpBtn:hover{background:#f2f9f5;transform:none;filter:none;box-shadow:none}
 @media(max-width:600px){.helpRow>.helpBtn{flex:1 1 140px;justify-content:center}}
 
 /* 「下一步」之外的附註（例如機構資料待補）：一行淡琥珀色提示，不搶主要待辦。 */

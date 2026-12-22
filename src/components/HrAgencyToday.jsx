@@ -157,7 +157,7 @@ export default function HrAgencyToday({ data, onNavigate, chatUnread = false }) 
           const { main, sub } = merged ? mergedText(item) : rowText(item);
           return <li key={item.key}>
             <div className={styles.rowWrap}>
-              <button type="button" className={styles.row} onClick={() => onNavigate(item.tab, item.target)}>
+              <button type="button" className={`${styles.row} ${styles[`row-${item.kinds[0]}`] || ''}`} onClick={() => onNavigate(item.tab, item.target)}>
                 <span className={styles.tags}>{item.kinds.map(kind => <span key={kind} className={`${styles.tag} ${styles[`tag-${kind}`] || ''}`}>{t.kinds[kind]}</span>)}</span>
                 <span className={styles.text}><strong>{main}</strong>{sub && <small>{sub}</small>}</span>
                 <span className={styles.go}>{item.kind === 'next' && item.action ? item.action : item.kind === 'chat' ? t.openChat : t.go}</span>

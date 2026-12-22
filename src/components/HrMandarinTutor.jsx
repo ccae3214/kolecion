@@ -9,7 +9,6 @@ import {
   getDailyTutorItem,
   buildTutorQuiz,
   scoreTutorQuiz,
-  buildMockExam,
   SELF_INTRO_TEMPLATES,
   WORKPLACE_TEMPLATES,
 } from "@/lib/mandarin-tutor";
@@ -69,9 +68,6 @@ export default function HrMandarinTutor() {
   const [quizQuestions, setQuizQuestions] = useState([]);
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizResult, setQuizResult] = useState(null);
-  const [mockQuestions, setMockQuestions] = useState([]);
-  const [mockAnswers, setMockAnswers] = useState({});
-  const [mockResult, setMockResult] = useState(null);
   const [notice, setNotice] = useState("");
   const [schedules, setSchedules] = useState({}); // cardId -> {status, intervalDays, correctStreak, nextReviewAt}
   const dbReady = useRef(false);
@@ -115,7 +111,7 @@ export default function HrMandarinTutor() {
 
   function resetInteractive() {
     setCardIndex(0); setFlipped(false); setQuizQuestions([]); setQuizAnswers({}); setQuizResult(null);
-    setMockQuestions([]); setMockAnswers({}); setMockResult(null); setNotice("");
+    setNotice("");
   }
   function changeLevel(next) { setLevel(next); setCategory("all"); setQuery(""); resetInteractive(); }
   function changeTab(next) { setTab(next); resetInteractive(); }
@@ -166,18 +162,14 @@ export default function HrMandarinTutor() {
       return next;
     });
   }
-  function startMock() { setMockQuestions(buildMockExam(level)); setMockAnswers({}); setMockResult(null); }
-  function submitMock() { setMockResult(scoreTutorQuiz(mockQuestions, mockAnswers)); }
-
   const t = {
     title: pickLang(lang, "華語家教（菲律賓移工）", "Mandarin Tutor (Filipino Workers)", "Mandarin Tutor (para sa mga Pilipinong Manggagawa)"),
-    intro: pickLang(lang, "目標：通過台灣華語檢定 N1 / N2 / A1 / A2，會自我介紹與職場溝通。每天一字一句，搭配字卡、複習、測驗與模擬考。", "Goal: pass Taiwan Chinese proficiency N1/N2/A1/A2, with self-introduction and workplace communication. Daily one word + one sentence, plus flashcards, review, quiz, and mock tests.", "Layunin: pumasa sa Taiwan Chinese proficiency N1/N2/A1/A2, may pagpapakilala sa sarili at komunikasyon sa trabaho. Isang salita + isang pangungusap araw-araw, may flashcards, review, quiz, at mock test."),
+    intro: pickLang(lang, "目標：通過台灣華語檢定 N1 / N2 / A1 / A2，會自我介紹與職場溝通。每天一字一句，搭配字卡、複習與測驗。", "Goal: pass Taiwan Chinese proficiency N1/N2/A1/A2, with self-introduction and workplace communication. Daily one word + one sentence, plus flashcards, review, and quiz.", "Layunin: pumasa sa Taiwan Chinese proficiency N1/N2/A1/A2, may pagpapakilala sa sarili at komunikasyon sa trabaho. Isang salita + isang pangungusap araw-araw, may flashcards, review, at quiz."),
     level: pickLang(lang, "程度", "Level", "Antas"),
     daily: pickLang(lang, "每日一字一句", "Daily Word + Sentence", "Araw-araw na Salita + Pangungusap"),
     cards: pickLang(lang, "字卡", "Flashcards", "Flashcards"),
     review: pickLang(lang, "複習字卡", "Review", "Review"),
     quiz: pickLang(lang, "小測驗", "Quiz", "Quiz"),
-    mock: pickLang(lang, "模擬考", "Mock Test", "Mock Test"),
     talk: pickLang(lang, "自我介紹/職場", "Self-intro / Workplace", "Pagpapakilala / Trabaho"),
     today: pickLang(lang, "今天", "Today", "Ngayong araw"),
     sentence: pickLang(lang, "例句", "Sentence", "Pangungusap"),
@@ -194,14 +186,12 @@ export default function HrMandarinTutor() {
     known: pickLang(lang, "已會", "Known", "Alam na"),
     needReview: pickLang(lang, "要複習", "Need review", "Kailangang i-review"),
     startQuiz: pickLang(lang, "開始測驗（5題）", "Start quiz (5 questions)", "Simulan ang quiz (5 tanong)"),
-    startMock: pickLang(lang, "開始模擬考（10題）", "Start mock test (10 questions)", "Simulan ang mock test (10 tanong)"),
     submit: pickLang(lang, "交卷看分數", "Submit", "Isumite"),
     score: pickLang(lang, "分數", "Score", "Iskor"),
     passed: pickLang(lang, "通過", "Passed", "Pasado"),
     notPassed: pickLang(lang, "再加油", "Keep practicing", "Mag-practice pa"),
     correct: pickLang(lang, "答對", "Correct", "Tama"),
     emptyReview: pickLang(lang, "目前沒有要複習的字卡。你可以在字卡按「加入複習」。", "No cards marked for review yet. Mark cards as review in Flashcards.", "Wala pang card na naka-review. Markahan ang card sa Flashcards."),
-    mockNote: pickLang(lang, "模擬考會混合單字題與例句題，60分以上算通過。", "Mock test mixes word and sentence questions. 60%+ is passing.", "Halo ang word at sentence questions. 60% pataas ay pasado."),
     selfIntro: pickLang(lang, "自我介紹模板", "Self-introduction templates", "Template ng pagpapakilala"),
     workplace: pickLang(lang, "職場溝通模板", "Workplace communication templates", "Template sa komunikasyon sa trabaho"),
     fillBlank: pickLang(lang, "____ 可以換成你的名字/年數/工作內容。", "Replace ____ with your name/years/work.", "Palitan ang ____ ng pangalan/taon/trabaho mo."),
@@ -209,7 +199,6 @@ export default function HrMandarinTutor() {
     search: pickLang(lang, "搜尋字/拼音/英文/Tagalog", "Search word/pinyin/English/Tagalog", "Hanapin salita/pinyin/English/Tagalog"),
     allCats: pickLang(lang, "全部分類", "All categories", "Lahat ng kategorya"),
     cardsCount: pickLang(lang, "字卡數", "Cards", "Cards"),
-    a1Note: pickLang(lang, "使用 content/mandarin-a1 的 1000 字詞（TOCFL Band A / CEFR A2 範圍）做分級練習：N1=160字、N2=300字、A1=500字、A2=1000字（依課程序由淺入深切分，含例句與審校狀態）。", "Uses the 1000-word content/mandarin-a1 dataset (TOCFL Band A / CEFR A2 range) in progressive slices: N1=160, N2=300, A1=500, A2=1000 words (ordered by lesson/basic-first, with examples and review status).", "Gumagamit ng 1000-salitang content/mandarin-a1 dataset (TOCFL Band A / CEFR A2 range) na hati-hati: N1=160, N2=300, A1=500, A2=1000 salita (ayon sa aralin/madali muna, may halimbawa at review status)."),
   };
 
   const activeCard = filteredWords.length ? filteredWords[(cardIndex + filteredWords.length) % filteredWords.length] : null;
@@ -219,7 +208,6 @@ export default function HrMandarinTutor() {
       <div className={styles.head}>
         <h3 className={styles.title}>{t.title}</h3>
         <p className={styles.intro}>{t.intro}</p>
-        <p className={styles.note}>{t.a1Note}</p>
       </div>
 
       <div className={styles.levelRow}>
@@ -233,7 +221,7 @@ export default function HrMandarinTutor() {
       </div>
 
       <div className={styles.tabs}>
-        {[ ["daily", t.daily], ["cards", t.cards], ["review", `${t.review} (${reviewWords.length})`], ["quiz", t.quiz], ["mock", t.mock], ["talk", t.talk] ].map(([id, label]) => (
+        {[ ["daily", t.daily], ["cards", t.cards], ["review", `${t.review} (${reviewWords.length})`], ["quiz", t.quiz], ["talk", t.talk] ].map(([id, label]) => (
           <button key={id} type="button" className={`${styles.tab} ${tab === id ? styles.tabActive : ""}`} onClick={() => changeTab(id)}>{label}</button>
         ))}
       </div>
@@ -424,48 +412,6 @@ export default function HrMandarinTutor() {
               <div className={styles.rowActions}>
                 {!quizResult ? <button type="button" className={styles.btnPrimary} onClick={submitQuiz} disabled={Object.keys(quizAnswers).length < quizQuestions.length}>{t.submit}</button>
                   : <div className={styles.resultBox}><strong>{t.score}: {quizResult.percent}%</strong> <span>({t.correct} {quizResult.correct}/{quizResult.total})</span> <span className={quizResult.passed ? styles.pass : styles.fail}>{quizResult.passed ? t.passed : t.notPassed}</span></div>}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {tab === "mock" && (
-        <section className={styles.panel}>
-          <p className={styles.muted}>{t.mockNote}</p>
-          <div className={styles.rowActions}><button type="button" className={styles.btnPrimary} onClick={startMock}>{t.startMock}（{level}）</button></div>
-          {mockQuestions.length > 0 && (
-            <div className={styles.quizList}>
-              {mockQuestions.map((q, i) => {
-                const picked = mockAnswers[i];
-                const graded = !!mockResult;
-                const prompt = pickLang(lang, q.promptZh || `「${q.zh}」？`, q.promptEn || q.prompt, q.promptTl || q.promptEn || q.prompt);
-                return (
-                  <div key={q.id + i} className={styles.quizItem}>
-                    <div className={styles.quizPrompt}><span className={styles.qNo}>{i + 1}.</span> <span>{prompt}</span></div>
-                    {q.zh && <div className={styles.pinyinSmall}>{q.zh} {q.pinyin ? `(${q.pinyin})` : ""} <button type="button" className={styles.iconBtn} onClick={() => speak(q.zh, "zh-TW", 0.85)}>🔊</button></div>}
-                    <div className={styles.options}>
-                      {q.options.map((opt) => {
-                        const isPicked = picked === opt;
-                        const isAnswer = q.answer === opt;
-                        let cls = styles.option;
-                        if (graded && isAnswer) cls += ` ${styles.optionCorrect}`;
-                        else if (graded && isPicked && !isAnswer) cls += ` ${styles.optionWrong}`;
-                        else if (isPicked) cls += ` ${styles.optionPicked}`;
-                        return (
-                          <label key={opt} className={cls}>
-                            <input type="radio" name={`m-${i}`} checked={isPicked} onChange={() => !graded && setMockAnswers((a) => ({ ...a, [i]: opt }))} disabled={graded} />
-                            <span>{opt}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-              <div className={styles.rowActions}>
-                {!mockResult ? <button type="button" className={styles.btnPrimary} onClick={submitMock} disabled={Object.keys(mockAnswers).length < mockQuestions.length}>{t.submit}</button>
-                  : <div className={styles.resultBox}><strong>{level} {t.score}: {mockResult.percent}%</strong> <span>({t.correct} {mockResult.correct}/{mockResult.total})</span> <span className={mockResult.passed ? styles.pass : styles.fail}>{mockResult.passed ? t.passed : t.notPassed}</span></div>}
               </div>
             </div>
           )}

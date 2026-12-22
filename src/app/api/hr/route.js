@@ -4,7 +4,8 @@ import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { auth } from '@/auth';
 import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
-import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
+import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos, advanceCaseCertificationsFromTraining } from '@/lib/hr-requirements';
+import { inheritTrainingOnCaseCreate } from '@/lib/hr-case-inherit-training';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
 import { withAdminAudit } from '@/lib/hr-audit';
@@ -19,6 +20,8 @@ import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { deriveTrainingStatus, taipeiToday } from '@/lib/hr-training-auto-status';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
+import { centerScopeSql, missingDocumentsSql } from '@/lib/hr-tc-eligibility';
+import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { cleanStepDetail } from '@/lib/hr-worker-progress';
 import { collectExpiryReminders, reminderKindsForRole } from '@/lib/hr-expiry-reminders-store';
 import { LinkedRecordError, updateLinkedRecord, updateLinkedMemberProfile } from '@/lib/hr-linked-record-store';
@@ -162,10 +165,14 @@ export async function GET() {
         trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, co.hours, ctr.display_name AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, to_char(cl.certificate_issue_date,'YYYY-MM-DD') AS certificate_issue_date,
-            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, b.status AS batch_status, e.payment_status
+            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, b.status AS batch_status, e.payment_status, co.fee AS course_fee, co.currency AS course_currency
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
           JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
-          LEFT JOIN LATERAL (SELECT applied_date,status FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
+          LEFT JOIN LATERAL (SELECT applied_date,
+            -- 批次綁名單（第 8 項）：不在名單內（或標記未過）的學員不顯示該批次狀態；舊批次無名單視為全班。
+            CASE WHEN has_roster AND NOT EXISTS(SELECT 1 FROM hr_tc_batch_students bs WHERE bs.batch_id=hr_tc_batches.id AND bs.worker_id=e.worker_id AND bs.result<>'failed')
+              THEN NULL ELSE status END AS status
+            FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
           WHERE e.worker_id=$1 ORDER BY cl.training_start_date, e.id`, [principal.worker_id]);
       } catch (error) { console.error('hr_worker_training_read_failed', error?.code || error?.name || 'Error'); trainingCourses = []; }
       visibleAgencies = agencies.filter(item => Number(item.id) === Number(workers[0]?.agency_id));
@@ -233,23 +240,29 @@ export async function GET() {
         orderCandidates = allCandidates.filter(row => routeIds.has(Number(row.route_id)));
       }
     } else if (principal.role === 'training_center') {
-      // 訓練中心只看得到「初步文件審核通過、可以排訓練」或已在訓練中的工人，且只有排訓練需要的基本欄位。
+      // 第 13 項報名資格單一化：訓練安排名單與報名名單同一套資格（全體工作者，
+      // 缺文件只顯示待補清單、不擋報名）與同一套中心範圍（正在其他中心班別
+      // 受訓者不可見；未報名、已在本中心報名、其他中心已結訓者可見）。
       await ensureTrainingCenterSchema();
+      const rosterCenterId = trainingCenterIdOf(principal);
       trainingRoster = await query(`SELECT w.id,w.name,w.nationality,w.job_preference,a.name AS agency_name,
           COALESCE(h.training_status,'not_scheduled') AS training_status,
           NOT ${entryGateClosedSql('w.id')} AS documents_ready,
+          ${missingDocumentsSql('w.id')} AS missing_documents,
           ${TRAINING_EVIDENCE_SQL}
         FROM hr_workers w LEFT JOIN hr_agencies a ON a.id=w.agency_id LEFT JOIN hr_worker_health_training h ON h.worker_id=w.id
-        WHERE EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.entry_gate AND d.applicable)
-          AND (COALESCE(h.training_status,'not_scheduled')<>'not_scheduled' OR NOT ${entryGateClosedSql('w.id')}
-            OR EXISTS(SELECT 1 FROM hr_tc_enrollments en WHERE en.worker_id=w.id))
-        ORDER BY (COALESCE(h.training_status,'not_scheduled') IN ('completed','certified')),w.name`);
+        WHERE ${centerScopeSql('$1', 'w.id')}
+        ORDER BY (COALESCE(h.training_status,'not_scheduled') IN ('completed','certified')),w.name`, [rosterCenterId]);
       // 訓練狀態依「是否報名班別、訓練結束日、是否取得證照」自動判斷；沒有報名資料時才沿用手動更新的狀態。
       {
         const today = taipeiToday();
-        trainingRoster = trainingRoster.map(({ enrolled_classes: classes, certificate_approved: certificateApproved, ...row }) => {
-          const { status, auto } = deriveTrainingStatus({ manualStatus: row.training_status, classes, certificateApproved, today });
-          return { ...row, training_status: status, training_status_auto: auto };
+        trainingRoster = trainingRoster.map(({ enrolled_classes: classes, certificate_approved: certificateApproved, learning_evidence: learningEvidence, ...row }) => {
+          // 結訓證據未達標只標示警告，不擋結訓／取證（第 7 項）。
+          const { status, auto, evidenceMet, evidenceReasons, evidenceWarning } = deriveTrainingStatus({
+            manualStatus: row.training_status, classes, certificateApproved, today, evidence: learningEvidence || null,
+          });
+          return { ...row, training_status: status, training_status_auto: auto,
+            training_evidence_met: evidenceMet, training_evidence_reasons: evidenceReasons, training_evidence_warning: evidenceWarning };
         });
       }
       employers = [];
@@ -286,7 +299,10 @@ export async function GET() {
             to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, b.status AS batch_status
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
           JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
-          LEFT JOIN LATERAL (SELECT applied_date,status FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
+          LEFT JOIN LATERAL (SELECT applied_date,
+            CASE WHEN has_roster AND NOT EXISTS(SELECT 1 FROM hr_tc_batch_students bs WHERE bs.batch_id=hr_tc_batches.id AND bs.worker_id=e.worker_id AND bs.result<>'failed')
+              THEN NULL ELSE status END AS status
+            FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
           WHERE e.worker_id = ANY($1::bigint[]) ORDER BY e.worker_id, cl.training_start_date, e.id`, [[...documentWorkerIds]]);
       } catch (error) { console.error('hr_training_enrollments_read_failed', error?.code || error?.name || 'Error'); trainingEnrollments = []; }
     }
@@ -296,7 +312,7 @@ export async function GET() {
     const certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
     // 自動帶入與工作者進度頁一致（配工日、護照核准、文件全核准、體檢過期推算、核准函發文日）：
     // 以前只在進度頁生效，來台程序同一步顯示「尚未開始」，兩邊狀態對不起來。
-    // 訓練班別日期不在這支 API 的資料範圍，training 步驟的自動帶入仍只在進度頁。
+    // 案件層 training 步驟自動帶班別日期（第 9 項）：班別日期來自上方 trainingEnrollments。
     const approvedAtByRequirement = new Map();
     for (const item of submissions) {
       if (item.decision !== 'approved' || !item.reviewed_at) continue;
@@ -312,9 +328,15 @@ export async function GET() {
       const issue = orderIssueById.get(Number(candidate.job_order_id));
       if (issue) approvalDateByCase.set(Number(candidate.case_id), issue);
     }
+    const classesByWorker = new Map();
+    for (const item of trainingEnrollments) {
+      const key = Number(item.worker_id);
+      if (!classesByWorker.has(key)) classesByWorker.set(key, []);
+      classesByWorker.get(key).push({ start: item.training_start_date, end: item.training_end_date });
+    }
     const applicationSteps = applyAutoToCaseSteps({
       steps: visibleSteps(allApplicationSteps.filter(item => caseIds.has(Number(item.case_id)))),
-      cases, requirements, approvedAtByRequirement, approvalDateByCase,
+      cases, requirements, approvedAtByRequirement, approvalDateByCase, classesByWorker,
     });
     const acknowledgments = principal.role === 'worker' && caseIds.size ? await query('SELECT case_id,ack_key,confirmed_at FROM hr_case_acknowledgments WHERE case_id = ANY($1::bigint[])', [[...caseIds]]) : [];
     const relatedActivity = allActivity.filter(item => privateCaseIds.has(Number(item.case_id)));
@@ -570,6 +592,9 @@ async function handlePatch(request) {
               VALUES($1,'match_date',NULL,COALESCE(($2::timestamptz AT TIME ZONE 'Asia/Taipei')::date,(NOW() AT TIME ZONE 'Asia/Taipei')::date),$3,'',$4,NOW())
               ON CONFLICT(worker_id,step_key) DO UPDATE SET started_on=NULL,completed_on=EXCLUDED.completed_on,note=EXCLUDED.note,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
             [item.worker_id,item.interview_at||null,autoMatchNote(item.job_order_id),actor]);
+            // 建案繼承（第 9 項）：先結訓／取證後錄用建案，複製 training_status、worker 層步驟與班別日期，不卡訓練階段。
+            await inheritTrainingOnCaseCreate(client,{caseId,workerId:item.worker_id});
+            await refreshStage(async(sql,params)=>(await client.query(sql,params)).rows,caseId);
           }
         }
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);
@@ -1107,7 +1132,7 @@ async function handlePatch(request) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const target = await client.query(`SELECT s.id,s.requirement_id,r.worker_id,s.version_number,w.agency_id,
+        const target = await client.query(`SELECT s.id,s.requirement_id,r.worker_id,r.name AS document_name,s.version_number,w.agency_id,
           (SELECT MAX(latest.version_number) FROM hr_document_submissions latest WHERE latest.requirement_id=r.id) AS latest_version
           FROM hr_document_submissions s JOIN hr_worker_documents r ON r.id=s.requirement_id
           JOIN hr_workers w ON w.id=r.worker_id
@@ -1128,6 +1153,10 @@ async function handlePatch(request) {
         const docsOpenBefore = decision === 'approved' ? (await client.query(docsOpenSql, [item.worker_id])).rows[0]?.open : null;
         await client.query('INSERT INTO hr_document_reviews(submission_id,decision,reason,reviewer) VALUES($1,$2,$3,$4)', [submissionId,decision,decision==='returned'?reason:'',actor]);
         await client.query('UPDATE hr_worker_documents SET status=$2,review_reason=$3,updated_at=NOW() WHERE id=$1', [item.requirement_id,decision,decision==='returned'?reason:'']);
+        // CAV 核准自動推進案件必備證照 Caregiving NC2（第 10 項）；階段在交易後 refreshWorkerCases 重算。
+        if (decision === 'approved' && item.document_name === 'CAV／NC2 TESDA') {
+          await advanceCaseCertificationsFromTraining(client, item.worker_id, { cavApproved: true });
+        }
         const gateOpened = decision === 'approved' && gateBefore === false && (await client.query(gateSql, [item.worker_id])).rows[0]?.ready === true;
         const docsComplete = decision === 'approved' && docsOpenBefore === true && (await client.query(docsOpenSql, [item.worker_id])).rows[0]?.open === false;
         await recordWorkerActivity(client,item.worker_id,actor,decision==='approved'?'核准文件':'退回文件',decision==='returned'?reason:`文件版本 ${item.version_number}`);

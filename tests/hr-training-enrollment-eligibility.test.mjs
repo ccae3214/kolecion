@@ -1,41 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { entryGateClosedSql } from '../src/lib/hr-requirements.js';
+import { eligibleWorkersSql, centerScopeSql, missingDocumentsSql } from '../src/lib/hr-tc-eligibility.js';
 
 const route = await readFile(new URL('../src/app/api/hr/training-center/route.js', import.meta.url), 'utf8');
 const hrRoute = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/components/HrTrainingCenterWorkspace.jsx', import.meta.url), 'utf8');
 const { TRAINING_CENTER_EN, translateTrainingCenterPattern } = await import('../src/lib/hr-translations-training.js');
 
-// 取出報名資格 SQL，並用真正的 entryGateClosedSql 展開，確認實際送進資料庫的內容。
-const eligibleSql = new Function('entryGateClosedSql', `${route.match(/const ELIGIBLE_WORKERS_SQL = `[\s\S]*?`;\n/)[0]}; return ELIGIBLE_WORKERS_SQL;`)(entryGateClosedSql);
-
-test('學員報名資格：所有已建立的工作者皆可報名，不以文件擋人（缺文件改為提示）', () => {
-  assert.match(eligibleSql, /FROM hr_workers w/);
-  assert.doesNotMatch(eligibleSql, /entry_gate|training_status/);
-  assert.match(route, /missingDocuments/);
+test('學員報名資格：所有已建立的工作者皆可報名，不以文件擋人（缺文件持續顯示待補清單）', () => {
+  const sql = eligibleWorkersSql('$1');
+  assert.match(sql, /FROM hr_workers w/);
+  assert.match(sql, /missing_documents/);
+  assert.doesNotMatch(sql.slice(sql.indexOf('FROM hr_workers w')), /entry_gate/);
+  assert.match(route, /missingByWorker/);
+  assert.match(ui, /待補文件清單/);
 });
 
-test('報名資格與訓練中心名單（trainingRoster）使用同一條件', () => {
-  const roster = hrRoute.match(/trainingRoster = await query\(`([\s\S]*?)`\);/)[1];
-  assert.match(roster, /d\.entry_gate AND d\.applicable/);
-  assert.match(roster, /COALESCE\(h\.training_status,'not_scheduled'\)<>'not_scheduled' OR NOT \$\{entryGateClosedSql\('w\.id'\)\}/);
-  assert.match(route, /import \{ entryGateClosedSql \} from '@\/lib\/hr-requirements';/);
+test('第 13 項：報名名單與訓練安排名單同一套資格與中心範圍', () => {
+  assert.match(route, /query\(eligibleWorkersSql\('\$1'\), \[center\.id\]\)/);
+  const roster = hrRoute.slice(hrRoute.indexOf('trainingRoster = await query'));
+  assert.match(roster, /centerScopeSql\('\$1', 'w\.id'\)/);
+  assert.match(roster, /missingDocumentsSql\('w\.id'\)} AS missing_documents/);
+  assert.doesNotMatch(roster, /training_status,'not_scheduled'\)<>'not_scheduled' OR NOT/, '舊初審資格已移除');
+  assert.match(centerScopeSql('$1'), /scope_cl\.center_id<>\$1[\s\S]*training_end_date >= CURRENT_DATE/);
+  assert.match(missingDocumentsSql('w.id'), /required AND d\.applicable/);
 });
 
-test('報名畫面：沒有可報名工作者時說明原因，額滿班別停用報名，說明文字有英文翻譯', () => {
+test('報名畫面：多選批次報名、額滿停用、說明文字有英文翻譯', () => {
   assert.match(ui, /const isFull = row => Boolean\(row\.capacity\) && enrolledIn\(row\)\.length >= row\.capacity;/);
   assert.match(ui, /disabled=\{saving \|\| !students\.length \|\| isFull\(row\)\}/);
-  assert.match(ui, /\{!students\.length && <p className=\{styles\.formHint\}>/);
-  assert.match(ui, /if \(!available\.length\)/);
+  assert.match(ui, /type="checkbox" name=\{field\.name\}/);
   for (const text of [
-    '所有已建立的工作者皆可直接報名（若尚有未核准的必要文件，系統會自動在報名成功時給予提示）。',
-    '目前沒有可報名的工作者：工作者需先通過初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准），才能報名班別。',
     '所有工作者都已報名這個班別，沒有可再報名的工作者。',
     '找不到這位工作者。',
     '請選擇工作者。',
-    '這個班別已額滿。',
+    '工作者（可多選）',
+    '待補文件清單',
   ]) {
     assert.ok(TRAINING_CENTER_EN[text], `missing English translation: ${text}`);
     assert.ok(ui.includes(text) || route.includes(text), `text not used in code: ${text}`);

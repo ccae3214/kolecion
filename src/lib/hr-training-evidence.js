@@ -1,5 +1,36 @@
 // Same evidence on the roster and in the background write path.
-export const TRAINING_EVIDENCE_SQL = `COALESCE((SELECT json_agg(json_build_object('end', to_char(cl.training_end_date,'YYYY-MM-DD'),
-              'issued', EXISTS(SELECT 1 FROM hr_tc_batches b WHERE b.class_id=cl.id AND b.status='issued')))
-            FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id), '[]'::json) AS enrolled_classes,
-          EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved') AS certificate_approved`;
+// 批次綁學員名單（第 8 項）：issued 只推進名單內、且未被標記「未過」的學員；
+// 舊批次沒有名單（has_roster=false）視為全班，維持舊行為（全班一起取證）。
+// learning_evidence（第 7 項）：已報名課程的單元完成與測驗通過聚合，只做警告顯示、不擋結訓。
+const batchForWorkerSql = status => `EXISTS(SELECT 1 FROM hr_tc_batches b WHERE b.class_id=cl.id AND b.status='${status}'
+              AND (NOT b.has_roster OR EXISTS(SELECT 1 FROM hr_tc_batch_students bs
+                WHERE bs.batch_id=b.id AND bs.worker_id=en.worker_id AND bs.result<>'failed')))`;
+
+export const TRAINING_EVIDENCE_SQL = `COALESCE((SELECT json_agg(json_build_object(
+              'class_id', cl.id,
+              'start', to_char(cl.training_start_date,'YYYY-MM-DD'),
+              'end', to_char(cl.training_end_date,'YYYY-MM-DD'),
+              'certification_name', cert.name,
+              'issued', ${batchForWorkerSql('issued')},
+              'submitted', ${batchForWorkerSql('submitted')}))
+            FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id
+            LEFT JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
+            WHERE en.worker_id=w.id), '[]'::json) AS enrolled_classes,
+          EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved') AS certificate_approved,
+          json_build_object(
+            'total_units', (SELECT COUNT(DISTINCT u.id)::int FROM hr_tc_enrollments en
+              JOIN hr_tc_classes cl ON cl.id=en.class_id JOIN hr_tc_course_units u ON u.course_id=cl.course_id
+              WHERE en.worker_id=w.id),
+            'done_units', (SELECT COUNT(DISTINCT p.unit_id)::int FROM hr_tc_unit_progress p
+              JOIN hr_tc_course_units u ON u.id=p.unit_id
+              WHERE p.worker_id=w.id AND EXISTS(SELECT 1 FROM hr_tc_enrollments en
+                JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id AND cl.course_id=u.course_id)),
+            'quiz_taken_units', (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q
+              JOIN hr_tc_course_units u ON u.id=q.unit_id
+              WHERE q.worker_id=w.id AND EXISTS(SELECT 1 FROM hr_tc_enrollments en
+                JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id AND cl.course_id=u.course_id)),
+            'quiz_passed_units', (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q
+              JOIN hr_tc_course_units u ON u.id=q.unit_id
+              WHERE q.worker_id=w.id AND q.passed AND EXISTS(SELECT 1 FROM hr_tc_enrollments en
+                JOIN hr_tc_classes cl ON cl.id=en.class_id WHERE en.worker_id=w.id AND cl.course_id=u.course_id))
+          ) AS learning_evidence`;

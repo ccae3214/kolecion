@@ -1,0 +1,150 @@
+// 訓練中心定時提醒（第 5、12 項）：接既有 schedule／expiry 背景排程執行，
+// 通知走 hr-member-notices（收件匣＋網頁推播＋email 備援）。
+//   ・老師證照到期前 60／30／7 天與已過期（30 天內，避免上線時通知歷史過期證照）→ 推播所屬訓練中心
+//   ・開課前 3 天與 1 天 → 提醒該班學員與訓練中心
+//   ・結訓（依既有 deriveTrainingStatus 推導：報名班別結訓日都已過、尚未取證）
+//     → 通知學員與中心；只掃最近 14 天結訓者，避免上線時通知歷史學員
+// 防重複：hr_tc_reminder_log 以 (kind, ref, phase, on_date) 先 claim 再發送；
+// 一個人都沒送達就刪掉 claim，下次排程再試（與既有提醒機制一致）。
+import { query } from '@/lib/db';
+import { taipeiToday } from '@/lib/hr-expiry-reminders';
+import { inReminderWindow } from '@/lib/hr-schedule-reminders';
+import { migrateOnce } from './migrate-once.js';
+import { daysBetween, teacherCertExpiryMessage, teacherCertReminderPhase } from '@/lib/hr-tc-teacher-cert';
+import { deriveTrainingStatus } from '@/lib/hr-training-auto-status';
+import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted } from '@/lib/hr-member-notices';
+
+export const CLASS_SOON_DAYS = [3, 1];
+export const COMPLETED_WINDOW_DAYS = 14;
+
+export function ensureTcReminderLogTable() { return migrateOnce('tc-reminder-log', migrateLogTable); }
+async function migrateLogTable() {
+  await query(`CREATE TABLE IF NOT EXISTS hr_tc_reminder_log (
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    on_date DATE NOT NULL,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (kind, ref, phase, on_date)
+  )`);
+}
+
+const addDays = (dateText, days) => {
+  const d = new Date(`${dateText}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+// claim 成功才執行 send；send 回傳 0（沒人送達）或丟錯就釋放 claim。
+async function claimAndSend(run, { kind, ref, phase, onDate }, send) {
+  const claimed = await run(`INSERT INTO hr_tc_reminder_log(kind,ref,phase,on_date) VALUES($1,$2,$3,$4::date)
+    ON CONFLICT DO NOTHING RETURNING kind`, [kind, String(ref), String(phase), onDate]);
+  if (!claimed?.length) return 0;
+  try {
+    const delivered = await send();
+    if (!delivered) await run('DELETE FROM hr_tc_reminder_log WHERE kind=$1 AND ref=$2 AND phase=$3 AND on_date=$4::date', [kind, String(ref), String(phase), onDate]);
+    return delivered || 0;
+  } catch (error) {
+    await run('DELETE FROM hr_tc_reminder_log WHERE kind=$1 AND ref=$2 AND phase=$3 AND on_date=$4::date', [kind, String(ref), String(phase), onDate]).catch(() => {});
+    throw error;
+  }
+}
+
+async function teacherCertReminders(run, today, deps) {
+  let holdings;
+  try {
+    holdings = await run(`SELECT tc.id, tc.expires_date::text AS expires_on, t.name AS teacher_name, t.center_id,
+        c.name AS certification_name
+      FROM hr_tc_teacher_certifications tc
+      JOIN hr_tc_teachers t ON t.id=tc.teacher_id
+      JOIN hr_tc_certifications c ON c.id=tc.certification_id
+      WHERE tc.expires_date IS NOT NULL AND t.active AND c.active
+        AND tc.expires_date <= $1::date + 60 AND tc.expires_date >= $1::date - 30`, [today]);
+  } catch { return 0; } // 訓練中心資料表還沒建立
+  let sent = 0;
+  for (const row of holdings || []) {
+    const expiresOn = String(row.expires_on).slice(0, 10);
+    const phase = teacherCertReminderPhase(expiresOn, today);
+    if (!phase) continue;
+    const daysLeft = daysBetween(today, expiresOn);
+    sent += await claimAndSend(run, { kind: 'teacher-cert-expiry', ref: row.id, phase, onDate: expiresOn }, () =>
+      notifyTeacherCertExpiry({
+        centerId: row.center_id,
+        buildText: language => teacherCertExpiryMessage(language, {
+          teacherName: row.teacher_name, certificationName: row.certification_name, expiresDate: expiresOn, daysLeft,
+        }),
+      }, deps));
+  }
+  return sent;
+}
+
+async function classSoonReminders(run, today, deps) {
+  let classes;
+  try {
+    classes = await run(`SELECT id, to_char(training_start_date,'YYYY-MM-DD') AS start_on
+      FROM hr_tc_classes WHERE training_start_date = ANY($1::date[])`,
+    [CLASS_SOON_DAYS.map(days => addDays(today, days))]);
+  } catch { return 0; }
+  let sent = 0;
+  for (const row of classes || []) {
+    const days = daysBetween(today, row.start_on);
+    if (!CLASS_SOON_DAYS.includes(days)) continue;
+    sent += await claimAndSend(run, { kind: 'class-start-soon', ref: row.id, phase: `${days}d`, onDate: row.start_on }, () =>
+      notifyClassStartingSoon({ classId: row.id, days }, deps));
+  }
+  return sent;
+}
+
+async function completedReminders(run, today, deps) {
+  let rows;
+  try {
+    // 每位學員的全部報名班別（結訓日、是否已有批次發證、中心、班名），
+    // 用既有 deriveTrainingStatus 推導；只處理最近結訓者。
+    rows = await run(`SELECT w.id AS worker_id, w.name AS worker_name,
+        json_agg(json_build_object('end', to_char(cl.training_end_date,'YYYY-MM-DD'),
+          'issued', EXISTS(SELECT 1 FROM hr_tc_batches b WHERE b.class_id=cl.id AND b.status='issued'),
+          'center_id', cl.center_id, 'class_name', cl.name) ORDER BY cl.training_end_date) AS classes,
+        EXISTS(SELECT 1 FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name='CAV／NC2 TESDA' AND d.applicable AND d.status='approved') AS certificate_approved,
+        MAX(cl.training_end_date)::text AS last_end_on
+      FROM hr_tc_enrollments en
+      JOIN hr_tc_classes cl ON cl.id=en.class_id
+      JOIN hr_workers w ON w.id=en.worker_id
+      GROUP BY w.id, w.name
+      HAVING MAX(cl.training_end_date) < $1::date AND MAX(cl.training_end_date) >= $1::date - ${COMPLETED_WINDOW_DAYS}`, [today]);
+  } catch { return 0; }
+  let sent = 0;
+  for (const row of rows || []) {
+    const classes = Array.isArray(row.classes) ? row.classes : [];
+    const { status } = deriveTrainingStatus({
+      manualStatus: 'not_scheduled', classes, certificateApproved: row.certificate_approved, today,
+    });
+    if (status !== 'completed') continue; // 已取證者由批次發證通知，不重複
+    const last = classes[classes.length - 1] || {};
+    sent += await claimAndSend(run,
+      { kind: 'training-completed', ref: row.worker_id, phase: 'completed', onDate: String(row.last_end_on).slice(0, 10) },
+      () => notifyTrainingCompleted({
+        workerId: row.worker_id, workerName: row.worker_name,
+        centerIds: [...new Set(classes.map(item => item.center_id))],
+        className: last.class_name || '',
+      }, deps));
+  }
+  return sent;
+}
+
+/**
+ * 跑一次訓練中心定時提醒。deps（測試用）：run、notify 類 deps（inbox/webPush/mail）、now、ignoreWindow。
+ * 只在台北時間 7:00–20:00 發送（與行程提醒同一時間窗）。
+ */
+export async function sendTcReminders(deps = {}) {
+  const now = deps.now || new Date();
+  if (!deps.ignoreWindow && !inReminderWindow(now)) return { skipped: 'outside_window', sent: 0 };
+  const run = deps.run || query;
+  if (!deps.run) await ensureTcReminderLogTable();
+  const today = deps.today || taipeiToday(now);
+  const noticeDeps = { ...deps, run };
+  let sent = 0;
+  sent += await teacherCertReminders(run, today, noticeDeps);
+  sent += await classSoonReminders(run, today, noticeDeps);
+  sent += await completedReminders(run, today, noticeDeps);
+  return { sent };
+}

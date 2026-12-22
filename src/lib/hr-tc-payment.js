@@ -1,7 +1,7 @@
 // 學費收費紀錄：Kolecion 管理者記錄學員是否已繳費，沒收到錢的學員不能上課。
 // 純函式、不依賴資料庫，後端、畫面與測試共用。
+import { formatMoney } from './hr-money.js';
 
-export const PAYMENT_STATUSES = ['unpaid', 'paid'];
 export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'gcash', 'other'];
 export const PAYMENT_CURRENCIES = new Set(['PHP', 'TWD', 'USD']);
 
@@ -38,3 +38,20 @@ export function paymentFieldsOf(body, course, today) {
   return { fields: { payment_status: 'paid', amount_paid: paidAmount, payment_currency: currency, paid_date: paidDate || today, payment_method: method, payment_note: noteOf(body.note) } };
 }
 const noteOf = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
+
+// 繳費期限就是開課日：系統沒有另外的繳費期限欄位，有開課日才顯示，不編造日期。
+// 回傳 { amountText, deadlineText }，沒有資料的欄位是空字串（文案就省略該行）。
+export function tuitionDueText({ fee, currency, startDate, today }, language) {
+  const amountText = fee == null || fee === '' || !(Number(fee) > 0) ? '' : formatMoney(fee, currency || 'PHP');
+  const start = typeof startDate === 'string' ? startDate.slice(0, 10) : '';
+  let deadlineText = '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+    const started = today && start <= today;
+    deadlineText = {
+      zh: started ? `課程已於 ${start} 開課，請儘快繳費。` : `請於開課日 ${start} 前繳費。`,
+      en: started ? `The class started on ${start}. Please pay as soon as possible.` : `Please pay before the class starts on ${start}.`,
+      tl: started ? `Nagsimula na ang klase noong ${start}. Pakibayaran sa lalong madaling panahon.` : `Pakibayaran bago magsimula ang klase sa ${start}.`,
+    }[language] || '';
+  }
+  return { amountText, deadlineText };
+}

@@ -942,15 +942,29 @@ export function PortalStyles() {
 const TRAINING_LABELS = { not_scheduled: '未安排', scheduled: '已安排', in_progress: '訓練中', completed: '結訓（未取證）', certified: '結訓已取證' };
 // 下拉選單的選項；舊資料的「已安排」只在目前就是這個狀態時才會出現。訓練只能往前，已結訓不能退回。
 const TRAINING_OPTIONS = ['not_scheduled', 'in_progress', 'completed', 'certified'];
-const TRAINING_NEXT = { not_scheduled: ['in_progress', 'completed', 'certified'], scheduled: ['in_progress', 'completed', 'certified'], in_progress: ['completed', 'certified'], completed: ['certified'], certified: [] };
 
-// 訓練中心工作區：只列出「必要文件全部核准」或已在訓練中的工人，並讓訓練中心更新訓練狀態。
+// 訓練中心工作區：與報名名單同一套資格與中心範圍（第 13 項），可勾選批次報名、更新訓練狀態。
 // 名單分類：舊資料的「已安排」歸在「未安排」一起顯示。
 const trainingGroup = status => (status === 'scheduled' ? 'not_scheduled' : status);
 function TrainingCenterRoster({ roster, refresh }) {
   const [group, setGroup] = useState('not_scheduled');
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  // 第 13 項：名單上直接勾選、批次報名進班（與學員報名同一套資格與中心範圍）。
+  const [classes, setClasses] = useState([]);
+  const [classId, setClassId] = useState('');
+  const [selected, setSelected] = useState([]);
+  const [enrolling, setEnrolling] = useState(false);
+  const loadClasses = async () => {
+    try {
+      const response = await fetch('/api/hr/training-center', { cache: 'no-store' });
+      const body = await response.json().catch(() => ({}));
+      if (response.ok) setClasses(body.classes || []);
+    } catch { /* 班別讀不到時批次報名停用，不影響名單 */ }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 掛載時載入本中心班別供批次報名，需在 effect 內更新 state
+  useEffect(() => { void loadClasses(); }, []);
   async function setStatus(worker, status) {
     setBusyId(worker.id); setError('');
     try {
@@ -961,30 +975,60 @@ function TrainingCenterRoster({ roster, refresh }) {
     } catch (err) { setError(err.message); }
     finally { setBusyId(null); }
   }
+  async function enrollSelected() {
+    if (!classId || !selected.length) return;
+    setEnrolling(true); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/hr/training-center', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resource: 'enrollment', classId, workerIds: selected }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || '報名失敗，請稍後再試。');
+      const missing = (body.missingByWorker || []).filter(item => item.missingDocuments.length);
+      setNotice(missing.length
+        ? `已報名 ${body.enrolled?.length || 0} 位工作者。其中 ${missing.length} 位尚缺必要文件，待補清單會持續顯示在名單上。`
+        : `已報名 ${body.enrolled?.length || 0} 位工作者`);
+      setSelected([]);
+      await Promise.all([refresh(), loadClasses()]);
+    } catch (err) { setError(err.message); }
+    finally { setEnrolling(false); }
+  }
+  const toggleSelected = id => setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   const counts = Object.fromEntries(TRAINING_OPTIONS.map(value => [value, roster.filter(worker => trainingGroup(worker.training_status) === value).length]));
   const visible = roster.filter(worker => trainingGroup(worker.training_status) === group);
   return <section className="hr-member-card tc-roster-card">
     <h2>訓練安排</h2>
-    <p>工作者的初步文件審核（LCR Form 1-A、PSA 出生證明、護照三項中有兩項核准）通過後，會出現在這裡，由訓練中心安排訓練；其他文件可以同時繼續備齊。訓練完成後，由菲律賓仲介辦理 OEC 與簽證。</p>
+    <p>這份名單與學員報名使用同一套資格與中心範圍：所有工作者皆可報名，缺必要文件會持續顯示待補清單、不擋報名；正在其他訓練中心班別受訓者不會出現在這裡。勾選工作者後，選班別即可一次批次報名進班。</p>
     <p>尚未報名班別的工作者，請用下拉選單手動更新訓練狀態；報名班別後會自動判斷。</p>
     {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    <div className="tc-roster-enroll">
+      <label>報名到班別
+        <select aria-label="報名到班別" value={classId} onChange={event => setClassId(event.target.value)}>
+          <option value="">請選擇班別</option>
+          {classes.map(cls => <option key={cls.id} value={cls.id}>{`${cls.name}（${String(cls.training_start_date).slice(0, 10)} 開課）`}</option>)}
+        </select>
+      </label>
+      <button type="button" disabled={enrolling || !classId || !selected.length} onClick={() => void enrollSelected()}>{`批次報名（已選 ${selected.length} 位）`}</button>
+      {!classes.length && <small>尚無班別，請先到「班別」建立班別。</small>}
+    </div>
     <div role="group" aria-label="訓練狀態分類" className="doc-filter-bar order-filter-bar">
       {TRAINING_OPTIONS.map(value => <button key={value} type="button" aria-pressed={group === value} className={`doc-filter${group === value ? ' is-active' : ''}`} onClick={() => setGroup(value)}><span>{TRAINING_LABELS[value]}</span> <b>{counts[value]}</b></button>)}
     </div>
     {roster.length ? (visible.length ? <div className="tc-roster-wrap"><table className="tc-roster">
-      <thead><tr><th align="left">工作者</th><th align="left">職類</th><th align="left">菲律賓仲介</th><th align="left">必要文件</th><th align="left">訓練狀態</th><th align="left">更新狀態</th></tr></thead>
+      <thead><tr><th align="left">勾選</th><th align="left">工作者</th><th align="left">職類</th><th align="left">菲律賓仲介</th><th align="left">必要文件</th><th align="left">訓練狀態</th><th align="left">更新狀態</th></tr></thead>
       <tbody>{visible.map(worker => <tr key={worker.id}>
+        <td><span className="tc-label">勾選報名</span><input type="checkbox" aria-label={`勾選 ${worker.name} 報名`} checked={selected.includes(worker.id)} onChange={() => toggleSelected(worker.id)} /></td>
         <td className="tc-name">{worker.name}</td>
         <td><span className="tc-label">職類</span><span>{worker.job_preference || '—'}</span></td>
         <td><span className="tc-label">菲律賓仲介</span><span>{worker.agency_name || '—'}</span></td>
-        <td><span className="tc-label">必要文件</span><span>{worker.documents_ready ? '初審已通過' : '初審有變動'}</span></td>
+        <td><span className="tc-label">必要文件</span><span>{worker.documents_ready ? '初審已通過' : '初審未通過'}{worker.missing_documents?.length > 0 && <><br /><small>{`待補：${worker.missing_documents.join('、')}`}</small></>}</span></td>
         <td><span className="tc-label">訓練狀態</span><span>{TRAINING_LABELS[worker.training_status] || worker.training_status}</span></td>
         <td><span className="tc-label">更新狀態</span><select aria-label={`${worker.name} 訓練狀態`} value={worker.training_status} disabled={busyId === worker.id || !worker.documents_ready || worker.training_status_auto} title={worker.training_status_auto ? '已報名班別，訓練狀態依訓練結束日與取證情況自動判斷' : undefined}
           onChange={event => { if (event.target.value !== worker.training_status) void setStatus(worker, event.target.value); }}>
           {(TRAINING_OPTIONS.includes(worker.training_status) ? TRAINING_OPTIONS : [worker.training_status, ...TRAINING_OPTIONS]).map(value => <option key={value} value={value}>{TRAINING_LABELS[value] || value}</option>)}
         </select></td>
       </tr>)}</tbody>
-    </table></div> : <p>這個分類目前沒有工作者。</p>) : <p>目前沒有初審通過、可安排訓練的工作者。</p>}
+    </table></div> : <p>這個分類目前沒有工作者。</p>) : <p>目前沒有可安排訓練的工作者。</p>}
   </section>;
 }
 
@@ -1609,7 +1653,7 @@ export default function HrMemberPortal({ actor }) {
   }
 
   if (data.role === 'training_center') {
-    return <main className="hr-member-shell" data-hr-translatable-root><PortalStyles /><HrOnboardingTour tourId="training_center" /><header className="hr-member-header hr-member-header-with-reminders"><div><span>克雷迅人力管理</span><h1>訓練中心工作區</h1><p>{actor.name}</p></div><div className="hr-member-header-actions"><HrReminders variant="bell" onOpenTraining={()=>window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'arrangement'}}))} onOpenChat={roomId=>{window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'chat'}}));window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} /><HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}>登出</button></div></header><HrTrainingCenterWorkspace self extraTabs={[{ id: 'arrangement', label: '訓練安排', render: () => <TrainingCenterRoster roster={data.trainingRoster || []} refresh={refresh} /> }, { id: 'chat', label: '聊天', keepMounted: true, render: () => <section className="workspace-chat-page"><HrChat /></section> }]} /><section className="hr-member-card"><h2>訓練中心會員</h2><p>此角色只能查看文件已備齊、等待訓練的工作者，不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。</p></section></main>;
+    return <main className="hr-member-shell" data-hr-translatable-root><PortalStyles /><HrOnboardingTour tourId="training_center" /><header className="hr-member-header hr-member-header-with-reminders"><div><span>克雷迅人力管理</span><h1>訓練中心工作區</h1><p>{actor.name}</p></div><div className="hr-member-header-actions"><HrReminders variant="bell" onOpenTraining={()=>window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'arrangement'}}))} onOpenChat={roomId=>{window.dispatchEvent(new CustomEvent('hr:open-training-center-tab',{detail:{tab:'chat'}}));window.dispatchEvent(new CustomEvent('hr:open-chat-room',{detail:{roomId}}));}} /><HrInstallApp /><HrLanguageTools inline /><button onClick={() => signOut({ callbackUrl: '/' })}>登出</button></div></header><HrTrainingCenterWorkspace self extraTabs={[{ id: 'arrangement', label: '訓練安排', render: () => <TrainingCenterRoster roster={data.trainingRoster || []} refresh={refresh} /> }, { id: 'chat', label: '聊天', keepMounted: true, render: () => <section className="workspace-chat-page"><HrChat /></section> }]} /><section className="hr-member-card"><h2>訓練中心會員</h2><p>此角色只能查看本中心範圍內的工作者（正在其他中心受訓者不顯示），不會存取仲介、雇主或案件資料。請在 LINE 官方帳號輸入「會員類型」查看訓練中心專屬圖文選單。</p></section></main>;
   }
 
   const viewedWorker = data.role === 'worker' ? data.workers[0] : null;

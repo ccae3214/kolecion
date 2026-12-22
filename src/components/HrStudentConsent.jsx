@@ -189,10 +189,12 @@ const blankForm = prefill => ({
   accepted: { declaration: false, consent: false, privacy: false, additional: false }, signatureName: prefill?.signatureName || prefill?.fullName || '', signatureImage: '',
 });
 
-// 工人頁面：尚未簽署時顯示表單，已簽署時顯示簽署結果（可展開查看內容）。
+// 工人頁面（今日任務之下的提醒卡，不擋任何流程）：
+// 尚未簽署時先收合成提醒卡，點「前往簽署」才展開表單；已簽署時只剩一行，可展開查看內容。
 export default function HrStudentConsent() {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
+  const [openForm, setOpenForm] = useState(false);
   const [state, setState] = useState({ loading: true, record: null, canSign: false, error: '' });
   const [form, setForm] = useState(() => blankForm(null));
   const [message, setMessage] = useState(null);
@@ -237,17 +239,23 @@ export default function HrStudentConsent() {
 
   if (state.record) {
     return <section className="hr-member-card">
-      <h2>{t.title}</h2>
-      {message && <p className={styles.success} role="status">{message.text}</p>}
-      <p className={styles.signedBanner}>✔ {t.signedTitle}（{t.signedOn}: {formatDate(state.record.signed_at)}）</p>
-      <p><button type="button" className="table-action" onClick={() => setShowDocument(open => !open)}>{showDocument ? t.hideDocument : t.viewDocument}</button></p>
+      <p className={styles.signedBanner}>✔ {t.signedTitle}（{t.signedOn}: {formatDate(state.record.signed_at)}）{message ? ` ${message.text}` : ''} <button type="button" className="table-action" onClick={() => setShowDocument(open => !open)}>{showDocument ? t.hideDocument : t.viewDocument}</button></p>
       {showDocument && <ConsentDocument record={state.record} t={t} />}
+    </section>;
+  }
+
+  if (!openForm) {
+    return <section className="hr-member-card" role="status">
+      <h2>{t.noticeTitle}</h2>
+      <p>{t.noticeText}</p>
+      <p><button type="button" className="table-action" onClick={() => setOpenForm(true)}>{t.noticeAction}</button></p>
     </section>;
   }
 
   const today = taipeiToday();
   return <section className="hr-member-card">
     <h2>{t.title}</h2>
+    <p><button type="button" className="table-action" onClick={() => setOpenForm(false)}>{t.hideDocument}</button></p>
     <Header t={t} />
     <p className={styles.intro}>{t.intro}</p>
     {message && <p className={message.type === 'error' ? styles.error : styles.success} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</p>}

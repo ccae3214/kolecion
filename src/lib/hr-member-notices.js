@@ -99,6 +99,86 @@ const COPY = {
     en: 'We will remind you again on the morning of the training start and exam days. You can also see the dates on your Kolecion worker page. If you have questions, contact your agency or the training center.',
     tl: 'Ipapaalala ulit namin sa umaga ng simula ng training at araw ng exam. Makikita mo rin ang mga petsa sa iyong Kolecion worker page. Kung may tanong, makipag-ugnayan sa iyong ahensya o sa training center.',
   },
+  // ---- 訓練中心事件（第 12 項）：繳費開通／改班別日期／取消報名／批次發證／結訓／開課前提醒 ----
+  // worker 版給學員本人，center 版給訓練中心成員（收件人以 audience 區分）。
+  tcPaid: {
+    worker: {
+      zh: ({ className, amount }) => `✅ 學費已收到，課程已開通\n你「${className}」班的學費${amount ? `（${amount}）` : ''}已記錄收到，現在可以進入學習頁開始上課。`,
+      en: ({ className, amount }) => `✅ Tuition received — your course is open\nYour tuition for the "${className}" class${amount ? ` (${amount})` : ''} has been recorded as received. You can now open the learning page and start studying.`,
+      tl: ({ className, amount }) => `✅ Natanggap na ang bayad — bukas na ang iyong kurso\nNaitala nang natanggap ang bayad mo para sa klaseng "${className}"${amount ? ` (${amount})` : ''}. Maaari mo nang buksan ang learning page at magsimulang mag-aral.`,
+    },
+    center: {
+      zh: ({ who, className, amount }) => `✅ 已記錄學費收費\n工作者「${who}」在「${className}」班的學費${amount ? `（${amount}）` : ''}已記錄收到，學習頁已開通。`,
+      en: ({ who, className, amount }) => `✅ Tuition payment recorded\nTuition for worker "${who}" in the "${className}" class${amount ? ` (${amount})` : ''} has been recorded as received, and the learning page is now open.`,
+      tl: ({ who, className, amount }) => `✅ Naitala ang bayad sa matrikula\nNaitala nang natanggap ang bayad ng manggagawang "${who}" para sa klaseng "${className}"${amount ? ` (${amount})` : ''}, at bukas na ang learning page.`,
+    },
+  },
+  tcClassDates: {
+    worker: {
+      zh: ({ className, lines }) => `📅 班別日期已變更\n你的訓練班「${className}」日期有更新：\n${lines}\n請依新日期安排時間。`,
+      en: ({ className, lines }) => `📅 Class dates changed\nThe dates of your training class "${className}" have been updated:\n${lines}\nPlease plan around the new dates.`,
+      tl: ({ className, lines }) => `📅 Nagbago ang mga petsa ng klase\nNa-update ang mga petsa ng iyong training class na "${className}":\n${lines}\nMangyaring ayusin ang iyong iskedyul ayon sa mga bagong petsa.`,
+    },
+    center: {
+      zh: ({ className, lines }) => `📅 班別日期已變更\n「${className}」班的日期有更新：\n${lines}\n已通知該班學員。`,
+      en: ({ className, lines }) => `📅 Class dates changed\nThe dates of the "${className}" class have been updated:\n${lines}\nThe students in this class have been notified.`,
+      tl: ({ className, lines }) => `📅 Nagbago ang mga petsa ng klase\nNa-update ang mga petsa ng klaseng "${className}":\n${lines}\nNaabisuhan na ang mga estudyante sa klaseng ito.`,
+    },
+  },
+  tcDateLabels: {
+    training_start_date: { zh: '開課日', en: 'Training starts', tl: 'Simula ng training' },
+    training_end_date: { zh: '結訓日', en: 'Training ends', tl: 'Katapusan ng training' },
+    exam_date: { zh: '考試日', en: 'Exam date', tl: 'Petsa ng exam' },
+    certificate_issue_date: { zh: '取證日', en: 'Certificate issue date', tl: 'Petsa ng paglabas ng sertipiko' },
+  },
+  tcUnenrolled: {
+    worker: {
+      zh: ({ className }) => `ℹ️ 報名已取消\n你「${className}」班的報名已取消。如有問題請聯絡你的仲介或訓練中心。`,
+      en: ({ className }) => `ℹ️ Enrollment cancelled\nYour enrollment in the "${className}" class has been cancelled. If you have questions, contact your agency or the training center.`,
+      tl: ({ className }) => `ℹ️ Nakansela ang enrollment\nNakansela ang iyong enrollment sa klaseng "${className}". Kung may tanong, makipag-ugnayan sa iyong ahensya o sa training center.`,
+    },
+    center: {
+      zh: ({ who, className }) => `ℹ️ 報名已取消\n工作者「${who}」在「${className}」班的報名已取消。`,
+      en: ({ who, className }) => `ℹ️ Enrollment cancelled\nWorker "${who}"'s enrollment in the "${className}" class has been cancelled.`,
+      tl: ({ who, className }) => `ℹ️ Nakansela ang enrollment\nNakansela ang enrollment ng manggagawang "${who}" sa klaseng "${className}".`,
+    },
+  },
+  tcBatchIssued: {
+    worker: {
+      zh: ({ className, batchNo }) => `🎉 證照已發證\n你的訓練班「${className}」證照批次「${batchNo}」已發證。請留意訓練中心或仲介的後續通知。`,
+      en: ({ className, batchNo }) => `🎉 Certificate issued\nThe certificate batch "${batchNo}" for your training class "${className}" has been issued. Please watch for follow-up notices from the training center or your agency.`,
+      tl: ({ className, batchNo }) => `🎉 Na-issue na ang sertipiko\nNa-issue na ang certificate batch na "${batchNo}" para sa iyong training class na "${className}". Abangan ang susunod na abiso mula sa training center o sa iyong ahensya.`,
+    },
+    center: {
+      zh: ({ className, batchNo, count }) => `🎉 證照批次已發證\n「${className}」班的證照批次「${batchNo}」已標記發證，已通知該班 ${count} 位學員。`,
+      en: ({ className, batchNo, count }) => `🎉 Certificate batch issued\nThe certificate batch "${batchNo}" for the "${className}" class has been marked as issued, and ${count} student(s) in the class have been notified.`,
+      tl: ({ className, batchNo, count }) => `🎉 Na-issue na ang certificate batch\nMinarkahan nang na-issue ang certificate batch na "${batchNo}" para sa klaseng "${className}", at naabisuhan ang ${count} estudyante sa klase.`,
+    },
+  },
+  tcCompleted: {
+    worker: {
+      zh: ({ className }) => `🎓 恭喜結訓\n你已完成訓練班「${className}」的訓練。接下來請留意考證／取證與仲介的後續通知。`,
+      en: ({ className }) => `🎓 Congratulations on completing your training\nYou have completed the training class "${className}". Please watch for notices about the exam, certificate, and next steps from your agency.`,
+      tl: ({ className }) => `🎓 Binabati kita sa pagtatapos ng training\nNatapos mo na ang training class na "${className}". Abangan ang mga abiso tungkol sa exam, sertipiko, at susunod na hakbang mula sa iyong ahensya.`,
+    },
+    center: {
+      zh: ({ who, className }) => `🎓 學員已結訓\n工作者「${who}」已完成「${className}」班的訓練。`,
+      en: ({ who, className }) => `🎓 Student completed training\nWorker "${who}" has completed the "${className}" class.`,
+      tl: ({ who, className }) => `🎓 Natapos na ng estudyante ang training\nNatapos na ng manggagawang "${who}" ang klaseng "${className}".`,
+    },
+  },
+  tcClassSoon: {
+    worker: {
+      zh: ({ className, startOn, days }) => `⏰ 訓練班即將開課\n你的訓練班「${className}」將於 ${startOn} 開課（${days} 天後），請準時出席並先完成繳費（若尚未繳費）。`,
+      en: ({ className, startOn, days }) => `⏰ Your class starts soon\nYour training class "${className}" starts on ${startOn} (in ${days} day(s)). Please attend on time, and make sure your tuition is paid if it is not yet.`,
+      tl: ({ className, startOn, days }) => `⏰ Magsisimula na ang iyong klase\nMagsisimula sa ${startOn} ang iyong training class na "${className}" (sa loob ng ${days} araw). Dumalo sa tamang oras at tiyaking bayad na ang matrikula kung hindi pa.`,
+    },
+    center: {
+      zh: ({ className, startOn, days, count }) => `⏰ 班別即將開課\n「${className}」班將於 ${startOn} 開課（${days} 天後），目前報名 ${count} 位學員。請確認老師、教材與未繳費學員。`,
+      en: ({ className, startOn, days, count }) => `⏰ Class starting soon\nThe "${className}" class starts on ${startOn} (in ${days} day(s)) with ${count} student(s) enrolled. Please confirm the teacher, materials, and any unpaid students.`,
+      tl: ({ className, startOn, days, count }) => `⏰ Magsisimula na ang klase\nMagsisimula sa ${startOn} ang klaseng "${className}" (sa loob ng ${days} araw) na may ${count} estudyanteng naka-enroll. Pakikumpirma ang guro, mga materyales, at mga hindi pa bayad na estudyante.`,
+    },
+  },
   // ---- 帳號 ----
   accountDisabled: {
     zh: '⚠️ 你的帳號已被管理員停用，暫時無法使用系統。如有疑問，請聯絡你的仲介或管理員。',
@@ -318,6 +398,102 @@ export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// 訓練中心事件通知（第 12 項）。呼叫端只在「狀態真的改變」時呼叫
+// （未收費→已收費、日期真的改了、批次轉為已發證…），避免重複發送；
+// 定時類（開課前、結訓、老師證照到期）由 hr-tc-reminders-store 的紀錄表防重複。
+const workerMembersOf = async (run, workerIds) => {
+  const ids = [...new Set((workerIds || []).map(Number).filter(Boolean))];
+  if (!ids.length) return [];
+  const rows = await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
+  return (rows || []).map(m => ({ ...m, role: 'worker', audience: 'worker' }));
+};
+const centerMembersOf = async (run, centerIds) => {
+  const ids = [...new Set((centerIds || []).map(Number).filter(Boolean))];
+  if (!ids.length) return [];
+  const rows = await run(`SELECT id, line_user_id, role, email FROM hr_members
+    WHERE role='training_center' AND ${NOTIFIABLE_MEMBER} AND (id = ANY($1::bigint[]) OR training_center_id = ANY($1::bigint[]))`, [ids]);
+  return (rows || []).map(m => ({ ...m, audience: 'center' }));
+};
+const tcSend = (recipients, copy, vars, deps, tag) =>
+  sendEach(recipients, (language, r) => (copy[r.audience] || copy.worker)[language](vars), deps, new Set(), { tag });
+
+/** 繳費開通：學員本人＋所屬訓練中心。只在未收費→已收費時由呼叫端觸發。 */
+export async function notifyTuitionPaid({ workerId, workerName = '', centerId, className, amount = '' }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = [...await workerMembersOf(run, [workerId]), ...await centerMembersOf(run, [centerId])];
+  return tcSend(recipients, COPY.tcPaid, { who: short(workerName, 80), className: short(className, 80), amount: short(amount, 40) }, deps, 'hr-tc-paid');
+}
+
+/** 改班別日期：該班學員＋訓練中心。changes: [{ field, from, to }]，日期為 YYYY-MM-DD 或空字串。 */
+export async function notifyClassDatesChanged({ classId, changes }, deps = {}) {
+  const run = deps.run || query;
+  if (!changes?.length) return 0;
+  const cls = (await run('SELECT id, center_id, name FROM hr_tc_classes WHERE id=$1', [classId]))?.[0];
+  if (!cls) return 0;
+  const enrolled = await run('SELECT worker_id FROM hr_tc_enrollments WHERE class_id=$1', [classId]);
+  const recipients = [...await workerMembersOf(run, (enrolled || []).map(row => row.worker_id)), ...await centerMembersOf(run, [cls.center_id])];
+  const build = (language, r) => {
+    const lines = changes.map(change => {
+      const label = COPY.tcDateLabels[change.field]?.[language] || change.field;
+      return `・${label}：${change.from || '—'} → ${change.to || '—'}`;
+    }).join('\n');
+    return (COPY.tcClassDates[r.audience] || COPY.tcClassDates.worker)[language]({ className: short(cls.name, 80), lines });
+  };
+  return sendEach(recipients, build, deps, new Set(), { tag: 'hr-tc-class-dates' });
+}
+
+/** 取消報名：學員本人＋訓練中心（報名已刪除，資料由呼叫端在刪除前取得）。 */
+export async function notifyEnrollmentCancelled({ workerId, workerName = '', centerId, className }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = [...await workerMembersOf(run, [workerId]), ...await centerMembersOf(run, [centerId])];
+  return tcSend(recipients, COPY.tcUnenrolled, { who: short(workerName, 80), className: short(className, 80) }, deps, 'hr-tc-unenrolled');
+}
+
+/** 批次發證：該班學員＋訓練中心。只在批次轉為 issued 時由呼叫端觸發。 */
+export async function notifyBatchIssued({ batchId }, deps = {}) {
+  const run = deps.run || query;
+  const batch = (await run(`SELECT b.batch_no, b.has_roster, cl.id AS class_id, cl.center_id, cl.name AS class_name
+    FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id WHERE b.id=$1`, [batchId]))?.[0];
+  if (!batch) return 0;
+  // 學員由名單感知版 notifyTcBatchIssuedToStudents 通知（含證書編號、未過者不通知）；
+  // 這裡只通知中心彙總，避免學員收到兩則。人數依名單（舊批次無名單＝全班）。
+  const audience = batch.has_roster
+    ? await run("SELECT worker_id FROM hr_tc_batch_students WHERE batch_id=$1 AND result<>'failed'", [batchId])
+    : await run('SELECT worker_id FROM hr_tc_enrollments WHERE class_id=$1', [batch.class_id]);
+  const workerIds = (audience || []).map(row => row.worker_id);
+  const recipients = await centerMembersOf(run, [batch.center_id]);
+  return tcSend(recipients, COPY.tcBatchIssued,
+    { className: short(batch.class_name, 80), batchNo: short(batch.batch_no, 60), count: workerIds.length }, deps, 'hr-tc-batch-issued');
+}
+
+/** 結訓：學員本人＋其班別所屬訓練中心。由定時提醒依現有狀態推導觸發（防重複在提醒紀錄表）。 */
+export async function notifyTrainingCompleted({ workerId, workerName = '', centerIds = [], className }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = [...await workerMembersOf(run, [workerId]), ...await centerMembersOf(run, centerIds)];
+  return tcSend(recipients, COPY.tcCompleted, { who: short(workerName, 80), className: short(className, 80) }, deps, 'hr-tc-completed');
+}
+
+/** 開課前 N 天：該班學員＋訓練中心。由定時提醒觸發（防重複在提醒紀錄表）。 */
+export async function notifyClassStartingSoon({ classId, days }, deps = {}) {
+  const run = deps.run || query;
+  const cls = (await run(`SELECT id, center_id, name, to_char(training_start_date,'YYYY/MM/DD') AS start_on
+    FROM hr_tc_classes WHERE id=$1`, [classId]))?.[0];
+  if (!cls) return 0;
+  const enrolled = await run('SELECT worker_id FROM hr_tc_enrollments WHERE class_id=$1', [classId]);
+  const workerIds = (enrolled || []).map(row => row.worker_id);
+  const recipients = [...await workerMembersOf(run, workerIds), ...await centerMembersOf(run, [cls.center_id])];
+  return tcSend(recipients, COPY.tcClassSoon,
+    { className: short(cls.name, 80), startOn: cls.start_on || '', days, count: workerIds.length }, deps, 'hr-tc-class-soon');
+}
+
+/** 老師證照到期：只通知所屬訓練中心成員。文字在 hr-tc-teacher-cert.js。 */
+export async function notifyTeacherCertExpiry({ centerId, buildText }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await centerMembersOf(run, [centerId]);
+  return sendEach(recipients, buildText, deps, new Set(), { tag: 'hr-tc-teacher-cert-expiry' });
+}
+
+// ---------------------------------------------------------------------------
 // 案件進入下一個「完整進度」：訓練完成 → OEC 與簽證 → 抵台 → 全部完成。
 // 階段由 hr-case-stage.js 的 refreshCaseStage 計算；這裡只在「往前進到里程碑」時通知，每個案件每個里程碑只通知一次。
 const STAGE_ORDER = ['intake', 'documents', 'medical_training', 'application', 'hired', 'arrangement', 'completed'];
@@ -444,4 +620,51 @@ export async function notifyMemberApproved({ memberId = null, lineUserId = null,
     : await findMemberRecipients({ lineUserId, email }, deps.run || query).catch(() => []);
   return sendEach(recipients.length ? recipients.map(r => ({ ...r, role })) : [{ line_user_id: lineUserId, email, role }],
     language => memberApprovedEmailText(language, { role, agencyType, agencyName }), deps);
+}
+
+// ---------------------------------------------------------------------------
+// 訓練中心批次取證／測驗閉環通知（第 8、11 項）。函式命名加 Tc 前綴，
+// 與第 12 項「通知補齊」可能新增的同類函式區隔，避免合併時撞名。
+const TC_NOTICE_COPY = {
+  batchIssued: {
+    zh: ({ cert, className, certNo }) => `🎓 恭喜你，你的${cert ? `「${cert}」` : ''}證照已發證${className ? `（班別：${className}）` : ''}！${certNo ? `\n證書編號：${certNo}` : ''}\n請聯絡訓練中心或你的仲介確認領證方式。`,
+    en: ({ cert, className, certNo }) => `🎓 Congratulations! Your ${cert ? `"${cert}" ` : ''}certificate has been issued${className ? ` (class: ${className})` : ''}.${certNo ? `\nCertificate no.: ${certNo}` : ''}\nPlease contact the training center or your agency to confirm how to receive it.`,
+    tl: ({ cert, className, certNo }) => `🎓 Binabati kita! Na-issue na ang iyong sertipiko${cert ? ` na "${cert}"` : ''}${className ? ` (klase: ${className})` : ''}.${certNo ? `\nNumero ng sertipiko: ${certNo}` : ''}\nMakipag-ugnayan sa training center o sa iyong ahensya para kumpirmahin kung paano ito kukunin.`,
+  },
+  quizFailed: {
+    zh: ({ who, unit, percent, attempts, reviewCount }) => `📝 學員「${who}」的單元測驗未通過${unit ? `（${unit}）` : ''}：本次 ${percent}%（第 ${attempts} 次作答）。${reviewCount ? `系統已把該單元 ${reviewCount} 張詞彙字卡派回複習。` : ''}請老師／中心留意是否需要輔導。`,
+    en: ({ who, unit, percent, attempts, reviewCount }) => `📝 Student "${who}" did not pass a unit quiz${unit ? ` (${unit})` : ''}: ${percent}% this time (attempt ${attempts}).${reviewCount ? ` The system has assigned ${reviewCount} vocabulary flashcards from this unit for review.` : ''} Please check whether tutoring is needed.`,
+    tl: ({ who, unit, percent, attempts, reviewCount }) => `📝 Hindi pumasa ang estudyanteng "${who}" sa unit quiz${unit ? ` (${unit})` : ''}: ${percent}% ngayon (pagsubok ${attempts}).${reviewCount ? ` Nagtalaga ang system ng ${reviewCount} vocabulary flashcards mula sa yunit na ito para i-review.` : ''} Pakitingnan kung kailangan ng tutoring.`,
+  },
+};
+
+/**
+ * 證照批次已發證（或個人結果標記通過）時，通知名單內學員本人取證（收件匣＋推播，email 備援）。
+ * workerIds 由呼叫端依批次名單決定（舊批次無名單＝全班，標「未過」者不通知）。
+ * certificateNos：可選的 Map／物件 workerId → 證書編號。
+ */
+export async function notifyTcBatchIssuedToStudents({ workerIds = [], certificationName = '', className = '', certificateNos = null }, deps = {}) {
+  const run = deps.run || query;
+  const ids = [...new Set((workerIds || []).map(Number).filter(id => id > 0))];
+  if (!ids.length) return 0;
+  const recipients = await run(`SELECT id, line_user_id, role, email, worker_id FROM hr_members
+    WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
+  const certNoOf = workerId => (certificateNos instanceof Map ? certificateNos.get(Number(workerId)) : certificateNos?.[workerId]) || '';
+  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), (language, r) => TC_NOTICE_COPY.batchIssued[language]({
+    cert: short(certificationName, 80), className: short(className, 80), certNo: short(certNoOf(r.worker_id), 80),
+  }), deps);
+}
+
+/**
+ * 單元測驗不及格時通知訓練中心（中心帳號＋所屬成員；老師沒有會員帳號，由中心轉達）。
+ * 呼叫端負責節流（同一學員同一單元 24 小時內只通知一次），避免連續重考洗版。
+ */
+export async function notifyTcQuizFailedToCenter({ centerId, workerName = '', unitName = '', percent = 0, attempts = 1, reviewCount = 0 }, deps = {}) {
+  const run = deps.run || query;
+  if (!centerId) return 0;
+  const recipients = await run(`SELECT id, line_user_id, role, email FROM hr_members
+    WHERE role='training_center' AND (id=$1 OR training_center_id=$1) AND ${NOTIFIABLE_MEMBER}`, [centerId]);
+  return sendEach(recipients || [], language => TC_NOTICE_COPY.quizFailed[language]({
+    who: short(workerName, 80), unit: short(unitName, 80), percent, attempts, reviewCount,
+  }), deps);
 }

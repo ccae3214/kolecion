@@ -167,6 +167,37 @@ export function ensureTrainingCenterSchema() {
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_note TEXT NOT NULL DEFAULT ''");
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_enrollments_worker ON hr_tc_enrollments(worker_id)');
+    // 催促紀錄：訓練中心一鍵推播提醒落後學員（lagging）或催繳學費（tuition）時記一筆，
+    // 畫面顯示已催次數與上次催促時間；報名取消時一併刪除。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_nudges (
+      id BIGSERIAL PRIMARY KEY,
+      enrollment_id BIGINT NOT NULL REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('lagging','tuition')),
+      actor_member_id BIGINT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_nudges_enrollment ON hr_tc_nudges(enrollment_id, kind, created_at DESC)');
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_classes_center ON hr_tc_classes(center_id, training_start_date)');
+    // 批次綁學員名單（第 8 項）：has_roster=false 是舊批次（無名單，issued 視為全班，維持舊行為）；
+    // 新批次建立時勾選學員（預設全班）寫入 hr_tc_batch_students，issued 只推進名單內未標「未過」的人。
+    // 個人考證結果（通過／未過、證書編號）記在名單列上。
+    await pool.query("ALTER TABLE hr_tc_batches ADD COLUMN IF NOT EXISTS has_roster BOOLEAN NOT NULL DEFAULT FALSE");
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_batch_students (
+      batch_id BIGINT NOT NULL REFERENCES hr_tc_batches(id) ON DELETE CASCADE,
+      worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
+      result TEXT NOT NULL DEFAULT 'pending' CHECK (result IN ('pending','passed','failed')),
+      certificate_no TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(batch_id, worker_id)
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_batch_students_worker ON hr_tc_batch_students(worker_id)');
+    // 結訓證據未達標的確認放行紀錄（第 7 項）：證據只警告不擋結訓，中心確認放行時留紀錄（誰、何時、備註）。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_overrides (
+      enrollment_id BIGINT PRIMARY KEY REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
+      note TEXT NOT NULL DEFAULT '',
+      confirmed_by TEXT NOT NULL DEFAULT '',
+      confirmed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
   });
 }

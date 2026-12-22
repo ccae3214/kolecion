@@ -6,6 +6,7 @@ import { migrateOnce } from './migrate-once.js';
 import { caseTaiwanAgencySql } from './hr-case-agency.js';
 import { POST_ARRIVAL_KINDS, POST_ARRIVAL_STEP_KEYS, buildPostArrivalReminders, postArrivalMessage } from './hr-post-arrival.js';
 import { notifyMembersWeb } from '@/lib/hr-web-notify';
+import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
 
 const STEP_KEYS = [...new Set(['medical', 'medical_expiry', 'contract_issue', ...POST_ARRIVAL_STEP_KEYS])];
 
@@ -111,7 +112,7 @@ export function startExpiryReminderJob({ intervalMs = 6 * 60 * 60 * 1000, firstD
   const run = async () => {
     if (running) return;
     running = true;
-    try { await sendDueExpiryReminders(); } catch (error) { console.error('hr_expiry_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
+    try { await sendDueExpiryReminders(); await sendTcReminders(); } catch (error) { console.error('hr_expiry_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
   };
   globalThis.__hrExpiryReminderJob = { first: setTimeout(run, firstDelayMs), repeat: setInterval(run, intervalMs) };
   globalThis.__hrExpiryReminderJob.first.unref?.();

@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { insertWorkerDocuments, insertCaseCertifications } from '@/lib/hr-requirements';
 import { assertCaseAgenciesCertified } from '@/lib/hr-agency-certification-store';
+import { inheritTrainingOnCaseCreate } from '@/lib/hr-case-inherit-training';
 import { TASK_CATEGORIES, APPLICATION_STEPS, clean, WORKER_JOB_PREFERENCES, validId, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from '../_shared';
 
 export const createCase = {
@@ -41,6 +42,8 @@ export const createCase = {
     await query(`INSERT INTO hr_application_steps(case_id,step_key,label)
       VALUES ${APPLICATION_STEPS.map((_,index)=>`($1,$${index*2+2},$${index*2+3})`).join(',')}
       ON CONFLICT(case_id,step_key) DO NOTHING`, [result[0].id,...APPLICATION_STEPS.flat()]);
+    // 建案繼承（第 9 項）：先結訓／取證後建案，複製 training_status、worker 層步驟日期與班別日期，不卡訓練階段。
+    await inheritTrainingOnCaseCreate(pool, { caseId: result[0].id, workerId: Number(body.workerId) });
     await recordActivity(result[0].id, actor, '建立案件', caseNumber);
     await refreshCaseStage(result[0].id);
     return NextResponse.json(result[0], { status: 201 });

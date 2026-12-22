@@ -236,3 +236,20 @@ test('簽署：姓名用系統格式或自然順序都可以，存進同意書�
   const passport = normalizeConsentInput(valid({ fullName: 'Maria Cruz Santos', signatureName: 'Santos, Maria Cruz' }), TODAY);
   assert.equal(passport.error, undefined, '護照的「姓氏, 名字 中間名」格式也可以');
 });
+
+test('回歸：訓練頁真的渲染 consent（今日任務置頂、未簽收合提醒卡、已簽一行、首頁提醒簽完消失）', async () => {
+  const training = await read('../src/components/HrWorkerTraining.jsx');
+  assert.match(training, /HrWorkerTraining\(\{ courses = \[\], consent = null \}\)/, '要解構 consent prop');
+  const todayAt = training.indexOf("Today's tasks");
+  const consentAt = training.indexOf('{consent}');
+  const tutorAt = training.indexOf('<HrMandarinTutor />');
+  assert.ok(todayAt >= 0 && consentAt > todayAt, '同意書在今日任務之後渲染，不能只傳 prop 不渲染');
+  assert.ok(tutorAt > consentAt, '同意書提醒卡在華語家教之前');
+  const consent = await read('../src/components/HrStudentConsent.jsx');
+  assert.match(consent, /const \[openForm, setOpenForm\] = useState\(false\)/, '未簽先收合');
+  assert.match(consent, /if \(!openForm\) \{[\s\S]*?setOpenForm\(true\)[\s\S]*?t\.noticeAction/, '點提醒卡才展開表單');
+  assert.match(consent, /signedBanner[\s\S]*?t\.signedTitle[\s\S]*?t\.viewDocument/, '已簽只剩一行加查看按鈕');
+  // 首頁提醒每次掛載都重查 canSign，簽完回首頁就消失；同意書不 gate 任何流程（訓練頁照常渲染課程）。
+  assert.match(consent, /HrStudentConsentNotice[\s\S]*?fetch\('\/api\/hr\/student-consent'[\s\S]*?json\?\.canSign/);
+  assert.ok(!training.includes('consent &&'), '同意書不能變成擋課程的 gate');
+});

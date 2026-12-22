@@ -23,3 +23,7 @@
 .studentActions{display:flex;gap:6px;margin-left:auto}
 .matchNote{display:block;margin-bottom:6px;color:#176b54;font-size:11px;font-weight:700}
 @media(max-width:720px){.students{min-width:0;max-width:none;max-height:300px}.studentActions{margin-left:0;width:100%}}
+.optionBody{display:grid;gap:2px;min-width:0}
+.option .missingDocs{margin-left:0;color:#9a6a12;font-size:11px;white-space:normal}
+.missingList{display:grid;gap:6px;margin:0;padding:0 20px 16px;list-style:none}
+.missingList li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:8px 10px;border:1px solid #f1deb0;border-radius:8px;background:#fffaf0;font-size:12.5px;color:#6b4a0c}

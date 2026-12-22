@@ -4,21 +4,80 @@
 //   報名班別的訓練結束日都已過 → 結訓（未取證）
 //   取得證照（報名班別的證照批次已發證，或工人上傳的證照文件已核准） → 結訓已取證
 // 工人上傳的證照文件要有報名班別才算，避免把工人在報名前就有的舊證照當成這次訓練的取證。
+//
+// 結訓證據（第 7 項）：結訓／取證推導同時看學習證據（單元完成率＋測驗通過率），
+// 但只做風險顯示與例外清單，不自動硬擋結訓——未達標者標示警告，中心可確認放行並記錄
+// （放行紀錄見 hr_tc_completion_overrides）。門檻是合理預設常數，要調整改這裡即可，
+// 之後若要做成中心可設定，再把常數換成設定讀取、函式介面不變。
 
 export const TRAINING_STATUS_RANK = { not_scheduled: 0, scheduled: 1, in_progress: 2, completed: 3, certified: 4 };
+
+// 結訓證據門檻（可調）：單元完成率至少 80%，且有測驗紀錄的單元中通過率至少 60%
+// （與單元測驗及格線 QUIZ_PASS_PERCENT 同為 60）。課程沒有單元時不要求證據（無從判斷，不警告）。
+export const COMPLETION_EVIDENCE_THRESHOLDS = { minUnitPercent: 80, minQuizPassPercent: 60 };
 
 // 台灣時間的今天（YYYY-MM-DD）。
 export function taipeiToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-// classes: [{ end, issued }]（end：訓練結束日 YYYY-MM-DD；issued：該班別有證照批次已發證）
+// 學習證據是否達標。輸入可為 { totalUnits, doneUnits, quizTakenUnits, quizPassedUnits }
+// 或 SQL 聚合的 { total_units, done_units, quiz_taken_units, quiz_passed_units }。
+// 回傳 { unitPercent, quizPassPercent, met, reasons }：reasons 列未達標原因代碼
+// （'unit_completion' 單元完成率不足、'quiz_none' 尚無測驗紀錄、'quiz_pass' 測驗通過率不足）。
+export function learningEvidence(input = {}, thresholds = COMPLETION_EVIDENCE_THRESHOLDS) {
+  const total = Number(input.totalUnits ?? input.total_units) || 0;
+  const done = Number(input.doneUnits ?? input.done_units) || 0;
+  const taken = Number(input.quizTakenUnits ?? input.quiz_taken_units) || 0;
+  const passed = Number(input.quizPassedUnits ?? input.quiz_passed_units) || 0;
+  if (!total) return { unitPercent: null, quizPassPercent: null, met: true, reasons: [] };
+  const unitPercent = Math.round((done / total) * 100);
+  const quizPassPercent = taken ? Math.round((passed / taken) * 100) : null;
+  const reasons = [];
+  if (unitPercent < thresholds.minUnitPercent) reasons.push('unit_completion');
+  if (!taken) reasons.push('quiz_none');
+  else if (quizPassPercent < thresholds.minQuizPassPercent) reasons.push('quiz_pass');
+  return { unitPercent, quizPassPercent, met: reasons.length === 0, reasons };
+}
+
+const DAY_MS = 86400000;
+const dayDiff = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+// 「誰會來不及」風險：剩餘完成率 ÷ 剩餘天數 = 每天至少要推進的完成率（requiredPerDay），
+// 數字越大越來不及，例外清單依它由大到小排序。已完成（100%）風險最低；
+// 結訓日已過還沒完成 requiredPerDay 為 Infinity（排最前面）；沒有結訓日無法判斷（unknown）。
+export function completionRisk({ percent = 0, endDate = '', today = taipeiToday() } = {}) {
+  const done = Math.min(100, Math.max(0, Number(percent) || 0));
+  const remainingPercent = 100 - done;
+  const end = String(endDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+    return { daysLeft: null, remainingPercent, requiredPerDay: null, level: remainingPercent === 0 ? 'done' : 'unknown' };
+  }
+  const daysLeft = dayDiff(today, end);
+  if (remainingPercent === 0) return { daysLeft, remainingPercent, requiredPerDay: 0, level: 'done' };
+  if (daysLeft <= 0) return { daysLeft, remainingPercent, requiredPerDay: Infinity, level: 'overdue' };
+  const requiredPerDay = Math.round((remainingPercent / daysLeft) * 10) / 10;
+  // 每天要推進超過 10% 完成率（約 2-3 個單元）算高風險；5% 以上中風險。
+  const level = requiredPerDay > 10 ? 'high' : requiredPerDay > 5 ? 'medium' : 'low';
+  return { daysLeft, remainingPercent, requiredPerDay, level };
+}
+
+// classes: [{ end, issued }]（end：訓練結束日 YYYY-MM-DD；issued：該班別有證照批次已發證且此人在名單內未被標未過）
+// evidence（可選）：learningEvidence 的輸入或結果；有給才回傳 evidenceMet／evidenceWarning，
+// 狀態本身不因證據未達標而被擋下（只警告，中心確認放行）。
 // 回傳 { status, auto }：auto 為 true 表示由報名資料自動判斷。
-export function deriveTrainingStatus({ manualStatus, classes, certificateApproved, today }) {
+export function deriveTrainingStatus({ manualStatus, classes, certificateApproved, today, evidence }) {
   const manual = TRAINING_STATUS_RANK[manualStatus] === undefined ? 'not_scheduled' : manualStatus;
   const list = Array.isArray(classes) ? classes : [];
-  if (!list.length) return { status: manual, auto: false };
-  if (list.some(item => item.issued) || certificateApproved) return { status: 'certified', auto: true };
-  const finished = list.every(item => item.end && String(item.end).slice(0, 10) < today);
-  return { status: finished ? 'completed' : 'in_progress', auto: true };
+  let result;
+  if (!list.length) result = { status: manual, auto: false };
+  else if (list.some(item => item.issued) || certificateApproved) result = { status: 'certified', auto: true };
+  else {
+    const finished = list.every(item => item.end && String(item.end).slice(0, 10) < today);
+    result = { status: finished ? 'completed' : 'in_progress', auto: true };
+  }
+  if (evidence === undefined || evidence === null) return result;
+  const judged = typeof evidence.met === 'boolean' ? evidence : learningEvidence(evidence);
+  const evidenceWarning = ['completed', 'certified'].includes(result.status) && !judged.met;
+  return { ...result, evidenceMet: judged.met, evidenceReasons: judged.reasons, evidenceWarning };
 }

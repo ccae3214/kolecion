@@ -1,7 +1,7 @@
 // 工人的訓練課程：把班別日期與證照辦件日期整理成時間軸與提醒（工人頁面與提醒面板共用）。
 
 export const TRAINING_REMINDER_DAYS = 30;
-export const BATCH_STATUS_LABELS = { preparing: '準備中', submitted: '已送件', issued: '已發證' };
+const BATCH_STATUS_LABELS = { preparing: '準備中', submitted: '已送件', issued: '已發證' };
 
 const parseDate = value => {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));

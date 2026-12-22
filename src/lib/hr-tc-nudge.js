@@ -1,0 +1,59 @@
+// 訓練中心催促學員：落後提醒（kind='lagging'）與學費催繳（kind='tuition'）。
+// 推播走既有站內收件匣＋網頁推播（hr-web-notify，沒收到推播時 email 備援），文案三語。
+// 催促紀錄存在 hr_tc_nudges（見 hr-training-center schema），畫面顯示已催次數與上次催促時間。
+import { query } from '@/lib/db';
+import { notifyMembersWeb } from '@/lib/hr-web-notify';
+import { tuitionDueText } from '@/lib/hr-tc-payment';
+
+export const NUDGE_KINDS = ['lagging', 'tuition'];
+
+// 一則催促通知的三語文字（第一行是標題，收件匣與推播共用）。
+// row: { class_name, course_name, center_name, fee, currency, training_start_date }
+export function nudgeNoticeText(kind, row, language, today) {
+  const cls = row?.class_name || '';
+  const course = row?.course_name || '';
+  const center = row?.center_name || '';
+  const where = [center, cls, course].filter(Boolean).join(' · ');
+  if (kind === 'tuition') {
+    const { amountText, deadlineText } = tuitionDueText(
+      { fee: row?.fee, currency: row?.currency, startDate: row?.training_start_date, today }, language);
+    const lines = {
+      zh: ['💰 學費繳費提醒', `你報名的訓練課程尚未收到學費${where ? `（${where}）` : ''}。`,
+        amountText ? `應繳金額：${amountText}。` : '', deadlineText,
+        '收到學費後才能開始上課。如已繳費或有疑問，請聯絡訓練中心或 Kolecion。'],
+      en: ['💰 Tuition payment reminder', `We have not received the tuition for your training course${where ? ` (${where})` : ''} yet.`,
+        amountText ? `Amount due: ${amountText}.` : '', deadlineText,
+        'You can start studying once the tuition is received. If you have already paid or have questions, please contact the training center or Kolecion.'],
+      tl: ['💰 Paalala sa bayad sa matrikula', `Hindi pa namin natatanggap ang bayad para sa iyong training course${where ? ` (${where})` : ''}.`,
+        amountText ? `Halagang babayaran: ${amountText}.` : '', deadlineText,
+        'Makakapagsimulang mag-aral kapag natanggap na ang bayad. Kung nakabayad ka na o may tanong, makipag-ugnayan sa training center o sa Kolecion.'],
+    }[language] || [];
+    return lines.filter(Boolean).join('\n');
+  }
+  const lines = {
+    zh: ['📚 學習提醒', `訓練中心提醒你回來上課${where ? `（${where}）` : ''}。`,
+      '你已經有一段時間沒有學習了，今天先完成一個單元或複習字卡，進度就會繼續往前。',
+      '如有困難，請聯絡訓練中心或 Kolecion。'],
+    en: ['📚 Study reminder', `The training center is reminding you to come back and study${where ? ` (${where})` : ''}.`,
+      'You have not studied for a while. Finish one unit or review your flashcards today to keep your progress moving.',
+      'If you are having difficulty, please contact the training center or Kolecion.'],
+    tl: ['📚 Paalala sa pag-aaral', `Pinaaalalahanan ka ng training center na bumalik at mag-aral${where ? ` (${where})` : ''}.`,
+      'Matagal ka nang hindi nag-aaral. Tapusin ang isang yunit o i-review ang flashcards ngayon para umusad ang progreso mo.',
+      'Kung may kahirapan, makipag-ugnayan sa training center o sa Kolecion.'],
+  }[language] || [];
+  return lines.filter(Boolean).join('\n');
+}
+
+/**
+ * 推播催促給學員本人（啟用中的工作者會員帳號）。盡力而為：沒有帳號回傳 0，不丟錯誤。
+ * @returns {Promise<number>} 實際送達（寫入收件匣或寄出 email）的人數
+ */
+export async function notifyTcNudge({ kind, workerId, row, today }, deps = {}) {
+  const run = deps.run || query;
+  const notify = deps.notify || ((recipients, build, options) => notifyMembersWeb(recipients, build, { ...options, deps }));
+  const recipients = await run('SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND active=TRUE', [workerId]);
+  if (!recipients?.length) return 0;
+  return notify(recipients.map(m => ({ ...m, role: 'worker' })),
+    language => nudgeNoticeText(kind, row, language, today),
+    { tag: kind === 'tuition' ? 'hr-tc-tuition-nudge' : 'hr-tc-lagging-nudge', url: '/hr' });
+}

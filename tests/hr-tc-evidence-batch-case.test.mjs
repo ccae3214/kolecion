@@ -17,7 +17,9 @@ const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 // ---- 第 7 項：結訓證據只警告不擋、風險排序 ----
 test('證據門檻：單元完成率與測驗通過率，未達標列原因；無單元不警告', () => {
   assert.deepEqual(COMPLETION_EVIDENCE_THRESHOLDS, { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 });
-  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 5, quizPassedUnits: 3 }).met, true);
+  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 8, quizTakenUnits: 6, quizPassedUnits: 6 }).met, true, '測驗分母是全部單元：通過 6/10 達標');
+  assert.equal(learningEvidence({ totalUnits: 10, doneUnits: 10, quizTakenUnits: 1, quizPassedUnits: 1 }).quizPassPercent, 10, '考 1 單元通過不是 100%');
+  assert.deepEqual(learningEvidence({ totalUnits: 10, doneUnits: 10, quizTakenUnits: 1, quizPassedUnits: 1 }).reasons, ['quiz_pass']);
   const low = learningEvidence({ total_units: 10, done_units: 5, quiz_taken_units: 0, quiz_passed_units: 0 });
   assert.equal(low.met, false);
   assert.deepEqual(low.reasons, ['unit_completion', 'quiz_none']);
@@ -38,7 +40,7 @@ test('推導：證據未達標仍結訓／取證，只標警告；沒給證據�
   assert.equal(warned.evidenceWarning, true);
   const certified = deriveTrainingStatus({
     manualStatus: 'in_progress', classes: [{ end: '2026-12-01', issued: true }], certificateApproved: false, today: '2026-12-22',
-    evidence: { totalUnits: 10, doneUnits: 10, quizTakenUnits: 5, quizPassedUnits: 5 },
+    evidence: { totalUnits: 10, doneUnits: 10, quizTakenUnits: 10, quizPassedUnits: 10 },
   });
   assert.equal(certified.status, 'certified');
   assert.equal(certified.evidenceWarning, false);

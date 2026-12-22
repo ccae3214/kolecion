@@ -26,7 +26,7 @@ import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-cent
 import { batchStudentCount, derivedTrainingEndDate, newClassPrefill, previousClassDurationDays } from '@/lib/hr-form-prefill';
 import { attendanceSummary, ATTENDANCE_STATUSES } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
-import { certificationRecordsWithoutBatchEntry } from '@/lib/hr-certification-record';
+import { certificationRecordsWithoutBatchEntry, obtainedSupporters } from '@/lib/hr-certification-record';
 
 // 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
@@ -138,6 +138,12 @@ function FormModal({ title, hint, fields, initial, submitLabel = '儲存', onSub
                 </div>
               </div>;
             }
+            if (field.type === 'checkbox') return <label className={styles.field} key={field.name}>
+              <span style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <input type="checkbox" checked={Boolean(values[field.name])} onChange={event => setValue(field.name, event.target.checked)} />
+                <span>{field.label}</span>
+              </span>
+            </label>;
             return <label className={styles.field} key={field.name}>{field.label}
               {field.type === 'select'
                 ? <select name={field.name} required={field.required} value={values[field.name] ?? ''} onChange={event => setValue(field.name, event.target.value)}>{!field.noEmpty && <option value="">{field.emptyLabel || '請選擇'}</option>}{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
@@ -252,7 +258,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   async function request(method, body, query = '') {
     const response = await fetch(`/api/hr/training-center${query}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(json.error || '操作失敗');
+    if (!response.ok) { const error = new Error(json.error || '操作失敗'); error.code = json.code; error.payload = json; throw error; }
     return json;
   }
   async function save(method, body, successText) {
@@ -566,7 +572,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     const edit = batchEdits[`${batch.id}:${row.worker_id}`] || {};
     await save('PATCH', {
       resource: 'batch-student', batchId: batch.id, workerId: row.worker_id,
-      result: edit.result ?? row.result ?? 'pending', certificateNo: edit.certificateNo ?? row.certificate_no ?? '', note: row.note || '',
+      result: edit.result ?? row.result ?? 'pending', note: row.note || '',
     }, '已記錄考證結果');
   };
   // 個人取證紀錄（第 14 項單一事實來源）：批次學員列顯示紀錄狀態與來源，可更正／退回；
@@ -591,29 +597,43 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     case_certification: pickLang(lang, '案件必備證照', 'Case requirement', 'Kinakailangan ng kaso'),
     backfill_case: pickLang(lang, '案件必備證照（舊資料）', 'Case requirement (legacy)', 'Kinakailangan ng kaso (luma)'),
   }[source] || source || '');
-  const correctionModal = record => setModal({
+  const correctionModal = record => {
+    // 撤銷單一操作（第二輪第 13 項）：同證照還有其他來源撐著 obtained 時講清楚，
+    // 並提供「全部一起退」勾選，避免以為退了實際沒退。
+    const supporters = record.status === 'obtained' ? obtainedSupporters(certificationRecords, record) : [];
+    const supporterText = supporters.length
+      ? pickLang(lang,
+        `注意：這張證照還有 ${supporters.length} 筆來源撐著「已取得」（${supporters.map(row => certSourceText(row.source)).join('、')}）。只退這一筆，狀態仍會顯示已取得；要真正撤銷請勾選「同證照全部一起退」。`,
+        `Note: ${supporters.length} other source(s) still support "obtained" for this certification (${supporters.map(row => certSourceText(row.source)).join(', ')}). Retreating only this record will still show as obtained; tick "retreat all sources of this certification" to truly revoke.`,
+        `Paalala: may ${supporters.length} pang pinagmulan na sumusuporta sa "nakuha na" para sa sertipikasyong ito (${supporters.map(row => certSourceText(row.source)).join(', ')}). Kung ito lang ang babawiin, mananatiling nakuha na ang status; lagyan ng tsek ang "bawiin lahat ng pinagmulan" para tunay na mabawi.`)
+      : '';
+    return setModal({
     title: pickLang(lang, `更正取證紀錄：${record.worker_name}`, `Correct certification record: ${record.worker_name}`, `Iwasto ang rekord ng sertipikasyon: ${record.worker_name}`),
-    hint: pickLang(lang,
-      '個人取證紀錄是取證的單一事實來源；更正後訓練狀態與案件必備證照會跟著推導（可退回）。退回或撤銷必須填原因，更正會留下操作紀錄，且不再被批次／CAV 同步覆寫。',
-      'The personal certification record is the single source of truth; training status and case requirements follow it (including retreating). Retreating or revoking requires a reason, is audit-logged, and will not be overwritten by batch/CAV sync.',
-      'Ang personal na rekord ng sertipikasyon ang iisang pinagmumulan ng katotohanan; sumusunod dito ang status ng pagsasanay at mga kinakailangan ng kaso (kasama ang pagbawi). Ang pagbawi ay nangangailangan ng dahilan, naka-log, at hindi na mapapatungan ng batch/CAV sync.'),
+    hint: [pickLang(lang,
+      '個人取證紀錄是取證的單一事實來源；更正後訓練狀態與案件必備證照會跟著推導（可退回）。退回或撤銷必須填原因，更正會留下操作紀錄，且不再被批次／CAV 同步覆寫。證書編號以個人紀錄為準，在這裡修改。',
+      'The personal certification record is the single source of truth; training status and case requirements follow it (including retreating). Retreating or revoking requires a reason, is audit-logged, and will not be overwritten by batch/CAV sync. The certificate number is authoritative here.',
+      'Ang personal na rekord ng sertipikasyon ang iisang pinagmumulan ng katotohanan; sumusunod dito ang status ng pagsasanay at mga kinakailangan ng kaso (kasama ang pagbawi). Ang pagbawi ay nangangailangan ng dahilan, naka-log, at hindi na mapapatungan ng batch/CAV sync. Dito ang authoritative na numero ng sertipiko.'),
+      supporterText].filter(Boolean).join(' '),
     fields: [
       { name: 'status', label: pickLang(lang, '取證狀態', 'Certification status', 'Status ng sertipikasyon'), type: 'select', noEmpty: true,
         options: ['pending', 'assessment', 'obtained', 'failed', 'revoked'].map(value => [value, certStatusText(value)]) },
       { name: 'certificateNo', label: pickLang(lang, '證書編號', 'Certificate no.', 'Numero ng sertipiko') },
       { name: 'issuedDate', label: pickLang(lang, '發證日期', 'Issue date', 'Petsa ng paglabas'), type: 'date' },
+      ...(supporters.length ? [{ name: 'revokeAll', type: 'checkbox',
+        label: pickLang(lang, `同證照全部一起退（另 ${supporters.length} 筆來源）`, `Retreat all sources of this certification (${supporters.length} more)`, `Bawiin lahat ng pinagmulan ng sertipikasyong ito (${supporters.length} pa)`) }] : []),
       { name: 'note', label: pickLang(lang, '更正原因（退回／撤銷必填）', 'Correction reason (required to retreat/revoke)', 'Dahilan ng pagwawasto (kinakailangan sa pagbawi)'), type: 'textarea', maxLength: 300 },
     ],
-    initial: { status: record.status, certificateNo: record.certificate_no || '', issuedDate: record.issued_date || '', note: '' },
+    initial: { status: record.status, certificateNo: record.certificate_no || '', issuedDate: record.issued_date || '', note: '', revokeAll: false },
     submit: values => save('PATCH', { resource: 'certification-record', recordId: record.id, ...values },
       pickLang(lang, '已更正取證紀錄', 'Certification record corrected', 'Naiwasto ang rekord ng sertipikasyon')),
-  });
+    });
+  };
   // 結訓證據未達標確認放行（第 7 項）：留紀錄、不擋結訓；可取消。
   const overrideModal = student => setModal({
     title: pickLang(lang, `確認放行：${student.name}`, `Confirm release: ${student.name}`, `Kumpirmahin ang pag-release: ${student.name}`),
-    hint: pickLang(lang, '學習證據未達標只警告、不擋結訓。確認放行後會留下紀錄（誰、何時、備註），例外清單仍會標示已放行。',
-      'Unmet learning evidence only warns; it does not block completion. Confirming release leaves a record (who, when, note) and the exception list still shows it as released.',
-      'Babala lamang ang hindi natugunang ebidensya ng pag-aaral; hindi nito hinaharangan ang pagtatapos. Ang pagkumpirma ay mag-iiwan ng rekord (sino, kailan, tala) at ipapakita pa rin ito bilang na-release sa listahan ng eksepsyon.'),
+    hint: pickLang(lang, '學習證據未達標只警告、不擋結訓。確認放行後會留下紀錄（誰、何時、備註）與放行當下的證據快照（單元／測驗／出席率與未達標原因），例外清單仍會標示已放行；發結業證書時有放行紀錄就不必再確認警告。',
+      'Unmet learning evidence only warns; it does not block completion. Confirming release leaves a record (who, when, note) plus a snapshot of the evidence at release time (unit/quiz/attendance rates and unmet reasons), and the exception list still shows it as released. With a release record, issuing the completion certificate needs no extra warning confirmation.',
+      'Babala lamang ang hindi natugunang ebidensya ng pag-aaral; hindi nito hinaharangan ang pagtatapos. Ang pagkumpirma ay mag-iiwan ng rekord (sino, kailan, tala) at snapshot ng ebidensya sa oras ng release (unit/quiz/attendance rates at mga dahilan), at ipapakita pa rin ito bilang na-release. Kung may release record, hindi na kailangan ng karagdagang kumpirmasyon sa pag-isyu ng sertipiko ng pagtatapos.'),
     fields: [{ name: 'note', label: '放行備註', type: 'textarea', maxLength: 300 }],
     initial: { note: '' },
     submit: values => save('POST', { resource: 'completion-override', enrollmentId: student.enrollmentId, note: values.note }, '已確認放行'),
@@ -630,7 +650,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   // 出席率顯示（第 16 項）：尚無紀錄顯示「尚無紀錄」，不誤報 0%。
   const attendanceText = stat => stat?.percent === null || stat?.percent === undefined
     ? pickLang(lang, '尚無紀錄', 'No records', 'Wala pang rekord')
-    : `${stat.percent}%（${stat.attended}/${stat.sessions}）`;
+    : `${stat.percent}%（${stat.attended}/${stat.sessions}${stat.days ? pickLang(lang, ` · 點名 ${stat.days} 天`, ` · ${stat.days} day(s) recorded`, ` · ${stat.days} araw na naitala`) : ''}）`;
   const attendanceStatOf = (classId, workerId) => attendanceSummary(
     attendance.find(row => Number(row.class_id) === Number(classId) && Number(row.worker_id) === Number(workerId)) || {});
   const ATTENDANCE_LABELS = {
@@ -675,15 +695,30 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     trainingEndDate: dateText(cert.training_end_date) === '—' ? '' : dateText(cert.training_end_date),
     certificateNo: cert.certificate_no, batchCertificateNo: cert.batch_certificate_no || '', issuedAt: cert.issued_at,
   });
-  const issueCertificate = async item => {
+  const issueCertificate = async (item, confirmEvidenceWarning = false) => {
     setSaving(true);
     try {
-      const result = await request('POST', { resource: 'completion-certificate', enrollmentId: item.id });
+      const result = await request('POST', { resource: 'completion-certificate', enrollmentId: item.id, confirmEvidenceWarning });
       await load(centerId);
       setMessage({ type: 'success', text: result.alreadyIssued
         ? pickLang(lang, `${item.worker_name} 的結業證書已發過（編號 ${result.certificate.certificate_no}）。`, `${item.worker_name}'s completion certificate was already issued (No. ${result.certificate.certificate_no}).`, `Na-isyu na ang sertipiko ni ${item.worker_name} (No. ${result.certificate.certificate_no}).`)
         : pickLang(lang, `已發給 ${item.worker_name} 結業證書（編號 ${result.certificate.certificate_no}），可下載 PDF。`, `Completion certificate issued to ${item.worker_name} (No. ${result.certificate.certificate_no}). You can download the PDF now.`, `Na-isyu na ang sertipiko kay ${item.worker_name} (No. ${result.certificate.certificate_no}). Maaari nang i-download ang PDF.`) });
-    } catch (error) { setMessage({ type: 'error', text: error.message }); }
+    } catch (error) {
+      // 證據未達標且無放行紀錄：發證前警告確認（不硬擋），確認後帶旗標重送。
+      if (error.code === 'evidence_warning' && !confirmEvidenceWarning) {
+        setSaving(false);
+        const reasons = (error.payload?.evidence?.reasons || []).join(', ');
+        const ask = pickLang(lang,
+          `${item.worker_name} 的學習證據未達標（${reasons}）且沒有確認放行紀錄。仍要發結業證書嗎？`,
+          `${item.worker_name}'s learning evidence is below the bar (${reasons}) with no release record. Issue the completion certificate anyway?`,
+          `Mababa sa pamantayan ang ebidensya ng pag-aaral ni ${item.worker_name} (${reasons}) at walang release record. I-isyu pa rin ang sertipiko ng pagtatapos?`);
+        if (await hrConfirm(ask, { lang, confirmLabel: pickLang(lang, '仍要發證', 'Issue anyway', 'I-isyu pa rin'), danger: false })) {
+          await issueCertificate(item, true);
+        }
+        return;
+      }
+      setMessage({ type: 'error', text: error.message });
+    }
     finally { setSaving(false); }
   };
 
@@ -784,19 +819,19 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
           ]} actions={student => chatButton({ ...enrollmentOf(student), worker_name: student.name })} />
         </section>}
         <section className={styles.panel}>
-          <div className={styles.panelHeader}><div><h2>{pickLang(lang, '結訓風險與例外', 'Completion risk & exceptions', 'Panganib at eksepsyon sa pagtatapos')}</h2><p>{pickLang(lang, '學習證據未達標（單元完成率未滿 80%、測驗通過率未滿 60% 或出席率未滿 80%）、且 30 天內結訓的學員，依「剩餘完成率 ÷ 剩餘天數」排序，最來不及的在最前面。證據只警告、不擋結訓；中心可確認放行並留紀錄。', 'Students whose learning evidence is below the bar (unit completion under 80%, quiz pass rate under 60%, or attendance under 80%) and who finish within 30 days, sorted by remaining completion ÷ days left — most at risk first. Evidence only warns and never blocks completion; the center can confirm release with a record.', 'Mga estudyanteng mababa sa pamantayan ang ebidensya ng pag-aaral (wala pang 80% ang natapos na yunit, wala pang 60% ang quiz pass rate, o wala pang 80% ang attendance) at magtatapos sa loob ng 30 araw, nakaayos ayon sa natitirang porsyento ÷ natitirang araw — pinakananganganib muna. Babala lamang ang ebidensya at hindi hinaharangan ang pagtatapos; maaaring kumpirmahin ng sentro ang pag-release nang may rekord.')}</p></div><span className={styles.rowCount}>{`${exceptions.length} 位學員`}</span></div>
+          <div className={styles.panelHeader}><div><h2>{pickLang(lang, '結訓風險與例外', 'Completion risk & exceptions', 'Panganib at eksepsyon sa pagtatapos')}</h2><p>{pickLang(lang, '學習證據未達標（單元完成率未滿 80%、測驗通過單元占全部單元未滿 60%、出席率未滿 80%，或進行中的班完全沒點名）、且 30 天內到期限（有考證日以考證日為準）的學員，依「剩餘完成率 ÷ 剩餘天數」排序，最來不及的在最前面。結訓日已過自動移出清單。證據只警告、不擋結訓；中心可確認放行並留證據快照。', 'Students whose learning evidence is below the bar (unit completion under 80%, quiz-passed units under 60% of all units, attendance under 80%, or no attendance recorded at all in a running class) and whose deadline (exam date when set) is within 30 days, sorted by remaining completion ÷ days left — most at risk first. Students past their class end date leave the list automatically. Evidence only warns and never blocks completion; the center can confirm release with an evidence snapshot.', 'Mga estudyanteng mababa sa pamantayan ang ebidensya ng pag-aaral (wala pang 80% ang natapos na yunit, wala pang 60% ng lahat ng yunit ang pumasa sa quiz, wala pang 80% ang attendance, o walang attendance record sa tumatakbong klase) at ang deadline (petsa ng exam kung mayroon) ay sa loob ng 30 araw, nakaayos ayon sa natitirang porsyento ÷ natitirang araw — pinakananganganib muna. Awtomatikong umaalis sa listahan ang lumampas na sa petsa ng pagtatapos. Babala lamang ang ebidensya; maaaring kumpirmahin ng sentro ang pag-release nang may snapshot ng ebidensya.')}</p></div><span className={styles.rowCount}>{`${exceptions.length} 位學員`}</span></div>
           {exceptions.length ? <HrRecordTable rows={exceptions} rowKey={student => `ex:${student.cls.id}:${student.workerId}`} columns={[
             { label: '學員', as: 'title', cell: student => <strong>{student.name}</strong> },
             { label: '班別', cell: student => student.cls.name },
             { label: '學習進度', cell: student => <>{`${student.percent}%`}<br /><small>{`${student.done} / ${student.total} 個單元`}</small></> },
-            { label: '測驗通過', cell: student => student.evidence.quizPassPercent === null ? pickLang(lang, '尚無測驗', 'No quiz yet', 'Wala pang quiz') : `${student.quiz.passed} / ${student.quiz.taken}（${student.evidence.quizPassPercent}%）` },
+            { label: '測驗通過', cell: student => student.evidence.quizPassPercent === null ? pickLang(lang, '尚無測驗', 'No quiz yet', 'Wala pang quiz') : `${student.quiz.passed} / ${student.total}（${student.evidence.quizPassPercent}%）` },
             { label: '出席率', cell: student => attendanceText(student.attendance) },
-            { label: '結訓倒數', cell: student => <>{whenText(student.risk.daysLeft)}<br /><small>{student.risk.requiredPerDay === Infinity ? pickLang(lang, '已過結訓日', 'Past end date', 'Lumampas na sa petsa ng pagtatapos') : pickLang(lang, `每天至少推進 ${student.risk.requiredPerDay}%`, `Needs ${student.risk.requiredPerDay}%/day`, `Kailangan ng ${student.risk.requiredPerDay}%/araw`)}</small></> },
-            { label: '證據狀態', as: 'badge', cell: student => student.overridden ? <Pill tone="open">{pickLang(lang, '已確認放行', 'Release confirmed', 'Na-confirm ang release')}</Pill> : <Pill tone="warn">{pickLang(lang, '證據未達標', 'Evidence below bar', 'Mababa ang ebidensya')}</Pill> },
+            { label: '期限倒數', cell: student => <>{whenText(student.risk.daysLeft)}<br /><small>{student.risk.basis === 'exam' ? pickLang(lang, `考證日 ${student.risk.deadline}`, `Exam ${student.risk.deadline}`, `Exam ${student.risk.deadline}`) : pickLang(lang, `結訓日 ${student.risk.deadline}`, `Ends ${student.risk.deadline}`, `Tatapos ${student.risk.deadline}`)}{student.risk.requiredPerDay !== Infinity && pickLang(lang, ` · 每天至少推進 ${student.risk.requiredPerDay}%`, ` · needs ${student.risk.requiredPerDay}%/day`, ` · kailangan ng ${student.risk.requiredPerDay}%/araw`)}</small></> },
+            { label: '證據狀態', as: 'badge', cell: student => { const snap = completionOverrides.find(row => Number(row.enrollment_id) === Number(student.enrollmentId))?.evidence_snapshot; return student.overridden ? <><Pill tone="open">{pickLang(lang, '已確認放行', 'Release confirmed', 'Na-confirm ang release')}</Pill>{snap && <><br /><small>{pickLang(lang, `放行快照：單元 ${snap.unitPercent ?? '—'}% · 測驗 ${snap.quizPassPercent ?? '—'}% · 出席 ${snap.attendancePercent ?? '—'}%`, `Snapshot: units ${snap.unitPercent ?? '—'}% · quiz ${snap.quizPassPercent ?? '—'}% · attendance ${snap.attendancePercent ?? '—'}%`, `Snapshot: yunit ${snap.unitPercent ?? '—'}% · quiz ${snap.quizPassPercent ?? '—'}% · attendance ${snap.attendancePercent ?? '—'}%`)}</small></>}</> : <Pill tone="warn">{pickLang(lang, '證據未達標', 'Evidence below bar', 'Mababa ang ebidensya')}</Pill>; } },
           ]} actions={student => student.overridden
             ? <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void cancelOverride(student)}>{pickLang(lang, '取消放行', 'Cancel release', 'Kanselahin ang release')}</button>
             : <button type="button" className={styles.smallButton} disabled={saving} onClick={() => overrideModal(student)}>{pickLang(lang, '確認放行', 'Confirm release', 'Kumpirmahin ang release')}</button>} />
-            : <Empty title={pickLang(lang, '沒有結訓例外', 'No completion exceptions', 'Walang eksepsyon sa pagtatapos')} text={pickLang(lang, '30 天內結訓的學員學習證據都達標。', 'Every student finishing within 30 days meets the learning-evidence bar.', 'Natutugunan ng lahat ng estudyanteng magtatapos sa loob ng 30 araw ang pamantayan ng ebidensya.')} />}
+            : <Empty title={pickLang(lang, '沒有結訓例外', 'No completion exceptions', 'Walang eksepsyon sa pagtatapos')} text={pickLang(lang, '30 天內到期限的學員學習證據都達標。', 'Every student with a deadline within 30 days meets the learning-evidence bar.', 'Natutugunan ng lahat ng estudyanteng may deadline sa loob ng 30 araw ang pamantayan ng ebidensya.')} />}
         </section>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>{pickLang(lang, '一直考不過', 'Repeatedly failing quizzes', 'Paulit-ulit na bumabagsak sa quiz')}</h2><p>{pickLang(lang, '同一個單元測驗作答 2 次以上仍未通過的學員。不及格時系統已自動把該單元詞彙字卡派回複習，並通知中心；請老師留意是否需要輔導。', 'Students who have attempted the same unit quiz at least twice without passing. On each fail the system assigns that unit\'s vocabulary flashcards for review and notifies the center; please check whether tutoring is needed.', 'Mga estudyanteng dalawa o higit pang beses nang sumubok sa parehong unit quiz nang hindi pumapasa. Sa bawat pagbagsak, awtomatikong itinalaga ng system ang vocabulary flashcards ng yunit para i-review at inaabisuhan ang sentro; pakitingnan kung kailangan ng tutoring.')}</p></div><span className={styles.rowCount}>{`${struggling.length} 位學員`}</span></div>
@@ -931,7 +966,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     })()}
 
     {tab === 'batches' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>證照批次</h2><p>{pickLang(lang, '班別辦理證照的批次、學員名單與辦理狀態；已發證只推進名單內未標「未過」的學員並通知取證。舊批次沒有名單時視為全班。刪除班別時，該班別的批次會一併刪除。', 'Certification batches, their student rosters and status. Issuing only certifies roster students not marked "failed" and notifies them. Legacy batches without a roster count as the whole class. Deleting a class also deletes its batches.', 'Mga certification batch, roster ng estudyante at status. Ang pag-issue ay magse-certify lamang sa mga nasa roster na hindi minarkahang "failed" at aabisuhan sila. Ang lumang batch na walang roster ay buong klase. Ang pagtanggal ng klase ay magtatanggal din ng mga batch nito.')}</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
+      <div className={styles.panelHeader}><div><h2>證照批次</h2><p>{pickLang(lang, '班別辦理證照的批次、學員名單與辦理狀態；已發證只推進名單內未標「未過」的學員並通知取證。證書編號以個人取證紀錄為準，批次列唯讀（修改走「更正／退回」）。舊批次沒有名單時視為全班。刪除班別時，該班別的批次會一併刪除。', 'Certification batches, their student rosters and status. Issuing only certifies roster students not marked "failed" and notifies them. Legacy batches without a roster count as the whole class. Deleting a class also deletes its batches.', 'Mga certification batch, roster ng estudyante at status. Ang pag-issue ay magse-certify lamang sa mga nasa roster na hindi minarkahang "failed" at aabisuhan sila. Ang lumang batch na walang roster ay buong klase. Ang pagtanggal ng klase ay magtatanggal din ng mga batch nito.')}</p></div><button className={styles.primaryButton} disabled={!classes.length} onClick={() => batchModal(null)}>新增批次</button></div>
       {batches.length ? <HrRecordTable rows={batches} columns={[
         { label: '班別', cell: row => row.class_name },
         { label: '批次', as: 'title', cell: row => <strong>{row.batch_no}</strong> },
@@ -957,10 +992,11 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
                 <option value="failed">{pickLang(lang, '未過', 'Failed', 'Bumagsak')}</option>
               </select>;
             } },
-            { label: '證書編號', cell: item => {
-              const editKey = `${row.id}:${item.worker_id}`;
-              const value = batchEdits[editKey]?.certificateNo ?? item.certificate_no ?? '';
-              return <input aria-label={`${item.worker_name} 證書編號`} value={value} maxLength={80} onChange={event => setBatchEdits(current => ({ ...current, [editKey]: { ...current[editKey], certificateNo: event.target.value } }))} />;
+            { label: pickLang(lang, '證書編號（個人紀錄）', 'Certificate no. (personal record)', 'Numero ng sertipiko (personal na rekord)'), cell: item => {
+              // 證書編號以個人紀錄為準、批次列唯讀（第二輪第 13 項）；修改走「更正／退回」。
+              const record = certRecordOf(row, item.worker_id);
+              const value = record?.certificate_no || item.certificate_no || '';
+              return value ? <span>{value}</span> : <small>{pickLang(lang, '尚未填寫（在更正／退回填）', 'Not filled yet (edit via Correct / retreat)', 'Hindi pa napunan (i-edit sa Iwasto / bawiin)')}</small>;
             } },
             { label: pickLang(lang, '個人取證紀錄', 'Personal record', 'Personal na rekord'), cell: item => {
               const record = certRecordOf(row, item.worker_id);
@@ -1041,7 +1077,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
               // 結業證書（第 16 項）：已發證顯示編號＋下載；班別已結訓未發證顯示發證按鈕。
               const cert = certificateOf(item.id);
               if (cert) return <><small className={tc.studentMeta}>{pickLang(lang, `結業證書 ${cert.certificate_no}`, `Certificate ${cert.certificate_no}`, `Sertipiko ${cert.certificate_no}`)}</small><button type="button" className={styles.smallButton} onClick={() => void downloadCompletionCertificatePdf(certificatePdfData(cert), lang)}>{pickLang(lang, '下載證書', 'Download certificate', 'I-download ang sertipiko')}</button></>;
-              if (dateText(row.training_end_date) < today()) return <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void issueCertificate(item)}>{pickLang(lang, '發結業證書', 'Issue certificate', 'Mag-isyu ng sertipiko')}</button>;
+              const recordObtained = certificationRecords.some(record => Number(record.worker_id) === Number(item.worker_id) && record.status === 'obtained' && Number(record.class_id) === Number(row.id));
+              if (dateText(row.training_end_date) < today() || recordObtained) return <button type="button" className={styles.smallButton} disabled={saving} onClick={() => void issueCertificate(item)}>{pickLang(lang, '發結業證書', 'Issue certificate', 'Mag-isyu ng sertipiko')}</button>;
               return null;
             })()}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => remove('enrollment', item.id, `${item.worker_name}的報名`)}>取消</button></span>
           </div>)}</div></> : '—'; } },
@@ -1093,7 +1130,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
                   <small>{`${student.percent}%`}</small>
                 </div><small>{`${student.done} / ${student.total} 個單元`}</small></> },
             { label: '學習時數', cell: student => `${student.hoursDone} / ${student.hoursTotal} 小時` },
-            { label: '通過測驗', cell: student => `${student.quiz.passed} / ${student.quiz.taken} 個單元` },
+            { label: '通過測驗', cell: student => `${student.quiz.passed} / ${student.total} 個單元` },
             { label: '測驗平均', cell: student => student.quiz.average === null ? '—' : `${student.quiz.average}%` },
             { label: '最近一次測驗', cell: student => student.quizLast ? <>{`${student.quizLast.percent}%`}{student.strugglingUnits.length ? <> <Pill tone="warn">一直考不過</Pill></> : null}<br /><small>{dayText(student.quizLast.at)}</small></> : '—' },
             { label: '出席率', cell: student => attendanceText(student.attendance) },

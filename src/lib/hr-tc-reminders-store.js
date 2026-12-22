@@ -4,6 +4,8 @@
 //   ・開課前 3 天與 1 天 → 提醒該班學員與訓練中心
 //   ・結訓（依既有 deriveTrainingStatus 推導：報名班別結訓日都已過、尚未取證）
 //     → 通知學員與中心；只掃最近 14 天結訓者，避免上線時通知歷史學員
+//   ・例外高風險（第二輪第 12 項）：證據未達標、期限（考證日優先）30 天內且風險 high，
+//     未放行者 → 通知菲律賓仲介（雇主摘要），7 天冷卻防重複（agency alert log 節流）
 // 防重複：hr_tc_reminder_log 以 (kind, ref, phase, on_date) 先 claim 再發送；
 // 一個人都沒送達就刪掉 claim，下次排程再試（與既有提醒機制一致）。
 import { query } from '@/lib/db';
@@ -11,8 +13,8 @@ import { taipeiToday } from '@/lib/hr-expiry-reminders';
 import { inReminderWindow } from '@/lib/hr-schedule-reminders';
 import { migrateOnce } from './migrate-once.js';
 import { daysBetween, teacherCertExpiryMessage, teacherCertReminderPhase } from '@/lib/hr-tc-teacher-cert';
-import { deriveTrainingStatus } from '@/lib/hr-training-auto-status';
-import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted } from '@/lib/hr-member-notices';
+import { deriveTrainingStatus, learningEvidence, completionRisk } from '@/lib/hr-training-auto-status';
+import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingCompleted, notifyTcAgencyAlert } from '@/lib/hr-member-notices';
 
 export const CLASS_SOON_DAYS = [3, 1];
 export const COMPLETED_WINDOW_DAYS = 14;
@@ -137,6 +139,58 @@ async function completedReminders(run, today, deps) {
   return sent;
 }
 
+
+// 例外高風險掃描：每筆報名聚合證據（單元／測驗／出席），與畫面例外清單同一套口徑
+// （測驗分母全部單元、進行中班沒點名警告、考證日為風險期限、結訓後不再列）。
+async function highRiskReminders(run, today, deps) {
+  let rows;
+  try {
+    rows = await run(`SELECT e.id AS enrollment_id, e.worker_id, w.name AS worker_name,
+        cl.name AS class_name,
+        to_char(cl.training_end_date,'YYYY-MM-DD') AS end_on,
+        to_char(cl.exam_date,'YYYY-MM-DD') AS exam_on,
+        (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS total_units,
+        (SELECT COUNT(DISTINCT p.unit_id)::int FROM hr_tc_unit_progress p
+          JOIN hr_tc_course_units u ON u.id=p.unit_id
+          WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id) AS done_units,
+        (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q
+          JOIN hr_tc_course_units u ON u.id=q.unit_id
+          WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id) AS quiz_taken_units,
+        (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q
+          JOIN hr_tc_course_units u ON u.id=q.unit_id
+          WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
+        (SELECT COUNT(*)::int FROM hr_tc_attendance a
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status<>'leave') AS attendance_sessions,
+        (SELECT COUNT(*)::int FROM hr_tc_attendance a
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id AND a.status IN ('present','late')) AS attendance_attended,
+        (SELECT COUNT(DISTINCT a.session_date)::int FROM hr_tc_attendance a
+          WHERE a.class_id=cl.id AND a.worker_id=e.worker_id) AS attendance_days,
+        EXISTS(SELECT 1 FROM hr_tc_completion_overrides o WHERE o.enrollment_id=e.id) AS overridden
+      FROM hr_tc_enrollments e
+      JOIN hr_tc_classes cl ON cl.id=e.class_id
+      JOIN hr_workers w ON w.id=e.worker_id
+      WHERE cl.training_start_date <= $1::date AND cl.training_end_date >= $1::date
+        AND COALESCE(cl.exam_date, cl.training_end_date) <= $1::date + 30
+        AND COALESCE(cl.exam_date, cl.training_end_date) >= $1::date`, [today]);
+  } catch { return 0; } // 訓練中心資料表還沒建立
+  let sent = 0;
+  for (const row of rows || []) {
+    if (row.overridden) continue; // 已確認放行，不再催仲介
+    const evidence = learningEvidence({ ...row, attendanceExpected: true });
+    if (evidence.met) continue;
+    const percent = row.total_units ? Math.round((row.done_units / row.total_units) * 100) : 100;
+    const risk = completionRisk({ percent, endDate: row.end_on, examDate: row.exam_on, today });
+    if (risk.level !== 'high' && risk.level !== 'overdue') continue;
+    if (risk.daysLeft === null || risk.daysLeft < 0 || risk.daysLeft > 30) continue;
+    sent += await notifyTcAgencyAlert({
+      kind: 'high_risk', ref: `enrollment:${row.enrollment_id}`, workerId: row.worker_id,
+      className: row.class_name, cooldownDays: 7,
+      detail: `${risk.basis === 'exam' ? '考證日' : '結訓日'} ${risk.deadline}（剩 ${risk.daysLeft} 天）`,
+    }, deps).catch(error => { console.error('hr_tc_high_risk_alert_failed', error?.message || 'Error'); return 0; });
+  }
+  return sent;
+}
+
 /**
  * 跑一次訓練中心定時提醒。deps（測試用）：run、notify 類 deps（inbox/webPush/mail）、now、ignoreWindow。
  * 只在台北時間 7:00–20:00 發送（與行程提醒同一時間窗）。
@@ -152,5 +206,6 @@ export async function sendTcReminders(deps = {}) {
   sent += await teacherCertReminders(run, today, noticeDeps);
   sent += await classSoonReminders(run, today, noticeDeps);
   sent += await completedReminders(run, today, noticeDeps);
+  sent += await highRiskReminders(run, today, noticeDeps);
   return { sent };
 }

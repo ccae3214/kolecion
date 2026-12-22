@@ -92,12 +92,32 @@ export function deriveClassIssueDate({ plannedDate = '', records = [] } = {}) {
   return { date: planned, source: planned ? 'planned' : '' };
 }
 
+// 同一張證照的其他來源紀錄（第二輪第 13 項「撤銷單一操作」）：同一位學員、
+// 案件證照名稱相同（非空）或證照名稱相同（非空）視為同一張證照的多筆來源
+// （batch／cav／case／manual 互相掩蓋的問題）。更正入口用它顯示「還有 N 筆來源撐著」，
+// 並提供同證照全部一起退，避免操作者以為退了、實際仍被其他來源撐住 certified。
+export function sameCertificationRecords(records, record) {
+  if (!record) return [];
+  const caseName = String(record.case_certification_name || '').trim();
+  const certName = String(record.certification_name || '').trim();
+  return (records || []).filter(row => Number(row.worker_id) === Number(record.worker_id)
+    && Number(row.id) !== Number(record.id)
+    && ((caseName && String(row.case_certification_name || '').trim() === caseName)
+      || (certName && String(row.certification_name || '').trim() === certName)));
+}
+// 還撐著「已取得」的其他來源（obtained）；退掉這一筆後若仍有，狀態不會退。
+export function obtainedSupporters(records, record) {
+  return sameCertificationRecords(records, record).filter(row => row.status === 'obtained');
+}
+
 const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
 const queryOf = runner => (typeof runner === 'function' ? runner : (sql, params) => runner.query(sql, params));
 
 // 寫入／更新一筆個人紀錄（以 source_key 冪等）。
 // 更正過的紀錄（corrected_at 不為空）不被證據同步覆寫狀態與證書編號，
 // 只補空白欄位；force=true 是更正本身或手動來源寫入，才允許覆寫並清除／設定更正標記由呼叫端決定。
+// 證書編號以個人紀錄為準（第二輪第 13 項）：個人紀錄已有編號時，批次列同步不得覆寫回去，
+// 批次列改唯讀顯示；只有個人紀錄還沒有編號時才由證據來源補入。
 export async function upsertCertificationRecord(runner, record) {
   const query = queryOf(runner);
   const {
@@ -121,8 +141,10 @@ export async function upsertCertificationRecord(runner, record) {
        certification_name = CASE WHEN EXCLUDED.certification_name <> '' THEN EXCLUDED.certification_name ELSE hr_tc_certification_records.certification_name END,
        case_certification_name = CASE WHEN EXCLUDED.case_certification_name <> '' THEN EXCLUDED.case_certification_name ELSE hr_tc_certification_records.case_certification_name END,
        status = CASE WHEN $12 OR hr_tc_certification_records.corrected_at IS NULL THEN EXCLUDED.status ELSE hr_tc_certification_records.status END,
-       certificate_no = CASE WHEN $12 OR hr_tc_certification_records.corrected_at IS NULL
+       certificate_no = CASE WHEN $12
          THEN CASE WHEN EXCLUDED.certificate_no <> '' THEN EXCLUDED.certificate_no ELSE hr_tc_certification_records.certificate_no END
+         WHEN hr_tc_certification_records.certificate_no <> '' THEN hr_tc_certification_records.certificate_no
+         WHEN hr_tc_certification_records.corrected_at IS NULL THEN EXCLUDED.certificate_no
          ELSE hr_tc_certification_records.certificate_no END,
        issued_date = CASE WHEN $12 OR hr_tc_certification_records.corrected_at IS NULL
          THEN COALESCE(EXCLUDED.issued_date, hr_tc_certification_records.issued_date)

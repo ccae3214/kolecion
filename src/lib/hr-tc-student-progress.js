@@ -22,7 +22,9 @@ export function learningStatus({ total, done, quiz, hasActivity = false }) {
 // progress：{ worker_id, unit_id, completed_at }；quizzes：每位工人每個單元一列的彙總
 // { worker_id, unit_id, attempts, best_percent, passed, last_percent, last_correct, last_total, last_at }。
 // attendance（第 16 項）：每位學員在每個班別一列的出席彙總
-// { class_id, worker_id, present, absent, late, leave }；沒給或沒紀錄＝出席率 null、不警告。
+// { class_id, worker_id, present, absent, late, leave, days }（days＝點名覆蓋天數）；
+// 進行中的新班（已開課未結訓）完全沒點名會列 attendance_none 警告（第二輪第 11 項），
+// 已結訓舊班沒紀錄維持不警告。
 export function buildStudentProgress({ classes = [], enrollments = [], units = [], progress = [], quizzes = [], flashcards = [], activity = [], attendance = [], now = new Date() } = {}) {
   const attendanceOf = new Map((attendance || []).map(row => [`${Number(row.class_id)}:${Number(row.worker_id)}`, attendanceSummary(row)]));
   const unitsByCourse = new Map();
@@ -91,6 +93,10 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
       const inactive = isLagging({ total: progressStat.total, done: progressStat.done, lastActivity }, now);
       const laggingBucket = !inactive ? null : !paid ? 'unpaid' : !classStarted ? 'class_not_started' : 'lagging';
       const attendanceStat = attendanceOf.get(`${Number(cls.id)}:${Number(item.worker_id)}`) || attendanceSummary();
+      const endDate = cls.training_end_date instanceof Date ? taipeiDate(cls.training_end_date) : cls.training_end_date ? String(cls.training_end_date).slice(0, 10) : '';
+      const examDate = cls.exam_date instanceof Date ? taipeiDate(cls.exam_date) : cls.exam_date ? String(cls.exam_date).slice(0, 10) : '';
+      // 進行中的班（已開課、未結訓）應該已經開始點名；完全沒紀錄列警告，不讓「不點名」變成沒事。
+      const attendanceExpected = classStarted && Boolean(endDate) && endDate >= taipeiDate(now);
       return {
         enrollmentId: item.id, workerId: item.worker_id, name: item.worker_name, units: rows, ...progressStat, quiz,
         quizLast, strugglingUnits,
@@ -101,8 +107,10 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
           totalUnits: progressStat.total, doneUnits: progressStat.done,
           quizTakenUnits: quiz.taken, quizPassedUnits: quiz.passed,
           attendanceSessions: attendanceStat.sessions, attendanceAttended: attendanceStat.attended,
+          attendanceDays: attendanceStat.days, attendanceExpected,
         }),
-        risk: completionRisk({ percent: progressStat.percent, endDate: cls.training_end_date, today: taipeiToday(now) }),
+        // 風險基準納入考證日（第二輪第 12 項）：有考證日以考證日為期限。
+        risk: completionRisk({ percent: progressStat.percent, endDate, examDate, today: taipeiToday(now) }),
         flashcards: { known: flash?.known || 0, due: flash?.due || 0 },
         streak: learningStreak(activityOf.get(Number(item.worker_id)) || []),
         lastActivity,
@@ -117,15 +125,22 @@ export function buildStudentProgress({ classes = [], enrollments = [], units = [
   });
 }
 
-// 結訓例外清單：證據未達標、且已結訓（結訓日已過）或 30 天內結訓的學員，
+// 結訓例外清單：證據未達標、且 30 天內到期限（考證日或結訓日）的學員，
 // 依「每天至少要推進的完成率」由大到小排序（最來不及的在最前）。
-// overrides：已確認放行的 enrollmentId 集合（Set 或陣列），放行者仍列出但標記 overridden，中心看得到紀錄。
-export function completionExceptions(groups = [], { overrides = [], withinDays = 30 } = {}) {
+// 第二輪第 11 項：結訓日已過自動移出（例外清單不再永久累積已結訓者，變成噪音）；
+// 放行紀錄與證據快照仍保留在資料庫可查。overrides：已確認放行的 enrollmentId 集合
+// （Set 或陣列），放行者仍列出但標記 overridden，中心看得到紀錄。
+export function completionExceptions(groups = [], { overrides = [], withinDays = 30, today = taipeiToday() } = {}) {
   const released = new Set([...overrides].map(Number));
+  const classEnd = cls => {
+    const raw = cls?.training_end_date;
+    return raw instanceof Date ? taipeiDate(raw) : raw ? String(raw).slice(0, 10) : '';
+  };
   return (groups || [])
+    .filter(group => { const end = classEnd(group.cls); return !end || end >= today; })
     .flatMap(group => group.students
       .filter(student => student.evidence && !student.evidence.met
-        && student.risk && student.risk.daysLeft !== null && student.risk.daysLeft <= withinDays)
+        && student.risk && student.risk.daysLeft !== null && student.risk.daysLeft >= 0 && student.risk.daysLeft <= withinDays)
       .map(student => ({ ...student, cls: group.cls, overridden: released.has(Number(student.enrollmentId)) })))
     .sort((a, b) => (b.risk.requiredPerDay ?? -1) - (a.risk.requiredPerDay ?? -1));
 }

@@ -301,6 +301,17 @@ export function ensureTrainingCenterSchema() {
       confirmed_by TEXT NOT NULL DEFAULT '',
       confirmed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+    // 放行證據快照（第二輪第 11 項）：放行當下的證據數字（單元／測驗／出席率、點名天數、
+    // 未達標原因）存下來，事後可稽核「放行了什麼」；舊紀錄為 NULL（放行時還沒有快照）。
+    await pool.query('ALTER TABLE hr_tc_completion_overrides ADD COLUMN IF NOT EXISTS evidence_snapshot JSONB');
+    // 延誤／撤銷通知仲介的防重複節流紀錄（第二輪第 12 項）：(kind, ref) 一列，
+    // 同一事件只通知一次、高風險類以 last_sent_at 冷卻（見 hr-member-notices）。
+    await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_agency_alert_log (
+      kind TEXT NOT NULL,
+      ref TEXT NOT NULL,
+      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(kind, ref)
+    )`);
     // 出席記錄（第 16 項）：老師／中心人員逐日點名，一位學員在一個班別一天一列。
     // 以 class_id＋worker_id 記錄（不綁 enrollment，取消報名後出席紀錄仍保留供查核）；
     // recorded_by_member_id 是點名者會員（管理者代入時為管理者會員或 NULL），recorded_by 存顯示名稱留痕。

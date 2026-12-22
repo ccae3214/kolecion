@@ -179,6 +179,58 @@ const COPY = {
       tl: ({ className, startOn, days, count }) => `⏰ Magsisimula na ang klase\nMagsisimula sa ${startOn} ang klaseng "${className}" (sa loob ng ${days} araw) na may ${count} estudyanteng naka-enroll. Pakikumpirma ang guro, mga materyales, at mga hindi pa bayad na estudyante.`,
     },
   },
+  // ---- 延誤／撤銷通知菲律賓仲介（第二輪第 12 項）：ph 版給菲律賓仲介（完整），
+  // employer 版給雇主（摘要，不含內部細節）。detail 是已組好的補充行（日期／原因等）。
+  tcAgency: {
+    class_delayed: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 結訓日延後\n工作者「${who}」的訓練班「${className}」結訓日已延後。${detail ? `\n${detail}` : ''}\n請留意後續考證與來台程序時程，必要時與訓練中心確認。`,
+        en: ({ who, className, detail }) => `⚠️ Training end date postponed\nThe training end date of worker "${who}"'s class "${className}" has been postponed.${detail ? `\n${detail}` : ''}\nPlease watch the exam and arrival schedule, and confirm with the training center if needed.`,
+        tl: ({ who, className, detail }) => `⚠️ Naantala ang petsa ng pagtatapos ng training\nNaantala ang petsa ng pagtatapos ng klase na "${className}" ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nAbangan ang iskedyul ng exam at pagdating, at kumpirmahin sa training center kung kailangan.`,
+      },
+      employer: {
+        zh: ({ who, detail }) => `ℹ️ 訓練時程更新\n工作者「${who}」的訓練結訓日已延後。${detail ? `\n${detail}` : ''}\n仲介會再通知後續時程。`,
+        en: ({ who, detail }) => `ℹ️ Training schedule update\nWorker "${who}"'s training end date has been postponed.${detail ? `\n${detail}` : ''}\nYour agency will update you on the revised schedule.`,
+        tl: ({ who, detail }) => `ℹ️ Update sa iskedyul ng training\nNaantala ang petsa ng pagtatapos ng training ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nIa-update ka ng iyong ahensya sa bagong iskedyul.`,
+      },
+    },
+    high_risk: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 結訓高風險\n工作者「${who}」在「${className}」班的學習證據未達標且接近期限，可能來不及結訓／考證。${detail ? `\n${detail}` : ''}\n請協助督促學員，並與訓練中心確認是否需要輔導。`,
+        en: ({ who, className, detail }) => `⚠️ High completion risk\nWorker "${who}" in the "${className}" class is below the learning-evidence bar and close to the deadline, and may not finish or sit the exam in time.${detail ? `\n${detail}` : ''}\nPlease help follow up with the student and confirm with the training center whether tutoring is needed.`,
+        tl: ({ who, className, detail }) => `⚠️ Mataas na panganib sa pagtatapos\nAng manggagawang "${who}" sa klaseng "${className}" ay mababa sa pamantayan ng ebidensya ng pag-aaral at malapit na sa deadline, at maaaring hindi matapos o makapag-exam sa oras.${detail ? `\n${detail}` : ''}\nTulungan sanang i-follow up ang estudyante at kumpirmahin sa training center kung kailangan ng tutoring.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 訓練進度提醒\n工作者「${who}」的訓練進度有延誤風險，仲介與訓練中心已在跟進。`,
+        en: ({ who }) => `ℹ️ Training progress notice\nWorker "${who}"'s training progress is at risk of delay; the agency and training center are following up.`,
+        tl: ({ who }) => `ℹ️ Abiso sa progreso ng training\nMay panganib ng pagkaantala ang progreso ng training ng manggagawang "${who}"; fina-follow up na ito ng ahensya at training center.`,
+      },
+    },
+    cert_revoked: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 取證已撤銷／退回\n工作者「${who}」的取證紀錄已更正退回${className ? `（${className}）` : ''}，目前不算已取得證照。${detail ? `\n${detail}` : ''}\n請暫停依「已取證」推進後續程序，並與訓練中心確認。`,
+        en: ({ who, className, detail }) => `⚠️ Certification revoked / retreated\nWorker "${who}"'s certification record has been corrected and retreated${className ? ` (${className})` : ''}; they are no longer counted as certified.${detail ? `\n${detail}` : ''}\nPlease pause steps that assume certification and confirm with the training center.`,
+        tl: ({ who, className, detail }) => `⚠️ Binawi / ibinalik ang sertipikasyon\nNaiwasto at ibinalik ang rekord ng sertipikasyon ng manggagawang "${who}"${className ? ` (${className})` : ''}; hindi na siya binibilang na certified.${detail ? `\n${detail}` : ''}\nI-pause muna ang mga hakbang na umaasa sa sertipikasyon at kumpirmahin sa training center.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 取證狀態更新\n工作者「${who}」的取證狀態已更正，目前不算已取得證照。仲介會再通知後續安排。`,
+        en: ({ who }) => `ℹ️ Certification status update\nWorker "${who}"'s certification status has been corrected and they are not currently counted as certified. Your agency will update you on next steps.`,
+        tl: ({ who }) => `ℹ️ Update sa status ng sertipikasyon\nNaiwasto ang status ng sertipikasyon ng manggagawang "${who}" at hindi siya binibilang na certified sa ngayon. Ia-update ka ng iyong ahensya sa susunod na hakbang.`,
+      },
+    },
+    stage_retreat: {
+      ph: {
+        zh: ({ who, detail }) => `⚠️ 案件階段退回\n工作者「${who}」的案件階段已退回。${detail ? `\n${detail}` : ''}\n請確認退回原因並重新推進缺少的步驟。`,
+        en: ({ who, detail }) => `⚠️ Case stage retreated\nWorker "${who}"'s case stage has moved back.${detail ? `\n${detail}` : ''}\nPlease confirm the reason and redo the missing steps.`,
+        tl: ({ who, detail }) => `⚠️ Bumalik ang yugto ng kaso\nBumalik ang yugto ng kaso ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nPakikumpirma ang dahilan at ulitin ang mga kulang na hakbang.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 案件進度更新\n工作者「${who}」的申辦進度已退回前一階段，仲介會再通知後續時程。`,
+        en: ({ who }) => `ℹ️ Case progress update\nWorker "${who}"'s application progress has moved back a stage. Your agency will update you on the revised schedule.`,
+        tl: ({ who }) => `ℹ️ Update sa progreso ng kaso\nBumalik ng isang yugto ang progreso ng aplikasyon ng manggagawang "${who}". Ia-update ka ng iyong ahensya sa bagong iskedyul.`,
+      },
+    },
+  },
   // ---- 帳號 ----
   accountDisabled: {
     zh: '⚠️ 你的帳號已被管理員停用，暫時無法使用系統。如有疑問，請聯絡你的仲介或管理員。',
@@ -559,6 +611,97 @@ export function queueStageMilestoneNotice({ caseId, fromStage, toStage }, opts =
         if (result === null && index + 1 < delays.length) attempt(index + 1);
       } catch (error) {
         console.error('hr_stage_notice_failed', String(error?.message || error).slice(0, 120));
+      }
+    }, delays[index]);
+    timer.unref?.();
+  };
+  attempt(0);
+  return true;
+}
+
+
+// ---------------------------------------------------------------------------
+// 延誤／撤銷通知菲律賓仲介（第二輪第 12 項）：結訓日延後、例外高風險、取證撤銷、
+// 階段退回 → 菲律賓仲介收完整版、雇主收摘要版。防重複節流：hr_tc_agency_alert_log
+// 以 (kind, ref) 記錄上次送出；同一事件 ref 只送一次，高風險類 ref 固定（enrollment）
+// 以 cooldownDays 冷卻。送達 0 人不寫紀錄，下次還能再試（與提醒機制一致）。
+export const TC_AGENCY_ALERT_KINDS = ['class_delayed', 'high_risk', 'cert_revoked', 'stage_retreat'];
+export function agencyAlertShouldSend(lastSentAt, now = new Date(), cooldownDays = 7) {
+  if (!lastSentAt) return true;
+  const last = Date.parse(lastSentAt);
+  if (Number.isNaN(last)) return true;
+  return now.getTime() - last >= cooldownDays * 86400000;
+}
+let agencyAlertTableReady = null;
+function ensureAgencyAlertTable(run) {
+  agencyAlertTableReady ??= run(`CREATE TABLE IF NOT EXISTS hr_tc_agency_alert_log (
+    kind TEXT NOT NULL, ref TEXT NOT NULL,
+    last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(kind, ref))`)
+    .catch(error => { agencyAlertTableReady = null; throw error; });
+  return agencyAlertTableReady;
+}
+// workerIds 可多位（結訓日延後是整班）：逐位查所屬菲律賓仲介與案件雇主，
+// 同一位仲介／雇主會員在同一次呼叫只收一則（sendEach seen 去重，先到先得）。
+export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId = null, className = '', detail = '', cooldownDays = 7 }, deps = {}) {
+  if (!TC_AGENCY_ALERT_KINDS.includes(kind) || !ref) return 0;
+  const run = deps.run || query;
+  const ids = [...new Set([...(workerIds || []), workerId].map(Number).filter(Boolean))];
+  if (!ids.length) return 0;
+  await ensureAgencyAlertTable(run);
+  const logged = (await run('SELECT last_sent_at FROM hr_tc_agency_alert_log WHERE kind=$1 AND ref=$2', [kind, String(ref)]))?.[0];
+  if (!agencyAlertShouldSend(logged?.last_sent_at, deps.now || new Date(), cooldownDays)) return 0;
+  const workers = await run(`SELECT w.id, w.name, w.agency_id,
+      (SELECT c.employer_id FROM hr_cases c WHERE c.worker_id=w.id AND c.status<>'closed' ORDER BY c.id DESC LIMIT 1) AS employer_id,
+      (SELECT e.name FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id
+        WHERE c.worker_id=w.id AND c.status<>'closed' ORDER BY c.id DESC LIMIT 1) AS employer_name
+    FROM hr_workers w WHERE w.id = ANY($1::bigint[])`, [ids]);
+  const seen = new Set();
+  let sent = 0;
+  for (const worker of workers || []) {
+    const ph = worker.agency_id
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.agency_id]) || [])
+        .map(m => ({ ...m, audience: 'ph' })) : [];
+    const employer = worker.employer_id
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE employer_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.employer_id]) || [])
+        .map(m => ({ ...m, audience: 'employer' })) : [];
+    const copy = COPY.tcAgency[kind];
+    sent += await sendEach([...ph, ...employer],
+      (language, r) => (copy[r.audience] || copy.ph)[language]({
+        who: short(worker.name, 80), className: short(className, 80), detail: short(detail, 300),
+      }), deps, seen, { tag: `hr-tc-agency-${kind}` });
+  }
+  if (sent > 0) {
+    await run(`INSERT INTO hr_tc_agency_alert_log(kind, ref, last_sent_at) VALUES($1,$2,NOW())
+      ON CONFLICT(kind, ref) DO UPDATE SET last_sent_at=NOW()`, [kind, String(ref)]);
+  }
+  return sent;
+}
+
+/** 階段退回：確認資料庫階段已是 toStage（交易完成）才通知仲介＋雇主摘要。 */
+export async function notifyStageRetreat({ caseId, fromStage, toStage }, deps = {}) {
+  const run = deps.run || query;
+  const c = (await run(`SELECT c.stage, c.worker_id, w.name AS worker_name
+    FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [caseId]))?.[0];
+  if (!c) return 0;
+  if (c.stage !== toStage) return null; // 交易尚未完成，稍後再試
+  return notifyTcAgencyAlert({
+    kind: 'stage_retreat', ref: `case:${caseId}:${fromStage}>${toStage}`,
+    workerId: c.worker_id, cooldownDays: 7,
+  }, deps);
+}
+
+export function queueStageRetreatNotice({ caseId, fromStage, toStage }, opts = {}) {
+  if (process.env.NODE_ENV === 'test' && !opts.force) return false;
+  const from = STAGE_ORDER.indexOf(fromStage), to = STAGE_ORDER.indexOf(toStage);
+  if (from < 0 || to < 0 || to >= from) return false;
+  const delays = opts.delays || [3000, 12000];
+  const attempt = (index) => {
+    const timer = setTimeout(async () => {
+      try {
+        const result = await notifyStageRetreat({ caseId, fromStage, toStage }, opts.deps || {});
+        if (result === null && index + 1 < delays.length) attempt(index + 1);
+      } catch (error) {
+        console.error('hr_stage_retreat_notice_failed', String(error?.message || error).slice(0, 120));
       }
     }, delays[index]);
     timer.unref?.();

@@ -1,5 +1,16 @@
 .adminAgencyWorkspace{max-width:1100px;margin:0 auto}
 .content{display:grid;gap:20px}
+/* 代入版是嵌在管理頁內容裡，不是獨立頁面：拿掉 hr-member-shell 的整頁留白與背景，
+   頁首壓成一列（機構名＋選擇下拉），不再疊一張大標題卡。 */
+:global(html body .hr-member-shell).adminAgencyWorkspace{padding:0;background:none;min-height:0}
+:global(html body .hr-member-shell .hr-member-header).adminAgencyWorkspace .agencyHeader{position:static;min-height:0;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line,#e1e9e4);border-radius:14px;background:#fff;box-shadow:none;flex-wrap:wrap}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-avatar){display:none}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-header-main) span{display:none}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-header-main) p{display:none}
+.adminAgencyWorkspace .agencyHeader h1{margin:0;font-size:16px;color:var(--ink,#14231d)}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-header-actions){flex:1;justify-content:flex-end;min-width:min(320px,100%)}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-header-actions) label{color:var(--ink-2,#425449)!important;width:100%;justify-content:flex-end}
+.adminAgencyWorkspace .agencyHeader :global(.hr-member-header-actions) select{flex:1;min-width:0;border-color:var(--line,#dce6df)!important;background:#fff}
 .workspace{max-width:1100px;margin:0 auto;display:grid;gap:20px}
 .pickerHeader{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line-soft,#edf2ee);margin-bottom:20px}
 .pickerTitle{display:grid;gap:4px}
@@ -13,7 +24,8 @@
 .stats{display:flex;flex-wrap:wrap;gap:10px 24px;font-size:13.5px;font-weight:600;color:var(--ink-2,#425449)}
 .empty{margin:0;padding:24px;border:1px solid var(--line-soft,#edf2ee);border-radius:20px;background:#fff;color:var(--ink-3,#72837a);font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(15,45,33,.05)}
 
-/* 管理者版的台灣／菲律賓仲介工作區：工作菜單固定在頁面最底下，手機版再往上堆在系統管理員底部選單上方。 */
+/* 管理者版的台灣／菲律賓仲介工作區分頁列：桌機 sticky 在內容上方；手機版也置頂 sticky，
+   不再固定底部跟系統管理員底部選單疊成兩排。 */
 :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
   position: fixed;
   top: auto;
@@ -94,41 +106,50 @@
 
 /* 固定菜單會蓋住內容，補足管理頁的下方留白。 */
 :global(html body main > div):has(.adminAgencyWorkspace) {
-  padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 720px) {
+  /* 分頁列移到內容上方（DOM 在最底下，用 flex order 排到頁首之後、內容之前），
+     sticky 黏在管理頁頂欄（60px）下方；底部只剩系統管理員一排導航。 */
+  .adminAgencyWorkspace{display:flex;flex-direction:column;gap:12px}
+  .adminAgencyWorkspace > section{order:2}
+  .adminAgencyWorkspace > p{order:3}
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs {
-    right: env(safe-area-inset-right, 0px);
-    left: env(safe-area-inset-left, 0px);
-    /* 系統管理員底部選單約 62px；再往上堆一層，視覺上就在它上方。 */
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-    padding: 5px max(8px, env(safe-area-inset-right, 0px)) 5px max(8px, env(safe-area-inset-left, 0px));
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 3px 12px rgba(15, 45, 33, .06);
+    order:1;
+    position:sticky;
+    top:calc(60px + env(safe-area-inset-top, 0px));
+    right:auto;
+    bottom:auto;
+    left:auto;
+    z-index:8;
+    width:100%;
+    margin:0;
+    padding:5px;
+    border:1px solid var(--line,#e1e9e4);
+    border-radius:14px;
+    background:rgba(255,255,255,.96);
+    box-shadow:0 6px 18px rgba(15,45,33,.08);
   }
-
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button {
-    /* 平分寬度、不設 min-width：主導航 4 項（含「更多」）在 360px 窄螢幕全部排得下，不被切掉 */
-    flex: 1 1 0;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-    min-height: 50px;
-    padding: 6px 2px;
-    font-size: 11.5px;
-    line-height: 1.2;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    flex:1 1 0;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+    min-height:50px;
+    padding:6px 2px;
+    font-size:11.5px;
+    line-height:1.2;
+    white-space:normal;
+    overflow-wrap:anywhere;
   }
-
   :global(html body .hr-member-shell nav.workspace-tabs.hr-admin-agency-tabs).adminAgencyTabs button svg {
-    width: 20px;
-    height: 20px;
+    width:20px;
+    height:20px;
   }
-
+  .adminAgencyWorkspace .agencyHeader{margin-bottom:0}
   :global(html body main > div):has(.adminAgencyWorkspace) {
-    padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+    padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));
   }
 }
 

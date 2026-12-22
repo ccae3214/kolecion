@@ -1,24 +1,42 @@
-.card{box-sizing:border-box;max-width:1100px;margin:0 auto 20px;padding:20px 24px;background:linear-gradient(110deg,#eef8f3,#fff);border:1px solid #dce7e1;border-radius:16px;color:#1b2b26;overflow-wrap:anywhere}
-.heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
-.heading h2{font-size:23px;font-weight:750;margin:0}
-.stats{color:#65746c;font-size:13px}
-.empty{display:grid;gap:4px;margin:14px 0 4px;color:#52675b;line-height:1.7}
+/* 「今天要處理」清單（成員端與管理員代入版共用）。
+   注意選擇器權重：這張卡片在 .hr-member-card 裡，PortalStyles 有一條通用的
+   「.hr-member-shell .hr-member-card button」綠底白字主按鈕規則（2 class + 1 元素），
+   單一 class 的 .row 蓋不過它，整列會變深綠磚塊（2026-12-22 使用者截圖）。
+   所以這裡的按鈕選擇器都寫到 3 個 class 以上，確保白底列樣式勝出。 */
+.card{box-sizing:border-box;max-width:1100px;margin:0 auto 20px;padding:18px 20px;background:#fff;border:1px solid #dce7e1;border-radius:16px;color:#1b2b26;overflow-wrap:anywhere}
+.heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.heading h2{font-size:19px;font-weight:800;margin:0}
+.stats{color:#65746c;font-size:12.5px}
+.empty{display:grid;gap:4px;margin:12px 0 4px;color:#52675b;line-height:1.7}
 .empty b{color:#176b54}
-.list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
-.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid #dce7e1;border-radius:12px;background:#fff;font:inherit;text-align:left;cursor:pointer;min-height:52px}
-.row:hover{border-color:#b9d2c5;background:#f7fcf9}
-.tag{flex-shrink:0;padding:2px 10px;border-radius:999px;background:#e4f3ec;color:#176b54;font-size:12px;font-weight:800}
+.list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.card .list li .row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid #dce7e1;border-left:4px solid #b9d2c5;border-radius:12px;background:#fff;color:#1b2b26;font:inherit;text-align:left;cursor:pointer;min-height:52px;box-shadow:none}
+.card .list li .row:hover{border-color:#b9d2c5;border-left-color:#2f9d7c;background:#f7fcf9;transform:none;filter:none;box-shadow:none}
+.card .list li .row:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(31,131,102,.24)}
+.card .list li .row-missing{border-left-color:#e5736b}
+.card .list li .row-stalled,.card .list li .row-expiry{border-left-color:#e8a33d}
+.card .list li .row-chat{border-left-color:#6b93e5}
+.card .list li .row-next,.card .list li .row-review{border-left-color:#2f9d7c}
+.tags{display:flex;flex-wrap:wrap;gap:4px;flex-shrink:0}
+.tag{flex-shrink:0;padding:2px 9px;border-radius:999px;background:#e4f3ec;color:#176b54;font-size:12px;font-weight:800;line-height:1.5}
 .tag-stalled,.tag-expiry{background:#fff1e0;color:#9a5b00}
 .tag-missing{background:#fdecec;color:#b42318}
 .tag-chat{background:#e3ecfd;color:#1d4ed8}
 .text{display:grid;gap:2px;flex:1;min-width:0}
-.text strong{font-size:15px}
-.text small{color:#65746c;font-size:13px;line-height:1.55}
-.go{flex-shrink:0;color:#176b54;font-weight:700;font-size:13.5px}
-.more{margin-top:10px;border:1px solid #b9d2c5;border-radius:9px;padding:8px 14px;font:inherit;font-weight:650;background:#fff;color:#176b54;cursor:pointer;min-height:40px}
-@media(max-width:600px){.card{padding:16px}.row{flex-wrap:wrap}.go{margin-left:auto}}
+.text strong{font-size:15px;line-height:1.45}
+.text small{color:#52675b;font-size:13px;line-height:1.55}
+.go{flex-shrink:0;padding:7px 12px;border:1px solid #b9d2c5;border-radius:999px;background:#f2f9f5;color:#176b54;font-weight:700;font-size:13px;white-space:nowrap}
+.card .list li .row:hover .go{background:#e4f3ec}
+.card button.more{margin-top:10px;border:1px solid #b9d2c5;border-radius:999px;padding:8px 16px;font:inherit;font-weight:650;background:#fff;color:#176b54;cursor:pointer;min-height:40px;box-shadow:none}
+.card button.more:hover{background:#f7fcf9;transform:none;filter:none;box-shadow:none}
 .rowWrap{display:grid;gap:6px}
-.tags{display:flex;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .issueActions{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
-.issueAction{min-height:40px;padding:6px 12px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
-.issueAction:hover{background:#f7fcf9}
+.card .issueActions button.issueAction{min-height:40px;padding:6px 12px;border:1px solid #b9d2c5;border-radius:999px;background:#fff;color:#176b54;font:inherit;font-size:13px;font-weight:650;cursor:pointer;box-shadow:none}
+.card .issueActions button.issueAction:hover{background:#f7fcf9;transform:none;filter:none;box-shadow:none}
+@media(max-width:600px){
+  .card{padding:14px}
+  .heading h2{font-size:17px}
+  .card .list li .row{flex-wrap:wrap;gap:8px 10px;padding:12px}
+  .text{flex:1 1 calc(100% - 92px)}
+  .go{margin-left:auto;padding:6px 10px;font-size:12.5px}
+}

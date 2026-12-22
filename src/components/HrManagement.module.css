@@ -411,3 +411,10 @@
    長清單底部操作失敗時，錯誤固定在頂欄下方看得到，不再像「按了沒反應」。 */
 .message{position:sticky;top:76px;z-index:40;box-shadow:0 10px 28px rgba(20,35,29,.16)}
 @media(max-width:720px){.message{top:66px}}
+
+/* 工作區頁標題壓縮：下方已有工作區切換＋機構選擇，標題區不再佔半屏。 */
+.pageHeadingCompact{margin-bottom:12px}
+.pageHeadingCompact .kicker{display:none}
+.pageHeadingCompact h1{font-size:20px}
+.pageHeadingCompact .subtitle{display:none}
+@media(max-width:720px){.pageHeadingCompact{margin-bottom:10px}.pageHeadingCompact h1{font-size:18px}}

@@ -295,7 +295,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   );
 
   return <><PortalStyles/><div className={`hr-member-shell ${styles.adminAgencyWorkspace}`}>
-    <div className="hr-member-header">
+    <div className={`hr-member-header ${styles.agencyHeader}`}>
       <div className="hr-member-header-main">
         <div className="hr-member-avatar">{(agency?.name || (isTaiwan ? t.taiwan : t.philippines)).slice(0, 2)}</div>
         <div>
@@ -307,7 +307,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       <div className="hr-member-header-actions">
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontSize: 13, fontWeight: 700 }}>
           {t.pick}
-          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); try { sessionStorage.setItem(`hr-agency-workspace-agency-${type}`, event.target.value); } catch {} setActEmployerId(''); setEditingOrderId(null); setActiveTab('start'); }} style={{ minWidth: 200, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.9)', color: '#14231d', fontWeight: 600 }}>
+          <select value={agencyId} onChange={event => { setAgencyId(event.target.value); try { sessionStorage.setItem(`hr-agency-workspace-agency-${type}`, event.target.value); } catch {} setActEmployerId(''); setEditingOrderId(null); setActiveTab('start'); }} style={{ minWidth: 0, minHeight: 38, padding: '6px 12px', borderRadius: 10, border: '1px solid #dce6df', background: '#fff', color: '#14231d', fontWeight: 600 }}>
             <option value="">{isTaiwan ? t.taiwan : t.philippines}</option>
             {agencies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>

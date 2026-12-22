@@ -12,17 +12,13 @@
 // - 未來若再有同類一次性內容更新：換 REFRESH_VERSION（或新 key）即可再跑一次，不必刪水位表。
 // 更新與寫水位在同一個 transaction：中途失敗整批 rollback、不寫水位，下次啟動再試。
 import { COURSE_CONTENT_REFRESH } from './hr-tc-course-content-refresh.js';
+import { CREATE_WATERMARKS_SQL } from './hr-migration-watermark.js';
+
+export { CREATE_WATERMARKS_SQL };
 
 export const DEFAULT_COURSE_NAME = 'Mandarin A1 Course (Kolecion)';
 export const COURSE_REFRESH_WATERMARK_KEY = 'tc-course-content-refresh';
 export const COURSE_REFRESH_VERSION = '2026-12-20-livelier-sentences-v1';
-
-export const CREATE_WATERMARKS_SQL = `CREATE TABLE IF NOT EXISTS hr_migration_watermarks (
-  key TEXT PRIMARY KEY,
-  version TEXT NOT NULL DEFAULT '',
-  detail TEXT NOT NULL DEFAULT '',
-  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-)`;
 
 export async function refreshDefaultCourseContent(pool) {
   const client = typeof pool.connect === 'function' ? await pool.connect() : pool;

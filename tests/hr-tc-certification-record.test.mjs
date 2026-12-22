@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   CERT_RECORD_STATUSES, recordStatusFromBatch, caseStatusFromRecord, recordStatusFromCaseStatus,
-  deriveCertification, deriveClassIssueDate, certificationRecordsWithoutBatchEntry,
+  deriveCertification, certificationRecordsWithoutBatchEntry,
   upsertCertificationRecord, syncBatchCertificationRecords, syncCavCertificationRecord,
   syncManualCertificationRecord, projectCertificationRecordsToCases,
 } from '../src/lib/hr-certification-record.js';
@@ -26,7 +26,7 @@ test('證據映射：批次／個人結果／案件狀態互轉，未過優先�
   assert.equal(recordStatusFromCaseStatus('not_started'), 'pending');
 });
 
-test('推導：certified／案件證照／班別取證日都由個人紀錄決定並標來源', () => {
+test('推導：certified／案件證照都由個人紀錄決定並標來源', () => {
   const records = [
     { status: 'assessment', source: 'batch', case_certification_name: 'Caregiving NC2', issued_date: '' },
     { status: 'obtained', source: 'cav_document', case_certification_name: 'Caregiving NC2', issued_date: '2026-12-20' },
@@ -42,11 +42,6 @@ test('推導：certified／案件證照／班別取證日都由個人紀錄決�
   assert.equal(revoked.certified, false, '更正撤銷後不再取證，狀態退得回去');
   assert.equal(revoked.caseStatus, 'training');
 
-  assert.deepEqual(deriveClassIssueDate({ plannedDate: '2027-01-05', records }),
-    { date: '2026-12-20', source: 'personal_records' }, '實際發證日優先於預計日');
-  assert.deepEqual(deriveClassIssueDate({ plannedDate: '2027-01-05', records: [] }),
-    { date: '2027-01-05', source: 'planned' }, '無個人紀錄只顯示預計，不當證據');
-  assert.deepEqual(deriveClassIssueDate({}), { date: '', source: '' });
 });
 
 test('upsert：source_key 冪等、更正過的紀錄不被證據同步覆寫、force 才覆寫', async () => {

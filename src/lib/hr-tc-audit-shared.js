@@ -1,5 +1,7 @@
 // 訓練中心操作紀錄的共用定義：不依賴資料庫，後端、畫面與測試都可以直接引用。
 
+import { trainingCenterIdOf } from './hr-training-center-scope.js';
+
 export const TC_AUDIT_ACTIONS = ['create', 'update', 'status', 'activate', 'deactivate', 'delete', 'register', 'enroll', 'unenroll', 'nudge'];
 export const TC_AUDIT_ACTOR_KINDS = ['system_admin', 'training_center'];
 
@@ -25,11 +27,13 @@ const BATCH_STATUS_EN = { preparing: 'Preparing', submitted: 'Submitted', issued
 
 // 誰可以查看某個訓練中心的操作紀錄：
 //   - 系統管理者（principal.role === 'admin'，包含 .env 設定的管理者與 admin_scope = 'system' 的會員）：所有訓練中心。
-//   - 訓練中心自己的帳號（role === 'training_center'）：只有自己那一份，看別的訓練中心不行。
+//   - 訓練中心帳號（role === 'training_center'，含子帳號）：只有所屬中心那一份
+//     （子帳號的中心是 training_center_id、不是自己的 id，用 trainingCenterIdOf 取），看別的訓練中心不行。
 // 仲介、雇主、工作者一律不能看。要放寬或改規則，只需要改這一個函式。
 export const canViewTrainingCenterAudit = (principal, centerId) =>
   principal?.role === 'admin'
-  || (principal?.role === 'training_center' && Number(principal.id) > 0 && Number(principal.id) === Number(centerId));
+  || (principal?.role === 'training_center' && Number(trainingCenterIdOf(principal)) > 0
+    && Number(trainingCenterIdOf(principal)) === Number(centerId));
 
 // 中文敘述：「王小明系統管理員新增了…」或「A 訓練中心（訓練中心）新增了…」，與全站系統管理員操作紀錄的寫法一致。
 export function tcAuditSummary(actorName, actorKind, phrase) {
@@ -52,7 +56,7 @@ export function tcAuditSummaryEn(row) {
     return `${who} updated the tuition payment record of worker ${name}${cls}`.trim();
   }
   if (row.target_type === 'enrollment-nudge') {
-    const what = detail === 'tuition' ? 'a tuition payment reminder' : 'a study reminder';
+    const what = detail === 'tuition' ? 'a tuition payment reminder' : detail === 'consent' ? 'a consent form reminder' : 'a study reminder';
     return `${who} sent ${what} to worker ${name}`.trim();
   }
   if (row.target_type === 'teacher-certification') {

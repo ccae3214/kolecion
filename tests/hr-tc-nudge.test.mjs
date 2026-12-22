@@ -70,7 +70,7 @@ test('落後提醒文案三語', () => {
   assert.match(nudgeNoticeText('lagging', row, 'zh', '2026-12-22'), /學習提醒/);
   assert.match(nudgeNoticeText('lagging', row, 'en', '2026-12-22'), /Study reminder/);
   assert.match(nudgeNoticeText('lagging', row, 'tl', '2026-12-22'), /Paalala sa pag-aaral/);
-  assert.deepEqual(NUDGE_KINDS, ['lagging', 'tuition']);
+  assert.deepEqual(NUDGE_KINDS, ['lagging', 'tuition', 'consent']);
 });
 
 test('推播催促：查學員本人帳號後走收件匣＋網頁推播；沒有帳號回傳 0', async () => {
@@ -95,7 +95,7 @@ test('推播催促：查學員本人帳號後走收件匣＋網頁推播；沒�
 test('API 與資料表：催促紀錄表、催錯對象防呆、中心範圍、次數回傳', async () => {
   const schema = await read('../src/lib/hr-training-center.js');
   assert.match(schema, /CREATE TABLE IF NOT EXISTS hr_tc_nudges/);
-  assert.match(schema, /CHECK \(kind IN \('lagging','tuition'\)\)/);
+  assert.match(schema, /CHECK \(kind IN \('lagging','tuition','consent'\)\)/);
   const route = await read('../src/app/api/hr/training-center/route.js');
   assert.match(route, /if \(resource === 'nudge'\) return await nudgeStudent\(ctx, body\);/);
   assert.match(route, /scope\(ctx, row\.center_id\)/, '訓練中心只能催自己中心的學員');

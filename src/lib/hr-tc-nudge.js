@@ -1,11 +1,11 @@
-// 訓練中心催促學員：落後提醒（kind='lagging'）與學費催繳（kind='tuition'）。
+// 訓練中心催促學員：落後提醒（kind='lagging'）、學費催繳（kind='tuition'）與催簽同意書（kind='consent'）。
 // 推播走既有站內收件匣＋網頁推播（hr-web-notify，沒收到推播時 email 備援），文案三語。
 // 催促紀錄存在 hr_tc_nudges（見 hr-training-center schema），畫面顯示已催次數與上次催促時間。
 import { query } from '@/lib/db';
 import { notifyMembersWeb } from '@/lib/hr-web-notify';
 import { tuitionDueText, paymentInstructionsText } from '@/lib/hr-tc-payment';
 
-export const NUDGE_KINDS = ['lagging', 'tuition'];
+export const NUDGE_KINDS = ['lagging', 'tuition', 'consent'];
 
 // 一則催促通知的三語文字（第一行是標題，收件匣與推播共用）。
 // row: { class_name, course_name, center_name, fee, currency, training_start_date, payment_instructions }
@@ -38,6 +38,20 @@ export function nudgeNoticeText(kind, row, language, today) {
     }[language] || [];
     return lines.filter(Boolean).join('\n');
   }
+  if (kind === 'consent') {
+    const lines = {
+      zh: ['✍️ 同意書簽署提醒', `你報名的訓練課程還沒簽署「學員報名及同意書」${where ? `（${where}）` : ''}。`,
+        '請到 Kolecion 學員頁的訓練分頁簽署，簽署後訓練中心就看得到，不用再另外繳交紙本。',
+        '如有困難，請聯絡訓練中心或 Kolecion。'],
+      en: ['✍️ Consent form reminder', `You have not signed the Student Registration and Consent Form for your training course yet${where ? ` (${where})` : ''}.`,
+        'Please sign it on the Training tab of your Kolecion student page. Once signed, the training center can see it — no paper copy needed.',
+        'If you are having difficulty, please contact the training center or Kolecion.'],
+      tl: ['✍️ Paalala sa consent form', `Hindi mo pa napipirmahan ang Student Registration and Consent Form para sa iyong training course${where ? ` (${where})` : ''}.`,
+        'Pirmahan ito sa Training tab ng iyong Kolecion student page. Kapag napirmahan na, makikita ito ng training center — hindi na kailangan ng papel na kopya.',
+        'Kung may kahirapan, makipag-ugnayan sa training center o sa Kolecion.'],
+    }[language] || [];
+    return lines.filter(Boolean).join('\n');
+  }
   const lines = {
     zh: ['📚 學習提醒', `訓練中心提醒你回來上課${where ? `（${where}）` : ''}。`,
       '你已經有一段時間沒有學習了，今天先完成一個單元或複習字卡，進度就會繼續往前。',
@@ -63,5 +77,5 @@ export async function notifyTcNudge({ kind, workerId, row, today }, deps = {}) {
   if (!recipients?.length) return 0;
   return notify(recipients.map(m => ({ ...m, role: 'worker' })),
     language => nudgeNoticeText(kind, row, language, today),
-    { tag: kind === 'tuition' ? 'hr-tc-tuition-nudge' : 'hr-tc-lagging-nudge', url: '/hr' });
+    { tag: `hr-tc-${kind}-nudge`, url: '/hr' });
 }

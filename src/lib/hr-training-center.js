@@ -2,6 +2,14 @@ import pool from '@/lib/db';
 import { ensureHrIdentitySchema } from '@/lib/hr-access';
 import { migrateOnce } from './migrate-once.js';
 import { CREATE_CENTERS_SQL, ADD_PAYMENT_INSTRUCTIONS_SQL } from './hr-training-center-entity.js';
+import { migrationWatermarkDone, markMigrationWatermark } from './hr-migration-watermark.js';
+import { ensureStudentConsentSchema } from './hr-student-consent-store.js';
+
+// 一次性 migration 水位（第二輪第 2 項，比照 content-refresh）：部署後第一次啟動
+// 把存量 backfill／字卡合併再跑最後一次確認補齊，寫水位後之後啟動跳過——
+// 重跑會把更正撤銷的取證紀錄復活、字卡合併也可能撞 UNIQUE 讓 API 全掛。
+export const FLASHCARD_MERGE_WATERMARK = { key: 'tc-flashcard-merge', version: '2026-12-22-word-key-v1' };
+export const CERT_BACKFILL_WATERMARK = { key: 'tc-cert-record-backfill', version: '2026-12-22-five-sources-v1' };
 
 // 訓練中心工作區：老師與證照、課程、開班（訓練／考證／取證日期）、證照批次。
 // 訓練中心本身是 hr_members 裡 role='training_center' 的會員，所有資料以 center_id 區分。
@@ -13,6 +21,8 @@ export function ensureTrainingCenterSchema() {
     // 這裡先保證存在，工作區／學員端查詢 JOIN hr_training_centers 時不依賴啟動順序。冪等。
     await pool.query(CREATE_CENTERS_SQL);
     await pool.query(ADD_PAYMENT_INSTRUCTIONS_SQL);
+    // 同意書表先建好：工作區學員清單要 JOIN 簽署狀態（第二輪第 4 項），不依賴啟動順序。
+    await ensureStudentConsentSchema(pool);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_certifications (
       id BIGSERIAL PRIMARY KEY,
       center_id BIGINT NOT NULL REFERENCES hr_members(id) ON DELETE CASCADE,
@@ -116,14 +126,22 @@ export function ensureTrainingCenterSchema() {
       UNIQUE(worker_id, card_id)
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_flashcard_progress_due ON hr_flashcard_progress(worker_id, next_review_at)');
-    // 字卡雙軌合一：舊 card_id 帶 level 前綴，同一詞多列進度；合併為詞主鍵一列（保留 known/較長間隔），冪等。
-    await pool.query(`DELETE FROM hr_flashcard_progress a USING hr_flashcard_progress b
-      WHERE a.worker_id=b.worker_id AND a.id<>b.id
-        AND regexp_replace(a.card_id,'^(N1|N2|A1|A2)-','')=regexp_replace(b.card_id,'^(N1|N2|A1|A2)-','')
-        AND (CASE WHEN b.status='known' THEN 1 ELSE 0 END, b.interval_days, b.correct_streak, b.updated_at)
-          > (CASE WHEN a.status='known' THEN 1 ELSE 0 END, a.interval_days, a.correct_streak, a.updated_at)`);
-    await pool.query(`UPDATE hr_flashcard_progress SET card_id=regexp_replace(card_id,'^(N1|N2|A1|A2)-','')
-      WHERE card_id ~ '^(N1|N2|A1|A2)-'`);
+    // 字卡雙軌合一：舊 card_id 帶 level 前綴，同一詞多列進度；合併為詞主鍵一列（保留 known/較長間隔）。
+    // 水位守衛：只跑一次（新寫入已正規化為詞主鍵，不會再產生前綴列）。
+    // DELETE 加 id 決勝：兩列完全相同時保留 id 最小者，否則改名 UPDATE 會撞 UNIQUE。
+    if (!await migrationWatermarkDone(pool.query.bind(pool), FLASHCARD_MERGE_WATERMARK.key, FLASHCARD_MERGE_WATERMARK.version)) {
+      await pool.query(`DELETE FROM hr_flashcard_progress a USING hr_flashcard_progress b
+        WHERE a.worker_id=b.worker_id AND a.id<>b.id
+          AND regexp_replace(a.card_id,'^(N1|N2|A1|A2)-','')=regexp_replace(b.card_id,'^(N1|N2|A1|A2)-','')
+          AND ((CASE WHEN b.status='known' THEN 1 ELSE 0 END, b.interval_days, b.correct_streak, b.updated_at)
+            > (CASE WHEN a.status='known' THEN 1 ELSE 0 END, a.interval_days, a.correct_streak, a.updated_at)
+            OR ((CASE WHEN b.status='known' THEN 1 ELSE 0 END, b.interval_days, b.correct_streak, b.updated_at)
+              = (CASE WHEN a.status='known' THEN 1 ELSE 0 END, a.interval_days, a.correct_streak, a.updated_at)
+              AND b.id < a.id))`);
+      await pool.query(`UPDATE hr_flashcard_progress SET card_id=regexp_replace(card_id,'^(N1|N2|A1|A2)-','')
+        WHERE card_id ~ '^(N1|N2|A1|A2)-'`);
+      await markMigrationWatermark(pool.query.bind(pool), FLASHCARD_MERGE_WATERMARK.key, FLASHCARD_MERGE_WATERMARK.version);
+    }
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_learning_activity (
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
       activity_date DATE NOT NULL,
@@ -185,11 +203,20 @@ export function ensureTrainingCenterSchema() {
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_nudges (
       id BIGSERIAL PRIMARY KEY,
       enrollment_id BIGINT NOT NULL REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
-      kind TEXT NOT NULL CHECK (kind IN ('lagging','tuition')),
+      kind TEXT NOT NULL CHECK (kind IN ('lagging','tuition','consent')),
       actor_member_id BIGINT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_nudges_enrollment ON hr_tc_nudges(enrollment_id, kind, created_at DESC)');
+    // 舊表 kind CHECK 只有 lagging/tuition：放寬加入 consent（催簽），已放寬就跳過。
+    await pool.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='hr_tc_nudges_kind_check'
+        AND pg_get_constraintdef(oid) NOT LIKE '%consent%') THEN
+        ALTER TABLE hr_tc_nudges DROP CONSTRAINT hr_tc_nudges_kind_check;
+        ALTER TABLE hr_tc_nudges ADD CONSTRAINT hr_tc_nudges_kind_check
+          CHECK (kind IN ('lagging','tuition','consent'));
+      END IF;
+    END $$`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_classes_center ON hr_tc_classes(center_id, training_start_date)');
     // 批次綁學員名單（第 8 項）：has_roster=false 是舊批次（無名單，issued 視為全班，維持舊行為）；
     // 新批次建立時勾選學員（預設全班）寫入 hr_tc_batch_students，issued 只推進名單內未標「未過」的人。
@@ -232,69 +259,74 @@ export function ensureTrainingCenterSchema() {
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_worker ON hr_tc_certification_records(worker_id, status)');
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_class ON hr_tc_certification_records(class_id, status)');
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_certification_records_center ON hr_tc_certification_records(center_id)');
-    // 舊資料 backfill（冪等：source_key 衝突就跳過，不覆寫更正過的紀錄；標記 backfill_* 來源）：
-    // 1) 批次名單列 → 個人紀錄（未過優先、已發證＝已取得、送件＝考照中）。
-    const caseNameSql = `CASE
-      WHEN cert.name ~* 'caregiving|caregiver' OR cert.name LIKE '%看護%' OR cert.name LIKE '%照顧服務%' THEN 'Caregiving NC2'
-      WHEN cert.name ~* 'nc[[:space:]]*(2|ii)|nc2|cav'
-        AND cert.name !~* 'cookery|welding|housekeeping|bread|pastry|electrical|plumbing|carpentry|masonry|barista|tourism|computer|electronics|automotive|smaw'
-        AND cert.name NOT LIKE '%烹飪%' AND cert.name NOT LIKE '%焊接%' AND cert.name NOT LIKE '%家政%'
-        THEN 'Caregiving NC2' ELSE '' END`;
-    await pool.query(`INSERT INTO hr_tc_certification_records
-        (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
-         status, certificate_no, issued_date, source, source_key)
-      SELECT bs.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
-        CASE WHEN bs.result='failed' THEN 'failed' WHEN b.status='issued' THEN 'obtained'
-             WHEN b.status='submitted' THEN 'assessment' ELSE 'pending' END,
-        bs.certificate_no,
-        CASE WHEN b.status='issued' AND bs.result<>'failed' THEN cl.certificate_issue_date END,
-        'backfill_batch', 'batch:' || b.id || ':worker:' || bs.worker_id
-      FROM hr_tc_batch_students bs JOIN hr_tc_batches b ON b.id=bs.batch_id
-      JOIN hr_tc_classes cl ON cl.id=b.class_id JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
-      ON CONFLICT (source_key) DO NOTHING`);
-    // 2) 舊批次無名單且已送件／已發證：全班報名者各一筆（維持舊的「全班一起」語意，但落到個人紀錄）。
-    await pool.query(`INSERT INTO hr_tc_certification_records
-        (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
-         status, issued_date, source, source_key)
-      SELECT e.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
-        CASE WHEN b.status='issued' THEN 'obtained' ELSE 'assessment' END,
-        CASE WHEN b.status='issued' THEN cl.certificate_issue_date END,
-        'backfill_batch', 'batch:' || b.id || ':worker:' || e.worker_id
-      FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id
-      JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
-      JOIN hr_tc_enrollments e ON e.class_id=cl.id
-      WHERE NOT b.has_roster AND b.status IN ('submitted','issued')
-      ON CONFLICT (source_key) DO NOTHING`);
-    // 3) CAV 文件已核准、4) 訓練狀態手動 certified、5) 案件必備證照已取得：
-    // 這些表可能還沒建（單獨呼叫本 schema 時），先確認存在再 backfill，不擋既有流程。
-    const [{ docs, health, cases }] = (await pool.query(`SELECT
-      to_regclass('hr_worker_documents') IS NOT NULL AS docs,
-      to_regclass('hr_worker_health_training') IS NOT NULL AS health,
-      to_regclass('hr_case_certifications') IS NOT NULL AND to_regclass('hr_cases') IS NOT NULL AS cases`)).rows;
-    if (docs) await pool.query(`INSERT INTO hr_tc_certification_records
-        (worker_id, certification_name, case_certification_name, status, source, source_key)
-      SELECT worker_id, 'Caregiving NC2', 'Caregiving NC2', 'obtained', 'backfill_cav', 'cav:worker:' || worker_id
-      FROM hr_worker_documents WHERE name='CAV／NC2 TESDA' AND applicable AND status='approved'
-      ON CONFLICT (source_key) DO NOTHING`);
-    if (cases) await pool.query(`INSERT INTO hr_tc_certification_records
-        (worker_id, certification_name, case_certification_name, status, source, source_key)
-      SELECT DISTINCT ON (c.worker_id, k.name) c.worker_id, k.name, k.name, 'obtained', 'backfill_case',
-        'case_certification:worker:' || c.worker_id || ':' || k.name
-      FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id
-      WHERE k.status='obtained'
-        AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
-          WHERE r.worker_id=c.worker_id AND r.case_certification_name=k.name AND r.status='obtained')
-      ORDER BY c.worker_id, k.name, k.updated_at DESC
-      ON CONFLICT (source_key) DO NOTHING`);
-    // 手動 certified 不知道是哪張證照：名稱留空，只支撐訓練狀態推導，不投影案件必備證照。
-    if (health) await pool.query(`INSERT INTO hr_tc_certification_records
-        (worker_id, certification_name, case_certification_name, status, source, source_key)
-      SELECT h.worker_id, '', '', 'obtained', 'backfill_manual',
-        'manual:worker:' || h.worker_id || ':training-status'
-      FROM hr_worker_health_training h WHERE h.training_status='certified'
-        AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
-          WHERE r.worker_id=h.worker_id AND r.status='obtained')
-      ON CONFLICT (source_key) DO NOTHING`);
+    // 舊資料 backfill 五來源：水位守衛只跑一次。部署後第一次啟動再跑最後一次，
+    // 確認存量紀錄補齊後寫水位；之後啟動跳過，更正撤銷的紀錄不會被 backfill 復活。
+    // 新證據由批次／CAV／手動同步即時寫入個人紀錄，不靠 backfill。
+    if (!await migrationWatermarkDone(pool.query.bind(pool), CERT_BACKFILL_WATERMARK.key, CERT_BACKFILL_WATERMARK.version)) {
+      // 1) 批次名單列 → 個人紀錄（未過優先、已發證＝已取得、送件＝考照中）。
+      const caseNameSql = `CASE
+        WHEN cert.name ~* 'caregiving|caregiver' OR cert.name LIKE '%看護%' OR cert.name LIKE '%照顧服務%' THEN 'Caregiving NC2'
+        WHEN cert.name ~* 'nc[[:space:]]*(2|ii)|nc2|cav'
+          AND cert.name !~* 'cookery|welding|housekeeping|bread|pastry|electrical|plumbing|carpentry|masonry|barista|tourism|computer|electronics|automotive|smaw'
+          AND cert.name NOT LIKE '%烹飪%' AND cert.name NOT LIKE '%焊接%' AND cert.name NOT LIKE '%家政%'
+          THEN 'Caregiving NC2' ELSE '' END`;
+      await pool.query(`INSERT INTO hr_tc_certification_records
+          (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
+           status, certificate_no, issued_date, source, source_key)
+        SELECT bs.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
+          CASE WHEN bs.result='failed' THEN 'failed' WHEN b.status='issued' THEN 'obtained'
+               WHEN b.status='submitted' THEN 'assessment' ELSE 'pending' END,
+          bs.certificate_no,
+          CASE WHEN b.status='issued' AND bs.result<>'failed' THEN cl.certificate_issue_date END,
+          'backfill_batch', 'batch:' || b.id || ':worker:' || bs.worker_id
+        FROM hr_tc_batch_students bs JOIN hr_tc_batches b ON b.id=bs.batch_id
+        JOIN hr_tc_classes cl ON cl.id=b.class_id JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
+        ON CONFLICT (source_key) DO NOTHING`);
+      // 2) 舊批次無名單且已送件／已發證：全班報名者各一筆（維持舊的「全班一起」語意，但落到個人紀錄）。
+      await pool.query(`INSERT INTO hr_tc_certification_records
+          (worker_id, center_id, class_id, batch_id, certification_name, case_certification_name,
+           status, issued_date, source, source_key)
+        SELECT e.worker_id, cl.center_id, cl.id, b.id, cert.name, ${caseNameSql},
+          CASE WHEN b.status='issued' THEN 'obtained' ELSE 'assessment' END,
+          CASE WHEN b.status='issued' THEN cl.certificate_issue_date END,
+          'backfill_batch', 'batch:' || b.id || ':worker:' || e.worker_id
+        FROM hr_tc_batches b JOIN hr_tc_classes cl ON cl.id=b.class_id
+        JOIN hr_tc_certifications cert ON cert.id=cl.certification_id
+        JOIN hr_tc_enrollments e ON e.class_id=cl.id
+        WHERE NOT b.has_roster AND b.status IN ('submitted','issued')
+        ON CONFLICT (source_key) DO NOTHING`);
+      // 3) CAV 文件已核准、4) 訓練狀態手動 certified、5) 案件必備證照已取得：
+      // 這些表可能還沒建（單獨呼叫本 schema 時），先確認存在再 backfill，不擋既有流程。
+      const [{ docs, health, cases }] = (await pool.query(`SELECT
+        to_regclass('hr_worker_documents') IS NOT NULL AS docs,
+        to_regclass('hr_worker_health_training') IS NOT NULL AS health,
+        to_regclass('hr_case_certifications') IS NOT NULL AND to_regclass('hr_cases') IS NOT NULL AS cases`)).rows;
+      if (docs) await pool.query(`INSERT INTO hr_tc_certification_records
+          (worker_id, certification_name, case_certification_name, status, source, source_key)
+        SELECT worker_id, 'Caregiving NC2', 'Caregiving NC2', 'obtained', 'backfill_cav', 'cav:worker:' || worker_id
+        FROM hr_worker_documents WHERE name='CAV／NC2 TESDA' AND applicable AND status='approved'
+        ON CONFLICT (source_key) DO NOTHING`);
+      if (cases) await pool.query(`INSERT INTO hr_tc_certification_records
+          (worker_id, certification_name, case_certification_name, status, source, source_key)
+        SELECT DISTINCT ON (c.worker_id, k.name) c.worker_id, k.name, k.name, 'obtained', 'backfill_case',
+          'case_certification:worker:' || c.worker_id || ':' || k.name
+        FROM hr_case_certifications k JOIN hr_cases c ON c.id=k.case_id
+        WHERE k.status='obtained'
+          AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
+            WHERE r.worker_id=c.worker_id AND r.case_certification_name=k.name AND r.status='obtained')
+        ORDER BY c.worker_id, k.name, k.updated_at DESC
+        ON CONFLICT (source_key) DO NOTHING`);
+      // 手動 certified 不知道是哪張證照：名稱留空，只支撐訓練狀態推導，不投影案件必備證照。
+      if (health) await pool.query(`INSERT INTO hr_tc_certification_records
+          (worker_id, certification_name, case_certification_name, status, source, source_key)
+        SELECT h.worker_id, '', '', 'obtained', 'backfill_manual',
+          'manual:worker:' || h.worker_id || ':training-status'
+        FROM hr_worker_health_training h WHERE h.training_status='certified'
+          AND NOT EXISTS (SELECT 1 FROM hr_tc_certification_records r
+            WHERE r.worker_id=h.worker_id AND r.status='obtained')
+        ON CONFLICT (source_key) DO NOTHING`);
+      await markMigrationWatermark(pool.query.bind(pool), CERT_BACKFILL_WATERMARK.key, CERT_BACKFILL_WATERMARK.version);
+    }
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_completion_overrides (
       enrollment_id BIGINT PRIMARY KEY REFERENCES hr_tc_enrollments(id) ON DELETE CASCADE,
       note TEXT NOT NULL DEFAULT '',
@@ -310,7 +342,6 @@ export function ensureTrainingCenterSchema() {
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
       session_date DATE NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('present','absent','late','leave')),
-      note TEXT NOT NULL DEFAULT '',
       recorded_by_member_id BIGINT,
       recorded_by TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

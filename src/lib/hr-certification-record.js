@@ -17,11 +17,6 @@
 import { matchCaseCertificationName } from './hr-requirements.js';
 
 export const CERT_RECORD_STATUSES = ['pending', 'assessment', 'obtained', 'failed', 'revoked'];
-export const CERT_RECORD_SOURCES = [
-  'batch', 'cav_document', 'manual', 'case_certification',
-  'backfill_batch', 'backfill_cav', 'backfill_manual', 'backfill_case',
-];
-
 // 批次證據 → 個人紀錄狀態：個人結果「未過」優先於批次已發證（名單內未過者不取證）；
 // 通過但批次未發證仍是考照中（證書還沒下來），不提前取證。
 export function recordStatusFromBatch(batchStatus, result) {
@@ -81,15 +76,6 @@ export function certificationRecordsWithoutBatchEntry(records, batches = [], bat
     for (const row of roster) shown.add(`${Number(batch.id)}:${Number(row.worker_id)}`);
   }
   return (records || []).filter(record => !shown.has(`${Number(record.batch_id)}:${Number(record.worker_id)}`));
-}
-
-// 班別取證日推導：有個人紀錄的實際發證日就以它為準（標來源 personal_records），
-// 否則顯示班別上填的預計取證日（標來源 planned），不把預計日當成已取證證據。
-export function deriveClassIssueDate({ plannedDate = '', records = [] } = {}) {
-  const derived = deriveCertification(records);
-  if (derived.issuedDate) return { date: derived.issuedDate, source: 'personal_records' };
-  const planned = String(plannedDate || '').slice(0, 10);
-  return { date: planned, source: planned ? 'planned' : '' };
 }
 
 const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);

@@ -62,6 +62,10 @@ test('empty, last page and query error have explicit non-leaking results', async
 test('A model preserves center ownership and agency member restrictions', () => {
   assert.equal(canViewTrainingCenterAudit({ role: 'admin' }, 7), true);
   assert.equal(canViewTrainingCenterAudit({ role: 'training_center', id: 7 }, 7), true);
+  // 子帳號：中心是 training_center_id，日常操作的人也看得到本中心操作紀錄（修 403）。
+  assert.equal(canViewTrainingCenterAudit({ role: 'training_center', id: 99, training_center_id: 7 }, 7), true);
+  assert.equal(canViewTrainingCenterAudit({ role: 'training_center', id: 99, training_center_id: 7 }, 99), false);
+  assert.equal(canViewTrainingCenterAudit({ role: 'training_center', id: 99, training_center_id: 7 }, 8), false);
   for (const principal of [null, { role: 'training_center', id: 8 }, { role: 'agency', id: 7 }, { role: 'worker', id: 7 }, { role: 'employer', id: 7 }]) assert.equal(canViewTrainingCenterAudit(principal, 7), false);
   assert.equal(canViewAgencyAudit({ role: 'agency', is_agency_admin: true, agency_id: 7 }), true);
   assert.equal(canViewAgencyAudit({ role: 'agency', is_agency_admin: false, agency_id: 7 }), false);

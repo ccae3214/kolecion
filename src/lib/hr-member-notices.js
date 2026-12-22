@@ -4,6 +4,7 @@ import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail }
 import { interviewTimeText } from '@/lib/hr-interview-time';
 import { buildInterviewPayload, interviewPushNotice } from '@/lib/hr-inbox';
 import { findMemberRecipients, notifyMembersWeb } from '@/lib/hr-web-notify';
+import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
 
 // 會員相關的系統通知：站內收件匣＋網頁推播，沒收到推播時 email 備援（不再透過 LINE Bot）。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
 // 只在「一個完整進度完成」時通知：
@@ -167,11 +168,18 @@ const COPY = {
       tl: ({ who, className }) => `🎓 Natapos na ng estudyante ang training\nNatapos na ng manggagawang "${who}" ang klaseng "${className}".`,
     },
   },
+  tcCompletionCertificate: {
+    worker: {
+      zh: ({ className, certificateNo, centerName }) => `🎓 結業證書已發證\n你的訓練班「${className}」結業證書已由${centerName || '訓練中心'}發證（編號 ${certificateNo}）。請到 Kolecion 學員頁訓練分頁下載結業證書 PDF。`,
+      en: ({ className, certificateNo, centerName }) => `🎓 Your completion certificate has been issued\n${centerName || 'The training center'} has issued your completion certificate for the "${className}" class (No. ${certificateNo}). Download the certificate PDF from the Training tab of your Kolecion student page.`,
+      tl: ({ className, certificateNo, centerName }) => `🎓 Na-isyu na ang iyong sertipiko ng pagtatapos\nInisyu ng ${centerName || 'training center'} ang sertipiko mo para sa klaseng "${className}" (No. ${certificateNo}). I-download ang PDF ng sertipiko sa Training tab ng iyong Kolecion student page.`,
+    },
+  },
   tcClassSoon: {
     worker: {
-      zh: ({ className, startOn, days }) => `⏰ 訓練班即將開課\n你的訓練班「${className}」將於 ${startOn} 開課（${days} 天後），請準時出席並先完成繳費（若尚未繳費）。`,
-      en: ({ className, startOn, days }) => `⏰ Your class starts soon\nYour training class "${className}" starts on ${startOn} (in ${days} day(s)). Please attend on time, and make sure your tuition is paid if it is not yet.`,
-      tl: ({ className, startOn, days }) => `⏰ Magsisimula na ang iyong klase\nMagsisimula sa ${startOn} ang iyong training class na "${className}" (sa loob ng ${days} araw). Dumalo sa tamang oras at tiyaking bayad na ang matrikula kung hindi pa.`,
+      zh: ({ className, startOn, days }) => `⏰ 訓練班即將開課\n你的訓練班「${className}」將於 ${startOn} 開課（${days} 天後），請準時出席。`,
+      en: ({ className, startOn, days }) => `⏰ Your class starts soon\nYour training class "${className}" starts on ${startOn} (in ${days} day(s)). Please attend on time.`,
+      tl: ({ className, startOn, days }) => `⏰ Magsisimula na ang iyong klase\nMagsisimula sa ${startOn} ang iyong training class na "${className}" (sa loob ng ${days} araw). Dumalo sa tamang oras.`,
     },
     center: {
       zh: ({ className, startOn, days, count }) => `⏰ 班別即將開課\n「${className}」班將於 ${startOn} 開課（${days} 天後），目前報名 ${count} 位學員。請確認老師、教材與未繳費學員。`,
@@ -404,7 +412,7 @@ export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
 const workerMembersOf = async (run, workerIds) => {
   const ids = [...new Set((workerIds || []).map(Number).filter(Boolean))];
   if (!ids.length) return [];
-  const rows = await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
+  const rows = await run(`SELECT id, line_user_id, role, email, worker_id FROM hr_members WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
   return (rows || []).map(m => ({ ...m, role: 'worker', audience: 'worker' }));
 };
 const centerMembersOf = async (run, centerIds) => {
@@ -473,17 +481,70 @@ export async function notifyTrainingCompleted({ workerId, workerName = '', cente
   return tcSend(recipients, COPY.tcCompleted, { who: short(workerName, 80), className: short(className, 80) }, deps, 'hr-tc-completed');
 }
 
-/** 開課前 N 天：該班學員＋訓練中心。由定時提醒觸發（防重複在提醒紀錄表）。 */
+// 開課提醒的個人 CTA（第二輪第 4 項）：依學員自己的繳費／同意書狀態給下一步，
+// 不再只寫「先完成繳費（若尚未繳費）」讓已繳費的人也困惑。consentSigned=null
+// 表示查不到同意書狀態（表未建），不提同意書、不誤催。
+export function classSoonCtaText({ paid, consentSigned }, language) {
+  const lines = {
+    zh: [], en: [], tl: [],
+  };
+  if (!paid) {
+    lines.zh.push('👉 你還沒完成繳費：請依訓練中心的繳費方式繳費，收到學費後才能開始上課。');
+    lines.en.push('👉 Your tuition is not paid yet: please pay using the training center\'s payment instructions — you can start studying once it is received.');
+    lines.tl.push('👉 Hindi pa bayad ang matrikula mo: magbayad ayon sa payment instructions ng training center — makakapagsimula kapag natanggap na.');
+  }
+  if (consentSigned === false) {
+    lines.zh.push('👉 你還沒簽署「學員報名及同意書」：請到學員頁訓練分頁簽署。');
+    lines.en.push('👉 You have not signed the Student Registration and Consent Form yet: please sign it on the Training tab of your student page.');
+    lines.tl.push('👉 Hindi mo pa napipirmahan ang Student Registration and Consent Form: pirmahan ito sa Training tab ng iyong student page.');
+  }
+  if (!lines.zh.length) {
+    lines.zh.push('👉 你已完成繳費與同意書簽署，開課當天請準時出席，也可以先進學習頁預習。');
+    lines.en.push('👉 Your tuition and consent form are done. Please attend on time on the first day — you can also preview lessons on the learning page.');
+    lines.tl.push('👉 Tapos na ang bayad at consent form mo. Dumalo sa tamang oras sa unang araw — maaari mo ring i-preview ang mga aralin sa learning page.');
+  }
+  return (lines[language] || lines.zh).join('\n');
+}
+
+/** 開課前 N 天：該班學員＋訓練中心。由定時提醒觸發（防重複在提醒紀錄表）。
+ *  學員版依個人繳費／同意書狀態帶 CTA；中心版維持彙總。 */
 export async function notifyClassStartingSoon({ classId, days }, deps = {}) {
   const run = deps.run || query;
   const cls = (await run(`SELECT id, center_id, name, to_char(training_start_date,'YYYY/MM/DD') AS start_on
     FROM hr_tc_classes WHERE id=$1`, [classId]))?.[0];
   if (!cls) return 0;
-  const enrolled = await run('SELECT worker_id FROM hr_tc_enrollments WHERE class_id=$1', [classId]);
+  let enrolled;
+  try {
+    enrolled = await run(`SELECT e.worker_id, e.payment_status,
+        EXISTS(SELECT 1 FROM hr_worker_consents c WHERE c.worker_id=e.worker_id
+          AND c.form_code='${CONSENT_FORM_CODE}' AND c.form_version='${CONSENT_FORM_VERSION}') AS consent_signed
+      FROM hr_tc_enrollments e WHERE e.class_id=$1`, [classId]);
+  } catch {
+    // 同意書表還沒建（全新資料庫）：退回只查報名，CTA 不提同意書。
+    enrolled = (await run('SELECT worker_id, payment_status FROM hr_tc_enrollments WHERE class_id=$1', [classId]))
+      .map(row => ({ ...row, consent_signed: null }));
+  }
   const workerIds = (enrolled || []).map(row => row.worker_id);
+  const byWorker = new Map((enrolled || []).map(row => [Number(row.worker_id), row]));
   const recipients = [...await workerMembersOf(run, workerIds), ...await centerMembersOf(run, [cls.center_id])];
-  return tcSend(recipients, COPY.tcClassSoon,
-    { className: short(cls.name, 80), startOn: cls.start_on || '', days, count: workerIds.length }, deps, 'hr-tc-class-soon');
+  const vars = { className: short(cls.name, 80), startOn: cls.start_on || '', days, count: workerIds.length };
+  return sendEach(recipients, (language, r) => {
+    const base = (COPY.tcClassSoon[r.audience] || COPY.tcClassSoon.worker)[language](vars);
+    if (r.audience !== 'worker') return base;
+    const mine = byWorker.get(Number(r.worker_id));
+    if (!mine) return base;
+    return `${base}\n${classSoonCtaText({ paid: mine.payment_status === 'paid', consentSigned: mine.consent_signed }, language)}`;
+  }, deps, new Set(), { tag: 'hr-tc-class-soon' });
+}
+
+/** 結業證書發證（第二輪第 5 項）：只通知學員本人，附編號與下載位置。
+ *  只在新發證時由呼叫端觸發（重複發證回傳既有證書時不重發）。 */
+export async function notifyCompletionCertificateIssued({ workerId, className, certificateNo, centerName = '' }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await workerMembersOf(run, [workerId]);
+  return tcSend(recipients, COPY.tcCompletionCertificate,
+    { className: short(className, 80), certificateNo: short(certificateNo, 40), centerName: short(centerName, 80) },
+    deps, 'hr-tc-completion-certificate');
 }
 
 /** 老師證照到期：只通知所屬訓練中心成員。文字在 hr-tc-teacher-cert.js。 */

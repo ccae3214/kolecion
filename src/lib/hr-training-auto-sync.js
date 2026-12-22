@@ -5,7 +5,7 @@
 import pool from '@/lib/db';
 import { refreshWorkerCases } from '@/lib/hr-case-stage';
 import { deriveTrainingStatus, taipeiToday, TRAINING_STATUS_RANK } from '@/lib/hr-training-auto-status';
-import { entryGateClosedSql, advanceCaseCertificationsFromTraining } from '@/lib/hr-requirements';
+import { entryGateClosedSql } from '@/lib/hr-requirements';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
 import { syncBatchCertificationRecords, syncCavCertificationRecord, projectCertificationRecordsToCases } from '@/lib/hr-certification-record';
 
@@ -48,21 +48,20 @@ export async function syncTrainingStatuses({ db = pool, today = taipeiToday(), r
       const currentRank = TRAINING_STATUS_RANK[current?.training_status] ?? 0;
       const retreat = current?.training_status === 'certified' && status !== 'certified'
         && !(evidence.certification_records || []).some(record => record.status === 'obtained');
-      if (currentRank >= TRAINING_STATUS_RANK[status] && !retreat) { await client.query('ROLLBACK'); continue; }
-      await client.query("UPDATE hr_worker_health_training SET training_status=$2,updated_by='system',updated_at=NOW() WHERE worker_id=$1", [workerId, status]);
-      // 案件必備證照接訓練中心（第 10 項）：批次 issued（名單內）／CAV 核准 → 已取得，送件中 → 考照中。
-      const submittedNames = evidence.enrolled_classes.filter(item => item.submitted && !item.issued).map(item => item.certification_name).filter(Boolean);
-      if (submittedNames.length) await advanceCaseCertificationsFromTraining(run, workerId, { certificationNames: submittedNames, stage: 'assessment' });
-      const issuedNames = evidence.enrolled_classes.filter(item => item.issued).map(item => item.certification_name).filter(Boolean);
-      if (issuedNames.length || cav?.approved) {
-        await advanceCaseCertificationsFromTraining(run, workerId, { certificationNames: issuedNames, cavApproved: Boolean(cav?.approved) });
+      const statusChanged = currentRank < TRAINING_STATUS_RANK[status] || retreat;
+      if (statusChanged) {
+        await client.query("UPDATE hr_worker_health_training SET training_status=$2,updated_by='system',updated_at=NOW() WHERE worker_id=$1", [workerId, status]);
       }
-      // 個人紀錄投影到案件必備證照（可退回）；advance 是並行期舊證據的往前推進，兩者並存不衝突。
-      await projectCertificationRecordsToCases(run, workerId);
-      // The existing worker health trigger projects this value onto open cases.
-      const detail = evidenceWarning ? `${status}（學習證據未達標：${(evidenceReasons || []).join(',')}，中心可確認放行）` : status;
-      await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
-        SELECT c.id,'system','訓練狀態自動更新',$2 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`, [workerId, detail]);
+      // 案件必備證照只由個人紀錄投影（唯一路徑，可退回）：訓練狀態沒變也要投影，
+      // 更正／證據退回後案件才會跟著退；投影也沒變才整筆 rollback 不留痕。
+      const projected = await projectCertificationRecordsToCases(run, workerId);
+      if (!statusChanged && !projected) { await client.query('ROLLBACK'); continue; }
+      if (statusChanged) {
+        // The existing worker health trigger projects this value onto open cases.
+        const detail = evidenceWarning ? `${status}（學習證據未達標：${(evidenceReasons || []).join(',')}，中心可確認放行）` : status;
+        await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
+          SELECT c.id,'system','訓練狀態自動更新',$2 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`, [workerId, detail]);
+      }
       await refresh(run, workerId, { openOnly: true });
       await client.query('COMMIT');
     } catch (error) {

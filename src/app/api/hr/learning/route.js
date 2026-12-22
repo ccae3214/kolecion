@@ -40,7 +40,7 @@ async function accessContext() {
 // 只回傳這個身分看得到的課程：工人必須已報名該課程的班別。
 async function readableCourse(ctx, courseId) {
   if (!validId(courseId)) return null;
-  const base = `SELECT co.id, co.name, co.hours, c.name AS certification_name, ctr.display_name AS center_name
+  const base = `SELECT co.id, co.name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, c.name AS certification_name, ctr.display_name AS center_name
     FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`;
   if (ctx.role === 'worker') {
     return (await query(`${base} AND EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$2 AND cl.course_id=co.id AND e.payment_status='paid')`, [courseId, ctx.workerId]))[0] || null;
@@ -86,6 +86,49 @@ export async function GET(request) {
       const stats = { streak: learningStreak(activity.map(r => r.d)), completedUnits: unitsDone[0]?.n || 0,
         knownCards: cards[0]?.known || 0, totalUnits: totals[0]?.n || 0 };
       return NextResponse.json({ ...stats, badges: earnedBadges(stats) });
+    }
+    // 學員端配速與證據燈號（第二輪第 3 項）：逐筆報名回傳單元完成、測驗通過、
+    // 出席與下一個未完成單元，今日任務逐門顯示距結訓／還差單元／每天幾個＋三指標。
+    // 只回傳本人報名；未繳費也回（畫面顯示繳費提示、不給學習入口）。
+    if (params.get('pace')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
+      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id, cl.course_id, e.payment_status,
+          to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
+          (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS total_units,
+          (SELECT COUNT(*)::int FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
+            WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id) AS done_units,
+          (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
+            WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id) AS quiz_taken_units,
+          (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
+            WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
+          COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
+          COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
+          (SELECT u.id FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_id,
+          (SELECT u.name FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_name,
+          (SELECT u.name_en FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_name_en
+        FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
+        LEFT JOIN (SELECT class_id, worker_id,
+            COUNT(*) FILTER (WHERE status='present') AS present,
+            COUNT(*) FILTER (WHERE status='absent') AS absent,
+            COUNT(*) FILTER (WHERE status='late') AS late,
+            COUNT(*) FILTER (WHERE status='leave') AS leave
+          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          ON a.class_id=e.class_id AND a.worker_id=e.worker_id
+        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
+      return NextResponse.json({ enrollments: rows.map(row => ({
+        enrollmentId: row.enrollment_id, classId: row.class_id, courseId: row.course_id,
+        paymentStatus: row.payment_status, trainingEndDate: row.training_end_date,
+        totalUnits: row.total_units, doneUnits: row.done_units,
+        quizTakenUnits: row.quiz_taken_units, quizPassedUnits: row.quiz_passed_units,
+        attendance: { present: row.present, absent: row.absent, late: row.late, leave: row.leave },
+        nextUnit: row.next_unit_id ? { id: row.next_unit_id, name: row.next_unit_name, nameEn: row.next_unit_name_en } : null,
+      })) });
     }
     // 學員自己的出席率與結業證書（第 16 項）：只回傳本人報名的班別，別人的一律不給。
     if (params.get('attendance')) {

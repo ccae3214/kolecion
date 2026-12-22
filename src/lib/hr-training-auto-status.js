@@ -71,6 +71,24 @@ export function completionRisk({ percent = 0, endDate = '', today = taipeiToday(
   return { daysLeft, remainingPercent, requiredPerDay, level };
 }
 
+// 學員端配速（第二輪第 3 項）：距結訓幾天、還差幾個單元、每天至少完成幾個，
+// 與中心端 completionRisk 同一分母（剩餘天數＝結訓日－今天），學員看到的數字
+// 和中心看到的風險一致。結訓日已過還沒完成：unitsPerDay＝全部剩餘（今天就要補完），
+// overdue=true。沒有結訓日 daysLeft／unitsPerDay 為 null（不編造）。
+export function studentPace({ totalUnits = 0, doneUnits = 0, endDate = '', today = taipeiToday() } = {}) {
+  const total = Math.max(0, Number(totalUnits) || 0);
+  const done = Math.min(total, Math.max(0, Number(doneUnits) || 0));
+  const remainingUnits = total - done;
+  const end = String(endDate || '').slice(0, 10);
+  const daysLeft = /^\d{4}-\d{2}-\d{2}$/.test(end) ? dayDiff(today, end) : null;
+  const unitsPerDay = remainingUnits === 0 ? 0
+    : daysLeft === null ? null
+    : daysLeft <= 0 ? remainingUnits
+    : Math.ceil(remainingUnits / daysLeft);
+  return { totalUnits: total, doneUnits: done, remainingUnits, daysLeft, unitsPerDay,
+    overdue: daysLeft !== null && daysLeft < 0 && remainingUnits > 0, done: remainingUnits === 0 };
+}
+
 // classes: [{ end, issued }]（end：訓練結束日 YYYY-MM-DD；issued：該班別有證照批次已發證且此人在名單內未被標未過）
 // evidence（可選）：learningEvidence 的輸入或結果；有給才回傳 evidenceMet／evidenceWarning，
 // 狀態本身不因證據未達標而被擋下（只警告，中心確認放行）。

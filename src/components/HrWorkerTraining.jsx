@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { trainingEvents, daysUntil, whenLabel, TRAINING_REMINDER_DAYS, nextUpcomingTrainingEvent, reviewCardCount } from '@/lib/hr-worker-training';
-import { learningProgress } from '@/lib/hr-learning';
+import { learningEvidence, studentPace, COMPLETION_EVIDENCE_THRESHOLDS } from '@/lib/hr-training-auto-status';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import HrMandarinTutor from '@/components/HrMandarinTutor';
 import { useLanguage } from '@/context/LanguageContext';
@@ -18,12 +18,11 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
   const { lang } = useLanguage();
   const [learningCourseId, setLearningCourseId] = useState(null);
   const [initialUnitId, setInitialUnitId] = useState(null);
-  const [todayProgress, setTodayProgress] = useState(null);
+  const [paceByEnrollment, setPaceByEnrollment] = useState(null);
   const [reviewCount, setReviewCount] = useState(0);
   const [streakInfo, setStreakInfo] = useState(null);
   // 自己的出席率與結業證書（第 16 項）：以 enrollmentId 對應課程列。
   const [attendanceByEnrollment, setAttendanceByEnrollment] = useState({});
-  const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
   // 今日任務：讀華語家教字卡的待複習數（資料庫到期數，fallback 本機標記）。
@@ -38,28 +37,16 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body?.enrollments) setAttendanceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
       .catch(() => {});
+    fetch('/api/hr/learning?pace=1', { cache: 'no-store' })
+      .then(async response => (response.ok ? response.json() : null))
+      .then(body => { if (body?.enrollments) setPaceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); })
+      .catch(() => {});
     fetch('/api/hr/learning?streak=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
       .then(body => { if (body) setStreakInfo(body); })
       .catch(() => {});
   }, []);
 
-  // 今日任務：已付款課程的學習進度與下一個未完成單元。
-  useEffect(() => {
-    if (!paidCourse) { setTodayProgress(null); return; }
-    let cancelled = false;
-    fetch(`/api/hr/learning?courseId=${encodeURIComponent(paidCourse.course_id)}`, { cache: 'no-store' })
-      .then(async response => ({ ok: response.ok, body: await response.json().catch(() => ({})) }))
-      .then(({ ok, body }) => {
-        if (cancelled || !ok) return;
-        const units = body.units || [];
-        const progress = learningProgress(units, body.completedUnitIds || []);
-        const nextUnit = units.find(unit => Number(unit.id) === Number(progress.nextUnitId)) || null;
-        setTodayProgress({ ...progress, nextUnit });
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [paidCourse?.course_id]);
   const intro = pickLang(
     lang,
     `顯示你報名的證照課程、課程日期與證照辦件日期。${TRAINING_REMINDER_DAYS} 天內的日期會出現在上方提醒。`,
@@ -72,13 +59,65 @@ export default function HrWorkerTraining({ courses = [], consent = null }) {
       <h2>{pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}</h2>
       {streakInfo && streakInfo.streak > 0 && <p>{pickLang(lang, `🔥 連續學習 ${streakInfo.streak} 天`, `🔥 ${streakInfo.streak}-day learning streak`, `🔥 ${streakInfo.streak} araw na sunod-sunod na pag-aaral`)}</p>}
       {streakInfo?.badges?.length > 0 && <p>{streakInfo.badges.map(badge => <span key={badge.id} style={{ display: 'inline-block', padding: '2px 10px', margin: '0 6px 6px 0', borderRadius: 999, background: '#fff4d6', border: '1px solid #e8c96a', fontSize: '.85rem', fontWeight: 600 }}>🏅 {pickLang(lang, badge.zh, badge.en, badge.tl)}</span>)}</p>}
-      {paidCourse && todayProgress && todayProgress.total > 0 && <>
-        <p>{pickLang(lang, `已完成 ${todayProgress.done} / ${todayProgress.total} 個單元`, `${todayProgress.done} of ${todayProgress.total} units completed`, `${todayProgress.done} sa ${todayProgress.total} yunit ang natapos`)}{todayProgress.nextUnit ? pickLang(lang, `，下一個：${todayProgress.nextUnit.name || ''}`, ` · Next: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`, ` · Susunod: ${todayProgress.nextUnit.name_en || todayProgress.nextUnit.name || ''}`) : pickLang(lang, '，全部單元都完成了！', ' · All units completed!', ' · Natapos mo na ang lahat ng yunit!')}</p>
-        <div style={{ height: 10, borderRadius: 999, background: '#edf2ee', overflow: 'hidden', margin: '8px 0 12px' }} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={todayProgress.percent}><div style={{ width: `${todayProgress.percent}%`, height: '100%', background: '#1f7a4d' }} /></div>
-        <p><button type="button" className="table-action" style={{ fontSize: '1.05rem', padding: '12px 22px', fontWeight: 700 }} onClick={() => { setInitialUnitId(todayProgress.nextUnit?.id ?? null); setLearningCourseId(paidCourse.course_id); }}>{todayProgress.done > 0 ? pickLang(lang, '繼續學習', 'Continue learning', 'Magpatuloy sa pag-aaral') : pickLang(lang, '開始學習', 'Start learning', 'Simulan ang pag-aaral')}</button></p>
-      </>}
-      {paidCourse && !todayProgress && <p>{pickLang(lang, '正在讀取學習進度…', 'Loading your learning progress…', 'Nilo-load ang progreso ng pag-aaral…')}</p>}
-      {!paidCourse && <p>{pickLang(lang, '先從下面的華語家教字卡開始練習，課程安排好後這裡會出現繼續學習的按鈕。', 'Start with the Mandarin tutor flashcards below. Once your course is ready, a continue-learning button will appear here.', 'Magsimula sa flashcards ng Mandarin tutor sa ibaba. Kapag handa na ang kurso mo, lalabas dito ang button para magpatuloy.')}</p>}
+      {courses.length > 0 && !paceByEnrollment && <p>{pickLang(lang, '正在讀取學習進度…', 'Loading your learning progress…', 'Nilo-load ang progreso ng pag-aaral…')}</p>}
+      {courses.length === 0 && <p>{pickLang(lang, '先從下面的華語家教字卡開始練習，課程安排好後這裡會出現繼續學習的按鈕。', 'Start with the Mandarin tutor flashcards below. Once your course is ready, a continue-learning button will appear here.', 'Magsimula sa flashcards ng Mandarin tutor sa ibaba. Kapag handa na ang kurso mo, lalabas dito ang button para magpatuloy.')}</p>}
+      {paceByEnrollment && courses.map(course => {
+        const paceRow = paceByEnrollment[Number(course.id)];
+        if (!paceRow) return null;
+        const paid = course.payment_status === 'paid';
+        const pace = studentPace({ totalUnits: paceRow.totalUnits, doneUnits: paceRow.doneUnits,
+          endDate: paceRow.trainingEndDate || course.training_end_date, today: taipeiDate() });
+        const attendance = attendanceSummary(paceRow.attendance || {});
+        const evidence = learningEvidence({ totalUnits: paceRow.totalUnits, doneUnits: paceRow.doneUnits,
+          quizTakenUnits: paceRow.quizTakenUnits, quizPassedUnits: paceRow.quizPassedUnits,
+          attendanceSessions: attendance.sessions, attendanceAttended: attendance.attended });
+        const percent = pace.totalUnits ? Math.round((pace.doneUnits / pace.totalUnits) * 100) : 0;
+        const light = (value, target) => value === null
+          ? <span style={{ color: '#9aa5a0' }}>●</span>
+          : <span style={{ color: value >= target ? '#1f7a4d' : '#d97706' }}>●</span>;
+        const paceText = !paid
+          ? pickLang(lang, '尚未收到學費，繳費後才能開始上課。', 'Tuition not received yet — you can start once it is paid.', 'Hindi pa natatanggap ang bayad — makakapagsimula kapag bayad na.')
+          : pace.done
+            ? pickLang(lang, '全部單元都完成了！', 'All units completed!', 'Natapos mo na ang lahat ng yunit!')
+            : pace.overdue
+              ? pickLang(lang, `已過結訓日 ${-pace.daysLeft} 天 · 還差 ${pace.remainingUnits} 個單元，請盡快補完。`,
+                  `${-pace.daysLeft} day(s) past the training end date · ${pace.remainingUnits} unit(s) left — please finish them as soon as you can.`,
+                  `${-pace.daysLeft} araw nang lumipas ang pagtatapos · ${pace.remainingUnits} yunit pa ang kulang — tapusin agad.`)
+              : pickLang(lang, `距結訓 ${pace.daysLeft} 天 · 還差 ${pace.remainingUnits} 個單元 · 每天至少完成 ${pace.unitsPerDay} 個`,
+                  `${pace.daysLeft} day(s) to the training end · ${pace.remainingUnits} unit(s) left · finish at least ${pace.unitsPerDay} per day`,
+                  `${pace.daysLeft} araw bago matapos ang training · ${pace.remainingUnits} yunit pa · tapusin ang hindi bababa sa ${pace.unitsPerDay} bawat araw`);
+        return <div key={course.id} style={{ borderTop: '1px solid #e5ebe7', paddingTop: 10, marginTop: 10 }}>
+          <p><strong>{course.course_name || course.certification_name}</strong>{course.class_name ? ` · ${course.class_name}` : ''}</p>
+          {paid && pace.totalUnits > 0 && <>
+            <p>{pickLang(lang, `已完成 ${pace.doneUnits} / ${pace.totalUnits} 個單元`, `${pace.doneUnits} of ${pace.totalUnits} units completed`, `${pace.doneUnits} sa ${pace.totalUnits} yunit ang natapos`)}{paceRow.nextUnit ? pickLang(lang, `，下一個：${paceRow.nextUnit.name || ''}`, ` · Next: ${paceRow.nextUnit.nameEn || paceRow.nextUnit.name || ''}`, ` · Susunod: ${paceRow.nextUnit.nameEn || paceRow.nextUnit.name || ''}`) : ''}</p>
+            <div style={{ height: 10, borderRadius: 999, background: '#edf2ee', overflow: 'hidden', margin: '8px 0 12px' }} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}><div style={{ width: `${percent}%`, height: '100%', background: '#1f7a4d' }} /></div>
+          </>}
+          <p>{paceText}</p>
+          {paid && pace.totalUnits > 0 && <p>
+            {light(evidence.unitPercent, COMPLETION_EVIDENCE_THRESHOLDS.minUnitPercent)}{' '}
+            {pickLang(lang, `單元完成 ${evidence.unitPercent}%（目標 ${COMPLETION_EVIDENCE_THRESHOLDS.minUnitPercent}%）`,
+              `Units ${evidence.unitPercent}% (goal ${COMPLETION_EVIDENCE_THRESHOLDS.minUnitPercent}%)`,
+              `Yunit ${evidence.unitPercent}% (target ${COMPLETION_EVIDENCE_THRESHOLDS.minUnitPercent}%)`)}
+            {' · '}{light(evidence.quizPassPercent, COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent)}{' '}
+            {evidence.quizPassPercent === null
+              ? pickLang(lang, `測驗通過率尚無紀錄（目標 ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%）`,
+                  `Quiz pass rate: no records yet (goal ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%)`,
+                  `Quiz pass rate: wala pang rekord (target ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%)`)
+              : pickLang(lang, `測驗通過率 ${evidence.quizPassPercent}%（目標 ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%）`,
+                  `Quiz pass rate ${evidence.quizPassPercent}% (goal ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%)`,
+                  `Quiz pass rate ${evidence.quizPassPercent}% (target ${COMPLETION_EVIDENCE_THRESHOLDS.minQuizPassPercent}%)`)}
+            {' · '}{light(evidence.attendancePercent, COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent)}{' '}
+            {evidence.attendancePercent === null
+              ? pickLang(lang, `出席率尚無紀錄（目標 ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%）`,
+                  `Attendance: no records yet (goal ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%)`,
+                  `Attendance: wala pang rekord (target ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%)`)
+              : pickLang(lang, `出席率 ${evidence.attendancePercent}%（目標 ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%）`,
+                  `Attendance ${evidence.attendancePercent}% (goal ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%)`,
+                  `Attendance ${evidence.attendancePercent}% (target ${COMPLETION_EVIDENCE_THRESHOLDS.minAttendancePercent}%)`)}
+          </p>}
+          {paid && course.course_id && <p><button type="button" className="table-action" style={{ fontSize: '1.05rem', padding: '12px 22px', fontWeight: 700 }} onClick={() => { setInitialUnitId(paceRow.nextUnit?.id ?? null); setLearningCourseId(course.course_id); }}>{pace.doneUnits > 0 ? pickLang(lang, '繼續學習', 'Continue learning', 'Magpatuloy sa pag-aaral') : pickLang(lang, '開始學習', 'Start learning', 'Simulan ang pag-aaral')}</button></p>}
+        </div>;
+      })}
       <p>{reviewCount > 0
         ? pickLang(lang, `有 ${reviewCount} 張字卡要複習，在下面華語家教的「複習」裡練習。`, `${reviewCount} flashcard(s) to review — practice them in the tutor's Review tab below.`, `May ${reviewCount} flashcard na kailangang i-review — mag-practice sa Review tab ng tutor sa ibaba.`)
         : pickLang(lang, '目前沒有要複習的字卡。', 'No flashcards to review right now.', 'Walang flashcard na kailangang i-review ngayon.')}</p>

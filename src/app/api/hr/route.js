@@ -4,7 +4,7 @@ import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { auth } from '@/auth';
 import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
-import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos, advanceCaseCertificationsFromTraining } from '@/lib/hr-requirements';
+import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { inheritTrainingOnCaseCreate } from '@/lib/hr-case-inherit-training';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure } from '@/lib/hr-member-notices';
@@ -163,10 +163,10 @@ export async function GET() {
       // 工人報名的訓練班別：訓練／考證／取證日期，以及該班別最新證照批次的辦件日期與狀態。
       try {
         await ensureTrainingCenterSchema();
-        trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, co.hours, ctr.display_name AS center_name,
+        trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, ctr.display_name AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
-            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status, e.payment_status, co.fee AS course_fee, co.currency AS course_currency,
+            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status, e.payment_status, e.amount_paid, e.payment_reported_at, e.payment_reported_amount, co.fee AS course_fee, co.currency AS course_currency,
             COALESCE(tc.payment_instructions,'') AS payment_instructions
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
           JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
@@ -262,16 +262,14 @@ export async function GET() {
       // 訓練狀態依「是否報名班別、訓練結束日、是否取得證照」自動判斷；沒有報名資料時才沿用手動更新的狀態。
       {
         const today = taipeiToday();
-        trainingRoster = trainingRoster.map(({ enrolled_classes: classes, certificate_approved: certificateApproved, learning_evidence: learningEvidence, certification_records: certificationRecords, certification_source: certificationSource, ...row }) => {
-          // 結訓證據未達標只標示警告，不擋結訓／取證（第 7 項）。
-          const { status, auto, evidenceMet, evidenceReasons, evidenceWarning } = deriveTrainingStatus({
-            manualStatus: row.training_status, classes, certificateApproved, today, evidence: learningEvidence || null,
+        trainingRoster = trainingRoster.map(({ enrolled_classes: classes, certificate_approved: certificateApproved, learning_evidence: _learningEvidence, certification_records: certificationRecords, certification_source: certificationSource, ...row }) => {
+          const { status, auto } = deriveTrainingStatus({
+            manualStatus: row.training_status, classes, certificateApproved, today,
           });
           // 取證來源標記（第 14 項）：certified 由哪份個人紀錄推導，畫面可標示。
           return { ...row, training_status: status, training_status_auto: auto,
             training_certification_source: status === 'certified' ? (certificationSource || '') : '',
-            training_certification_records: certificationRecords || [],
-            training_evidence_met: evidenceMet, training_evidence_reasons: evidenceReasons, training_evidence_warning: evidenceWarning };
+            training_certification_records: certificationRecords || [] };
         });
       }
       employers = [];
@@ -302,7 +300,7 @@ export async function GET() {
     if ((principal.role === 'admin' || principal.role === 'agency') && documentWorkerIds.size) {
       try {
         await ensureTrainingCenterSchema();
-        trainingEnrollments = await query(`SELECT e.id, e.worker_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, co.hours, ctr.display_name AS center_name,
+        trainingEnrollments = await query(`SELECT e.id, e.worker_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, ctr.display_name AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
             to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status
@@ -1175,14 +1173,11 @@ async function handlePatch(request) {
         const docsOpenBefore = decision === 'approved' ? (await client.query(docsOpenSql, [item.worker_id])).rows[0]?.open : null;
         await client.query('INSERT INTO hr_document_reviews(submission_id,decision,reason,reviewer) VALUES($1,$2,$3,$4)', [submissionId,decision,decision==='returned'?reason:'',actor]);
         await client.query('UPDATE hr_worker_documents SET status=$2,review_reason=$3,updated_at=NOW() WHERE id=$1', [item.requirement_id,decision,decision==='returned'?reason:'']);
-        // CAV 是證據來源（第 14 項）：核准／退回同步進個人取證紀錄，案件必備證照由紀錄投影；
-        // 核准自動推進 Caregiving NC2（第 10 項）；階段在交易後 refreshWorkerCases 重算。
+        // CAV 是證據來源（第 14 項）：核准／退回同步進個人取證紀錄，案件必備證照
+        // 只由紀錄投影（唯一路徑，可退回）；階段在交易後 refreshWorkerCases 重算。
         if (item.document_name === 'CAV／NC2 TESDA') {
           await ensureTrainingCenterSchema();
           await syncCavCertificationRecord(client, item.worker_id, decision === 'approved');
-          if (decision === 'approved') {
-            await advanceCaseCertificationsFromTraining(client, item.worker_id, { cavApproved: true });
-          }
           await projectCertificationRecordsToCases(client, item.worker_id);
         }
         const gateOpened = decision === 'approved' && gateBefore === false && (await client.query(gateSql, [item.worker_id])).rows[0]?.ready === true;

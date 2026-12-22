@@ -12,10 +12,10 @@
 
 export const TRAINING_STATUS_RANK = { not_scheduled: 0, scheduled: 1, in_progress: 2, completed: 3, certified: 4 };
 
-// 結訓證據門檻（可調）：單元完成率至少 80%，且有測驗紀錄的單元中通過率至少 60%
-// （與單元測驗及格線 QUIZ_PASS_PERCENT 同為 60），出席率至少 80%（第 16 項）。
-// 課程沒有單元時不要求單元／測驗證據；沒有出席紀錄（舊班別未點名）不要求出席證據，
-// 兩者都是無從判斷就不警告（舊資料相容、不擋結訓）。
+// 結訓證據門檻（可調）：單元完成率至少 80%，測驗通過單元占「全部單元」至少 60%
+// （第二輪第 11 項：分母改全部單元，考 1 個單元通過不再是 100%），出席率至少 80%。
+// 課程沒有單元時不要求單元／測驗證據；已結訓的舊班別沒有出席紀錄不要求出席證據
+// （舊資料相容），但進行中的新班已開課卻完全沒點名要警告（attendance_none）。
 export const COMPLETION_EVIDENCE_THRESHOLDS = { minUnitPercent: 80, minQuizPassPercent: 60, minAttendancePercent: 80 };
 
 // 台灣時間的今天（YYYY-MM-DD）。
@@ -24,11 +24,14 @@ export function taipeiToday(now = new Date()) {
 }
 
 // 學習證據是否達標。輸入可為 { totalUnits, doneUnits, quizTakenUnits, quizPassedUnits,
-// attendanceSessions, attendanceAttended } 或 SQL 聚合的 snake_case 同名字段
-// （attendance_sessions／attendance_attended，出席率分母不含請假，見 hr-tc-attendance）。
-// 回傳 { unitPercent, quizPassPercent, attendancePercent, met, reasons }：reasons 列未達標原因代碼
-// （'unit_completion' 單元完成率不足、'quiz_none' 尚無測驗紀錄、'quiz_pass' 測驗通過率不足、
-// 'attendance' 出席率不足）。沒有單元不判單元／測驗、沒有出席紀錄不判出席，彼此獨立。
+// attendanceSessions, attendanceAttended, attendanceDays, attendanceExpected } 或 SQL 聚合的
+// snake_case 同名字段（attendance_sessions／attendance_attended／attendance_days／
+// attendance_expected；出席率分母不含請假，見 hr-tc-attendance）。
+// quizPassPercent 分母是全部單元（第二輪第 11 項）；quizCoveragePercent 是已作答覆蓋率，
+// 兩者並列顯示，考 1 個單元通過不會再看起來像 100% 達標。
+// attendanceExpected=true（班別進行中、已開課未結訓）且完全沒有點名紀錄 → attendance_none 警告；
+// 已結訓舊班不帶這個旗標，維持不警告。回傳 reasons 原因代碼：'unit_completion'、'quiz_none'、
+// 'quiz_pass'、'attendance'、'attendance_none'。
 export function learningEvidence(input = {}, thresholds = COMPLETION_EVIDENCE_THRESHOLDS) {
   const total = Number(input.totalUnits ?? input.total_units) || 0;
   const done = Number(input.doneUnits ?? input.done_units) || 0;
@@ -36,8 +39,11 @@ export function learningEvidence(input = {}, thresholds = COMPLETION_EVIDENCE_TH
   const passed = Number(input.quizPassedUnits ?? input.quiz_passed_units) || 0;
   const sessions = Number(input.attendanceSessions ?? input.attendance_sessions) || 0;
   const attended = Number(input.attendanceAttended ?? input.attendance_attended) || 0;
+  const attendanceDays = Number(input.attendanceDays ?? input.attendance_days) || 0;
+  const attendanceExpected = Boolean(input.attendanceExpected ?? input.attendance_expected);
   const unitPercent = total ? Math.round((done / total) * 100) : null;
-  const quizPassPercent = total && taken ? Math.round((passed / taken) * 100) : null;
+  const quizPassPercent = total ? Math.round((passed / total) * 100) : null;
+  const quizCoveragePercent = total ? Math.round((taken / total) * 100) : null;
   const attendancePercent = sessions ? Math.round((attended / sessions) * 100) : null;
   const reasons = [];
   if (total) {
@@ -46,7 +52,8 @@ export function learningEvidence(input = {}, thresholds = COMPLETION_EVIDENCE_TH
     else if (quizPassPercent < thresholds.minQuizPassPercent) reasons.push('quiz_pass');
   }
   if (sessions && attendancePercent < (thresholds.minAttendancePercent ?? 80)) reasons.push('attendance');
-  return { unitPercent, quizPassPercent, attendancePercent, met: reasons.length === 0, reasons };
+  else if (!sessions && attendanceExpected) reasons.push('attendance_none');
+  return { unitPercent, quizPassPercent, quizCoveragePercent, attendancePercent, attendanceDays, met: reasons.length === 0, reasons };
 }
 
 const DAY_MS = 86400000;
@@ -54,21 +61,45 @@ const dayDiff = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.p
 
 // 「誰會來不及」風險：剩餘完成率 ÷ 剩餘天數 = 每天至少要推進的完成率（requiredPerDay），
 // 數字越大越來不及，例外清單依它由大到小排序。已完成（100%）風險最低；
-// 結訓日已過還沒完成 requiredPerDay 為 Infinity（排最前面）；沒有結訓日無法判斷（unknown）。
-export function completionRisk({ percent = 0, endDate = '', today = taipeiToday() } = {}) {
+// 期限已過還沒完成 requiredPerDay 為 Infinity（排最前面）；沒有期限無法判斷（unknown）。
+// 第二輪第 12 項：考證日納入風險基準——有考證日以考證日為真正期限（學習要在考證前完成），
+// 沒有才用結訓日；回傳 deadline 與 basis（'exam'／'end'）讓畫面標明用哪個日期算。
+export function completionRisk({ percent = 0, endDate = '', examDate = '', today = taipeiToday() } = {}) {
   const done = Math.min(100, Math.max(0, Number(percent) || 0));
   const remainingPercent = 100 - done;
+  const exam = String(examDate || '').slice(0, 10);
   const end = String(endDate || '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) {
-    return { daysLeft: null, remainingPercent, requiredPerDay: null, level: remainingPercent === 0 ? 'done' : 'unknown' };
+  const valid = value => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const deadline = valid(exam) ? exam : valid(end) ? end : '';
+  const basis = valid(exam) ? 'exam' : valid(end) ? 'end' : '';
+  if (!deadline) {
+    return { daysLeft: null, remainingPercent, requiredPerDay: null, level: remainingPercent === 0 ? 'done' : 'unknown', deadline: '', basis };
   }
-  const daysLeft = dayDiff(today, end);
-  if (remainingPercent === 0) return { daysLeft, remainingPercent, requiredPerDay: 0, level: 'done' };
-  if (daysLeft <= 0) return { daysLeft, remainingPercent, requiredPerDay: Infinity, level: 'overdue' };
+  const daysLeft = dayDiff(today, deadline);
+  if (remainingPercent === 0) return { daysLeft, remainingPercent, requiredPerDay: 0, level: 'done', deadline, basis };
+  if (daysLeft <= 0) return { daysLeft, remainingPercent, requiredPerDay: Infinity, level: 'overdue', deadline, basis };
   const requiredPerDay = Math.round((remainingPercent / daysLeft) * 10) / 10;
   // 每天要推進超過 10% 完成率（約 2-3 個單元）算高風險；5% 以上中風險。
   const level = requiredPerDay > 10 ? 'high' : requiredPerDay > 5 ? 'medium' : 'low';
-  return { daysLeft, remainingPercent, requiredPerDay, level };
+  return { daysLeft, remainingPercent, requiredPerDay, level, deadline, basis };
+}
+
+// 學員端配速（第二輪第 3 項）：距結訓幾天、還差幾個單元、每天至少完成幾個，
+// 與中心端 completionRisk 同一分母（剩餘天數＝結訓日－今天），學員看到的數字
+// 和中心看到的風險一致。結訓日已過還沒完成：unitsPerDay＝全部剩餘（今天就要補完），
+// overdue=true。沒有結訓日 daysLeft／unitsPerDay 為 null（不編造）。
+export function studentPace({ totalUnits = 0, doneUnits = 0, endDate = '', today = taipeiToday() } = {}) {
+  const total = Math.max(0, Number(totalUnits) || 0);
+  const done = Math.min(total, Math.max(0, Number(doneUnits) || 0));
+  const remainingUnits = total - done;
+  const end = String(endDate || '').slice(0, 10);
+  const daysLeft = /^\d{4}-\d{2}-\d{2}$/.test(end) ? dayDiff(today, end) : null;
+  const unitsPerDay = remainingUnits === 0 ? 0
+    : daysLeft === null ? null
+    : daysLeft <= 0 ? remainingUnits
+    : Math.ceil(remainingUnits / daysLeft);
+  return { totalUnits: total, doneUnits: done, remainingUnits, daysLeft, unitsPerDay,
+    overdue: daysLeft !== null && daysLeft < 0 && remainingUnits > 0, done: remainingUnits === 0 };
 }
 
 // classes: [{ end, issued }]（end：訓練結束日 YYYY-MM-DD；issued：該班別有證照批次已發證且此人在名單內未被標未過）

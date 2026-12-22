@@ -7,6 +7,14 @@ const safeFilePart = value => String(value || '').trim().replace(/[\\/:*?"<>|]+/
 
 // certificate：{ studentName, courseName, certificationName, className, centerName,
 //   trainingStartDate, trainingEndDate, certificateNo, batchCertificateNo, issuedAt }
+// 結業證書非 NC2 聲明（第二輪第 13 項）：PDF 上明標，避免被當成 TESDA NC2 本身。
+export function completionCertificateDisclaimer(lang = 'zh') {
+  return pickLang(lang,
+    '本結業證書由訓練中心核發，證明完成訓練課程，非 TESDA NC2 證照。',
+    'This certificate of completion is issued by the training center for completing the training course. It is not a TESDA NC2 certificate.',
+    'Ang sertipiko ng pagtatapos na ito ay inisyu ng training center para sa pagtatapos ng kurso. Hindi ito TESDA NC2 certificate.');
+}
+
 export function completionCertificateFileName(certificate, lang = 'zh') {
   const title = pickLang(lang, '結業證書', 'Certificate of Completion', 'Sertipiko ng Pagtatapos');
   return `${title}-${safeFilePart(certificate?.studentName)}-${safeFilePart(certificate?.certificateNo)}.pdf`;
@@ -80,6 +88,8 @@ export async function downloadCompletionCertificatePdf(certificate, lang = 'zh')
   ctx.font = font(400, 13);
   ctx.fillStyle = muted;
   ctx.fillText(pickLang(lang, '訓練中心', 'Training Center', 'Training Center'), width - 96, height - 98);
+  // 非 NC2 聲明置於證書下方中央（第二輪第 13 項）。
+  center(completionCertificateDisclaimer(lang), height - 72, font(400, 12), muted);
 
   // canvas → JPEG → 單頁 PDF（與履歷 PDF 相同的手刻組裝，MediaBox 橫式 A4）。
   const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.94).split(',')[1]), char => char.charCodeAt(0));

@@ -4,6 +4,7 @@ import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail }
 import { interviewTimeText } from '@/lib/hr-interview-time';
 import { buildInterviewPayload, interviewPushNotice } from '@/lib/hr-inbox';
 import { findMemberRecipients, notifyMembersWeb } from '@/lib/hr-web-notify';
+import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
 
 // 會員相關的系統通知：站內收件匣＋網頁推播，沒收到推播時 email 備援（不再透過 LINE Bot）。原則：不通知「單一動作」（單份文件、來台程序的單一步驟），
 // 只在「一個完整進度完成」時通知：
@@ -167,16 +168,75 @@ const COPY = {
       tl: ({ who, className }) => `🎓 Natapos na ng estudyante ang training\nNatapos na ng manggagawang "${who}" ang klaseng "${className}".`,
     },
   },
+  tcCompletionCertificate: {
+    worker: {
+      zh: ({ className, certificateNo, centerName }) => `🎓 結業證書已發證\n你的訓練班「${className}」結業證書已由${centerName || '訓練中心'}發證（編號 ${certificateNo}）。請到 Kolecion 學員頁訓練分頁下載結業證書 PDF。`,
+      en: ({ className, certificateNo, centerName }) => `🎓 Your completion certificate has been issued\n${centerName || 'The training center'} has issued your completion certificate for the "${className}" class (No. ${certificateNo}). Download the certificate PDF from the Training tab of your Kolecion student page.`,
+      tl: ({ className, certificateNo, centerName }) => `🎓 Na-isyu na ang iyong sertipiko ng pagtatapos\nInisyu ng ${centerName || 'training center'} ang sertipiko mo para sa klaseng "${className}" (No. ${certificateNo}). I-download ang PDF ng sertipiko sa Training tab ng iyong Kolecion student page.`,
+    },
+  },
   tcClassSoon: {
     worker: {
-      zh: ({ className, startOn, days }) => `⏰ 訓練班即將開課\n你的訓練班「${className}」將於 ${startOn} 開課（${days} 天後），請準時出席並先完成繳費（若尚未繳費）。`,
-      en: ({ className, startOn, days }) => `⏰ Your class starts soon\nYour training class "${className}" starts on ${startOn} (in ${days} day(s)). Please attend on time, and make sure your tuition is paid if it is not yet.`,
-      tl: ({ className, startOn, days }) => `⏰ Magsisimula na ang iyong klase\nMagsisimula sa ${startOn} ang iyong training class na "${className}" (sa loob ng ${days} araw). Dumalo sa tamang oras at tiyaking bayad na ang matrikula kung hindi pa.`,
+      zh: ({ className, startOn, days }) => `⏰ 訓練班即將開課\n你的訓練班「${className}」將於 ${startOn} 開課（${days} 天後），請準時出席。`,
+      en: ({ className, startOn, days }) => `⏰ Your class starts soon\nYour training class "${className}" starts on ${startOn} (in ${days} day(s)). Please attend on time.`,
+      tl: ({ className, startOn, days }) => `⏰ Magsisimula na ang iyong klase\nMagsisimula sa ${startOn} ang iyong training class na "${className}" (sa loob ng ${days} araw). Dumalo sa tamang oras.`,
     },
     center: {
       zh: ({ className, startOn, days, count }) => `⏰ 班別即將開課\n「${className}」班將於 ${startOn} 開課（${days} 天後），目前報名 ${count} 位學員。請確認老師、教材與未繳費學員。`,
       en: ({ className, startOn, days, count }) => `⏰ Class starting soon\nThe "${className}" class starts on ${startOn} (in ${days} day(s)) with ${count} student(s) enrolled. Please confirm the teacher, materials, and any unpaid students.`,
       tl: ({ className, startOn, days, count }) => `⏰ Magsisimula na ang klase\nMagsisimula sa ${startOn} ang klaseng "${className}" (sa loob ng ${days} araw) na may ${count} estudyanteng naka-enroll. Pakikumpirma ang guro, mga materyales, at mga hindi pa bayad na estudyante.`,
+    },
+  },
+  // ---- 延誤／撤銷通知菲律賓仲介（第二輪第 12 項）：ph 版給菲律賓仲介（完整），
+  // employer 版給雇主（摘要，不含內部細節）。detail 是已組好的補充行（日期／原因等）。
+  tcAgency: {
+    class_delayed: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 結訓日延後\n工作者「${who}」的訓練班「${className}」結訓日已延後。${detail ? `\n${detail}` : ''}\n請留意後續考證與來台程序時程，必要時與訓練中心確認。`,
+        en: ({ who, className, detail }) => `⚠️ Training end date postponed\nThe training end date of worker "${who}"'s class "${className}" has been postponed.${detail ? `\n${detail}` : ''}\nPlease watch the exam and arrival schedule, and confirm with the training center if needed.`,
+        tl: ({ who, className, detail }) => `⚠️ Naantala ang petsa ng pagtatapos ng training\nNaantala ang petsa ng pagtatapos ng klase na "${className}" ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nAbangan ang iskedyul ng exam at pagdating, at kumpirmahin sa training center kung kailangan.`,
+      },
+      employer: {
+        zh: ({ who, detail }) => `ℹ️ 訓練時程更新\n工作者「${who}」的訓練結訓日已延後。${detail ? `\n${detail}` : ''}\n仲介會再通知後續時程。`,
+        en: ({ who, detail }) => `ℹ️ Training schedule update\nWorker "${who}"'s training end date has been postponed.${detail ? `\n${detail}` : ''}\nYour agency will update you on the revised schedule.`,
+        tl: ({ who, detail }) => `ℹ️ Update sa iskedyul ng training\nNaantala ang petsa ng pagtatapos ng training ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nIa-update ka ng iyong ahensya sa bagong iskedyul.`,
+      },
+    },
+    high_risk: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 結訓高風險\n工作者「${who}」在「${className}」班的學習證據未達標且接近期限，可能來不及結訓／考證。${detail ? `\n${detail}` : ''}\n請協助督促學員，並與訓練中心確認是否需要輔導。`,
+        en: ({ who, className, detail }) => `⚠️ High completion risk\nWorker "${who}" in the "${className}" class is below the learning-evidence bar and close to the deadline, and may not finish or sit the exam in time.${detail ? `\n${detail}` : ''}\nPlease help follow up with the student and confirm with the training center whether tutoring is needed.`,
+        tl: ({ who, className, detail }) => `⚠️ Mataas na panganib sa pagtatapos\nAng manggagawang "${who}" sa klaseng "${className}" ay mababa sa pamantayan ng ebidensya ng pag-aaral at malapit na sa deadline, at maaaring hindi matapos o makapag-exam sa oras.${detail ? `\n${detail}` : ''}\nTulungan sanang i-follow up ang estudyante at kumpirmahin sa training center kung kailangan ng tutoring.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 訓練進度提醒\n工作者「${who}」的訓練進度有延誤風險，仲介與訓練中心已在跟進。`,
+        en: ({ who }) => `ℹ️ Training progress notice\nWorker "${who}"'s training progress is at risk of delay; the agency and training center are following up.`,
+        tl: ({ who }) => `ℹ️ Abiso sa progreso ng training\nMay panganib ng pagkaantala ang progreso ng training ng manggagawang "${who}"; fina-follow up na ito ng ahensya at training center.`,
+      },
+    },
+    cert_revoked: {
+      ph: {
+        zh: ({ who, className, detail }) => `⚠️ 取證已撤銷／退回\n工作者「${who}」的取證紀錄已更正退回${className ? `（${className}）` : ''}，目前不算已取得證照。${detail ? `\n${detail}` : ''}\n請暫停依「已取證」推進後續程序，並與訓練中心確認。`,
+        en: ({ who, className, detail }) => `⚠️ Certification revoked / retreated\nWorker "${who}"'s certification record has been corrected and retreated${className ? ` (${className})` : ''}; they are no longer counted as certified.${detail ? `\n${detail}` : ''}\nPlease pause steps that assume certification and confirm with the training center.`,
+        tl: ({ who, className, detail }) => `⚠️ Binawi / ibinalik ang sertipikasyon\nNaiwasto at ibinalik ang rekord ng sertipikasyon ng manggagawang "${who}"${className ? ` (${className})` : ''}; hindi na siya binibilang na certified.${detail ? `\n${detail}` : ''}\nI-pause muna ang mga hakbang na umaasa sa sertipikasyon at kumpirmahin sa training center.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 取證狀態更新\n工作者「${who}」的取證狀態已更正，目前不算已取得證照。仲介會再通知後續安排。`,
+        en: ({ who }) => `ℹ️ Certification status update\nWorker "${who}"'s certification status has been corrected and they are not currently counted as certified. Your agency will update you on next steps.`,
+        tl: ({ who }) => `ℹ️ Update sa status ng sertipikasyon\nNaiwasto ang status ng sertipikasyon ng manggagawang "${who}" at hindi siya binibilang na certified sa ngayon. Ia-update ka ng iyong ahensya sa susunod na hakbang.`,
+      },
+    },
+    stage_retreat: {
+      ph: {
+        zh: ({ who, detail }) => `⚠️ 案件階段退回\n工作者「${who}」的案件階段已退回。${detail ? `\n${detail}` : ''}\n請確認退回原因並重新推進缺少的步驟。`,
+        en: ({ who, detail }) => `⚠️ Case stage retreated\nWorker "${who}"'s case stage has moved back.${detail ? `\n${detail}` : ''}\nPlease confirm the reason and redo the missing steps.`,
+        tl: ({ who, detail }) => `⚠️ Bumalik ang yugto ng kaso\nBumalik ang yugto ng kaso ng manggagawang "${who}".${detail ? `\n${detail}` : ''}\nPakikumpirma ang dahilan at ulitin ang mga kulang na hakbang.`,
+      },
+      employer: {
+        zh: ({ who }) => `ℹ️ 案件進度更新\n工作者「${who}」的申辦進度已退回前一階段，仲介會再通知後續時程。`,
+        en: ({ who }) => `ℹ️ Case progress update\nWorker "${who}"'s application progress has moved back a stage. Your agency will update you on the revised schedule.`,
+        tl: ({ who }) => `ℹ️ Update sa progreso ng kaso\nBumalik ng isang yugto ang progreso ng aplikasyon ng manggagawang "${who}". Ia-update ka ng iyong ahensya sa bagong iskedyul.`,
+      },
     },
   },
   // ---- 帳號 ----
@@ -404,7 +464,7 @@ export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
 const workerMembersOf = async (run, workerIds) => {
   const ids = [...new Set((workerIds || []).map(Number).filter(Boolean))];
   if (!ids.length) return [];
-  const rows = await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
+  const rows = await run(`SELECT id, line_user_id, role, email, worker_id FROM hr_members WHERE worker_id = ANY($1::bigint[]) AND ${NOTIFIABLE_MEMBER}`, [ids]);
   return (rows || []).map(m => ({ ...m, role: 'worker', audience: 'worker' }));
 };
 const centerMembersOf = async (run, centerIds) => {
@@ -473,17 +533,70 @@ export async function notifyTrainingCompleted({ workerId, workerName = '', cente
   return tcSend(recipients, COPY.tcCompleted, { who: short(workerName, 80), className: short(className, 80) }, deps, 'hr-tc-completed');
 }
 
-/** 開課前 N 天：該班學員＋訓練中心。由定時提醒觸發（防重複在提醒紀錄表）。 */
+// 開課提醒的個人 CTA（第二輪第 4 項）：依學員自己的繳費／同意書狀態給下一步，
+// 不再只寫「先完成繳費（若尚未繳費）」讓已繳費的人也困惑。consentSigned=null
+// 表示查不到同意書狀態（表未建），不提同意書、不誤催。
+export function classSoonCtaText({ paid, consentSigned }, language) {
+  const lines = {
+    zh: [], en: [], tl: [],
+  };
+  if (!paid) {
+    lines.zh.push('👉 你還沒完成繳費：請依訓練中心的繳費方式繳費，收到學費後才能開始上課。');
+    lines.en.push('👉 Your tuition is not paid yet: please pay using the training center\'s payment instructions — you can start studying once it is received.');
+    lines.tl.push('👉 Hindi pa bayad ang matrikula mo: magbayad ayon sa payment instructions ng training center — makakapagsimula kapag natanggap na.');
+  }
+  if (consentSigned === false) {
+    lines.zh.push('👉 你還沒簽署「學員報名及同意書」：請到學員頁訓練分頁簽署。');
+    lines.en.push('👉 You have not signed the Student Registration and Consent Form yet: please sign it on the Training tab of your student page.');
+    lines.tl.push('👉 Hindi mo pa napipirmahan ang Student Registration and Consent Form: pirmahan ito sa Training tab ng iyong student page.');
+  }
+  if (!lines.zh.length) {
+    lines.zh.push('👉 你已完成繳費與同意書簽署，開課當天請準時出席，也可以先進學習頁預習。');
+    lines.en.push('👉 Your tuition and consent form are done. Please attend on time on the first day — you can also preview lessons on the learning page.');
+    lines.tl.push('👉 Tapos na ang bayad at consent form mo. Dumalo sa tamang oras sa unang araw — maaari mo ring i-preview ang mga aralin sa learning page.');
+  }
+  return (lines[language] || lines.zh).join('\n');
+}
+
+/** 開課前 N 天：該班學員＋訓練中心。由定時提醒觸發（防重複在提醒紀錄表）。
+ *  學員版依個人繳費／同意書狀態帶 CTA；中心版維持彙總。 */
 export async function notifyClassStartingSoon({ classId, days }, deps = {}) {
   const run = deps.run || query;
   const cls = (await run(`SELECT id, center_id, name, to_char(training_start_date,'YYYY/MM/DD') AS start_on
     FROM hr_tc_classes WHERE id=$1`, [classId]))?.[0];
   if (!cls) return 0;
-  const enrolled = await run('SELECT worker_id FROM hr_tc_enrollments WHERE class_id=$1', [classId]);
+  let enrolled;
+  try {
+    enrolled = await run(`SELECT e.worker_id, e.payment_status,
+        EXISTS(SELECT 1 FROM hr_worker_consents c WHERE c.worker_id=e.worker_id
+          AND c.form_code='${CONSENT_FORM_CODE}' AND c.form_version='${CONSENT_FORM_VERSION}') AS consent_signed
+      FROM hr_tc_enrollments e WHERE e.class_id=$1`, [classId]);
+  } catch {
+    // 同意書表還沒建（全新資料庫）：退回只查報名，CTA 不提同意書。
+    enrolled = (await run('SELECT worker_id, payment_status FROM hr_tc_enrollments WHERE class_id=$1', [classId]))
+      .map(row => ({ ...row, consent_signed: null }));
+  }
   const workerIds = (enrolled || []).map(row => row.worker_id);
+  const byWorker = new Map((enrolled || []).map(row => [Number(row.worker_id), row]));
   const recipients = [...await workerMembersOf(run, workerIds), ...await centerMembersOf(run, [cls.center_id])];
-  return tcSend(recipients, COPY.tcClassSoon,
-    { className: short(cls.name, 80), startOn: cls.start_on || '', days, count: workerIds.length }, deps, 'hr-tc-class-soon');
+  const vars = { className: short(cls.name, 80), startOn: cls.start_on || '', days, count: workerIds.length };
+  return sendEach(recipients, (language, r) => {
+    const base = (COPY.tcClassSoon[r.audience] || COPY.tcClassSoon.worker)[language](vars);
+    if (r.audience !== 'worker') return base;
+    const mine = byWorker.get(Number(r.worker_id));
+    if (!mine) return base;
+    return `${base}\n${classSoonCtaText({ paid: mine.payment_status === 'paid', consentSigned: mine.consent_signed }, language)}`;
+  }, deps, new Set(), { tag: 'hr-tc-class-soon' });
+}
+
+/** 結業證書發證（第二輪第 5 項）：只通知學員本人，附編號與下載位置。
+ *  只在新發證時由呼叫端觸發（重複發證回傳既有證書時不重發）。 */
+export async function notifyCompletionCertificateIssued({ workerId, className, certificateNo, centerName = '' }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await workerMembersOf(run, [workerId]);
+  return tcSend(recipients, COPY.tcCompletionCertificate,
+    { className: short(className, 80), certificateNo: short(certificateNo, 40), centerName: short(centerName, 80) },
+    deps, 'hr-tc-completion-certificate');
 }
 
 /** 老師證照到期：只通知所屬訓練中心成員。文字在 hr-tc-teacher-cert.js。 */
@@ -559,6 +672,97 @@ export function queueStageMilestoneNotice({ caseId, fromStage, toStage }, opts =
         if (result === null && index + 1 < delays.length) attempt(index + 1);
       } catch (error) {
         console.error('hr_stage_notice_failed', String(error?.message || error).slice(0, 120));
+      }
+    }, delays[index]);
+    timer.unref?.();
+  };
+  attempt(0);
+  return true;
+}
+
+
+// ---------------------------------------------------------------------------
+// 延誤／撤銷通知菲律賓仲介（第二輪第 12 項）：結訓日延後、例外高風險、取證撤銷、
+// 階段退回 → 菲律賓仲介收完整版、雇主收摘要版。防重複節流：hr_tc_agency_alert_log
+// 以 (kind, ref) 記錄上次送出；同一事件 ref 只送一次，高風險類 ref 固定（enrollment）
+// 以 cooldownDays 冷卻。送達 0 人不寫紀錄，下次還能再試（與提醒機制一致）。
+export const TC_AGENCY_ALERT_KINDS = ['class_delayed', 'high_risk', 'cert_revoked', 'stage_retreat'];
+export function agencyAlertShouldSend(lastSentAt, now = new Date(), cooldownDays = 7) {
+  if (!lastSentAt) return true;
+  const last = Date.parse(lastSentAt);
+  if (Number.isNaN(last)) return true;
+  return now.getTime() - last >= cooldownDays * 86400000;
+}
+let agencyAlertTableReady = null;
+function ensureAgencyAlertTable(run) {
+  agencyAlertTableReady ??= run(`CREATE TABLE IF NOT EXISTS hr_tc_agency_alert_log (
+    kind TEXT NOT NULL, ref TEXT NOT NULL,
+    last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(kind, ref))`)
+    .catch(error => { agencyAlertTableReady = null; throw error; });
+  return agencyAlertTableReady;
+}
+// workerIds 可多位（結訓日延後是整班）：逐位查所屬菲律賓仲介與案件雇主，
+// 同一位仲介／雇主會員在同一次呼叫只收一則（sendEach seen 去重，先到先得）。
+export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId = null, className = '', detail = '', cooldownDays = 7 }, deps = {}) {
+  if (!TC_AGENCY_ALERT_KINDS.includes(kind) || !ref) return 0;
+  const run = deps.run || query;
+  const ids = [...new Set([...(workerIds || []), workerId].map(Number).filter(Boolean))];
+  if (!ids.length) return 0;
+  await ensureAgencyAlertTable(run);
+  const logged = (await run('SELECT last_sent_at FROM hr_tc_agency_alert_log WHERE kind=$1 AND ref=$2', [kind, String(ref)]))?.[0];
+  if (!agencyAlertShouldSend(logged?.last_sent_at, deps.now || new Date(), cooldownDays)) return 0;
+  const workers = await run(`SELECT w.id, w.name, w.agency_id,
+      (SELECT c.employer_id FROM hr_cases c WHERE c.worker_id=w.id AND c.status<>'closed' ORDER BY c.id DESC LIMIT 1) AS employer_id,
+      (SELECT e.name FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id
+        WHERE c.worker_id=w.id AND c.status<>'closed' ORDER BY c.id DESC LIMIT 1) AS employer_name
+    FROM hr_workers w WHERE w.id = ANY($1::bigint[])`, [ids]);
+  const seen = new Set();
+  let sent = 0;
+  for (const worker of workers || []) {
+    const ph = worker.agency_id
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.agency_id]) || [])
+        .map(m => ({ ...m, audience: 'ph' })) : [];
+    const employer = worker.employer_id
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE employer_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.employer_id]) || [])
+        .map(m => ({ ...m, audience: 'employer' })) : [];
+    const copy = COPY.tcAgency[kind];
+    sent += await sendEach([...ph, ...employer],
+      (language, r) => (copy[r.audience] || copy.ph)[language]({
+        who: short(worker.name, 80), className: short(className, 80), detail: short(detail, 300),
+      }), deps, seen, { tag: `hr-tc-agency-${kind}` });
+  }
+  if (sent > 0) {
+    await run(`INSERT INTO hr_tc_agency_alert_log(kind, ref, last_sent_at) VALUES($1,$2,NOW())
+      ON CONFLICT(kind, ref) DO UPDATE SET last_sent_at=NOW()`, [kind, String(ref)]);
+  }
+  return sent;
+}
+
+/** 階段退回：確認資料庫階段已是 toStage（交易完成）才通知仲介＋雇主摘要。 */
+export async function notifyStageRetreat({ caseId, fromStage, toStage }, deps = {}) {
+  const run = deps.run || query;
+  const c = (await run(`SELECT c.stage, c.worker_id, w.name AS worker_name
+    FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [caseId]))?.[0];
+  if (!c) return 0;
+  if (c.stage !== toStage) return null; // 交易尚未完成，稍後再試
+  return notifyTcAgencyAlert({
+    kind: 'stage_retreat', ref: `case:${caseId}:${fromStage}>${toStage}`,
+    workerId: c.worker_id, cooldownDays: 7,
+  }, deps);
+}
+
+export function queueStageRetreatNotice({ caseId, fromStage, toStage }, opts = {}) {
+  if (process.env.NODE_ENV === 'test' && !opts.force) return false;
+  const from = STAGE_ORDER.indexOf(fromStage), to = STAGE_ORDER.indexOf(toStage);
+  if (from < 0 || to < 0 || to >= from) return false;
+  const delays = opts.delays || [3000, 12000];
+  const attempt = (index) => {
+    const timer = setTimeout(async () => {
+      try {
+        const result = await notifyStageRetreat({ caseId, fromStage, toStage }, opts.deps || {});
+        if (result === null && index + 1 < delays.length) attempt(index + 1);
+      } catch (error) {
+        console.error('hr_stage_retreat_notice_failed', String(error?.message || error).slice(0, 120));
       }
     }, delays[index]);
     timer.unref?.();
@@ -668,3 +872,86 @@ export async function notifyTcQuizFailedToCenter({ centerId, workerName = '', un
     who: short(workerName, 80), unit: short(unitName, 80), percent, attempts, reviewCount,
   }), deps);
 }
+
+// ---------------------------------------------------------------------------
+// 第二輪第 7、9、10 項通知：落後升級（中心／仲介）、學員繳費回報（中心）、
+// 報名意願（中心）與核准結果（學員）、結業證書發證（學員）。
+const TC_FOLLOWUP_COPY = {
+  laggingCenter: {
+    zh: ({ who, className, days }) => `📚 學員落後提醒\n工作者「${who}」在「${className}」班已 ${days} 天沒有學習，系統已自動催促學員。請中心留意，必要時真人聯繫。`,
+    en: ({ who, className, days }) => `📚 Student behind schedule\nWorker "${who}" in the "${className}" class has not studied for ${days} day(s). The system has automatically reminded the student. Please keep an eye on this and contact them personally if needed.`,
+    tl: ({ who, className, days }) => `📚 Nahuhuling estudyante\nAng manggagawang "${who}" sa klaseng "${className}" ay ${days} araw nang hindi nag-aaral. Awtomatikong pinaalalahanan na ng system ang estudyante. Pakibantayan at makipag-ugnayan nang personal kung kailangan.`,
+  },
+  laggingAgency: {
+    zh: ({ who, className, days }) => `⚠️ 學員長期未學習（升級通知）\n工作者「${who}」在訓練班「${className}」已 ${days} 天沒有學習，自動催促未見效果。請仲介協助聯繫學員，了解困難並協助回到課程。`,
+    en: ({ who, className, days }) => `⚠️ Student inactive for a long time (escalation)\nWorker "${who}" in the training class "${className}" has not studied for ${days} day(s), and automatic reminders have not worked. Please help contact the student, understand the difficulty, and help them return to the course.`,
+    tl: ({ who, className, days }) => `⚠️ Matagal nang hindi nag-aaral ang estudyante (escalation)\nAng manggagawang "${who}" sa training class na "${className}" ay ${days} araw nang hindi nag-aaral, at hindi gumana ang mga awtomatikong paalala. Pakitulungan kaming makipag-ugnayan sa estudyante, alamin ang kahirapan, at tulungan siyang bumalik sa kurso.`,
+  },
+  paymentReported: {
+    zh: ({ who, className, amount }) => `💰 學員回報已繳費\n工作者「${who}」回報已繳「${className}」班學費${amount ? `（${amount}）` : ''}，等待中心確認。請到訓練中心「今天」頁一鍵核准或退回。`,
+    en: ({ who, className, amount }) => `💰 Student reported a tuition payment\nWorker "${who}" reports having paid the tuition for the "${className}" class${amount ? ` (${amount})` : ''} and is waiting for the center to confirm. Please approve or reject it on the training center "Today" page.`,
+    tl: ({ who, className, amount }) => `💰 Iniulat ng estudyante na nakabayad na\nIniulat ng manggagawang "${who}" na nakabayad na siya ng matrikula para sa klaseng "${className}"${amount ? ` (${amount})` : ''} at naghihintay ng kumpirmasyon ng sentro. Pakiaaprubahan o tanggihan ito sa "Today" page ng training center.`,
+  },
+  enrollmentRequest: {
+    zh: ({ who, className, waitlist }) => `🙋 學員報名意願\n工作者「${who}」表示${waitlist ? '想候補' : '想報名'}「${className}」班。請到訓練中心「今天」頁核准入班或婉拒。`,
+    en: ({ who, className, waitlist }) => `🙋 Student enrollment interest\nWorker "${who}" would like to ${waitlist ? 'join the waitlist for' : 'enroll in'} the "${className}" class. Please approve or decline on the training center "Today" page.`,
+    tl: ({ who, className, waitlist }) => `🙋 Interes ng estudyante na mag-enroll\nGusto ng manggagawang "${who}" na ${waitlist ? 'sumali sa waitlist ng' : 'mag-enroll sa'} klaseng "${className}". Pakiaaprubahan o tanggihan sa "Today" page ng training center.`,
+  },
+  requestApproved: {
+    zh: ({ className }) => `🎓 報名已確認\n訓練中心已核准你加入「${className}」班。請留意繳費與開課通知，繳費確認後即可開始上課。`,
+    en: ({ className }) => `🎓 Enrollment confirmed\nThe training center has approved you for the "${className}" class. Please watch for tuition and class-start notices; you can start studying once your payment is confirmed.`,
+    tl: ({ className }) => `🎓 Nakumpirma ang enrollment\nInaprubahan ka ng training center para sa klaseng "${className}". Abangan ang mga abiso tungkol sa bayad at simula ng klase; makakapagsimulang mag-aral kapag nakumpirma ang bayad.`,
+  },
+  requestRejected: {
+    zh: ({ className }) => `ℹ️ 報名意願結果\n很抱歉，「${className}」班目前無法安排你加入。如有問題請聯絡訓練中心或你的仲介。`,
+    en: ({ className }) => `ℹ️ Enrollment interest result\nSorry, the "${className}" class cannot take you at this time. If you have questions, please contact the training center or your agency.`,
+    tl: ({ className }) => `ℹ️ Resulta ng interes na mag-enroll\nPaumanhin, hindi ka muna matatanggap ng klaseng "${className}" sa ngayon. Kung may tanong, makipag-ugnayan sa training center o sa iyong ahensya.`,
+  },
+};
+
+/** 落後升級：14 天通知中心；21 天通知中心＋學員所屬仲介（菲律賓仲介 agency_id）。 */
+export async function notifyTcLaggingEscalation({ centerId, agencyId = null, workerName = '', className = '', days = 0, escalateAgency = false }, deps = {}) {
+  const run = deps.run || query;
+  const center = centerId ? await centerMembersOf(run, [centerId]) : [];
+  let sent = await sendEach(center, language => TC_FOLLOWUP_COPY.laggingCenter[language]({
+    who: short(workerName, 80), className: short(className, 80), days,
+  }), deps, new Set(), { tag: 'hr-tc-lagging-center' });
+  if (escalateAgency && agencyId) {
+    const agency = await run(`SELECT id, line_user_id, role, email FROM hr_members
+      WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [agencyId]);
+    sent += await sendEach(agency || [], language => TC_FOLLOWUP_COPY.laggingAgency[language]({
+      who: short(workerName, 80), className: short(className, 80), days,
+    }), deps, new Set(), { tag: 'hr-tc-lagging-agency' });
+  }
+  return sent;
+}
+
+/** 學員「我已繳費」回報：通知所屬訓練中心待確認。 */
+export async function notifyTcPaymentReported({ centerId, workerName = '', className = '', amount = '' }, deps = {}) {
+  const run = deps.run || query;
+  if (!centerId) return 0;
+  const recipients = await centerMembersOf(run, [centerId]);
+  return sendEach(recipients, language => TC_FOLLOWUP_COPY.paymentReported[language]({
+    who: short(workerName, 80), className: short(className, 80), amount: short(amount, 40),
+  }), deps, new Set(), { tag: 'hr-tc-payment-reported' });
+}
+
+/** 學員報名／候補意願：通知所屬訓練中心核准。 */
+export async function notifyTcEnrollmentRequest({ centerId, workerName = '', className = '', waitlist = false }, deps = {}) {
+  const run = deps.run || query;
+  if (!centerId) return 0;
+  const recipients = await centerMembersOf(run, [centerId]);
+  return sendEach(recipients, language => TC_FOLLOWUP_COPY.enrollmentRequest[language]({
+    who: short(workerName, 80), className: short(className, 80), waitlist,
+  }), deps, new Set(), { tag: 'hr-tc-enrollment-request' });
+}
+
+/** 意願核准／婉拒結果：通知學員本人。 */
+export async function notifyTcEnrollmentRequestDecided({ workerId, className = '', approved = false }, deps = {}) {
+  const run = deps.run || query;
+  const recipients = await workerMembersOf(run, [workerId]);
+  const copy = approved ? TC_FOLLOWUP_COPY.requestApproved : TC_FOLLOWUP_COPY.requestRejected;
+  return sendEach(recipients, language => copy[language]({ className: short(className, 80) }),
+    deps, new Set(), { tag: 'hr-tc-enrollment-request-decided', url: '/hr/training' });
+}
+

@@ -6,6 +6,9 @@ export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'gcash', 'other'];
 export const PAYMENT_CURRENCIES = new Set(['PHP', 'TWD', 'USD']);
 
 export const isPaid = row => row?.payment_status === 'paid';
+// 部分繳費（第二輪第 9 項）：中心記了收費但金額未滿課程費用 → partial，
+// 學員可唯讀預覽單元標題（不開學習內容），補齊後才開通。
+export const isPartiallyPaid = row => row?.payment_status === 'partial';
 
 const dateOf = value => {
   if (value === null || value === undefined || value === '') return null;
@@ -35,7 +38,20 @@ export function paymentFieldsOf(body, course, today) {
   if (paidDate === undefined) return { error: '收費日期格式不正確。' };
   const method = PAYMENT_METHODS.includes(body.method) ? body.method : 'cash';
   const currency = PAYMENT_CURRENCIES.has(body.currency) ? body.currency : (course?.currency || 'PHP');
-  return { fields: { payment_status: 'paid', amount_paid: paidAmount, payment_currency: currency, paid_date: paidDate || today, payment_method: method, payment_note: noteOf(body.note) } };
+  // 金額未滿課程費用（同幣別才比）＝部分繳費：不開通學習、只開唯讀預覽。
+  // 課程沒設定費用或幣別不同無法判定足額，維持中心記錄即開通的既有語意。
+  const fee = course?.fee == null ? null : Number(course.fee);
+  const partial = fee !== null && fee > 0 && currency === (course?.currency || 'PHP') && paidAmount < fee;
+  return { fields: { payment_status: partial ? 'partial' : 'paid', amount_paid: paidAmount, payment_currency: currency, paid_date: paidDate || today, payment_method: method, payment_note: noteOf(body.note) }, partial };
+}
+
+// 學員「我已繳費」回報（第二輪第 9 項）：學員填金額／方式／備註送中心確認，
+// 回報本身不開通；中心一鍵核准才走 paymentFieldsOf 記收費。格式不對回傳 { error }。
+export function paymentReportFieldsOf(body) {
+  const amount = moneyOf(body?.amountPaid);
+  if (amount === undefined || amount === null || amount <= 0) return { error: '請輸入你已繳的金額。' };
+  const method = PAYMENT_METHODS.includes(body?.method) ? body.method : 'cash';
+  return { fields: { amount, method, note: noteOf(body?.note) } };
 }
 const noteOf = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
 

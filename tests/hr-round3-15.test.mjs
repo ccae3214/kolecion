@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  batchStudentCount, derivedTrainingEndDate, latestEmployerOrder, newClassPrefill,
+  derivedTrainingEndDate, latestEmployerOrder, newClassPrefill,
   orderFormCopyPatch, previousClassDurationDays,
 } from '../src/lib/hr-form-prefill.js';
 import {
@@ -157,10 +157,11 @@ test('開班：結訓日依上一班天數推算，輸入不合法不亂填', ()
   assert.equal(previousClassDurationDays([], 2), null);
 });
 
-test('證照批次：辦理人數預填該班報名人數', () => {
-  const enrollments = [{ class_id: 3 }, { class_id: 3 }, { class_id: 4 }];
-  assert.equal(batchStudentCount(enrollments, 3), '2');
-  assert.equal(batchStudentCount(enrollments, ''), '');
+test('證照批次：辦理人數由名單衍生，不再手填預填', async () => {
+  const workspace = await read('../src/components/HrTrainingCenterWorkspace.jsx');
+  assert.doesNotMatch(workspace, /studentCount/);
+  const route = await read('../src/app/api/hr/training-center/route.js');
+  assert.match(route, /derived_student_count/);
 });
 
 // ---- 三語同步 ----

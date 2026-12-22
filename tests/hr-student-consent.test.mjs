@@ -95,13 +95,16 @@ test('預填：帶入姓名、電話、Email、性別、生日、地址、簽名
 
 test('權限：工人本人簽署；管理者與訓練中心只能查看；其他角色不行', () => {
   assert.deepEqual(consentViewer({ role: 'worker', worker_id: 31 }), { kind: 'worker', workerId: 31 });
-  assert.deepEqual(consentViewer({ role: 'admin' }), { kind: 'staff' });
-  assert.deepEqual(consentViewer({ role: 'training_center' }), { kind: 'staff' });
+  assert.deepEqual(consentViewer({ role: 'admin' }), { kind: 'staff', centerId: null });
+  assert.deepEqual(consentViewer({ role: 'training_center', id: 7 }), { kind: 'staff', centerId: 7 });
+  // 子帳號：中心是 training_center_id，不是自己的 id。
+  assert.deepEqual(consentViewer({ role: 'training_center', id: 99, training_center_id: 7 }), { kind: 'staff', centerId: 7 });
+  assert.equal(consentViewer({ role: 'training_center' }), null);
   for (const principal of [{ role: 'worker' }, { role: 'employer', employer_id: 1 }, { role: 'agency', agency_id: 2 }, null, undefined]) assert.equal(consentViewer(principal), null, JSON.stringify(principal));
 });
 
 // ---- 資料庫（假的連線）----
-function fakeDb({ worker = { id: 31, name: 'Maria Santos', phone: '0912', email: 'm@x.com', resume_profile: { gender: 'female', address: 'Manila' } }, record = null, insertRows = [{ id: 5, signed_at: '2026-12-07T01:00:00Z' }], listRows = [] } = {}) {
+function fakeDb({ enrolledCenters = [7], worker = { id: 31, name: 'Maria Santos', phone: '0912', email: 'm@x.com', resume_profile: { gender: 'female', address: 'Manila' } }, record = null, insertRows = [{ id: 5, signed_at: '2026-12-07T01:00:00Z' }], listRows = [] } = {}) {
   const calls = [];
   return {
     calls,
@@ -113,6 +116,7 @@ function fakeDb({ worker = { id: 31, name: 'Maria Santos', phone: '0912', email:
       if (text.startsWith('SELECT name FROM hr_workers')) return { rows: worker ? [{ name: worker.name }] : [] };
       if (text.includes('FROM hr_worker_consents c WHERE c.worker_id')) return { rows: record ? [record] : [] };
       if (text.includes('JOIN hr_workers w ON w.id=c.worker_id')) return { rows: listRows };
+      if (text.startsWith('SELECT 1 FROM hr_tc_enrollments')) return { rows: enrolledCenters.includes(params[1]) ? [{ '?column?': 1 }] : [] };
       if (text.startsWith('INSERT INTO hr_worker_consents')) return { rows: insertRows };
       return { rows: [] };
     },
@@ -144,7 +148,7 @@ test('工人只讀得到自己的：查詢一律用 principal 的 worker_id，�
 test('管理者／訓練中心：清單與單一工人；沒有紀錄 404；不合法的編號 400；其他角色 403 且不碰資料庫', async () => {
   const list = await readConsent(fakeDb({ listRows: [{ id: 5, worker_id: 31, worker_name: 'Maria Santos' }] }), { role: 'admin' });
   assert.equal(list.body.signed.length, 1);
-  const one = await readConsent(fakeDb({ record: savedRecord }), { role: 'training_center' }, '31');
+  const one = await readConsent(fakeDb({ record: savedRecord }), { role: 'training_center', id: 99, training_center_id: 7 }, '31');
   assert.equal(one.body.record.signature_name, 'maria santos');
   assert.equal(one.body.workerName, 'Maria Santos');
   assert.equal((await readConsent(fakeDb(), { role: 'admin' }, '31')).status, 404);
@@ -154,6 +158,32 @@ test('管理者／訓練中心：清單與單一工人；沒有紀錄 404；不�
     assert.equal((await readConsent(db, principal, '31')).status, 403);
     assert.equal(db.calls.length, 0);
   }
+});
+
+test('權限回歸：訓練中心只能讀本中心報名學員的同意書，跨中心清單限定範圍、單筆 403 且不回簽名圖', async () => {
+  const sub = { role: 'training_center', id: 99, training_center_id: 7 };
+  // 清單：查詢帶中心範圍（EXISTS 報名關係＋centerId 參數），不列全站。
+  const listDb = fakeDb({ listRows: [{ id: 5, worker_id: 31, worker_name: 'Maria Santos' }] });
+  const list = await readConsent(listDb, sub);
+  assert.equal(list.status, 200);
+  const listQuery = listDb.calls.find(call => call.sql.includes('JOIN hr_workers w ON w.id=c.worker_id'));
+  assert.match(listQuery.sql, /EXISTS\(SELECT 1 FROM hr_tc_enrollments/);
+  assert.deepEqual(listQuery.params, [FORM_CODE, 7]);
+  // 管理者清單不帶中心範圍。
+  const adminDb = fakeDb({ listRows: [] });
+  await readConsent(adminDb, { role: 'admin' });
+  const adminQuery = adminDb.calls.find(call => call.sql.includes('JOIN hr_workers w ON w.id=c.worker_id'));
+  assert.doesNotMatch(adminQuery.sql, /hr_tc_enrollments/);
+  assert.deepEqual(adminQuery.params, [FORM_CODE]);
+  // 單筆：學員不在本中心報名 → 403，且不查同意書內容（含簽名圖）。
+  const crossDb = fakeDb({ record: savedRecord, enrolledCenters: [8] });
+  const cross = await readConsent(crossDb, sub, '31');
+  assert.equal(cross.status, 403);
+  assert.equal(cross.body.record, undefined);
+  assert.ok(!crossDb.calls.some(call => call.sql.includes('FROM hr_worker_consents c WHERE c.worker_id')));
+  // 中心本人（id＝中心）讀本中心學員照常。
+  const own = await readConsent(fakeDb({ record: savedRecord }), { role: 'training_center', id: 7 }, '31');
+  assert.equal(own.status, 200);
 });
 
 test('簽署：寫入的是工人自己的編號與整理後的內容；回傳 201', async () => {

@@ -40,14 +40,30 @@ async function accessContext() {
 // 只回傳這個身分看得到的課程：工人必須已報名該課程的班別。
 async function readableCourse(ctx, courseId) {
   if (!validId(courseId)) return null;
-  const base = `SELECT co.id, co.name, co.hours, c.name AS certification_name, ctr.display_name AS center_name
+  const base = `SELECT co.id, co.name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, c.name AS certification_name, ctr.display_name AS center_name
     FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`;
   if (ctx.role === 'worker') {
-    return (await query(`${base} AND EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$2 AND cl.course_id=co.id AND e.payment_status='paid')`, [courseId, ctx.workerId]))[0] || null;
+    // 已繳費＝完整學習；部分繳費（partial）＝唯讀預覽（只回單元標題，見 GET）。
+    // 寫入路徑（標記完成／測驗／活動）另外用 fullAccessCourse 擋預覽者。
+    const row = (await query(`SELECT co.id, co.name, co.hours, c.name AS certification_name, ctr.display_name AS center_name,
+        (SELECT e.payment_status FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
+          WHERE e.worker_id=$2 AND cl.course_id=co.id
+          ORDER BY (e.payment_status='paid') DESC, e.id LIMIT 1) AS payment_status
+      FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id
+      JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`, [courseId, ctx.workerId]))[0];
+    if (!row || !['paid', 'partial'].includes(row.payment_status)) return null;
+    return { ...row, preview: row.payment_status === 'partial' };
   }
   if (ctx.role === 'training_center') return (await query(`${base} AND co.center_id=$2`, [courseId, ctx.centerId]))[0] || null;
   return (await query(base, [courseId]))[0] || null;
 }
+
+// 寫入學習進度要完整開通：部分繳費預覽者不能標記完成、作答或記活動。
+const fullAccessCourse = async (ctx, courseId) => {
+  const course = await readableCourse(ctx, courseId);
+  return course && !course.preview ? course : null;
+};
+const PREVIEW_MESSAGE = '你已部分繳費，目前只能預覽單元標題；補齊學費並經訓練中心確認後即可開始上課。';
 
 // 已報名但學費還沒收到：不能上課，回應要告訴工人原因（而不是「沒有報名」）。
 const UNPAID_MESSAGE = '尚未收到學費，收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。';
@@ -87,6 +103,49 @@ export async function GET(request) {
         knownCards: cards[0]?.known || 0, totalUnits: totals[0]?.n || 0 };
       return NextResponse.json({ ...stats, badges: earnedBadges(stats) });
     }
+    // 學員端配速與證據燈號（第二輪第 3 項）：逐筆報名回傳單元完成、測驗通過、
+    // 出席與下一個未完成單元，今日任務逐門顯示距結訓／還差單元／每天幾個＋三指標。
+    // 只回傳本人報名；未繳費也回（畫面顯示繳費提示、不給學習入口）。
+    if (params.get('pace')) {
+      if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
+      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id, cl.course_id, e.payment_status,
+          to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
+          (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS total_units,
+          (SELECT COUNT(*)::int FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
+            WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id) AS done_units,
+          (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
+            WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id) AS quiz_taken_units,
+          (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
+            WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
+          COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
+          COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
+          (SELECT u.id FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_id,
+          (SELECT u.name FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_name,
+          (SELECT u.name_en FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
+            AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
+            ORDER BY u.position, u.id LIMIT 1) AS next_unit_name_en
+        FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
+        LEFT JOIN (SELECT class_id, worker_id,
+            COUNT(*) FILTER (WHERE status='present') AS present,
+            COUNT(*) FILTER (WHERE status='absent') AS absent,
+            COUNT(*) FILTER (WHERE status='late') AS late,
+            COUNT(*) FILTER (WHERE status='leave') AS leave
+          FROM hr_tc_attendance WHERE worker_id=$1 GROUP BY class_id, worker_id) a
+          ON a.class_id=e.class_id AND a.worker_id=e.worker_id
+        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
+      return NextResponse.json({ enrollments: rows.map(row => ({
+        enrollmentId: row.enrollment_id, classId: row.class_id, courseId: row.course_id,
+        paymentStatus: row.payment_status, trainingEndDate: row.training_end_date,
+        totalUnits: row.total_units, doneUnits: row.done_units,
+        quizTakenUnits: row.quiz_taken_units, quizPassedUnits: row.quiz_passed_units,
+        attendance: { present: row.present, absent: row.absent, late: row.late, leave: row.leave },
+        nextUnit: row.next_unit_id ? { id: row.next_unit_id, name: row.next_unit_name, nameEn: row.next_unit_name_en } : null,
+      })) });
+    }
     // 學員自己的出席率與結業證書（第 16 項）：只回傳本人報名的班別，別人的一律不給。
     if (params.get('attendance')) {
       if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
@@ -121,6 +180,13 @@ export async function GET(request) {
     const courseId = params.get('courseId');
     const course = await readableCourse(ctx, courseId);
     if (!course) return (await unpaidEnrollment(ctx, courseId)) ? fail(UNPAID_MESSAGE, 402) : fail('找不到這門課程，或您沒有報名這門課程。', 404);
+    if (course.preview) {
+      // 部分繳費預覽：只給單元標題與分類，不給詞彙／例句／對話／影片內容。
+      const units = await query(`SELECT id, course_id, position, name, name_en, category, category_en, hours
+        FROM hr_tc_course_units WHERE course_id=$1 ORDER BY position, id`, [course.id]);
+      return NextResponse.json({ course, units: units.map(unit => ({ ...unit, topics: '', topics_en: '', examples: '', vocabulary: '', dialogue: '' })),
+        completedUnitIds: [], readOnly: true, preview: true });
+    }
     const units = await query(`SELECT ${UNIT_COLUMNS} FROM hr_tc_course_units WHERE course_id=$1 ORDER BY position, id`, [course.id]);
     return NextResponse.json({ course, units, completedUnitIds: await completedIdsOf(ctx, course.id), readOnly: ctx.role !== 'worker' });
   } catch (error) {
@@ -184,7 +250,7 @@ export async function POST(request) {
     try {
       await ensureTrainingCenterSchema();
       const unit = (await query('SELECT id, course_id FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
-      if (!unit || !(await readableCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
+      if (!unit || !(await fullAccessCourse(ctx, unit.course_id))) return fail(PREVIEW_MESSAGE, 402);
       await recordActivity(ctx.workerId, body.kind, unit.id);
       return NextResponse.json({ ok: true });
     } catch (error) {
@@ -199,8 +265,11 @@ export async function POST(request) {
     await ensureTrainingCenterSchema();
     const unit = (await query('SELECT id, course_id, center_id, name, name_en, vocabulary FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
     // 單元所屬課程必須是這位工人已報名的課程。
-    if (unit && !(await readableCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) return fail(UNPAID_MESSAGE, 402);
-    if (!unit || !(await readableCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
+    if (unit && !(await fullAccessCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) {
+      const readable = await readableCourse(ctx, unit.course_id);
+      return fail(readable?.preview ? PREVIEW_MESSAGE : UNPAID_MESSAGE, 402);
+    }
+    if (!unit || !(await fullAccessCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
     if (isQuiz) {
       await pool.query('INSERT INTO hr_tc_quiz_results(worker_id, unit_id, correct, total, percent, passed) VALUES($1,$2,$3,$4,$5,$6)',
         [ctx.workerId, unit.id, quiz.correct, quiz.total, quiz.percent, quiz.passed]);

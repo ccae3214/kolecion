@@ -139,7 +139,7 @@ function noticeDeps(handlers) {
   return { deps, pushed };
 }
 const workerAndCenter = [
-  [/worker_id = ANY/, [{ id: 71, role: 'worker', email: 'w@example.invalid' }]],
+  [/worker_id = ANY/, [{ id: 71, role: 'worker', email: 'w@example.invalid', worker_id: 7 }]],
   [/role='training_center'/, [{ id: 81, role: 'training_center', email: 'c@example.invalid' }]],
 ];
 
@@ -162,6 +162,7 @@ test('繳費開通／取消報名／結訓通知：學員與中心各一則、�
 test('改班別日期／批次發證／開課前提醒：通知該班學員與中心', async () => {
   const classHandlers = [
     [/FROM hr_tc_classes WHERE id=\$1/, [{ id: 3, center_id: 1, name: 'A1', start_on: '2026/12/25' }]],
+    [/FROM hr_tc_enrollments e WHERE e\.class_id=\$1/, [{ worker_id: 7, payment_status: 'unpaid', consent_signed: false }, { worker_id: 8, payment_status: 'paid', consent_signed: true }]],
     [/FROM hr_tc_enrollments WHERE class_id=\$1/, [{ worker_id: 7 }, { worker_id: 8 }]],
     ...workerAndCenter,
   ];
@@ -182,6 +183,7 @@ test('改班別日期／批次發證／開課前提醒：通知該班學員與�
   const soon = noticeDeps(classHandlers);
   assert.equal(await notifyClassStartingSoon({ classId: 3, days: 3 }, soon.deps), 2);
   assert.match(soon.pushed.find(item => item.role === 'worker').texts.zh, /即將開課[\s\S]*3 天後/);
+  assert.match(soon.pushed.find(item => item.role === 'worker').texts.zh, /還沒完成繳費[\s\S]*還沒簽署/, '個人 CTA 依繳費與同意書狀態');
   assert.match(soon.pushed.find(item => item.role === 'training_center').texts.zh, /目前報名 2 位學員/);
 });
 
@@ -200,6 +202,7 @@ function reminderRun({ holdings = [], classes = [], completed = [] }) {
     if (/training_start_date = ANY/.test(sql)) return classes;
     if (/GROUP BY w\.id/.test(sql)) return completed;
     if (/FROM hr_tc_classes WHERE id=\$1/.test(sql)) return [{ id: params[0], center_id: 1, name: 'A1', start_on: '2026/12/25' }];
+    if (/FROM hr_tc_enrollments e WHERE e\.class_id=\$1/.test(sql)) return [{ worker_id: 7, payment_status: 'paid', consent_signed: true }];
     if (/FROM hr_tc_enrollments WHERE class_id=\$1/.test(sql)) return [{ worker_id: 7 }];
     if (/worker_id = ANY/.test(sql)) return [{ id: 71, role: 'worker', email: 'w@example.invalid' }];
     if (/role='training_center'/.test(sql)) return [{ id: 81, role: 'training_center', email: 'c@example.invalid' }];

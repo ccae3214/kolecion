@@ -7,6 +7,7 @@
 // - 公司代表欄位與見證人欄位是公司端／現場簽署用，線上版不含。
 
 import { displayPersonName } from './person-name.js';
+import { trainingCenterIdOf } from './hr-training-center-scope.js';
 
 export const FORM_CODE = 'KLC-CLT-001';
 export const FORM_VERSION = '1.0';
@@ -224,10 +225,14 @@ export function consentPrefill(worker, { enrolledCourseNames = [] } = {}) {
   };
 }
 
-// 工人本人才能簽；管理者與訓練中心可以查看。
+// 工人本人才能簽；管理者可查看全部，訓練中心（含子帳號）只能查看
+// 在本中心班別報名的學員（centerId 為所屬中心，讀取時以報名關係限定範圍）。
 export function consentViewer(principal) {
   if (principal?.role === 'worker' && validId(principal.worker_id)) return { kind: 'worker', workerId: Number(principal.worker_id) };
-  if (principal?.role === 'admin') return { kind: 'staff' };
-  if (principal?.role === 'training_center') return { kind: 'staff' };
+  if (principal?.role === 'admin') return { kind: 'staff', centerId: null };
+  if (principal?.role === 'training_center') {
+    const centerId = Number(trainingCenterIdOf(principal));
+    return centerId > 0 ? { kind: 'staff', centerId } : null;
+  }
   return null;
 }

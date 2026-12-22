@@ -1,12 +1,13 @@
 // Case-fee DB operations (admin-only). Rules/pure helpers live in hr-case-fees.js.
 import { migrateOnce } from './migrate-once.js';
-import { assembleMonthlyFeeReport, CASE_FEE_ERRORS, CASE_FEE_LABELS, defaultFeePlan, formatFeeAmount, isAdminPrincipal, normalizeFeeBatchInput, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput } from './hr-case-fees.js';
+import { assembleMonthlyFeeReport, assembleMyPayments, CASE_FEE_ERRORS, CASE_FEE_LABELS, caseFeeDueMessage, defaultFeePlan, feeReminderPhase, formatFeeAmount, isAdminPrincipal, normalizeFeeBatchInput, normalizeFeeInput, normalizeFeeMonth, normalizeFeeVoidInput, reconcileCaseAccounts } from './hr-case-fees.js';
+import { notifyMembersWeb } from './hr-web-notify.js';
 
 const fail = (status, code) => ({ status, body: { error: CASE_FEE_ERRORS[code] || code, code } });
 
 // 操作紀錄的逐筆明細：摘要說「更新 5 筆」時，管理員要能展開看到是哪 5 筆、改了什麼。
 // 欄位名稱直接用中文，與本身也是中文的系統管理員操作紀錄一致。
-const AUDIT_FEE_COLUMNS = `id,case_label,fee_type,payer,amount,status,to_char(paid_on,'YYYY-MM-DD') AS paid_on,note,void_reason`;
+const AUDIT_FEE_COLUMNS = `id,case_label,fee_type,payer,amount,status,to_char(paid_on,'YYYY-MM-DD') AS paid_on,to_char(due_on,'YYYY-MM-DD') AS due_on,note,void_reason`;
 const feeName = type => CASE_FEE_LABELS.zh[type] || type || '費用';
 const auditLabel = row => `${row.case_label || ''} · ${feeName(row.fee_type)}`.trim();
 const paymentFields = row => ({
@@ -15,6 +16,7 @@ const paymentFields = row => ({
   金額: formatFeeAmount(row.amount, row.fee_type),
   收款狀態: row.status === 'paid' ? '已收' : '未收',
   收款日: row.paid_on || '—',
+  到期日: row.due_on || '—',
   備註: row.note || '—',
 });
 const voidFields = row => ({ 狀態: row.voided_at ? '已作廢' : '有效', 作廢原因: row.void_reason || '—' });
@@ -85,9 +87,17 @@ async function migrateCaseFeeSchema(db) {
         WHERE x.case_id=f.case_id AND x.fee_type='cav_training_fee' AND x.voided_at IS NULL
       )`);
   await db.query('CREATE INDEX IF NOT EXISTS hr_case_fees_case ON hr_case_fees(case_id, id)');
+  // 到期日（第四輪第 13 項）：管理員設定、付款人唯讀可見、到期提醒付款人。
+  await db.query('ALTER TABLE hr_case_fees ADD COLUMN IF NOT EXISTS due_on DATE');
+  await db.query(`CREATE TABLE IF NOT EXISTS hr_case_fee_reminder_log (
+    fee_id BIGINT NOT NULL REFERENCES hr_case_fees(id) ON DELETE CASCADE,
+    phase TEXT NOT NULL, due_on DATE NOT NULL,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (fee_id, phase, due_on)
+  )`);
 }
 
-const COLUMNS = `id,case_id,case_label,fee_type,payer,amount::float8 AS amount,status,to_char(paid_on,'YYYY-MM-DD') AS paid_on,note,created_by,created_at,voided_at,voided_by,void_reason`;
+const COLUMNS = `id,case_id,case_label,fee_type,payer,amount::float8 AS amount,status,to_char(paid_on,'YYYY-MM-DD') AS paid_on,to_char(due_on,'YYYY-MM-DD') AS due_on,note,created_by,created_at,voided_at,voided_by,void_reason`;
 
 async function caseRow(db, caseId) {
   const id = Number(caseId);
@@ -149,8 +159,8 @@ export async function createCaseFees(db, principal, body, actor) {
   const parsed = normalizeFeeInput(body);
   if (parsed.code) return fail(400, parsed.code);
   const v = parsed.value;
-  const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,note,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${AUDIT_FEE_COLUMNS}`,
-    [found.id, label, v.feeType, v.payer, v.amount, v.note || '', actor]);
+  const inserted = await db.query(`INSERT INTO hr_case_fees(case_id,case_label,fee_type,payer,amount,note,due_on,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${AUDIT_FEE_COLUMNS}`,
+    [found.id, label, v.feeType, v.payer, v.amount, v.note || '', v.dueOn || null, actor]);
   const row = inserted.rows[0];
   return { status: 201, body: { ok: true, id: Number(row.id), caseLabel: label, feeType: v.feeType, amount: v.amount, auditDetails: [auditDetail(row, null, paymentFields(row))] } };
 }
@@ -175,6 +185,7 @@ export async function updateCaseFee(db, principal, body) {
     else if (v.paidOn === undefined) sets.push('paid_on=COALESCE(paid_on,CURRENT_DATE)');
   }
   if (v.paidOn !== undefined && !(v.status === 'unpaid')) push('paid_on', v.paidOn);
+  if (v.dueOn !== undefined) push('due_on', v.dueOn);
   if (!sets.length) return fail(400, 'bad_action');
   params.push(id);
   await db.query(`UPDATE hr_case_fees SET ${sets.join(',')},updated_at=NOW() WHERE id=$${params.length}`, params);
@@ -251,3 +262,101 @@ export async function monthlyCaseFeeReport(db, principal, monthInput) {
   return { status: 200, body: assembleMonthlyFeeReport({ cases, fees, month }) };
 }
 
+
+// ---- 付款人唯讀檢視（第四輪第 13 項）----
+// 工人／雇主只看自己案件、自己應付（payer=角色）的費用；作廢不列、
+// 備註與建立者不下（內部欄位）。回 { fees, payments }：payments 是
+// 「我付過的費用」彙整（工人含訓練繳費、雇主含訂金）。
+export async function listMyCaseFees(db, principal) {
+  const role = principal?.role;
+  if (role !== 'worker' && role !== 'employer') return fail(403, 'forbidden');
+  const ownerId = Number(role === 'worker' ? principal.worker_id : principal.employer_id);
+  if (!Number.isSafeInteger(ownerId) || ownerId <= 0) return { status: 200, body: { fees: [], payments: [] } };
+  const ownerColumn = role === 'worker' ? 'c.worker_id' : 'c.employer_id';
+  const fees = (await db.query(`SELECT f.id,f.case_id,c.case_number,f.fee_type,f.payer,f.amount::float8 AS amount,f.status,
+      to_char(f.paid_on,'YYYY-MM-DD') AS paid_on,to_char(f.due_on,'YYYY-MM-DD') AS due_on
+    FROM hr_case_fees f JOIN hr_cases c ON c.id=f.case_id
+    WHERE ${ownerColumn}=$1 AND f.payer=$2 AND f.voided_at IS NULL
+    ORDER BY (f.status='paid'), f.due_on NULLS LAST, f.id`, [ownerId, role])).rows || [];
+  let trainingPayments = [];
+  let deposits = [];
+  if (role === 'worker') {
+    try {
+      trainingPayments = (await db.query(`SELECT e.payment_status,e.amount_paid::float8 AS amount_paid,e.payment_currency,
+          to_char(e.paid_date,'YYYY-MM-DD') AS paid_date,cl.name AS class_name,co.name AS course_name
+        FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_courses co ON co.id=cl.course_id
+        WHERE e.worker_id=$1 AND e.payment_status IN ('paid','partial')`, [ownerId])).rows || [];
+    } catch { trainingPayments = []; } // 訓練中心資料表未建立
+  } else {
+    deposits = (await db.query(`SELECT cand.case_id,c.case_number,cand.deposit_amount,
+        to_char(cand.deposit_paid_at AT TIME ZONE 'Asia/Taipei','YYYY-MM-DD') AS deposit_paid_at
+      FROM hr_job_order_candidates cand
+      JOIN hr_job_order_routes r ON r.id=cand.route_id
+      JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id
+      JOIN hr_job_orders o ON o.id=oa.job_order_id
+      LEFT JOIN hr_cases c ON c.id=cand.case_id
+      WHERE o.employer_id=$1 AND cand.deposit_amount IS NOT NULL AND cand.deposit_paid_at IS NOT NULL`, [ownerId])).rows || [];
+  }
+  return { status: 200, body: { fees, payments: assembleMyPayments({ caseFees: fees, trainingPayments, deposits }) } };
+}
+
+// ---- 三帳對帳（管理員）：以 case_id 並排訂金／案件費用／訓練繳費 ----
+// 訓練繳費在 enrollment 沒有 case_id，以案件 worker 對應；中文訓練費雙記
+// 只標記提示（possibleDoubleRecord），不自動合併（業務未確認）。
+export async function caseAccountReconciliation(db, principal, caseId) {
+  if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
+  const found = (await db.query(`SELECT c.id,c.case_number,c.job_type,c.worker_id,w.name AS worker_name,e.name AS employer_name
+    FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
+    WHERE c.id=$1`, [Number(caseId) || 0])).rows?.[0];
+  if (!found) return fail(404, 'bad_case');
+  const fees = (await db.query(`SELECT ${COLUMNS} FROM hr_case_fees WHERE case_id=$1 ORDER BY id`, [found.id])).rows || [];
+  const deposits = (await db.query(`SELECT case_id,deposit_amount,
+      to_char(deposit_paid_at AT TIME ZONE 'Asia/Taipei','YYYY-MM-DD') AS deposit_paid_at
+    FROM hr_job_order_candidates WHERE case_id=$1`, [found.id])).rows || [];
+  let trainingPayments = [];
+  try {
+    trainingPayments = (await db.query(`SELECT e.payment_status,e.amount_paid::float8 AS amount_paid,e.payment_currency,
+        to_char(e.paid_date,'YYYY-MM-DD') AS paid_date,cl.name AS class_name,co.name AS course_name,
+        co.fee::float8 AS course_fee,co.currency AS course_currency,ctr.display_name AS center_name
+      FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
+      JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
+      WHERE e.worker_id=$1`, [found.worker_id])).rows || [];
+  } catch { trainingPayments = []; }
+  return { status: 200, body: { case: found, ...reconcileCaseAccounts({ caseFees: fees, deposits, trainingPayments }),
+    trainingEnrollments: trainingPayments } };
+}
+
+// ---- 到期催收（排程）：到期前 7 天與逾期各提醒付款人一次 ----
+// claim-then-send 與到期提醒同一套：先寫 log 再送，0 人送達刪 log 下次再試。
+// 到期日被改動時 due_on 不同、視為新提醒可再送。
+export async function sendDueCaseFeeReminders(db, { today, notify = notifyMembersWeb } = {}) {
+  await ensureCaseFeeSchema(db);
+  const rows = (await db.query(`SELECT f.id,f.fee_type,f.payer,f.amount::float8 AS amount,f.status,
+      to_char(f.due_on,'YYYY-MM-DD') AS due_on,c.case_number,c.worker_id,c.employer_id
+    FROM hr_case_fees f JOIN hr_cases c ON c.id=f.case_id
+    WHERE f.voided_at IS NULL AND f.status<>'paid' AND f.due_on IS NOT NULL
+      AND f.due_on <= $1::date + 7
+    ORDER BY f.due_on, f.id LIMIT 500`, [today])).rows || [];
+  let sent = 0;
+  for (const fee of rows) {
+    const phase = feeReminderPhase(fee, today);
+    if (!phase) continue;
+    const claimed = (await db.query(`INSERT INTO hr_case_fee_reminder_log(fee_id,phase,due_on)
+      VALUES($1,$2,$3::date) ON CONFLICT DO NOTHING RETURNING fee_id`, [fee.id, phase, fee.due_on])).rows || [];
+    if (!claimed.length) continue;
+    const ownerColumn = fee.payer === 'worker' ? 'worker_id' : 'employer_id';
+    const ownerId = fee.payer === 'worker' ? fee.worker_id : fee.employer_id;
+    const recipients = (await db.query(
+      `SELECT id,line_user_id,email,role FROM hr_members WHERE active=TRUE AND role=$1 AND ${ownerColumn}=$2`,
+      [fee.payer, ownerId])).rows || [];
+    const daysLeft = Math.round((Date.parse(`${fee.due_on}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+    const delivered = recipients.length ? await notify(recipients,
+      language => caseFeeDueMessage(language, { feeType: fee.fee_type, amount: fee.amount, dueOn: fee.due_on, daysLeft, caseNumber: fee.case_number || '' }),
+      { tag: 'hr-case-fee-due', url: '/hr' }) : 0;
+    if (!delivered) {
+      await db.query('DELETE FROM hr_case_fee_reminder_log WHERE fee_id=$1 AND phase=$2 AND due_on=$3::date', [fee.id, phase, fee.due_on]);
+    }
+    sent += delivered;
+  }
+  return { sent };
+}

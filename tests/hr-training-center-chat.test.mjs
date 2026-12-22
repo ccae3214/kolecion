@@ -20,11 +20,13 @@ for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js']
     const shared = await read('../src/lib/hr-chat-room-access.js');
     assert.match(source, /await accessibleRoom\(query,/);
     assert.ok(source.includes("import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';"));
-    assert.ok(shared.includes("OR ($2::text='training_center' AND r.room_type='training_center' AND r.center_id=$7)"));
-    assert.ok(shared.includes("OR ($2::text='worker' AND r.room_type='training_center' AND EXISTS(SELECT 1 FROM hr_tc_enrollments en JOIN hr_tc_classes cl ON cl.id=en.class_id"));
-    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND en.worker_id=$4))"));
-    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND tw.agency_id=$3))"));
-    assert.ok(!/employer'[^\n]*r\.room_type='training_center'/.test(shared), '雇主不能進訓練中心群組');
+    // 進房判定在 canAccessRoom（第四輪第 1 項改為查歸屬後純函式判定，行為測試見 hr-shared-room-access）。
+    assert.ok(shared.includes("if (principal.role === 'training_center') return sameId(trainingCenterIdOf(principal), room.center_id);"));
+    assert.ok(shared.includes("if (principal.role === 'worker') return Boolean(room.worker_enrolled);"));
+    assert.ok(shared.includes("if (principal.role === 'agency') return Boolean(room.agency_enrolled);"));
+    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND en.worker_id=$3) AS worker_enrolled"));
+    assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND tw.agency_id=$2) AS agency_enrolled"));
+    assert.ok(!/employer[^\n]*training_center/.test(shared), '雇主不能進訓練中心群組');
     assert.ok(source.includes('await ensureTrainingCenterSchema();'), '查報名資料前要先確定訓練中心資料表存在');
   });
 }
@@ -32,7 +34,7 @@ for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js']
 test('聊天室 API：同步聊天室、列表、成員、私訊都支援訓練中心群組', async () => {
   const source = await read('../src/app/api/hr/chat/route.js');
   assert.ok(source.includes("INSERT INTO hr_chat_rooms(room_type,center_id) SELECT 'training_center',id FROM hr_members WHERE role='training_center' AND training_center_id IS NULL AND active=TRUE ON CONFLICT DO NOTHING"));
-  assert.ok(source.includes("OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$6)"), '列表：訓練中心');
+  assert.ok(source.includes("OR ($1::text='training_center' AND r.room_type='training_center' AND r.center_id=$5)"), '列表：訓練中心');
   assert.ok(source.includes("OR ($1::text='worker' AND r.room_type='training_center' AND EXISTS("), '列表：已報名的工作者');
   assert.ok(source.includes("OR ($1::text='agency' AND r.room_type='training_center' AND EXISTS("), '列表：工作者所屬仲介');
   assert.ok(source.includes('LEFT JOIN hr_members cm ON cm.id=r.center_id'));

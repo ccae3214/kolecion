@@ -31,7 +31,7 @@ const expected = {
   'job-order-admin-create': { admin: ['adminCreateJobOrder'] },
   'job-order-admin-assignment': { admin: ['assignTaiwanAgency'] },
   'job-order-admin-philippines-assignment': { admin: ['assignPhilippinesAgencies'] },
-  'job-order-candidate': { philippinesAgency: ['recommendCandidate'] },
+  'job-order-candidate': { admin: ['recommendCandidate'], philippinesAgency: ['recommendCandidate'] },
   'job-order-employer-candidate': { employer: ['employerPickCandidate'], admin: ['employerPickCandidate'], taiwanAgency: ['employerPickCandidate'] },
   worker: { philippinesAgency: ['createAgencyWorker'], admin: ['createEmployerOrWorker'] },
   employer: { admin: ['createEmployerOrWorker'] },
@@ -53,11 +53,12 @@ test('每種 POST type 只有指定角色的 handler 會接手，其餘角色不
   }
 });
 
-test('指定人選與建立需求單只開放給各自角色，管理者不會落入這兩個 handler', async () => {
+test('指定人選開放菲律賓仲介與代入的管理者；建立需求單管理者不落入', async () => {
   const handlers = await loadHandlers();
-  for (const name of ['recommendCandidate', 'createJobOrder']) {
-    assert.equal(handlers.find(item => item.name === name).allow(roles.admin), false, name);
-  }
+  // 第四輪第 2 項：管理員代入菲律賓工作區要能指定工作者（body.agencyId 指定代辦機構）。
+  assert.equal(handlers.find(item => item.name === 'recommendCandidate').allow(roles.admin), true);
+  assert.equal(handlers.find(item => item.name === 'recommendCandidate').allow(roles.taiwanAgency), false);
+  assert.equal(handlers.find(item => item.name === 'createJobOrder').allow(roles.admin), false);
   for (const name of ['createMember', 'createAgency', 'createCase', 'createEmployerOrWorker']) {
     const handler = handlers.find(item => item.name === name);
     for (const role of ['taiwanAgency', 'philippinesAgency', 'employer']) assert.equal(handler.allow(roles[role]), false, `${name}/${role}`);

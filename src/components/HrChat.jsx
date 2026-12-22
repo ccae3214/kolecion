@@ -44,6 +44,14 @@ export default function HrChat() {
   // 從網址／通知／私訊打開某個聊天室時，離開小幫手。
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 與選取的聊天室同步
   useEffect(()=>{setAssistantOpen(false);setShowCase(false);},[selectedRoomId]);
+  useEffect(()=>{selectedRoomRef.current=selectedRoomId;},[selectedRoomId]);
+  useEffect(()=>{mobileChatRef.current=mobileChat;},[mobileChat]);
+  // 從背景切回來時，正在看的房間立刻標已讀（背景期間到的訊息不用再點一次房間）。
+  useEffect(()=>{
+    const onVisible=()=>{const roomId=selectedRoomRef.current;if(roomId&&chatVisible())void markRoomRead(roomId);};
+    document.addEventListener('visibilitychange',onVisible);
+    return()=>document.removeEventListener('visibilitychange',onVisible);
+  },[]);
   // 分房草稿（第三輪第 4 項）：每間房各自保留，切房不帶走、回來還在；
   // 存 sessionStorage，重新整理保留、關分頁清除。draft 是目前房間的那一份。
   const [drafts,setDrafts]=useState({});
@@ -61,12 +69,19 @@ export default function HrChat() {
   const followLatestRef=useRef(true);
   const pendingRoomRef=useRef(null);
   const threadLoaderRef=useRef(null);
+  // 正在看的房間標已讀（第四輪第 4 項）：記住每間房已標到的最後訊息 id，
+  // 輪詢載到新訊息且頁面可見、聊天分頁開著時自動標已讀，不重複打 API。
+  const readMarkedRef=useRef({});
+  const selectedRoomRef=useRef(null);
+  const mobileChatRef=useRef(false);
 
   async function loadRooms() {
     const response=await fetch('/api/hr/chat',{cache:'no-store'}),body=await readJson(response);
     if(!response.ok)throw new Error(body.error||'無法載入聊天室');
     setError('');
-    setRooms(body.rooms||[]);
+    // 正在看的那間房未讀維持 0：伺服器已讀標記與清單輪詢有競態，
+    // 不讓徽章在使用者眼前跳回來（新訊息由 loadMessages 標已讀）。
+    setRooms((body.rooms||[]).map(room=>room.id===selectedRoomRef.current&&chatVisible()?{...room,unreadCount:0}:room));
     void loadFriends();
     const pending=pendingRoomRef.current;
     setSelectedRoomId(current=>pending&&body.rooms.some(room=>room.id===pending)?pending:(current&&body.rooms.some(room=>room.id===current)?current:(body.rooms[0]?.id||null)));
@@ -85,6 +100,22 @@ export default function HrChat() {
     setError('');
     setThread({roomId,messages:body.messages||[],members:body.members||[]});
     setRooms(current=>current.map(room=>room.id===roomId?{...room,lastMessage:body.room?.lastMessage||room.lastMessage,lastMessageAt:body.room?.lastMessageAt||room.lastMessageAt}:room));
+    // 正在看這間房（聊天分頁開著、頁面可見）且有新訊息 → 標已讀。
+    const latestId=Math.max(0,...(body.messages||[]).map(message=>Number(message.id)||0));
+    if(roomId===selectedRoomRef.current&&chatVisible()&&latestId>(readMarkedRef.current[roomId]||0)){
+      readMarkedRef.current[roomId]=latestId;
+      void markRoomRead(roomId);
+    }
+  }
+
+  // 聊天區是否真的在畫面上：分頁切走時 section 是 hidden，頁面切到背景也算沒在看。
+  function chatVisible(){
+    if(typeof document==='undefined'||document.visibilityState!=='visible')return false;
+    const section=document.getElementById('hr-chat-section');
+    if(!section||section.closest('[hidden]'))return false;
+    // 手機版停在聊天室清單（還沒點進對話）不算正在看，不能標已讀。
+    if(window.matchMedia?.('(max-width: 700px)').matches&&!mobileChatRef.current)return false;
+    return true;
   }
 
   async function markRoomRead(roomId) {

@@ -14,6 +14,7 @@ import { visibleSteps } from '../src/lib/hr-case-flow.js';
 import { applyAutoToCaseSteps } from '../src/lib/hr-worker-progress-auto.js';
 import { centerScopeSql, missingDocumentsSql } from '../src/lib/hr-tc-eligibility.js';
 import { trainingCenterIdOf } from '../src/lib/hr-training-center-scope.js';
+import { picklistWorker, workerViewCase, workerViewEmployer } from '../src/lib/hr-payload-whitelist.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
@@ -95,7 +96,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     ensureSchema: async () => {},
     ensureTrainingCenterSchema: async () => {},
     canReviewWorkerRequests, countPendingWorkerRequests: async () => 0,
-    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf,
+    deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf, picklistWorker, workerViewCase, workerViewEmployer,
     certifiedPhilippinesAgencyIds: async () => new Set([20]),
     entryGateClosedSql: () => 'FALSE',
     reminderKindsForRole: () => null,

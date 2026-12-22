@@ -28,6 +28,7 @@ const CREATE = {
   requirement: (type, n) => entry('新增', n, `新增了${quoted(type, n)}`),
   task: (type, n) => entry('新增', n, `新增了${quoted(type, n)}`),
   'job-order-admin-create': (type, n) => entry('新增', n, `新增了媒合需求單 ${n}`),
+  'job-order-candidate': (type, n) => entry('指定', n, `指定了工作者「${n}」給雇主的工作需求`),
 };
 
 function describeCreate(type, body, name, created) {
@@ -64,6 +65,7 @@ const UPDATE = {
   'member-profile': name => entry('編輯', name, `編輯了${name}會員帳號的資料`),
   'member-admin-scope': (name, body) => entry('調整權限', name, `將${name}的管理者權限調整為${statusName(SCOPE_NAMES, body.adminScope)}`),
   case: (name, body) => entry('更新', name, `將案件 ${name} 的狀態變更為${statusName(CASE_STATUS_NAMES, body.status)}`),
+  'case-status': (name, body) => entry('更新', name, `將案件 ${name} 的狀態變更為${statusName(CASE_STATUS_NAMES, body.status)}`),
   task: (name, body) => entry('更新', name, `將待辦「${name}」的狀態更新為${statusName(TASK_STATUS_NAMES, body.status)}`),
   review: (name, body) => {
     const action = body.decision === 'approved' ? '核准' : '退回';
@@ -121,4 +123,31 @@ export function lineAdminActionParams({ principal, lineUserId, action, type, id,
   const actorName = String((principal?.id && principal?.name) || 'LINE 管理者').slice(0, 160);
   const lineSuffix = principal?.id ? '' : `（LINE ID：${String(lineUserId || '').slice(0, 64)}）`;
   return adminAuditParams({ memberId: principal?.id, actorName, email: principal?.email, action, type, id, name, summary: `${actorName}系統管理員透過 LINE 機器人${phrase}${lineSuffix}` });
+}
+
+// ---- 讀取：搜尋＋分頁（第四輪第 6 項，比照其他四套操作紀錄） ----
+// 以前只能看最新 300 筆、無搜尋；現在 q 搜尋操作者／對象／內容，before 是上一頁最後一筆 id。
+export const ADMIN_AUDIT_PAGE_SIZE = 100;
+
+export function normalizeAdminAuditFilters(params) {
+  const get = key => (typeof params?.get === 'function' ? params.get(key) : params?.[key]) ?? '';
+  return {
+    q: String(get('q')).trim().slice(0, 80),
+    beforeId: idOf(String(get('before')).trim()),
+  };
+}
+
+export function buildAdminAuditQuery({ q = '', beforeId = null, limit = ADMIN_AUDIT_PAGE_SIZE } = {}) {
+  const params = [];
+  const where = [];
+  if (beforeId) { params.push(beforeId); where.push(`id<$${params.length}`); }
+  if (q) {
+    params.push(`%${q.replace(/[\\%_]/g, '\\$&')}%`);
+    where.push(`(summary ILIKE $${params.length} OR actor_name ILIKE $${params.length} OR actor_email ILIKE $${params.length} OR target_name ILIKE $${params.length} OR action ILIKE $${params.length})`);
+  }
+  params.push(limit + 1);
+  const sql = `SELECT id,actor_name,actor_email,action,target_type,target_name,summary,before_data,after_data,details_data,created_at
+    FROM hr_admin_audit_log${where.length ? ` WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY id DESC LIMIT $${params.length}`;
+  return { sql, params, limit };
 }

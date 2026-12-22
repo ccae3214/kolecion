@@ -9,6 +9,7 @@ import pool from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import { taipeiToday } from './hr-expiry-reminders.js';
 import { markLateBirthRegistration } from './hr-requirements.js';
+import { recordJobOutcome } from './hr-job-runs-store.js';
 import { precheckDocument, precheckForAudience, precheckLevel, PRECHECK_VERSION } from './hr-document-precheck.js';
 
 const MAX_ATTEMPTS = 3;
@@ -238,8 +239,14 @@ export function startDocumentCheckJob({ intervalMs = 5 * 60 * 1000, firstDelayMs
         state.backlogDone = true;
         if (added) console.info('hr_document_check_backlog', added);
       }
-      do { state.again = false; await processDocumentChecks(); } while (state.again);
-    } catch (error) { console.error('hr_document_check_job_failed', error?.code || error?.message || 'error'); }
+      let processed = 0;
+      do { state.again = false; processed += await processDocumentChecks(); } while (state.again);
+      // 上傳 kick 頻繁觸發，沒處理到文件就不留紀錄，避免洗版；有處理才記。
+      if (processed) await recordJobOutcome('document-checks', { ok: true, sent: processed, detail: JSON.stringify({ processed }) });
+    } catch (error) {
+      console.error('hr_document_check_job_failed', error?.code || error?.message || 'error');
+      await recordJobOutcome('document-checks', { ok: false, errorCode: error?.code || error?.name || 'Error' });
+    }
     finally { state.running = false; }
   };
   globalThis.__hrDocumentCheckJob = { kick: run, first: setTimeout(run, firstDelayMs), repeat: setInterval(run, intervalMs) };

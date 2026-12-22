@@ -62,9 +62,6 @@ services:
       - HR_PUSH_VAPID_PUBLIC_KEY=${HR_PUSH_VAPID_PUBLIC_KEY:-}
       - HR_PUSH_VAPID_PRIVATE_KEY=${HR_PUSH_VAPID_PRIVATE_KEY:-}
       - HR_PUSH_SUBJECT=${HR_PUSH_SUBJECT:-}
-      # LINE 備援：fallback（預設，網頁推播沒送到才用 LINE，省每月推播額度）／always（兩種都送）／off（不用 LINE）
-      - HR_CALL_LINE_NOTIFY=${HR_CALL_LINE_NOTIFY:-fallback}
-      - HR_CHAT_LINE_NOTIFY=${HR_CHAT_LINE_NOTIFY:-fallback}
       # Email 通知（Resend 或 SMTP）：給沒綁 LINE、有 email 的會員（例如 Google 登入）。寄信方式沒設定好時不寄信。
       - MAIL_FROM=${MAIL_FROM:-}
       - MAIL_REPLY_TO=${MAIL_REPLY_TO:-}
@@ -78,6 +75,7 @@ services:
       - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-}
       - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
       - HR_TRAINING_STATUS_JOB=${HR_TRAINING_STATUS_JOB:-on}
+      - HR_NOTIFICATION_OUTBOX_JOB=${HR_NOTIFICATION_OUTBOX_JOB:-on}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     depends_on:

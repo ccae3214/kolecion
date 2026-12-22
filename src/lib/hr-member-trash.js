@@ -34,3 +34,40 @@ export async function restoreTrashedMember(client, id) {
   );
   return result.rows[0] || null;
 }
+
+// 永久刪除訓練中心帳號的攔截（第四輪第 3 項，比照刪仲介機構）：
+// 中心資料以 center_id 掛在中心帳號編號下，部分表仍是 ON DELETE CASCADE
+//（結業證書、報名申請、聊天室），刪帳號會連帶刪掉整個中心。還有資料就擋下，
+// 先移轉或刪除後再刪；若只是暫停使用，改用停用／移到已刪除帳號。
+// [資料表, 顯示名稱]；hr_members 是中心子帳號（training_center_id 指向本中心）。
+export const TRAINING_CENTER_DATA_TABLES = [
+  ['hr_tc_courses', '課程'],
+  ['hr_tc_classes', '班別'],
+  ['hr_tc_teachers', '老師'],
+  ['hr_tc_certifications', '證照種類'],
+  ['hr_tc_course_units', '課程單元'],
+  ['hr_tc_completion_certificates', '結業證書'],
+  ['hr_tc_enrollment_requests', '報名申請'],
+  ['hr_chat_rooms', '聊天室'],
+  ['hr_members', '中心成員帳號'],
+];
+
+export function trainingCenterDeleteBlockers(counts = {}) {
+  return TRAINING_CENTER_DATA_TABLES
+    .filter(([table]) => Number(counts[table]) > 0)
+    .map(([, label]) => label);
+}
+
+// 查這個中心還有哪些資料（表還沒建就跳過）。client 是交易中的連線。
+export async function loadTrainingCenterDeleteBlockers(client, centerId) {
+  const counts = {};
+  for (const [table] of TRAINING_CENTER_DATA_TABLES) {
+    const exists = (await client.query('SELECT to_regclass($1) AS t', [`public.${table}`])).rows[0]?.t;
+    if (!exists) continue;
+    const column = table === 'hr_members' ? 'training_center_id' : 'center_id';
+    const row = (await client.query(
+      `SELECT count(*)::int AS n FROM ${table} WHERE ${column}=$1`, [centerId])).rows[0];
+    counts[table] = row?.n || 0;
+  }
+  return trainingCenterDeleteBlockers(counts);
+}

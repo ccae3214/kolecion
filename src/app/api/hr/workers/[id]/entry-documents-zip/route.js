@@ -3,27 +3,26 @@ import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
 import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
-import { caseTaiwanAgencySql, caseTaiwanAgencyId } from '@/lib/hr-case-agency';
+import { ensureSchema } from '@/lib/hr-schema';
+import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
+import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from '@/lib/hr-document-access';
 import { createZipStream } from '@/lib/zip-store';
 import { MAX_ZIP_SOURCE_BYTES, documentEntryName, safeFileName } from '@/lib/hr-worker-documents-zip';
 import { ENTRY_DOCUMENT_ITEMS, entryDocumentChecklist, entryDocumentsManifest, taiwanSimText } from '@/lib/hr-entry-documents';
 
 // 工人入境文件打包下載：護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書（已核准版）
 // ＋台灣 SIM 卡號碼文字檔＋入境文件清單（缺件逐項標示）。缺件不擋下載，清單會寫清楚缺什麼。
-// 權限沿用文件下載：系統管理者、所屬菲律賓仲介、雇主與雇主所屬台灣仲介；跨機構擋下。
+// 權限沿用文件下載：系統管理員、工人本人、所屬菲律賓仲介隨時可下載；雇主與案件負責台灣仲介只限進行中案件（結案後 90 天寬限期）。
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const fail = (message, status) => NextResponse.json({ error: message }, { status });
 
+// 權限與單份文件下載同一口徑（hr-document-access.js）：工人本人也可下載自己的入境文件包。
 function accessError(principal, worker, cases) {
   if (!principal || !principal.role) return { status: 403, message: 'HR membership required' };
-  if (principal.role === 'admin') return null;
-  if (principal.role !== 'employer' && principal.role !== 'agency') return { status: 403, message: '此帳號無權下載這位工作者的文件。' };
-  const related = principal.role === 'employer'
-    ? cases.some(item => Number(item.employer_id) === Number(principal.employer_id))
-    : Number(principal.agency_id) === Number(worker.agency_id) || cases.some(item => Number(caseTaiwanAgencyId(item)) === Number(principal.agency_id));
-  return related ? null : { status: 403, message: '此帳號無權下載這位工作者的文件。' };
+  if (canDownloadWorkerDocuments(principal, worker, cases)) return null;
+  return { status: 403, message: documentAccessExpired(principal, worker, cases) ? DOCUMENT_ACCESS_EXPIRED_MESSAGE : '此帳號無權下載這位工作者的文件。' };
 }
 
 export async function GET(request, { params }) {
@@ -35,11 +34,12 @@ export async function GET(request, { params }) {
   const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) return fail('文件加密金鑰尚未設定。', 503);
   try {
+    await ensureSchema();
     await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     const worker = (await pool.query('SELECT id,name,agency_id,taiwan_sim_number FROM hr_workers WHERE id=$1', [workerId])).rows[0];
     if (!worker) return fail('找不到工作者資料。', 404);
-    const cases = (await pool.query(`SELECT c.id,c.employer_id,e.agency_id AS employer_agency_id,${caseTaiwanAgencySql()} AS case_taiwan_agency_id
+    const cases = (await pool.query(`SELECT c.id,c.employer_id,e.agency_id AS employer_agency_id,${caseTaiwanAgencySql()} AS case_taiwan_agency_id,c.status,c.closed_at,c.updated_at
       FROM hr_cases c JOIN hr_employers e ON e.id=c.employer_id WHERE c.worker_id=$1`, [workerId])).rows;
     const denied = accessError(principal, worker, cases);
     if (denied) return fail(denied.message, denied.status);

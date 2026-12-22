@@ -42,10 +42,10 @@ test('菲律賓仲介：收到需求但還沒指定時，下一步是指定工�
   assert.equal(workspaceTasks({ ...data, orderCandidates: [{ route_id: 20, job_order_id: 1, status: 'proposed' }] }).title, '今天要推');
 });
 
-test('首頁數字一致：仲介看到已排定的面試；工作者的待辦包含待上傳文件', () => {
+test('首頁數字一致：仲介看到已排定的面試；工作者待辦計數與待辦清單同一口徑（第四輪第 4 項）', () => {
   assert.ok(agencyToday.includes('面試安排中 ${s.interviews}')); assert.ok(agencyTodayLib.includes("candidate.status === 'scheduled'"));
   assert.ok(!portal.includes('<span>待面試指定</span>'));
-  assert.ok(portal.includes('needsCorrection.filter(doc=>Number(doc.worker_id)===Number(item.worker_id)).length} 項待辦'));
+  assert.ok(portal.includes('openTasks.filter(task=>Number(task.case_id)===Number(item.id)).length} 項待辦'));
 });
 
 test('來台程序：案件清單可開合、可搜尋，只有一件時直接展開', () => {

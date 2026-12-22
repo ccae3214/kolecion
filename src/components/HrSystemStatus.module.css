@@ -1,0 +1,25 @@
+.panel { background: #fff; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; min-width: 0; overflow: hidden; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #edf0f1; background: linear-gradient(110deg, #f2f9f5, #fff); }
+.header h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink, #14231d); }
+.lead { margin: 4px 0 0; color: #929da2; font-size: 12px; }
+.refresh.refresh.refresh { min-height: 0; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font: inherit; font-weight: 600; cursor: pointer; box-shadow: none; flex: none; }
+.refresh:disabled { opacity: 0.6; cursor: default; }
+.body { padding: 16px 20px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--ink, #14231d); }
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { padding: 7px 10px; border-bottom: 1px solid #edf0f1; text-align: left; vertical-align: top; white-space: nowrap; }
+.table th { color: #64748b; font-weight: 700; }
+.table td.wrap { white-space: normal; word-break: break-all; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #e2e8f0; color: #334155; }
+.ok { background: #dcfce7; color: #166534; }
+.bad { background: #fee2e2; color: #991b1b; }
+.warn { background: #fef3c7; color: #92400e; }
+.muted { color: #929da2; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #f8fafc; }
+.card strong { display: block; font-size: 20px; line-height: 1.2; }
+.card span { color: #64748b; font-size: 12px; }
+.card small { display: block; color: #929da2; font-size: 12px; margin-top: 2px; }
+.alert { color: #991b1b; font-weight: 700; }
+.empty { color: #64748b; font-size: 13px; margin: 0; }

@@ -1,4 +1,4 @@
-import { getReaderKey, accessibleRoom, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
+import { getReaderKey, accessibleRoom, caseRoomMemberSql, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
@@ -22,7 +22,7 @@ async function inviteeKeys(room) {
     ? await query('SELECT m.id FROM hr_members m WHERE m.active=TRUE AND m.agency_id=$1',[room.agency_id])
     : room.room_type==='training_center'
     ? await query(`SELECT DISTINCT m.id FROM hr_members m WHERE m.active=TRUE AND (${TRAINING_CENTER_MEMBER_SQL})`,[room.center_id])
-    : await query('SELECT DISTINCT m.id FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND (m.worker_id=c.worker_id OR m.employer_id=c.employer_id OR m.agency_id=e.agency_id OR m.agency_id=w.agency_id)',[room.case_id]);
+    : await query(`SELECT DISTINCT m.id FROM hr_members m LEFT JOIN hr_cases c ON c.id=$1 LEFT JOIN hr_workers w ON w.id=c.worker_id LEFT JOIN hr_employers e ON e.id=c.employer_id WHERE m.active=TRUE AND ${caseRoomMemberSql()}`,[room.case_id]);
   return rows.map(row=>`member:${row.id}`);
 }
 

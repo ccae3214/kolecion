@@ -8,6 +8,7 @@ import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeDocumentUpload } from '@/lib/hr-worker-log-core';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { documentPrecheckEnabled, enqueueDocumentCheck, ensureDocumentCheckSchema, kickDocumentChecks } from '@/lib/hr-document-precheck-store';
+import { queueEventNotice } from '@/lib/hr-member-notices';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -68,7 +69,7 @@ export async function POST(request) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const target = await client.query(`SELECT r.id,r.name,r.applicable,r.worker_id,w.agency_id
+    const target = await client.query(`SELECT r.id,r.name,r.applicable,r.worker_id,w.agency_id,w.name AS worker_name
       FROM hr_worker_documents r JOIN hr_workers w ON w.id=r.worker_id
       WHERE r.id=$1 FOR UPDATE OF r`, [requirementId]);
     if (!target.rowCount) {
@@ -104,6 +105,10 @@ export async function POST(request) {
     // 工人操作紀錄：工人本人、仲介或管理者替這位工人上傳文件都會記一筆。
     await recordWorkerLog({ workerId: requirement.worker_id, principal, session, targetType: 'worker-document', targetName: requirement.name,
       entry: describeDocumentUpload({ name: requirement.name, version: submission.version_number, filename: originalFilename }) });
+    // 工人上傳文件通知審核者（第 7 項）：菲仲＋管理者，6 小時冷卻防洗版；上傳者本人不收。
+    queueEventNotice('document_uploaded', { phAgencyId: requirement.agency_id, excludeMemberId: principal.id || null,
+      ref: `worker:${requirement.worker_id}:upload`,
+      detail: { who: requirement.worker_name || '', documentName: requirement.name } });
     return NextResponse.json({ ok: true, submissionId: submission.id, version: submission.version_number, precheck: precheck ? { status: 'pending' } : null }, { status: 201 });
   } catch (error) {
     await client.query('ROLLBACK');

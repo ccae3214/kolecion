@@ -6,17 +6,19 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatFeeAmount, isAdminPrincipal } from '@/lib/hr-case-fees';
-import { batchUpdateCaseFees, createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
+import { batchUpdateCaseFees, caseAccountReconciliation, createCaseFees, ensureCaseFeeSchema, listCaseFees, listHiredCaseFeesCases, listMyCaseFees, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 案件費用（僅系統管理員；工人、雇主、仲介一律 403）。
-//   GET    不帶參數  → { cases }（只列已錄用案件，供「費用與請款」選擇）
-//   GET    ?caseId=  → { fees, jobType }
+// 案件費用：管理員管理全部；付款人（工人／雇主）唯讀自己應付的（第四輪第 13 項）；仲介一律 403。
+//   GET    ?mine=1   → { fees, payments }（付款人：自己應付費用＋我付過的費用彙整）
+//   GET    不帶參數  → { cases }（管理員，只列已錄用案件，供「費用與請款」選擇）
+//   GET    ?caseId=  → { fees, jobType }（管理員）
+//   GET    ?reconcile=caseId → 三帳對帳（管理員：訂金＋案件費用＋訓練繳費）
 //   GET    ?report=monthly[&month=YYYY-MM] → { month, months, rows, summary }（每月已錄用的工人與對應費用，依幣別分開）
-//   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note? } 新增單筆
-//   PATCH  { id, amount?, status?, paidOn?, note? }  更新
+//   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note?, dueOn? } 新增單筆
+//   PATCH  { id, amount?, status?, paidOn?, note?, dueOn? }  更新
 //   PATCH  { type:'batch', caseId, status, paidOn?, ids? }  批次更新收款狀態／收款日
 //   PATCH  { type:'void-fee', id, reason }          作廢（保留紀錄，不硬刪除）
 
@@ -29,12 +31,13 @@ function ensureTables() {
   return schemaPromise;
 }
 
-async function context() {
+async function context({ payerRead = false } = {}) {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
   await ensureTables();
   const principal = await getHrPrincipal(session);
-  if (!isAdminPrincipal(principal)) return { error: fail('forbidden', 403) };
+  const payer = payerRead && ['worker', 'employer'].includes(principal?.role);
+  if (!isAdminPrincipal(principal) && !payer) return { error: fail('forbidden', 403) };
   return { session, principal };
 }
 
@@ -49,10 +52,12 @@ const respond = result => NextResponse.json(result.body, { status: result.status
 
 export async function GET(request) {
   try {
-    const ctx = await context();
-    if (ctx.error) return ctx.error;
     const params = new URL(request.url).searchParams;
+    const ctx = await context({ payerRead: params.get('mine') === '1' });
+    if (ctx.error) return ctx.error;
+    if (params.get('mine') === '1') return respond(await listMyCaseFees(pool, ctx.principal));
     if (params.get('report') === 'monthly') return respond(await monthlyCaseFeeReport(pool, ctx.principal, params.get('month')));
+    if (params.get('reconcile')) return respond(await caseAccountReconciliation(pool, ctx.principal, params.get('reconcile')));
     const caseId = params.get('caseId');
     return respond(caseId ? await listCaseFees(pool, ctx.principal, caseId) : await listHiredCaseFeesCases(pool, ctx.principal));
   } catch (error) {

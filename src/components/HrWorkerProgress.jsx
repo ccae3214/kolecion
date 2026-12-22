@@ -8,7 +8,8 @@ import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrWorkerDocumentsZipLink from '@/components/HrWorkerDocumentsZipLink';
 import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
 import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
-import { batchApproveCandidates, canBatchApprove } from '@/lib/hr-document-review-queue';
+import { batchApproveCandidates, canBatchApprove, canBatchReview } from '@/lib/hr-document-review-queue';
+import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { workerNeedsUpload } from '@/lib/hr-worker-stages';
 import HrStepDateFields from '@/components/HrStepDateFields';
 import HrStepBatchBar from '@/components/HrStepBatchBar';
@@ -97,10 +98,10 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
           ))}
         </ul>
       )}
-      {canBatchApprove(doc) && onBatchToggle && (
+      {canBatchReview(doc) && onBatchToggle && (
         <label className={styles.batchCheck}>
           <input type="checkbox" checked={Boolean(batchChecked)} disabled={disabled} onChange={event => onBatchToggle(doc, event.target.checked)} />
-          {t('預檢通過，加入批次核准')}
+          {t('加入批次審核')}{canBatchApprove(doc) ? `（${t('預檢通過')}）` : ''}
         </label>
       )}
       {canReview && !returning && (
@@ -135,7 +136,7 @@ function DocumentCard({ doc, viewer, t, disabled, onReview, onApplicability, onU
   );
 }
 
-export function WorkerProgressView({ data, message, busy, t, onReview, onApplicability, onUpload, onUploadFile, onSaveStep, onStatus, onSaveSim, onSaveSteps }) {
+export function WorkerProgressView({ data, message, busy, t, onReview, onBatchReview, onApplicability, onUpload, onUploadFile, onSaveStep, onStatus, onSaveSim, onSaveSteps }) {
   const { worker, documents, steps, cases, health, viewer } = data;
   const required = documents.filter(doc => doc.required && doc.applicable);
   const counts = {
@@ -168,16 +169,18 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
   const [batchApproveIds, setBatchApproveIds] = useState({});
   const [batchStepKeys, setBatchStepKeys] = useState({});
   const batchCandidates = batchApproveCandidates(documents);
-  const batchSelected = documents.filter(doc => batchApproveIds[doc.id] && canBatchApprove(doc));
-  async function batchApprove() {
-    if (!batchSelected.length || busy) return;
-    const failed = {};
-    for (const doc of batchSelected) {
-      const ok = await onReview(doc, 'approved', '');
-      if (!ok) failed[doc.id] = true;
-    }
-    setBatchApproveIds(failed);
+  const batchSelected = documents.filter(doc => batchApproveIds[doc.id] && canBatchReview(doc));
+  const batchApproveSelected = batchSelected.filter(canBatchApprove);
+  async function batchReview(decision, reason = '') {
+    const targets = decision === 'approved' ? batchApproveSelected : batchSelected;
+    if (!targets.length || busy || !onBatchReview) return false;
+    const failedIds = await onBatchReview(targets, decision, reason);
+    if (failedIds === null) return false;
+    setBatchApproveIds(Object.fromEntries(batchSelected.filter(doc => !targets.includes(doc) || failedIds.includes(doc.id)).map(doc => [doc.id, true])));
+    return !failedIds.length;
   }
+  const batchApprove = () => batchReview('approved');
+  const batchReturn = reason => batchReview('returned', reason);
   const approved = documents.filter(doc => doc.applicable && doc.status === 'approved');
   const notApplicable = documents.filter(doc => !doc.applicable);
   const cardProps = { viewer, t, disabled: busy, onReview, onApplicability, onUpload,
@@ -226,9 +229,9 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onApplica
 
       <section id="documents" className={styles.section}>
         <h2>{t('文件審核')}</h2>
-        <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} busy={busy}
+        <HrDocumentBatchApprove candidateCount={batchCandidates.length} selectedCount={batchSelected.length} approveCount={batchApproveSelected.length} busy={busy}
           onSelectAll={() => setBatchApproveIds(Object.fromEntries(batchCandidates.map(doc => [doc.id, true])))}
-          onClear={() => setBatchApproveIds({})} onApprove={batchApprove} />
+          onClear={() => setBatchApproveIds({})} onApprove={batchApprove} onReturn={onBatchReview ? batchReturn : undefined} />
         {onUploadFile && <HrDocumentBatchUpload items={documents.filter(workerNeedsUpload)} onUpload={onUploadFile} disabled={busy} />}
         {documents.length === 0 && <p className={styles.empty}>{t('目前沒有必要文件項目。')}</p>}
         {groups.map(([key, title, list, defaultOpen]) => list.length > 0 && (
@@ -345,6 +348,17 @@ export default function HrWorkerProgress({ workerId }) {
   const patchJson = body => ({ method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const onReview = (doc, decision, reason) => send('/api/hr', patchJson({ type: 'review', submissionId: doc.latest_submission_id, decision, reason }),
     decision === 'returned' ? '已退回文件並通知工作者補件。' : '文件已核准。', '文件審核失敗');
+  // 批次審核（第 10 項）：一次打 review-batch，回傳失敗的文件要求 id。
+  const onBatchReview = async (docs, decision, reason) => {
+    setBusy(true); setMessage(null);
+    try {
+      const { done, failedIds } = await reviewBatchRequest(docs, decision, reason);
+      await load();
+      setMessage({ type: 'success', text: decision === 'returned' ? `已批次退回 ${done} 份文件。` : `已批次核准 ${done} 份文件。` });
+      return failedIds;
+    } catch (error) { setMessage({ type: 'error', text: error.message }); return null; }
+    finally { setBusy(false); }
+  };
   const onApplicability = doc => send('/api/hr', patchJson({ type: 'requirement-applicability', requirementId: doc.id, applicable: !doc.applicable }),
     '文件適用狀態已更新。', '更新文件適用狀態失敗');
   const onUpload = (event, doc) => {
@@ -394,5 +408,5 @@ export default function HrWorkerProgress({ workerId }) {
 
   if (loadError) return <main className={styles.page}><p className={styles.error} role="alert">{t(loadError)}</p><BackLink t={t} /></main>;
   if (!data) return <main className={styles.page}><p className={styles.hint}>{t('載入中…')}</p></main>;
-  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onApplicability={onApplicability} onUpload={onUpload} onUploadFile={onUploadFile} onSaveStep={onSaveStep} onSaveSteps={onSaveSteps} onStatus={onStatus} onSaveSim={onSaveSim} /></main>;
+  return <main><WorkerProgressView data={data} message={message} busy={busy} t={t} onReview={onReview} onBatchReview={onBatchReview} onApplicability={onApplicability} onUpload={onUpload} onUploadFile={onUploadFile} onSaveStep={onSaveStep} onSaveSteps={onSaveSteps} onStatus={onStatus} onSaveSim={onSaveSim} /></main>;
 }

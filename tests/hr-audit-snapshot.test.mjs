@@ -88,7 +88,9 @@ test('接線：兩張操作紀錄表都加了欄位並寫入、讀取，畫面�
   assert.match(audit, /recordAgencyAction\(\{[^}]*before: changes\.before, after: changes\.after/);
   assert.match(agency, /summary_zh,summary_en,before_data,after_data\)/);
   assert.match(agency, /summary_en,before_data,after_data,created_at/);
-  assert.match(adminRoute, /before_data,after_data,details_data/);
+  // 查詢 SQL 在 hr-admin-audit-core.js（搜尋分頁共用），route 只呼叫它。
+  assert.match(adminRoute, /buildAdminAuditQuery/);
+  assert.match(await read('../src/lib/hr-admin-audit-core.js'), /before_data,after_data,details_data/);
   // 第二輪第 14 項：變更明細改由共用清單渲染，管理頁只掛統一入口。
   assert.match(management, /<HrAdminActivityLog/);
   const unified = await read('../src/components/HrActivityLog.jsx');

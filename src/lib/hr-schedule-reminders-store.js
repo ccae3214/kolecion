@@ -5,6 +5,7 @@ import { notifyMembersWeb } from '@/lib/hr-web-notify';
 import { buildScheduleItems, inReminderWindow, scheduleMessage, scheduleModeFrom } from '@/lib/hr-schedule-reminders';
 import { migrateOnce } from './migrate-once.js';
 import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
+import { recordJobRun } from '@/lib/hr-job-runs-store';
 
 const STEP_KEYS = ['medical', 'pdos', 'owwa'];
 
@@ -104,7 +105,11 @@ export function startScheduleReminderJob({ intervalMs = 30 * 60 * 1000, firstDel
   const runOnce = async () => {
     if (running) return;
     running = true;
-    try { await sendTodayScheduleReminders(); await sendTcReminders(); } catch (error) { console.error('hr_schedule_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
+    // 訓練中心提醒的唯一驅動（第四輪第 3 項）：到期提醒 job 不再重複掃。
+    try {
+      await recordJobRun('schedule-reminders', () => sendTodayScheduleReminders());
+      await recordJobRun('tc-reminders', () => sendTcReminders());
+    } catch (error) { console.error('hr_schedule_reminder_job_failed', error?.code || error?.message || 'error'); } finally { running = false; }
   };
   globalThis.__hrScheduleReminderJob = { first: setTimeout(runOnce, firstDelayMs), repeat: setInterval(runOnce, intervalMs) };
   globalThis.__hrScheduleReminderJob.first.unref?.();

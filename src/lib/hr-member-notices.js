@@ -54,6 +54,11 @@ const COPY = {
       ph: { zh: ({ who }) => `🎓 工作者「${who}」已完成訓練，請開始辦理 OEC 與簽證。`, en: ({ who }) => `🎓 Worker "${who}" has completed training. Please start processing the OEC and visa.`, tl: ({ who }) => `🎓 Natapos na ang training ng manggagawang "${who}". Simulan na ang pag-aasikaso ng OEC at visa.` },
       info: { zh: ({ who, employer }) => `🎓 工作者「${who}」（雇主：${employer}）已完成訓練，目前進入 OEC 與簽證辦理。`, en: ({ who, employer }) => `🎓 Worker "${who}" (employer: ${employer}) has completed training and is now in the OEC and visa stage.`, tl: ({ who, employer }) => `🎓 Natapos na ang training ng manggagawang "${who}" (employer: ${employer}) at nasa yugto na ng OEC at visa.` },
     },
+    hired: { // OEC 與簽證完成、已錄用等待入境（第四輪第 7 項：里程碑含 hired）
+      worker: { zh: () => '✈️ 你已錄用，OEC 與簽證都完成了！請等候入境台灣的安排通知。', en: () => '✈️ You are hired and your OEC and visa are complete! Please wait for your arrival arrangements.', tl: () => '✈️ Na-hire ka na at tapos na ang iyong OEC at visa! Abangan ang abiso tungkol sa iyong pagdating sa Taiwan.' },
+      ph: { zh: ({ who }) => `✈️ 工作者「${who}」已錄用，OEC 與簽證完成，等待入境安排。`, en: ({ who }) => `✈️ Worker "${who}" is hired; OEC and visa are complete and arrival is being arranged.`, tl: ({ who }) => `✈️ Na-hire na ang manggagawang "${who}"; tapos na ang OEC at visa at inaayos na ang pagdating.` },
+      info: { zh: ({ who, employer }) => `✈️ 工作者「${who}」（雇主：${employer}）已錄用，OEC 與簽證已完成，接下來安排入境台灣。`, en: ({ who, employer }) => `✈️ Worker "${who}" (employer: ${employer}) is hired; OEC and visa are complete and arrival in Taiwan will be arranged next.`, tl: ({ who, employer }) => `✈️ Na-hire na ang manggagawang "${who}" (employer: ${employer}); tapos na ang OEC at visa at susunod na aayusin ang pagdating sa Taiwan.` },
+    },
     arrangement: { // OEC 與簽證完成（來台前程序完成）→ 安排入境、抵台體檢與在台文件
       worker: { zh: () => '✈️ 你的 OEC 與簽證都已完成！接下來會安排你入境台灣。', en: () => '✈️ Your OEC and visa are complete! Your arrival in Taiwan will be arranged next.', tl: () => '✈️ Tapos na ang iyong OEC at visa! Susunod na aayusin ang iyong pagdating sa Taiwan.' },
       ph: { zh: ({ who }) => `✈️ 工作者「${who}」的 OEC 與簽證已完成。`, en: ({ who }) => `✈️ OEC and visa for worker "${who}" are complete.`, tl: ({ who }) => `✈️ Tapos na ang OEC at visa ng manggagawang "${who}".` },
@@ -257,6 +262,13 @@ const COPY = {
         en: ({ who }) => `ℹ️ Arrival schedule notice\nWorker "${who}"'s training, exam and departure schedule is at risk of delay; the agency and training center are following up.`,
         tl: ({ who }) => `ℹ️ Abiso sa iskedyul ng pagdating\nMay panganib ng pagkaantala ang iskedyul ng training, exam at pag-alis ng manggagawang "${who}"; fina-follow up na ito ng ahensya at training center.`,
       },
+      // 工人本人（第四輪第 4 項）：自己的出發時程有延誤風險要本人知道，
+      // 摘要版不帶全鏈技術細節，講清楚誰在跟進、自己要做什麼。
+      worker: {
+        zh: ({ detail }) => `ℹ️ 來台時程提醒\n你的結訓、考證與出發時程有延誤風險，仲介與訓練中心已在跟進調整。${detail ? `\n${detail}` : ''}\n請留意仲介的後續通知；如果考試或文件日期有變動，請主動告訴仲介。`,
+        en: ({ detail }) => `ℹ️ Arrival schedule notice\nYour training, exam and departure schedule is at risk of delay; your agency and the training center are following up.${detail ? `\n${detail}` : ''}\nPlease watch for updates from your agency, and tell them if your exam or document dates change.`,
+        tl: ({ detail }) => `ℹ️ Abiso sa iskedyul ng pagdating\nMay panganib ng pagkaantala ang iskedyul ng iyong training, exam at pag-alis; fina-follow up na ito ng iyong ahensya at ng training center.${detail ? `\n${detail}` : ''}\nAbangan ang update ng iyong ahensya, at sabihin sa kanila kung magbago ang petsa ng exam o dokumento mo.`,
+      },
     },
   },
   // ---- 帳號 ----
@@ -378,9 +390,10 @@ export async function notifyAfterDocumentReview({ workerId, submissionId = null,
 
   const seen = new Set();
   const firstParty = await reviewFirstParty(run, workerId, submissionId, actor);
-  const sentFirst = await sendEach(firstParty, reviewSummary(worker, round, flags), deps, seen);
+  // 通知深連結（第四輪第 4 項）：點通知直接落到要處理的那一頁，不只開首頁。
+  const sentFirst = await sendEach(firstParty, reviewSummary(worker, round, flags), deps, seen, { tag: 'hr-doc-review', url: '/hr/documents' });
   const staff = await reviewStaff(run, worker, flags, actor);
-  return sentFirst + await sendEach(staff, staffMilestone(worker, flags), deps, seen);
+  return sentFirst + await sendEach(staff, staffMilestone(worker, flags), deps, seen, { tag: 'hr-doc-review', url: '/hr/documents' });
 }
 
 /**
@@ -474,7 +487,7 @@ export async function notifyWorkerEnrolled({ classId, workerId }, deps = {}) {
     lines.push('', COPY.enrollFooter[language]);
     return lines.join('\n');
   };
-  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps);
+  return sendEach((recipients || []).map(m => ({ ...m, role: 'worker' })), build, deps, new Set(), { tag: 'hr-tc-enrolled', url: '/hr/training' });
 }
 
 // ---------------------------------------------------------------------------
@@ -495,7 +508,7 @@ const centerMembersOf = async (run, centerIds) => {
   return (rows || []).map(m => ({ ...m, audience: 'center' }));
 };
 const tcSend = (recipients, copy, vars, deps, tag) =>
-  sendEach(recipients, (language, r) => (copy[r.audience] || copy.worker)[language](vars), deps, new Set(), { tag });
+  sendEach(recipients, (language, r) => (copy[r.audience] || copy.worker)[language](vars), deps, new Set(), { tag, url: '/hr/training' });
 
 /** 繳費開通：學員本人＋所屬訓練中心。只在未收費→已收費時由呼叫端觸發。 */
 export async function notifyTuitionPaid({ workerId, workerName = '', centerId, className, amount = '' }, deps = {}) {
@@ -519,7 +532,7 @@ export async function notifyClassDatesChanged({ classId, changes }, deps = {}) {
     }).join('\n');
     return (COPY.tcClassDates[r.audience] || COPY.tcClassDates.worker)[language]({ className: short(cls.name, 80), lines });
   };
-  return sendEach(recipients, build, deps, new Set(), { tag: 'hr-tc-class-dates' });
+  return sendEach(recipients, build, deps, new Set(), { tag: 'hr-tc-class-dates', url: '/hr/training' });
 }
 
 /** 取消報名：學員本人＋訓練中心（報名已刪除，資料由呼叫端在刪除前取得）。 */
@@ -606,7 +619,7 @@ export async function notifyClassStartingSoon({ classId, days }, deps = {}) {
     const mine = byWorker.get(Number(r.worker_id));
     if (!mine) return base;
     return `${base}\n${classSoonCtaText({ paid: mine.payment_status === 'paid', consentSigned: mine.consent_signed }, language)}`;
-  }, deps, new Set(), { tag: 'hr-tc-class-soon' });
+  }, deps, new Set(), { tag: 'hr-tc-class-soon', url: '/hr/training' });
 }
 
 /** 結業證書發證（第二輪第 5 項）：只通知學員本人，附編號與下載位置。
@@ -630,7 +643,7 @@ export async function notifyTeacherCertExpiry({ centerId, buildText }, deps = {}
 // 案件進入下一個「完整進度」：訓練完成 → OEC 與簽證 → 抵台 → 全部完成。
 // 階段由 hr-case-stage.js 的 refreshCaseStage 計算；這裡只在「往前進到里程碑」時通知，每個案件每個里程碑只通知一次。
 const STAGE_ORDER = ['intake', 'documents', 'medical_training', 'application', 'hired', 'arrangement', 'completed'];
-const MILESTONES = new Set(['application', 'arrangement', 'completed']);
+const MILESTONES = new Set(['application', 'hired', 'arrangement', 'completed']);
 
 let stageTableReady = null;
 function ensureStageTable(run) {
@@ -666,7 +679,7 @@ export async function notifyStageMilestone({ caseId, toStage }, deps = {}) {
   return sendEach([...worker, ...ph, ...tw, ...employer], (language, r) => {
     const template = copy[r.audience] || copy.info; // 該階段沒有專屬文案的對象，用一般資訊版
     return template[language]({ who: c.worker_name, employer: c.employer_name });
-  }, deps);
+  }, deps, new Set(), { tag: 'hr-stage-milestone', url: '/hr/process' });
 }
 
 // 洪水保護：短時間內排入太多里程碑通知（例如系統啟動時批次重算所有案件階段）就略過，避免一次大量推播。
@@ -682,9 +695,12 @@ export function queueStageMilestoneNotice({ caseId, fromStage, toStage }, opts =
   if (from < 0 || to <= from) return false;
   const now = Date.now();
   while (recentQueued.length && now - recentQueued[0] > FLOOD_WINDOW_MS) recentQueued.shift();
-  if (recentQueued.length >= FLOOD_LIMIT) { console.error('hr_stage_notice_flood_guard_skipped', caseId, toStage); return false; }
-  recentQueued.push(now);
-  const delays = opts.delays || [3000, 12000];
+  // 洪水保護（第四輪第 7 項）：超過上限不靜默丟棄，延後到下一個窗口再送。
+  const deferred = recentQueued.length >= FLOOD_LIMIT;
+  const deferMs = deferred ? Math.max(1000, FLOOD_WINDOW_MS - (now - recentQueued[0]) + 1000) : 0;
+  if (deferred) console.error('hr_stage_notice_flood_guard_deferred', caseId, toStage);
+  recentQueued.push(now + deferMs);
+  const delays = (opts.delays || [3000, 12000]).map(delay => delay + deferMs);
   const attempt = (index) => {
     const timer = setTimeout(async () => {
       try {
@@ -751,11 +767,16 @@ export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId 
       ? (await run(`SELECT id, line_user_id, role, email FROM hr_members
           WHERE role='training_center' AND (id=$1 OR training_center_id=$1) AND ${NOTIFIABLE_MEMBER}`, [centerId]) || [])
         .map(m => ({ ...m, audience: 'center' })) : [];
+    // 期限全鏈延誤同時通知工人本人（第四輪第 4 項）：以前只有中心／菲仲／雇主知道，
+    // 工人是最後知道自己出發時程延誤的人。其他 kind 維持原收件人。
+    const workerSelf = kind === 'deadline_chain'
+      ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.id]) || [])
+        .map(m => ({ ...m, audience: 'worker' })) : [];
     const copy = COPY.tcAgency[kind];
-    sent += await sendEach([...ph, ...employer, ...center],
+    sent += await sendEach([...workerSelf, ...ph, ...employer, ...center],
       (language, r) => (copy[r.audience] || copy.ph)[language]({
         who: short(worker.name, 80), className: short(className, 80), detail: short(typeof detail === 'function' ? detail(language) : detail, 300),
-      }), deps, seen, { tag: `hr-tc-agency-${kind}` });
+      }), deps, seen, { tag: `hr-tc-agency-${kind}`, url: kind === 'deadline_chain' ? '/hr' : '/hr/training' });
   }
   if (sent > 0) {
     await run(`INSERT INTO hr_tc_agency_alert_log(kind, ref, last_sent_at) VALUES($1,$2,NOW())
@@ -771,6 +792,11 @@ export async function notifyStageRetreat({ caseId, fromStage, toStage }, deps = 
     FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id WHERE c.id=$1`, [caseId]))?.[0];
   if (!c) return 0;
   if (c.stage !== toStage) return null; // 交易尚未完成，稍後再試
+  // 里程碑可重發（第四輪第 7 項）：退回時清掉高於目前階段的里程碑紀錄，
+  // 之後再前進到同一里程碑會重新通知，而不是被「已通知過」擋下。
+  await ensureStageTable(run).catch(() => {});
+  const higher = STAGE_ORDER.slice(STAGE_ORDER.indexOf(toStage) + 1).filter(stage => MILESTONES.has(stage));
+  if (higher.length) await run('DELETE FROM hr_stage_notices WHERE case_id=$1 AND stage = ANY($2::text[])', [caseId, higher]).catch(() => {});
   return notifyTcAgencyAlert({
     kind: 'stage_retreat', ref: `case:${caseId}:${fromStage}>${toStage}`,
     workerId: c.worker_id, cooldownDays: 7,
@@ -981,3 +1007,230 @@ export async function notifyTcEnrollmentRequestDecided({ workerId, className = '
     deps, new Set(), { tag: 'hr-tc-enrollment-request-decided', url: '/hr/training' });
 }
 
+
+// ---------------------------------------------------------------------------
+// 狀態變化 → 收件人對照表（第四輪第 7 項）：全鏈事件集中在這裡宣告誰該知道，
+// 各 handler 只呼叫 notifyEvent(event, ctx)，不再各自漏通知。
+// audience：worker（工人本人）／employer（雇主）／tw（台灣仲介）／ph（菲律賓仲介）／admin（系統管理者）。
+// 節流：hr_event_notice_log 以 (member,event,ref) 記上次送出，冷卻期內同 ref 不重送；
+// ref 由呼叫端給「同一件事」的識別（candidateId／orderId／workerId…），不同事件互不影響。
+export const EVENT_RECIPIENTS = {
+  interview_scheduled: ['worker', 'ph'],
+  interview_rescheduled: ['worker', 'ph'],
+  interview_rejected: ['worker', 'ph'],
+  hired: ['worker', 'ph', 'employer', 'tw'],
+  case_created: ['worker', 'ph', 'employer', 'tw'],
+  order_created: ['tw'],
+  agency_assigned: ['tw', 'ph'],
+  candidate_designated: ['employer', 'tw'],
+  candidate_picked: ['worker', 'ph', 'tw'],
+  candidate_withdrawn: ['employer', 'tw', 'ph', 'worker'],
+  document_uploaded: ['ph', 'admin'],
+  deposit_recorded: ['employer'],
+  hire_reverted: ['worker', 'ph', 'employer', 'tw'],
+  order_cancelled: ['employer', 'tw', 'ph'],
+  case_on_hold: ['worker', 'employer', 'tw', 'ph'],
+  case_closed: ['worker', 'employer', 'tw', 'ph'],
+  requirement_added: ['worker', 'ph'],
+  expected_entry: ['worker', 'employer', 'tw', 'ph'],
+  actual_entry: ['worker', 'employer', 'tw', 'ph'],
+  stalled: ['tw', 'ph'],
+};
+// 冷卻分鐘數：高頻事件（上傳、停滯）拉長，其餘以 ref 區分、短冷卻防連點重送。
+export const EVENT_COOLDOWN_MINUTES = {
+  document_uploaded: 360, stalled: 7 * 24 * 60, candidate_designated: 60,
+};
+const DEFAULT_COOLDOWN_MINUTES = 5;
+
+const EVENT_COPY = {
+  interview_scheduled: {
+    zh: d => `📅 面試已安排\n${d.who ? `工作者「${d.who}」` : '你'}的面試時間：${d.when || '待確認'}（台灣時間）。請準時出席並準備履歷與證件。`,
+    en: d => `📅 Interview scheduled\n${d.who ? `Worker "${d.who}"` : 'Your'} interview is at ${d.when || 'to be confirmed'} (Taiwan time). Please be on time with your resume and IDs.`,
+    tl: d => `📅 Naka-schedule na ang interview\nAng interview ${d.who ? `ng manggagawang "${d.who}"` : 'mo'} ay sa ${d.when || 'kukumpirmahin pa'} (oras sa Taiwan). Dumalo sa tamang oras at ihanda ang resume at ID.`,
+  },
+  interview_rescheduled: {
+    zh: d => `📅 面試時間已變更\n${d.who ? `工作者「${d.who}」` : '你'}的面試改到：${d.when || '待確認'}（台灣時間）。`,
+    en: d => `📅 Interview rescheduled\n${d.who ? `Worker "${d.who}"` : 'Your'} interview moved to ${d.when || 'to be confirmed'} (Taiwan time).`,
+    tl: d => `📅 Inilipat ang interview\nInilipat sa ${d.when || 'kukumpirmahin pa'} (oras sa Taiwan) ang interview ${d.who ? `ng manggagawang "${d.who}"` : 'mo'}.`,
+  },
+  interview_rejected: {
+    zh: d => `ℹ️ 面試結果\n${d.who ? `工作者「${d.who}」` : '你'}這次面試未錄用${d.employer ? `（雇主：${d.employer}）` : ''}。仲介會再協助媒合其他機會。`,
+    en: d => `ℹ️ Interview result\n${d.who ? `Worker "${d.who}" was` : 'You were'} not selected this time${d.employer ? ` (employer: ${d.employer})` : ''}. Your agency will help match other opportunities.`,
+    tl: d => `ℹ️ Resulta ng interview\nHindi ${d.who ? `napili ang manggagawang "${d.who}"` : 'ka napili'} sa pagkakataong ito${d.employer ? ` (employer: ${d.employer})` : ''}. Tutulong ang ahensya na humanap ng ibang oportunidad.`,
+  },
+  hired: {
+    zh: d => `🎉 已錄用\n工作者「${d.who || ''}」已被雇主「${d.employer || ''}」錄用${d.caseNumber ? `，案件 ${d.caseNumber}` : ''}。接下來辦理文件、訓練與來台程序。`,
+    en: d => `🎉 Hired\nWorker "${d.who || ''}" has been hired by employer "${d.employer || ''}"${d.caseNumber ? ` (case ${d.caseNumber})` : ''}. Documents, training and arrival steps come next.`,
+    tl: d => `🎉 Na-hire na\nNa-hire na ng employer na "${d.employer || ''}" ang manggagawang "${d.who || ''}"${d.caseNumber ? ` (kaso ${d.caseNumber})` : ''}. Susunod ang mga dokumento, training at proseso ng pagdating.`,
+  },
+  case_created: {
+    zh: d => `🗂️ 案件已建立\n工作者「${d.who || ''}」與雇主「${d.employer || ''}」的案件${d.caseNumber ? ` ${d.caseNumber}` : ''}已建立，請依進度辦理後續程序。`,
+    en: d => `🗂️ Case created\nA case${d.caseNumber ? ` (${d.caseNumber})` : ''} for worker "${d.who || ''}" and employer "${d.employer || ''}" has been created.`,
+    tl: d => `🗂️ Nagawa na ang kaso\nNagawa na ang kaso${d.caseNumber ? ` (${d.caseNumber})` : ''} para sa manggagawang "${d.who || ''}" at employer na "${d.employer || ''}".`,
+  },
+  order_created: {
+    zh: d => `🆕 新工作需求單\n雇主「${d.employer || ''}」建立了需求單 #${d.orderId || ''}（${d.jobType || ''}，${d.headcount || ''} 人），請開始媒合。`,
+    en: d => `🆕 New job order\nEmployer "${d.employer || ''}" created job order #${d.orderId || ''} (${d.jobType || ''}, ${d.headcount || ''} worker(s)). Please start matching.`,
+    tl: d => `🆕 Bagong job order\nGumawa ang employer na "${d.employer || ''}" ng job order #${d.orderId || ''} (${d.jobType || ''}, ${d.headcount || ''} manggagawa). Simulan na ang pag-match.`,
+  },
+  agency_assigned: {
+    zh: d => `📌 需求單已指派\n需求單 #${d.orderId || ''}（雇主：${d.employer || ''}）已指派給${d.agencyName || '貴機構'}，請開始媒合。`,
+    en: d => `📌 Job order assigned\nJob order #${d.orderId || ''} (employer: ${d.employer || ''}) has been assigned to ${d.agencyName || 'your agency'}. Please start matching.`,
+    tl: d => `📌 Na-assign na ang job order\nNa-assign na sa ${d.agencyName || 'inyong ahensya'} ang job order #${d.orderId || ''} (employer: ${d.employer || ''}). Simulan na ang pag-match.`,
+  },
+  candidate_designated: {
+    zh: d => `👤 已指定人選\n菲律賓仲介為需求單 #${d.orderId || ''} 指定了工作者「${d.who || ''}」，請查看並安排面試。`,
+    en: d => `👤 Candidate designated\nThe Philippines agency designated worker "${d.who || ''}" for job order #${d.orderId || ''}. Please review and schedule an interview.`,
+    tl: d => `👤 May itinalagang kandidato\nItinalaga ng ahensya sa Pilipinas ang manggagawang "${d.who || ''}" para sa job order #${d.orderId || ''}. Pakisuri at mag-schedule ng interview.`,
+  },
+  candidate_picked: {
+    zh: d => `👤 已被挑選\n雇主「${d.employer || ''}」從需求單 #${d.orderId || ''} 挑選了工作者「${d.who || ''}」，請聯繫安排面試。`,
+    en: d => `👤 Candidate picked\nEmployer "${d.employer || ''}" picked worker "${d.who || ''}" from job order #${d.orderId || ''}. Please arrange an interview.`,
+    tl: d => `👤 Napili ang kandidato\nPinili ng employer na "${d.employer || ''}" ang manggagawang "${d.who || ''}" mula sa job order #${d.orderId || ''}. Ayusin ang interview.`,
+  },
+  candidate_withdrawn: {
+    zh: d => `ℹ️ 人選已撤回\n需求單 #${d.orderId || ''} 的工作者「${d.who || ''}」已撤回，不再進行面試。`,
+    en: d => `ℹ️ Candidate withdrawn\nWorker "${d.who || ''}" for job order #${d.orderId || ''} has been withdrawn.`,
+    tl: d => `ℹ️ Binawi ang kandidato\nBinawi na ang manggagawang "${d.who || ''}" para sa job order #${d.orderId || ''}.`,
+  },
+  document_uploaded: {
+    zh: d => `📄 有新文件待審核\n工作者「${d.who || ''}」上傳了文件${d.documentName ? `「${d.documentName}」` : ''}，請審核。`,
+    en: d => `📄 New document to review\nWorker "${d.who || ''}" uploaded a document${d.documentName ? ` ("${d.documentName}")` : ''}. Please review it.`,
+    tl: d => `📄 May bagong dokumentong susuriin\nNag-upload ang manggagawang "${d.who || ''}" ng dokumento${d.documentName ? ` ("${d.documentName}")` : ''}. Pakisuri ito.`,
+  },
+  deposit_recorded: {
+    zh: d => `💰 訂金已登記\n工作者「${d.who || ''}」的雇主訂金${d.amount ? `（${d.amount}）` : ''}已登記收到。`,
+    en: d => `💰 Deposit recorded\nThe employer deposit for worker "${d.who || ''}"${d.amount ? ` (${d.amount})` : ''} has been recorded as received.`,
+    tl: d => `💰 Naitala na ang deposito\nNaitala nang natanggap ang deposito ng employer para sa manggagawang "${d.who || ''}"${d.amount ? ` (${d.amount})` : ''}.`,
+  },
+  hire_reverted: {
+    zh: d => `↩️ 錄用已撤銷\n工作者「${d.who || ''}」與雇主「${d.employer || ''}」的錄用已撤銷，回到媒合階段。`,
+    en: d => `↩️ Hire reverted\nThe hire of worker "${d.who || ''}" by employer "${d.employer || ''}" has been reverted to matching.`,
+    tl: d => `↩️ Binawi ang pag-hire\nBinawi na ang pag-hire ng employer na "${d.employer || ''}" sa manggagawang "${d.who || ''}" at bumalik ito sa matching.`,
+  },
+  order_cancelled: {
+    zh: d => `🚫 需求單已取消\n需求單 #${d.orderId || ''}（雇主：${d.employer || ''}）已取消${d.caseClosed ? '，相關案件已連動結案' : ''}。`,
+    en: d => `🚫 Job order cancelled\nJob order #${d.orderId || ''} (employer: ${d.employer || ''}) has been cancelled${d.caseClosed ? ' and linked cases were closed' : ''}.`,
+    tl: d => `🚫 Nakansela ang job order\nNakansela na ang job order #${d.orderId || ''} (employer: ${d.employer || ''})${d.caseClosed ? ' at isinara ang mga kaugnay na kaso' : ''}.`,
+  },
+  case_on_hold: {
+    zh: d => `⏸️ 案件已暫停\n工作者「${d.who || ''}」（雇主：${d.employer || ''}）的案件已暫停，恢復時會再通知。`,
+    en: d => `⏸️ Case on hold\nThe case for worker "${d.who || ''}" (employer: ${d.employer || ''}) is on hold. You will be notified when it resumes.`,
+    tl: d => `⏸️ Naka-hold ang kaso\nNaka-hold ang kaso ng manggagawang "${d.who || ''}" (employer: ${d.employer || ''}). Aabisuhan ka kapag nagpatuloy ito.`,
+  },
+  case_closed: {
+    zh: d => `✅ 案件已結案\n工作者「${d.who || ''}」（雇主：${d.employer || ''}）的案件已結案。`,
+    en: d => `✅ Case closed\nThe case for worker "${d.who || ''}" (employer: ${d.employer || ''}) has been closed.`,
+    tl: d => `✅ Isinara na ang kaso\nIsinara na ang kaso ng manggagawang "${d.who || ''}" (employer: ${d.employer || ''}).`,
+  },
+  requirement_added: {
+    zh: d => `📄 新增文件要求\n${d.who ? `工作者「${d.who}」` : '你'}需要補交文件${d.documentName ? `「${d.documentName}」` : ''}，請上傳。`,
+    en: d => `📄 New document required\n${d.who ? `Worker "${d.who}" needs` : 'You need'} to submit ${d.documentName ? `"${d.documentName}"` : 'an additional document'}. Please upload it.`,
+    tl: d => `📄 May bagong dokumentong kailangan\nKailangang magsumite ${d.who ? `ang manggagawang "${d.who}"` : 'ka'} ng ${d.documentName ? `"${d.documentName}"` : 'karagdagang dokumento'}. Paki-upload ito.`,
+  },
+  expected_entry: {
+    zh: d => `🛬 預計入境已登錄\n工作者「${d.who || ''}」預計 ${d.when || ''} 入境台灣，請提前安排接機與入境後事項。`,
+    en: d => `🛬 Expected arrival recorded\nWorker "${d.who || ''}" is expected to arrive in Taiwan on ${d.when || ''}. Please arrange pickup and post-arrival steps.`,
+    tl: d => `🛬 Naitala ang inaasahang pagdating\nInaasahang darating sa Taiwan ang manggagawang "${d.who || ''}" sa ${d.when || ''}. Ayusin na ang pagsundo at mga hakbang pagdating.`,
+  },
+  actual_entry: {
+    zh: d => `🎉 工作者已入境\n工作者「${d.who || ''}」已於 ${d.when || ''} 入境台灣。請辦理入國通報、健檢、聘僱許可與居留證。`,
+    en: d => `🎉 Worker has arrived\nWorker "${d.who || ''}" arrived in Taiwan on ${d.when || ''}. Please handle entry notification, medical exam, work permit and ARC.`,
+    tl: d => `🎉 Dumating na ang manggagawa\nDumating sa Taiwan ang manggagawang "${d.who || ''}" noong ${d.when || ''}. Asikasuhin ang entry notification, medical exam, work permit at ARC.`,
+  },
+  stalled: {
+    zh: d => `⏰ 進度停滯提醒\n${d.title || '案件'}已 ${d.days || ''} 天沒有進度，請跟進下一步。`,
+    en: d => `⏰ Progress stalled\n${d.title || 'A case'} has had no progress for ${d.days || ''} day(s). Please follow up.`,
+    tl: d => `⏰ Naantala ang progreso\n${d.days || ''} araw nang walang progreso ang ${d.title || 'isang kaso'}. Paki-follow up ito.`,
+  },
+};
+
+export function eventNoticeText(event, language, detail = {}) {
+  const copy = EVENT_COPY[event];
+  if (!copy) return '';
+  const lang = LANGS.includes(language) ? language : 'zh';
+  const clean = Object.fromEntries(Object.entries(detail || {}).map(([key, value]) => [
+    key, typeof value === 'string' ? short(value, 120) : value,
+  ]));
+  return copy[lang](clean);
+}
+
+let eventLogReady = null;
+function ensureEventLog(run) {
+  eventLogReady ??= run(`CREATE TABLE IF NOT EXISTS hr_event_notice_log (
+    member_id BIGINT NOT NULL, event TEXT NOT NULL, ref TEXT NOT NULL,
+    last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (member_id, event, ref))`)
+    .catch(error => { eventLogReady = null; throw error; });
+  return eventLogReady;
+}
+
+async function eventRecipients(run, audiences, ctx) {
+  const out = [];
+  const add = (rows, audience) => { for (const row of rows || []) out.push({ ...row, audience }); };
+  for (const audience of audiences) {
+    if (audience === 'worker' && ctx.workerId) {
+      add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [ctx.workerId]), audience);
+    } else if (audience === 'employer' && ctx.employerId) {
+      add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE employer_id=$1 AND ${NOTIFIABLE_MEMBER}`, [ctx.employerId]), audience);
+    } else if (audience === 'tw' && (ctx.twAgencyId || ctx.brokerMemberId)) {
+      // 有指定業務時只通知該業務（建單／指派），避免整間仲介都被推播；沒有才通知全機構。
+      if (ctx.brokerMemberId && ctx.brokerOnly) {
+        add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE id=$1 AND role='agency' AND ${NOTIFIABLE_MEMBER}`, [ctx.brokerMemberId]), audience);
+      } else if (ctx.twAgencyId) {
+        add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [ctx.twAgencyId]), audience);
+      }
+    } else if (audience === 'ph' && ctx.phAgencyId) {
+      add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE role='agency' AND agency_id=$1 AND ${NOTIFIABLE_MEMBER}`, [ctx.phAgencyId]), audience);
+    } else if (audience === 'admin') {
+      add(await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE (role='system_admin' OR admin_scope='system') AND ${NOTIFIABLE_MEMBER}`), audience);
+    }
+  }
+  return out.filter(row => !ctx.excludeMemberId || Number(row.id) !== Number(ctx.excludeMemberId));
+}
+
+/**
+ * 發一則全鏈事件通知（收件匣＋推播＋email 備援）。盡力而為，失敗不丟出。
+ * ctx：{ workerId, employerId, twAgencyId, phAgencyId, brokerMemberId, brokerOnly,
+ *        excludeMemberId, ref, detail, url }
+ * @returns {Promise<number>} 實際送達人數（冷卻期內被節流的不算）
+ */
+export async function notifyEvent(event, ctx = {}, deps = {}) {
+  const audiences = EVENT_RECIPIENTS[event];
+  if (!audiences) return 0;
+  const run = deps.run || query;
+  try {
+    const recipients = await eventRecipients(run, audiences, ctx);
+    if (!recipients.length) return 0;
+    const ref = String(ctx.ref || event).slice(0, 160);
+    const cooldownMs = (EVENT_COOLDOWN_MINUTES[event] ?? DEFAULT_COOLDOWN_MINUTES) * 60 * 1000;
+    const now = deps.now ? new Date(deps.now).getTime() : Date.now();
+    await ensureEventLog(run);
+    const ids = [...new Set(recipients.map(row => Number(row.id)).filter(Boolean))];
+    const logged = ids.length
+      ? await run('SELECT member_id, last_sent_at FROM hr_event_notice_log WHERE event=$1 AND ref=$2 AND member_id = ANY($3::bigint[])', [event, ref, ids])
+      : [];
+    const cooled = new Set((logged || [])
+      .filter(row => now - Date.parse(row.last_sent_at) < cooldownMs)
+      .map(row => Number(row.member_id)));
+    const targets = recipients.filter(row => !cooled.has(Number(row.id)));
+    if (!targets.length) return 0;
+    const sent = await sendEach(targets,
+      language => eventNoticeText(event, language, ctx.detail || {}),
+      deps, new Set(), { tag: `hr-event-${event}`, url: ctx.url || '/hr' });
+    if (sent > 0) {
+      for (const id of [...new Set(targets.map(row => Number(row.id)).filter(Boolean))]) {
+        await run(`INSERT INTO hr_event_notice_log(member_id, event, ref, last_sent_at) VALUES($1,$2,$3,NOW())
+          ON CONFLICT(member_id, event, ref) DO UPDATE SET last_sent_at=NOW()`, [id, event, ref]).catch(() => {});
+      }
+    }
+    return sent;
+  } catch (error) {
+    console.error('hr_event_notice_failed', event, String(error?.message || error).slice(0, 120));
+    return 0;
+  }
+}
+
+// 呼叫端不 await 時用：背景發送、錯誤只記 log，不影響原本操作。
+export function queueEventNotice(event, ctx = {}) {
+  notifyEvent(event, ctx).catch(error => console.error('hr_event_notice_failed', event, String(error?.message || error).slice(0, 120)));
+}

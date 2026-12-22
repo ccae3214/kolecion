@@ -11,6 +11,7 @@ import { translateHrText } from '@/lib/hr-translations';
 import { EMPTY_CARE_RECIPIENT, needsCareRecipient, careRecipientMissing, careRecipientMissingMessage, jobOrderExtrasError } from '@/lib/hr-employer-profile';
 import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import { clearFormDraft, formChanged, readFormDraft, writeFormDraft } from '@/lib/hr-form-draft';
+import { adminAgencyCases } from '@/lib/hr-admin-agency-scope';
 import styles from './HrAdminAgencyWorkspace.module.css';
 
 const COPY = {
@@ -82,7 +83,8 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     const ids = new Set(employers.map(item => Number(item.id)));
     const workers = (data?.workers || []).filter(item => Number(item.agency_id) === Number(agencyId));
     const workerIds = new Set(workers.map(item => Number(item.id)));
-    const cases = (data?.cases || []).filter(item => ids.has(Number(item.employer_id)) || workerIds.has(Number(item.worker_id)));
+    // 案件集合與仲介本人同一口徑（台灣仲介依案件負責仲介，不依雇主目前所屬仲介）。
+    const cases = adminAgencyCases(data?.cases, { agencyId, agencyType: type, workerIds });
     const caseIds = new Set(cases.map(item => Number(item.id)));
     return {
       employers,
@@ -101,7 +103,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       expiryReminders: (data?.expiryReminders || []).filter(item => workerIds.has(Number(item.workerId))),
       tasks: (data?.tasks || []).filter(item => caseIds.has(Number(item.case_id))),
     };
-  }, [data, agencyId]);
+  }, [data, agencyId, type]);
 
   // 主導航比照成員端收斂（今天要推／需求與配對／雇主或工作者／更多）；
   // 文件／來台程序／進度管理（菲）／操作紀錄／機構資料收在「更多」頁。
@@ -145,7 +147,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
   }
 
   async function updateCaseStatus(caseItem, status) {
-    const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'case-status', id: caseItem.id, status }) });
+    const response = await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'case-status', id: caseItem.id, status, agencyId: agency.id }) });
     const resBody = await response.json();
     if (!response.ok) { setError(resBody.error || '更新案件狀態失敗'); return; }
     setOperationMessage('案件狀態已更新。');
@@ -345,8 +347,9 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
             deleteWorker,
             // 指定工作者：管理員直接送 job-order-candidate（成員端走 submitWorkflow 顯示訊息）。
             submitCandidate: async (route, workerId, notes) => {
-              const response = await fetch('/api/hr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-candidate', routeId: route.id, workerId, notes }) });
-              if (response.ok) await refresh();
+              const response = await fetch('/api/hr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-candidate', routeId: route.id, workerId, notes, agencyId: agency.id }) });
+              if (response.ok) { setError(''); setOperationMessage('已代菲律賓仲介指定工作者。'); await refresh(); }
+              else { const resBody = await response.json().catch(() => ({})); setError(resBody.error || '指定工作者失敗'); }
               return response.ok;
             },
           }}

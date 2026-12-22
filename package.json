@@ -23,8 +23,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",
     "@chiron-fonts/zev-hei-tc-webfont-truetype": "^0.0.8",
-    "express": "^5.2.1",
-    "framer-motion": "^12.37.0",
     "livekit-client": "2.25.0",
     "livekit-server-sdk": "2.20.1",
     "lucide-react": "^0.577.0",
@@ -34,7 +32,6 @@
     "pg": "^8.11.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "recharts": "^3.8.0",
     "sharp": "0.35.5",
     "web-push": "^4.0.0"
   },

@@ -23,12 +23,9 @@ npx web-push generate-vapid-keys
 HR_PUSH_VAPID_PUBLIC_KEY=（Public Key）
 HR_PUSH_VAPID_PRIVATE_KEY=（Private Key）
 HR_PUSH_SUBJECT=mailto:你的信箱
-HR_CALL_LINE_NOTIFY=fallback
 ```
 
-`HR_CALL_LINE_NOTIFY`：`fallback`（預設）／`always`（兩種都送）／`off`（不用 LINE）。LINE 備援需要已設定 `LINE_MESSAGING_CHANNEL_ACCESS_TOKEN`。
-
-`HR_CHAT_LINE_NOTIFY`：新訊息的 LINE 通知模式，選項與預設值同上（`fallback`／`always`／`off`），可以和來電分開設定。
+LINE 推播備援已停用（推播額度已滿）：通知改走站內收件匣＋網頁推播，沒收到推播時 email 備援（`HR_CALL_EMAIL_NOTIFY=off` 可關閉寄信）。
 
 3. 重建並重啟：
 

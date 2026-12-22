@@ -9,7 +9,7 @@ import { pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// GET ?orderId= → 可代雇主挑選的工作者（工作類型相符、啟用中、沒有案件、菲律賓仲介已相互認證、尚未加入此需求單）。
+// GET ?orderId= → 可代雇主挑選的工作者（工作類型相符、啟用中、沒有進行中案件、菲律賓仲介已相互認證、尚未加入此需求單）。
 export async function GET(request) {
   try {
     const session = await auth();
@@ -28,7 +28,7 @@ export async function GET(request) {
       WHERE w.status='active' AND w.job_preference=ANY($2::text[])
         AND EXISTS(SELECT 1 FROM hr_agency_certifications ac WHERE ac.taiwan_agency_id=$3 AND ac.philippines_agency_id=w.agency_id
           AND ac.status='certified' AND ac.taiwan_confirmed_at IS NOT NULL AND ac.philippines_confirmed_at IS NOT NULL)
-        AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id)
+        AND NOT EXISTS(SELECT 1 FROM hr_cases c WHERE c.worker_id=w.id AND c.status<>'closed')
         AND NOT EXISTS(SELECT 1 FROM hr_job_order_candidates jc JOIN hr_job_order_routes r ON r.id=jc.route_id
           JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND jc.worker_id=w.id
           AND NOT (jc.status='rejected' AND (jc.notes LIKE '%[employer-withdrawal]%' OR jc.notes LIKE '%[agency-withdrawal]%')))

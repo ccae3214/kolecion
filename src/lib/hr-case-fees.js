@@ -1,7 +1,8 @@
 import { formatMoney } from './hr-money.js';
 
-// 案件費用紀錄（僅系統管理員）：認證費、中文訓練費、體檢費、複檢費、Placement fee。
-// 幣別一律為菲律賓披索（PHP）。工人與雇主的頁面與 API 完全不會讀到這份資料。
+// 案件費用紀錄：認證費、中文訓練費、體檢費、複檢費、Placement fee。
+// 管理員可管理全部；付款人（雇主／工人）唯讀看自己應付的那幾筆（第四輪第 13 項），
+// 對方應付的金額不下到付款人頁面。認證費為新台幣（TWD），其餘為菲律賓披索（PHP）。
 export const FAMILY_JOB_TYPES = ['家庭看護', '家庭幫傭'];
 export const FACTORY_JOB_TYPES = ['工廠技術工'];
 
@@ -34,6 +35,7 @@ export const CASE_FEE_DEFAULT_AMOUNT = {
 export const CASE_FEE_LABELS = {
   zh: { certification_fee: '認證費', chinese_training_fee: '中文訓練費（Kolecion）', cav_training_fee: 'CAV訓練費（Q8）', medical_first: '體檢費（第一次）', medical_recheck: '體檢費（複檢）', placement_fee: 'Placement fee' },
   en: { certification_fee: 'Certification fee', chinese_training_fee: 'Chinese training fee (Kolecion)', cav_training_fee: 'CAV training fee (Q8)', medical_first: 'Medical exam (first)', medical_recheck: 'Medical exam (recheck)', placement_fee: 'Placement fee' },
+  tl: { certification_fee: 'Bayad sa sertipikasyon', chinese_training_fee: 'Bayad sa Chinese training (Kolecion)', cav_training_fee: 'Bayad sa CAV training (Q8)', medical_first: 'Medical exam (una)', medical_recheck: 'Medical exam (recheck)', placement_fee: 'Placement fee' },
 };
 export const CASE_FEE_ERRORS = {
   forbidden: '只有系統管理員可以管理案件費用。', bad_body: '請求內容不正確。', bad_case: '找不到此案件。', bad_fee: '找不到此費用紀錄。',
@@ -102,6 +104,11 @@ export function normalizeFeeInput(input, { partial = false } = {}) {
     if (note.length > 300) return { code: 'note_long' };
     value.note = note;
   }
+  // 到期日（第 13 項）：管理員設定，付款人看得到、到期前提醒付款人；空值＝清除。
+  if (body.dueOn !== undefined && body.dueOn !== null && body.dueOn !== '') {
+    if (!validDate(String(body.dueOn))) return { code: 'bad_date' };
+    value.dueOn = String(body.dueOn);
+  } else if (body.dueOn === '' || body.dueOn === null) value.dueOn = null;
   return { value };
 }
 
@@ -273,3 +280,105 @@ export function assembleMonthlyFeeReport({ cases = [], fees = [], month = null, 
   return { month: selected, months, rows, summary: { hired: rows.length, byCurrency: byCurrency(monthFees), byPayerCurrency: byPayerCurrency(monthFees) } };
 }
 
+
+// ---- 到期與催收（第四輪第 13 項）----
+export const FEE_DUE_SOON_DAYS = 7;
+const dayDiff = (fromIso, toIso) => {
+  if (!validDate(String(fromIso || '')) || !validDate(String(toIso || ''))) return null;
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000);
+};
+// 未收費用依到期日分狀態：overdue（已逾期）／due_soon（7 天內）／scheduled／none（未設到期日）。
+export function feeDueState(fee, todayIso) {
+  if (!fee || fee.voided_at || fee.status === 'paid') return { state: 'settled', daysLeft: null };
+  const dueOn = String(fee.due_on || fee.dueOn || '').slice(0, 10);
+  const daysLeft = dayDiff(todayIso, dueOn);
+  if (daysLeft === null) return { state: 'none', daysLeft: null };
+  if (daysLeft < 0) return { state: 'overdue', daysLeft };
+  if (daysLeft <= FEE_DUE_SOON_DAYS) return { state: 'due_soon', daysLeft };
+  return { state: 'scheduled', daysLeft };
+}
+// 催收提醒階段：到期前 7 天內送一次（due_soon）、逾期後再送一次（overdue）。
+export const feeReminderPhase = (fee, todayIso) => {
+  const { state } = feeDueState(fee, todayIso);
+  return state === 'overdue' || state === 'due_soon' ? state : null;
+};
+// 付款人催收文案（三語）：只講自己應付的這一筆與到期日，不提對方費用。
+export function caseFeeDueMessage(language, { feeType, amount, dueOn, daysLeft, caseNumber = '' }) {
+  const label = (CASE_FEE_LABELS[language] || CASE_FEE_LABELS.zh)[feeType] || feeType;
+  const money = formatFeeAmount(amount, feeType);
+  const overdue = daysLeft < 0;
+  const days = Math.abs(daysLeft);
+  const copy = {
+    zh: overdue
+      ? `⏰ 費用已逾期\n「${label}」${money}${caseNumber ? `（案件 ${caseNumber}）` : ''}已於 ${dueOn} 到期（逾期 ${days} 天）。請盡快繳納，或聯絡你的仲介確認繳費方式。`
+      : `⏰ 費用即將到期\n「${label}」${money}${caseNumber ? `（案件 ${caseNumber}）` : ''}將於 ${dueOn} 到期（${daysLeft === 0 ? '今天' : `剩 ${daysLeft} 天`}）。請提前安排繳納，或聯絡你的仲介確認繳費方式。`,
+    en: overdue
+      ? `⏰ Fee overdue\n"${label}" ${money}${caseNumber ? ` (case ${caseNumber})` : ''} was due on ${dueOn} (${days} day${days === 1 ? '' : 's'} overdue). Please pay as soon as possible, or contact your agency for payment instructions.`
+      : `⏰ Fee due soon\n"${label}" ${money}${caseNumber ? ` (case ${caseNumber})` : ''} is due on ${dueOn} (${daysLeft === 0 ? 'today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}). Please arrange payment in time, or contact your agency for payment instructions.`,
+    tl: overdue
+      ? `⏰ Lampas na sa takdang petsa ang bayarin\nAng "${label}" ${money}${caseNumber ? ` (kaso ${caseNumber})` : ''} ay takdang bayaran noong ${dueOn} (${days} araw nang lampas). Magbayad sa lalong madaling panahon, o makipag-ugnayan sa iyong ahensya para sa paraan ng pagbabayad.`
+      : `⏰ Malapit na ang takdang petsa ng bayarin\nAng "${label}" ${money}${caseNumber ? ` (kaso ${caseNumber})` : ''} ay takdang bayaran sa ${dueOn} (${daysLeft === 0 ? 'ngayong araw' : `${daysLeft} araw na lang`}). Magbayad nang maaga, o makipag-ugnayan sa iyong ahensya para sa paraan ng pagbabayad.`,
+  };
+  return copy[language] || copy.zh;
+}
+
+// ---- 「我付過的費用」彙整（第 13 項）----
+// 三帳來源：案件費用（caseFees）、訓練繳費（trainingPayments）、雇主訂金（deposits，
+// 只有雇主的清單會帶）。統一成 { source, labelKey/label, amount, currency, paidOn, caseNumber }，
+// 依付款日新到舊。未付清的訓練繳費（partial）也列，金額是已付部分。
+export function assembleMyPayments({ caseFees = [], trainingPayments = [], deposits = [] } = {}) {
+  const rows = [];
+  for (const fee of caseFees || []) {
+    if (fee.voided_at || fee.status !== 'paid') continue;
+    rows.push({ source: 'case_fee', feeType: fee.fee_type, amount: Number(fee.amount) || 0,
+      currency: currencyForFeeType(fee.fee_type), paidOn: String(fee.paid_on || '').slice(0, 10) || null,
+      caseId: fee.case_id ? Number(fee.case_id) : null, caseNumber: fee.case_number || fee.case_label || '' });
+  }
+  for (const row of trainingPayments || []) {
+    const amount = Number(row.amount_paid ?? row.amountPaid) || 0;
+    if (!amount || !['paid', 'partial'].includes(row.payment_status)) continue;
+    rows.push({ source: 'training', feeType: null, amount,
+      currency: row.payment_currency || row.course_currency || 'PHP',
+      paidOn: String(row.paid_date || '').slice(0, 10) || null,
+      caseId: null, caseNumber: '', className: row.class_name || '', courseName: row.course_name || '',
+      partial: row.payment_status === 'partial' });
+  }
+  for (const row of deposits || []) {
+    const amount = Number(row.deposit_amount) || 0;
+    if (!amount || !row.deposit_paid_at) continue;
+    rows.push({ source: 'deposit', feeType: null, amount, currency: 'TWD',
+      paidOn: String(row.deposit_paid_at).slice(0, 10),
+      caseId: row.case_id ? Number(row.case_id) : null, caseNumber: row.case_number || '' });
+  }
+  return rows.sort((a, b) => String(b.paidOn || '').localeCompare(String(a.paidOn || '')));
+}
+
+// ---- 三帳以 case_id 對帳（管理員，第 13 項）----
+// 訂金（candidate，雇主 TWD）＋案件費用＋該工人訓練繳費（enrollment 無 case_id，
+// 以案件 worker 對應列出）並排顯示，合計分幣別。中文訓練費雙記：案件費用有
+// chinese_training_fee 且訓練繳費也有金額時標記 possibleDoubleRecord 只提示、
+// 不自動合併或抵銷（業務未確認是否同一筆）。
+export function reconcileCaseAccounts({ caseFees = [], deposits = [], trainingPayments = [] } = {}) {
+  const fees = (caseFees || []).filter(fee => !fee.voided_at);
+  const payments = assembleMyPayments({ caseFees: fees, trainingPayments, deposits });
+  const totals = {};
+  const add = (currency, paid, outstanding) => {
+    const bucket = totals[currency] || (totals[currency] = { paid: 0, outstanding: 0 });
+    bucket.paid += paid; bucket.outstanding += outstanding;
+  };
+  for (const fee of fees) {
+    const amount = Number(fee.amount) || 0;
+    add(currencyForFeeType(fee.fee_type), fee.status === 'paid' ? amount : 0, fee.status === 'paid' ? 0 : amount);
+  }
+  for (const payment of payments.filter(row => row.source !== 'case_fee')) add(payment.currency, payment.amount, 0);
+  const chineseFee = fees.find(fee => fee.fee_type === 'chinese_training_fee');
+  const trainingPaid = payments.filter(row => row.source === 'training');
+  return {
+    caseFees: fees,
+    deposits: (deposits || []).filter(row => Number(row.deposit_amount) > 0),
+    trainingPayments: trainingPaid,
+    totals,
+    possibleDoubleRecord: Boolean(chineseFee && trainingPaid.length),
+    chineseTrainingFee: chineseFee ? { amount: Number(chineseFee.amount) || 0, status: chineseFee.status } : null,
+  };
+}

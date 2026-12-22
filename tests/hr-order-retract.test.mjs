@@ -56,8 +56,9 @@ test('撤回後可以再挑／再指定同一個人：雇主撤回與仲介撤�
   assert.match(read('src/app/api/hr/order-assist/route.js'), /NOT \(jc\.status='rejected' AND \(jc\.notes LIKE '%\[employer-withdrawal\]%' OR jc\.notes LIKE '%\[agency-withdrawal\]%'\)\)/);
   assert.match(read('src/components/HrMemberPortal.jsx'), /!isEmployerWithdrawn\(candidate\)&&!isWithdrawnRecommendation\(candidate\)\)\.map\(candidate=>Number\(candidate\.worker_id\)\)/);
   // 菲律賓仲介撤回指定後，可以再指定同一位工作者（只限自己撤回的，不能蓋掉雇主的撤回）。
-  assert.match(jobOrders, /position\(\$6 IN COALESCE\(hr_job_order_candidates\.notes,''\)\)>0/);
-  assert.match(jobOrders, /status='proposed',interview_at=NULL,proposed_by=CASE WHEN hr_job_order_candidates\.status='rejected'/);
+  const recommendStore = read('src/lib/hr-recommend-candidate-store.js');
+  assert.match(recommendStore, /position\(\$6 IN COALESCE\(hr_job_order_candidates\.notes,''\)\)>0/);
+  assert.match(recommendStore, /status='proposed',interview_at=NULL,proposed_by=CASE WHEN hr_job_order_candidates\.status='rejected'/);
 });
 
 

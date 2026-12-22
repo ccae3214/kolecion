@@ -135,9 +135,9 @@ test('9. 案件的台灣仲介以派單仲介為準，雇主換仲介後新仲�
   // 第 14 項後案件證照改寫個人紀錄，授權查詢參數編號改變，判斷規則不變。
   assert.ok(certification.includes("$4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3"));
   assert.ok(!certification.includes("e.agency_id=$3"));
-  assert.ok(read('../src/app/api/hr/documents/[submissionId]/route.js').includes('file.case_taiwan_agency_ids'));
+  assert.ok(read('../src/app/api/hr/documents/[submissionId]/route.js').includes('canDownloadWorkerDocuments(principal, worker, cases)'));
   // 打包下載：舊仲介（3）可以，雇主目前的新仲介（9）不行。
-  const cases = [{ employer_id: 11, employer_agency_id: 9, case_taiwan_agency_id: 3 }];
+  const cases = [{ employer_id: 11, employer_agency_id: 9, case_taiwan_agency_id: 3, status: 'open' }];
   assert.equal(workerDocumentsAccessError({ role: 'agency', agency_id: 3 }, { agency_id: 10 }, cases), null);
   assert.equal(workerDocumentsAccessError({ role: 'agency', agency_id: 9 }, { agency_id: 10 }, cases)?.status, 403);
   // 管理端機構總覽也一樣。

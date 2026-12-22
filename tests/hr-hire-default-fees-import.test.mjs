@@ -7,5 +7,5 @@ import test from 'node:test';
 test('route.js 呼叫 ensureDefaultCaseFeesForCase 時一定有 import', async () => {
   const route = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
   assert.match(route, /await ensureDefaultCaseFeesForCase\(client, caseId, actor\)/);
-  assert.match(route, /import \{ ensureDefaultCaseFeesForCase \} from '@\/lib\/hr-case-fees-store'/);
+  assert.match(route, /import \{[^}]*ensureDefaultCaseFeesForCase[^}]*\} from '@\/lib\/hr-case-fees-store'/);
 });

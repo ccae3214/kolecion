@@ -9,7 +9,7 @@ import { TC_AUDIT_ACTION_EN, TC_AUDIT_ACTION_ZH, TC_AUDIT_TYPE_EN, TC_AUDIT_TYPE
 
 // 管理員操作紀錄頁的來源篩選（原四面板：系統管理員／仲介與訓練中心／雇主／案件歷程，
 // 機構面板的「仲介／訓練中心」下拉拆成兩個來源 chip，API 與參數不變）。
-export const ADMIN_ACTIVITY_SOURCES = ['admin', 'agency', 'training', 'employer', 'case'];
+export const ADMIN_ACTIVITY_SOURCES = ['admin', 'agency', 'training', 'employer', 'case', 'system'];
 
 // 非管理員（仲介管理者）在管理頁只看得到案件歷程，維持原範圍。
 export function adminActivitySources(isAdmin) {

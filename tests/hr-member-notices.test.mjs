@@ -40,7 +40,7 @@ function fakeDeps(handlers, { languages = {}, failInboxFor = null, memberRole = 
 const textTo = (pushed, to) => pushed.find(item => item.to === to)?.text;
 
 // 洪水保護用的是模組層級的計數，先跑這個測試（假時鐘從 0 開始），之後的測試用真實時間就不會被擋。
-test('里程碑排程：只處理往前進到里程碑；短時間太多就略過；資料庫還沒更新會延後重試', async t => {
+test('里程碑排程：只處理往前進到里程碑；短時間太多就延後不丟棄；資料庫還沒更新會延後重試', async t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const errors = t.mock.method(console, 'error', () => {});
   const previousEnv = process.env.NODE_ENV;
@@ -51,9 +51,10 @@ test('里程碑排程：只處理往前進到里程碑；短時間太多就略�
   assert.equal(queueStageMilestoneNotice({ caseId: 1, fromStage: 'documents', toStage: 'medical_training' }, opts), false, '不是里程碑');
   assert.equal(queueStageMilestoneNotice({ caseId: 1, fromStage: 'arrangement', toStage: 'application' }, opts), false, '往回走');
   assert.equal(queueStageMilestoneNotice({ caseId: 1, fromStage: 'unknown', toStage: 'application' }, opts), false);
+  // 洪水保護改延後不丟棄（第四輪第 7 項）：超過上限的排程延到下一分鐘，全部接受。
   const accepted = Array.from({ length: 22 }, (_, i) => queueStageMilestoneNotice({ caseId: i, fromStage: 'intake', toStage: 'completed' }, opts));
-  assert.equal(accepted.filter(Boolean).length, 20);
-  assert.equal(errors.mock.calls.filter(call => call.arguments[0] === 'hr_stage_notice_flood_guard_skipped').length, 2);
+  assert.equal(accepted.filter(Boolean).length, 22);
+  assert.equal(errors.mock.calls.filter(call => call.arguments[0] === 'hr_stage_notice_flood_guard_deferred').length, 2);
   t.mock.timers.tick(61_000);
   assert.equal(queueStageMilestoneNotice({ caseId: 99, fromStage: 'intake', toStage: 'completed' }, opts), true, '超過一分鐘就恢復');
   t.mock.timers.reset();

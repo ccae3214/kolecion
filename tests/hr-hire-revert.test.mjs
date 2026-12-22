@@ -7,7 +7,7 @@ import { HIRE_REVERT_TEXT } from '../src/lib/hr-hire-revert-text.js';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
 // 假的連線池：記錄每一句 SQL，回傳指定的案件與錄用資料。
-function fakePool({ caseRow = { id: 7, case_number: 'HR-2026-0007', worker_id: 31 }, hire = { id: 55, worker_id: 31, deposit_paid_at: null, job_order_id: 12, worker_name: 'Maria' } } = {}) {
+function fakePool({ caseRow = { id: 7, case_number: 'HR-2026-0007', worker_id: 31 }, hire = { id: 55, worker_id: 31, deposit_paid_at: null, job_order_id: 12, worker_name: 'Maria', employer_id: 8, employer_name: '雇主', taiwan_agency_id: 10, ph_agency_id: 20 } } = {}) {
   const calls = [];
   const client = {
     async query(sql, params) {
@@ -28,7 +28,7 @@ test('撤銷錄用：人選回到指定中、刪案件、清掉自動帶入的�
   const pool = fakePool();
   const result = await revertHire(pool, '7');
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body, { ok: true, caseId: 7, caseNumber: 'HR-2026-0007', workerId: 31, workerName: 'Maria', orderId: 12, candidateId: 55 });
+  assert.deepEqual(result.body, { ok: true, caseId: 7, caseNumber: 'HR-2026-0007', workerId: 31, workerName: 'Maria', orderId: 12, candidateId: 55, employerId: 8, employerName: '雇主', twAgencyId: 10, phAgencyId: 20 });
   assert.deepEqual(find(pool, "UPDATE hr_job_order_candidates SET status='proposed'").params, [55]);
   assert.match(find(pool, "UPDATE hr_job_order_candidates SET status='proposed'").sql, /case_id=NULL,interview_at=NULL/);
   assert.deepEqual(find(pool, 'DELETE FROM hr_cases').params, [7]);

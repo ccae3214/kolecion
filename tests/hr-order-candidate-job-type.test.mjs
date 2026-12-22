@@ -30,7 +30,7 @@ test('SQL 版比對：同職類，或兩邊都屬於家庭看護／家庭幫傭'
 
 test('伺服器端四條挑人路徑都用同一套職類比對', async () => {
   const orders = await read('src/app/api/hr/_post/job-orders.js');
-  const recommend = orders.slice(orders.indexOf('export const recommendCandidate'), orders.indexOf('export const employerPickCandidate'));
+  const recommend = await read('src/lib/hr-recommend-candidate-store.js');
   assert.match(recommend, /INSERT INTO hr_job_order_candidates[\s\S]*?\$\{jobTypeMatchSql\('w\.job_preference','o\.job_type'\)\}/);
   assert.match(orders, /w\.status='active' AND w\.job_preference=ANY\(\$2::text\[\]\)[\s\S]*?\[workerId,pickableWorkerJobTypes\(orderItem\.job_type\)\]/);
   const assist = await read('src/app/api/hr/order-assist/route.js');
@@ -46,7 +46,7 @@ test('畫面的兩個挑選清單用同一套比對；沒有人選的提示有�
   assert.match(portal, /workerJobTypeMatchesOrder\(worker\.job_preference,order\.job_type\)/);
   assert.match(tabs, /workerJobTypeMatchesOrder\(worker\.job_preference, order\.job_type\)/);
   assert.ok(!/job_preference===order\.job_type/.test(portal + tabs));
-  const hint = '目前沒有與此需求單職類相符、尚未建立案件的可用工作者。';
+  const hint = '目前沒有與此需求單職類相符、沒有進行中案件的可用工作者。';
   assert.ok(tabs.includes(hint));
   const dictionary = await read('src/lib/hr-translations.jsx');
   const entry = dictionary.match(new RegExp(`'${hint}': '([^']+)'`));

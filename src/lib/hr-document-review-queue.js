@@ -20,6 +20,12 @@ export const canBatchApprove = row => Boolean(row)
 
 export const batchApproveCandidates = rows => (rows || []).filter(canBatchApprove);
 
+// 可以勾選批次退回的文件：待審核、有最新一版（不要求預檢通過；核准仍限預檢通過）。
+export const canBatchReview = row => Boolean(row)
+  && row.applicable !== false
+  && row.status === 'submitted'
+  && Boolean(row.latest_submission_id);
+
 // 預覽連續審核：queue 是開啟預覽時待審文件的 id 順序（快照），
 // 審完一份後往後找下一份「還在待審」的；沒有就回傳 -1（關閉預覽）。
 // rowsById：目前最新的文件列（Map 或一般物件），用來判斷誰已經審過了。

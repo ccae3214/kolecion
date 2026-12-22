@@ -41,6 +41,8 @@ async function initializeNotificationSchema(pool) {
     ALTER TABLE hr_notification_outbox ADD CONSTRAINT hr_notification_outbox_channel_check CHECK (channel IN ('web','email','line'));
   EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
   await db.query('ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS recipient_email TEXT');
+  // 系統狀態頁依 status 計數（failed 不在 due partial index 裡）。
+  await db.query('CREATE INDEX IF NOT EXISTS hr_notification_outbox_status ON hr_notification_outbox(status, updated_at DESC)');
   await db.query(`UPDATE hr_notification_outbox SET status='cancelled',last_error_code='channel_removed',updated_at=NOW()
     WHERE channel='line' AND status IN ('pending','retry','processing')`);
   await db.query('COMMIT');

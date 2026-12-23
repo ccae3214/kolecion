@@ -59,7 +59,6 @@ const COPY = {
   },
 };
 
-const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
 const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 export default function HrWorkerHomeCards({ data, cases = [], requirements = [], onNavigate }) {

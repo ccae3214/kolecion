@@ -39,7 +39,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
-import { ensureCaseFeeSchema, ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
+import { ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';

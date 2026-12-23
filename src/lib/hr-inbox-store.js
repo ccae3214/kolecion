@@ -16,6 +16,11 @@ async function migrateInboxSchema(db) {
   await db.query('CREATE INDEX IF NOT EXISTS hr_inbox_member ON hr_inbox_notifications(member_id, id DESC)');
   // 未讀數每次輪詢都算（member_id + read_at IS NULL），partial index 只含未讀列。
   await db.query('CREATE INDEX IF NOT EXISTS hr_inbox_member_unread ON hr_inbox_notifications(member_id) WHERE read_at IS NULL');
+  // 費用只給系統管理員看：清掉舊的費用到期通知（非管理員收件匣），無關通知不動。
+  // 已送出的 web push／email 無法收回；費用提醒不經 outbox，無待送列需取消。
+  const cleaned = await db.query(`DELETE FROM hr_inbox_notifications n USING hr_members m
+    WHERE m.id=n.member_id AND m.role<>'admin' AND n.payload->>'tag'='hr-case-fee-due'`).catch(() => null);
+  if (cleaned?.rowCount) console.info('hr_case_fee_inbox_cleaned', cleaned.rowCount);
 }
 
 export async function createInboxNotice(db, memberId, kind, payload) {

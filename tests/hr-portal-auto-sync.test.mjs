@@ -4,10 +4,10 @@ import test from 'node:test';
 
 const portal = await readFile(new URL('../src/components/HrMemberPortal.jsx', import.meta.url), 'utf8');
 
-test('會員頁開著時會自動同步（回到畫面、取得焦點、每 60 秒），且只在資料有變時更新', () => {
+test('會員頁開著時會自動同步（回到畫面、取得焦點、每 120 秒），且只在資料有變時更新', () => {
   assert.match(portal, /addEventListener\('visibilitychange', sync\)/);
   assert.match(portal, /addEventListener\('focus', sync\)/);
-  assert.match(portal, /setInterval\(sync, 60000\)/);
+  assert.match(portal, /setInterval\(sync, 120000\)/);
   assert.ok(portal.includes("fetchHrJson('/api/hr')"));
   assert.match(portal, /notModified/);
   assert.match(portal, /document\.visibilityState !== 'visible'/);

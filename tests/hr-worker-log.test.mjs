@@ -152,13 +152,14 @@ test('仲介看不到任何工作者操作紀錄的畫面', () => {
   assert.match(read('src/app/hr/workers/[id]/page.jsx'), /principal\?\.role === 'admin' && <HrWorkerActivityLog/);
 });
 
-test('工作者操作紀錄放在會員頁面的「我的資料」裡，且有英文翻譯', () => {
+test('工作者操作紀錄是獨立分頁，不放在「我的資料」裡，且有英文翻譯', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
   // 工作者主導航只有下一步／訓練課程／聊天／我的資料，操作紀錄併入我的資料；
   // 舊 /hr/activity 由 resolveWorkspaceTab 映射到 basic（見 hr-workspace-routes.test.mjs）。
   assert.ok(portal.includes("activityLog: ['操作紀錄', History]"));
-  assert.match(read('src/lib/hr-workspace-routes.js'), /tab === 'agencyEmployer' \|\| tab === 'activityLog'\) return 'basic'/);
-  assert.match(portal, /activeWorkspaceTab==='basic'&&data\.role==='worker'&&<HrWorkerActivityLog self\/>/);
+  assert.match(read('src/lib/hr-workspace-routes.js'), /\['start', 'training', 'chat', 'activityLog', 'basic'\]/);
+  assert.match(portal, /activeWorkspaceTab==='activityLog'&&data\.role==='worker'&&<HrWorkerActivityLog self\/>/);
+  assert.doesNotMatch(portal, /activeWorkspaceTab==='basic'&&data\.role==='worker'&&<HrWorkerActivityLog/);
   assert.doesNotMatch(read('src/app/hr/page.jsx'), /HrWorkerActivityLog/);
   assert.match(read('src/lib/hr-translations.jsx'), /'操作紀錄': 'Activity Log'/);
 });

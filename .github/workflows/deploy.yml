@@ -1,10 +1,26 @@
 # 合併到 main 後，在 self-hosted runner 自動部署。
-# 也可以到 GitHub 的 Actions 分頁，手動按 Run workflow 重新部署。
+# 也可以到 GitHub 的 Actions 分頁，手動按 Run workflow 重新部署，
+# 或選 mode=rollback 切回上一版映像（盲點9）。
+#
+# Rollback 設計（盲點9）：
+# - 部署前把目前執行中的 app / accounting-bot 映像標記為 :previous。
+# - 新版健康檢查（首頁 HTTP 200 + DB 可查詢）失敗時，保留失敗 log 後
+#   自動以 :previous 映像重建 app / accounting-bot，再驗證一次；
+#   workflow 仍標記失敗，讓人知道這次部署沒成功、網站已切回舊版。
+# - DB migration 是 forward-only：rollback 只切 app 映像，不自動還原資料；
+#   若新版 schema 與舊版 app 不相容，需人工用部署前備份還原（docs/BACKUP.md）。
+# 注意：run 區塊裡只能寫 ASCII（PowerShell 5.1 無 BOM 會用 Big5 讀壞中文，
+# 2026-12-06 部署因此失敗）；中文說明一律寫在註解與 step name。
 name: Deploy
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'deploy=部署最新 main；rollback=切回上一版映像（:previous）'
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
       skip_backup:
         description: '跳過部署前資料庫備份（只在備份本身故障、又必須緊急修復時勾選）'
         type: boolean
@@ -35,7 +51,51 @@ jobs:
             throw "Deploy folder has uncommitted changes to tracked files. Commit or discard them, then re-run."
           }
 
+      # 手動 rollback：不 pull、不 build、不備份，直接用 :previous 映像重建並驗證。
+      - name: 手動 rollback 到上一版映像
+        if: ${{ github.event.inputs.mode == 'rollback' }}
+        run: |
+          foreach ($img in @('kolecion-app:previous', 'kolecion-accounting-bot:previous')) {
+            docker image inspect $img *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Previous image $img not found; nothing to roll back to. Deploy once with the rollback-aware workflow first." }
+          }
+          $env:APP_IMAGE_TAG = 'previous'
+          $env:ACCOUNTING_BOT_IMAGE_TAG = 'previous'
+          docker compose up -d app accounting-bot
+          docker compose up -d --no-deps nginx
+          if ($LASTEXITCODE -ne 0) { throw "Rollback compose up failed. See logs above." }
+          $ok = $false
+          for ($i = 1; $i -le 12; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri http://localhost/ -UseBasicParsing -TimeoutSec 10
+              if ($r.StatusCode -eq 200) { $ok = $true; break }
+            } catch { }
+            Start-Sleep -Seconds 5
+          }
+          docker compose ps
+          if (-not $ok) {
+            docker compose logs --tail=100 app
+            throw "Rollback finished but site did not return HTTP 200. Manual intervention required; database was NOT restored automatically."
+          }
+          Write-Host "Rollback to previous images completed and site is healthy."
+
+      - name: 標記目前執行中的映像為上一版
+        if: ${{ github.event.inputs.mode != 'rollback' }}
+        run: |
+          foreach ($svc in @('app', 'accounting-bot')) {
+            $cid = (docker compose ps -q $svc | Select-Object -First 1)
+            if ($cid) {
+              $imageId = (docker inspect --format '{{.Image}}' $cid).Trim()
+              $name = if ($svc -eq 'app') { 'kolecion-app:previous' } else { 'kolecion-accounting-bot:previous' }
+              docker tag $imageId $name
+              Write-Host "Tagged running $svc image $imageId as $name"
+            } else {
+              Write-Host "No running $svc container; no previous image tagged (first deploy?)."
+            }
+          }
+
       - name: 拉取最新程式碼
+        if: ${{ github.event.inputs.mode != 'rollback' }}
         run: |
           $before = (Get-FileHash nginx.conf).Hash
           git pull --ff-only origin main
@@ -49,6 +109,7 @@ jobs:
       # build 前先 pull 並重試：網路瞬斷時在這裡重試，不要讓 build 中途失敗整步重跑。
       # 注意 run 區塊只能寫 ASCII（同備份步驟的 Big5 說明）。
       - name: Build app 與 accounting-bot 映像檔
+        if: ${{ github.event.inputs.mode != 'rollback' }}
         run: |
           $images = @(
             'public.ecr.aws/docker/library/node:20-alpine',
@@ -78,12 +139,8 @@ jobs:
 
       # 重啟前先備份：app 啟動時會自動套用資料表變更，備份必須在新版啟動之前完成。
       # 備份失敗就在這裡中止，網站繼續跑舊版容器（上一步只建映像檔，沒動到執行中的服務）。
-      # scripts/backup-db.mjs 只用 Node 內建模組，不需要先 npm install；備份後會驗證檔案可讀，保留最新 30 份。
-      # 注意：run 區塊裡只能寫 ASCII。runner 用 Windows PowerShell 5.1 執行不帶 BOM 的暫存 .ps1，
-      # 會用 Big5 讀，中文字串會被讀壞、連結尾引號一起吃掉，整個步驟直接語法錯誤（2026-12-06 部署因此失敗）。
-      # 失敗時的中文說明：備份失敗就中止部署、網站繼續跑舊版；必須緊急修復時，到 Actions 手動 Run workflow 並勾選 skip_backup。
       - name: 部署前備份資料庫
-        if: ${{ github.event.inputs.skip_backup != 'true' }}
+        if: ${{ github.event.inputs.mode != 'rollback' && github.event.inputs.skip_backup != 'true' }}
         run: |
           node scripts/backup-db.mjs --keep 30
           if ($LASTEXITCODE -ne 0) {
@@ -95,35 +152,73 @@ jobs:
       # 改成路由器 IP。profile 服務（coturn/livekit/runner）也不在部署範圍。
       # nginx depends_on app service_healthy，app 沒就緒時這步會失敗並印 log。
       - name: 重啟服務
+        if: ${{ github.event.inputs.mode != 'rollback' }}
         run: |
           docker compose up -d postgres app accounting-bot nginx
           if ($LASTEXITCODE -ne 0) {
             docker compose ps
             docker compose logs --tail=50 app
-            throw "docker compose up failed; see the logs above. The app may not have become healthy (check /api/health and the app logs)."
+            Write-Host "docker compose up failed; continuing to health check so auto-rollback can run. The app may not have become healthy (check /api/health and the app logs)."
           }
 
       # nginx.conf 是「單一檔案掛載」，git 換掉檔案後容器可能還在讀舊的，需要重建容器才會生效。
       - name: 重建 nginx（nginx.conf 有變動時）
-        if: env.NGINX_CHANGED == 'true'
+        if: ${{ github.event.inputs.mode != 'rollback' && env.NGINX_CHANGED == 'true' }}
         run: docker compose up -d --force-recreate nginx
 
-      # Readiness 檢查（盲點 3）：打 /api/health（DB SELECT 1 + migration 狀態），
-      # 登入頁 200 不代表資料讀得到。經 nginx 打，順便驗證 nginx -> app 整條路。
+      # Readiness 檢查（盲點 3+9）：新版打 /api/health（DB SELECT 1 + migration 狀態），
+      # 經 nginx 驗證 nginx -> app 整條路；首頁 200 與 DB 可查詢也一併確認。
+      # 失敗時保留 log、自動切回 :previous 映像並再驗證；最後仍 throw 讓 workflow 標紅。
+      # 切回舊版時只驗首頁+DB：上一版可能早於 /api/health endpoint，不能要求它有。
       # 注意 run 區塊只能寫 ASCII（同備份步驟的 Big5 說明）。
-      - name: 健康檢查
+      - name: 健康檢查（失敗自動 rollback）
+        if: ${{ github.event.inputs.mode != 'rollback' }}
         run: |
+          function Test-SiteHealthy {
+            param([bool]$RequireHealthEndpoint = $true)
+            try {
+              $r = Invoke-WebRequest -Uri http://localhost/ -UseBasicParsing -TimeoutSec 10
+              if ($r.StatusCode -ne 200) { return $false }
+              if ($RequireHealthEndpoint) {
+                $h = Invoke-WebRequest -Uri http://localhost/api/health -UseBasicParsing -TimeoutSec 10
+                if ($h.StatusCode -ne 200) { return $false }
+              }
+            } catch { return $false }
+            docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1 FROM hr_members LIMIT 1"' *> $null
+            return ($LASTEXITCODE -eq 0)
+          }
           $ok = $false
           for ($i = 1; $i -le 24; $i++) {
-            try {
-              $r = Invoke-WebRequest -Uri http://localhost/api/health -UseBasicParsing -TimeoutSec 10
-              if ($r.StatusCode -eq 200) { $ok = $true; break }
-            } catch { }
+            if (Test-SiteHealthy -RequireHealthEndpoint $true) { $ok = $true; break }
             Start-Sleep -Seconds 5
           }
-          if (-not $ok) {
+          if ($ok) {
             docker compose ps
-            docker compose logs --tail=50 app
-            throw "Readiness check failed: http://localhost/api/health did not return HTTP 200 after deploy. See the logs above."
+            Write-Host "Deploy healthy: homepage HTTP 200, /api/health HTTP 200 and database query OK."
+            exit 0
+          }
+          $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+          $logFile = "deploy-failed-$stamp.log"
+          docker compose ps | Out-File -FilePath $logFile -Encoding utf8
+          docker compose logs --tail=200 app accounting-bot | Out-File -FilePath $logFile -Encoding utf8 -Append
+          Write-Host "New version unhealthy; logs saved to $logFile. Rolling back to previous images..."
+          docker compose logs --tail=50 app
+          foreach ($img in @('kolecion-app:previous', 'kolecion-accounting-bot:previous')) {
+            docker image inspect $img *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Deploy unhealthy and previous image $img missing; cannot auto-rollback. Logs: $logFile" }
+          }
+          $env:APP_IMAGE_TAG = 'previous'
+          $env:ACCOUNTING_BOT_IMAGE_TAG = 'previous'
+          docker compose up -d app accounting-bot
+          docker compose up -d --no-deps nginx
+          $restored = $false
+          for ($i = 1; $i -le 24; $i++) {
+            if (Test-SiteHealthy -RequireHealthEndpoint $false) { $restored = $true; break }
+            Start-Sleep -Seconds 5
           }
           docker compose ps
+          if ($restored) {
+            throw "Deploy failed readiness check (/api/health) and was automatically rolled back to previous images; site is healthy on the old version. Failure logs: $logFile. Database was NOT restored (migrations are forward-only)."
+          }
+          docker compose logs --tail=100 app
+          throw "Deploy failed readiness check AND rollback did not restore health. Manual intervention required. Failure logs: $logFile"

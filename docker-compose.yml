@@ -17,7 +17,7 @@ services:
     mem_limit: 1g
     stop_grace_period: 30s
     logging: *default-logging
-    image: postgres:16-alpine
+    image: ${REGISTRY:-public.ecr.aws/docker/library}/postgres:16-alpine
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
@@ -256,7 +256,7 @@ services:
     mem_limit: 256m
     stop_grace_period: 10s
     logging: *default-logging
-    image: nginx:alpine
+    image: ${REGISTRY:-public.ecr.aws/docker/library}/nginx:alpine
     ports:
       - "80:80"
     volumes:

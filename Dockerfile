@@ -1,7 +1,11 @@
-FROM node:20-alpine AS base
+# base image 走 AWS ECR Public 鏡像：Docker Hub 的 production.cloudfront.docker.com
+# 在正式站網路反覆 dial timeout（部署多次失敗）。ECR 是 Docker 官方 library 的同步鏡像，
+# 內容相同。想切回 Docker Hub：build 時 --build-arg REGISTRY=docker.io/library
+ARG REGISTRY=public.ecr.aws/docker/library
+FROM ${REGISTRY}/node:20-alpine AS base
 
 # 0. Rust 履歷 PDF 解析器（rust/resume-pdf）：musl 靜態執行檔，runner 階段直接複製使用
-FROM rust:1-alpine AS pdfparser
+FROM ${REGISTRY}/rust:1-alpine AS pdfparser
 RUN apk add --no-cache musl-dev
 WORKDIR /build
 # 控制記憶體：正式站的 Docker VM 只有幾 GB，而且 BuildKit 會同時跑 npm ci / next build。

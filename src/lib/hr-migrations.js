@@ -36,6 +36,8 @@ import { runVersionedMigration } from '@/lib/hr-migration-watermark';
 import { ensureRetentionSchema } from '@/lib/hr-retention-store';
 import { ensureJobRunsSchema, recordJobOutcome } from '@/lib/hr-job-runs-store';
 import { markMigrationsRunning, markMigrationsFinished } from '@/lib/hr-readiness';
+import { runSchemaMigrations } from '@/lib/schema-migration-runner';
+import { SCHEMA_MIGRATIONS } from '@/lib/schema-migrations/index';
 
 // 一次性 data-fix 水位（第四輪第 3 項）：三支裸 UPDATE 以前每次開機重跑，
 // reopen 會把管理員手動再結案的案件「復活」、備註越疊越長。現在跑完寫水位、只跑一次。
@@ -135,6 +137,15 @@ export const MIGRATION_STEPS = [
   })],
   ['data-retention', () => ensureRetentionSchema(pool)],
   ['schema-normalize', () => ensureSchemaNormalization(pool)],
+  // 版本化 DDL migration（盲點 18）：放最後，ensure 步驟把所有表建好後
+  // 才跑編號 migration（src/lib/schema-migrations/）。首次啟動只建
+  // public.schema_migrations 並標記 0001 baseline，不重跑舊 DDL；新編號
+  // 依序、各自交易套用。失敗丟回外層標記／重試，其餘步驟已完成、
+  // app 照常啟動。規矩見 docs/SCHEMA_MIGRATIONS.md。
+  ['schema-migrations', async () => {
+    const result = await runSchemaMigrations({ db: pool, migrations: SCHEMA_MIGRATIONS });
+    if (result.applied.length) console.info('schema_migrations_applied', JSON.stringify(result.applied));
+  }],
 ];
 
 export async function runStartupMigrations(options = {}) {

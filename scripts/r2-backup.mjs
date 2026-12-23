@@ -80,11 +80,17 @@ async function sha256File(file) {
 }
 
 export async function uploadBackupToR2({ file, database, config, client, now = new Date(), id = randomUUID() }) {
+  return uploadFileToR2({ file, folder: database, extension: 'dump', config, client, now, id });
+}
+
+// 通用檔案上傳（盲點 12-2：記帳 SQLite 快照也走同一條驗證路徑）。
+export async function uploadFileToR2({ file, folder, extension, config, client, now = new Date(), id = randomUUID() }) {
+  if (!/^[a-z][a-z0-9_-]*$/.test(folder)) throw new Error('R2 object folder is invalid.');
+  if (!/^[a-z0-9]+(?:\.[a-z0-9]+)*$/.test(extension)) throw new Error('R2 object extension is invalid.');
   const digest = await sha256File(file);
   const { size } = await stat(file);
   const timestamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const key = `${config.prefix}/${database}/${timestamp}-${id}.dump`;
-
+  const key = `${config.prefix}/${folder}/${timestamp}-${id}.${extension}`;
   return uploadAndVerify({
     body: createReadStream(file),
     key,

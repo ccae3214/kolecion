@@ -94,6 +94,11 @@ services:
       - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
       - HR_TRAINING_STATUS_JOB=${HR_TRAINING_STATUS_JOB:-on}
       - HR_NOTIFICATION_OUTBOX_JOB=${HR_NOTIFICATION_OUTBOX_JOB:-on}
+      # 備份心跳告警（盲點 12-1）：逾門檻無成功備份紀錄就通知管理員。
+      - HR_BACKUP_HEARTBEAT=${HR_BACKUP_HEARTBEAT:-on}
+      - HR_BACKUP_HEARTBEAT_MAX_AGE_HOURS=${HR_BACKUP_HEARTBEAT_MAX_AGE_HOURS:-36}
+      - HR_BACKUP_R2_EXPECTED=${HR_BACKUP_R2_EXPECTED:-}
+      - HR_BACKUP_SQLITE_EXPECTED=${HR_BACKUP_SQLITE_EXPECTED:-}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     # Readiness healthcheck（盲點 3/8）：打 /api/health（DB SELECT 1＋migration 狀態），

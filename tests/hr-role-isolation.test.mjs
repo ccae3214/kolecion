@@ -21,6 +21,8 @@ import { caseStepsProjectionSql } from '../src/lib/hr-step-source.js';
 import { withMatchRecommendation } from '../src/lib/hr-match-recommend.js';
 import { loadWorkerTrainingCourses } from '../src/lib/hr-worker-training-courses.js';
 import { logError, errorEnvelope, createDegradedTracker } from '../src/lib/hr-error.js';
+import { roleName as hrRoleName } from '../src/lib/hr-roles.js';
+import { isLagging, lastLearningActivitySql, LAGGING_DAYS } from '../src/lib/hr-learning-activity.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
@@ -100,7 +102,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
   const doubles = {
     NextResponse: class { constructor(text, init = {}) { this.status = init.status || 200; this.body = text ? JSON.parse(text) : null; this.headers = init.headers; }
       static json(body, init = {}) { return { status: init.status || 200, body }; } },
-    createHash, withMatchRecommendation, parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE,
+    createHash, hrRoleName, isLagging, lastLearningActivitySql, LAGGING_DAYS, withMatchRecommendation, parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE,
     auth: async () => ({ user }),
     getHrPrincipal: async () => principal,
     isHrRootAdminSession: () => false,

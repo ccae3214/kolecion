@@ -8,7 +8,7 @@ import { translateEmployerPattern } from '../src/lib/hr-translations-employer.js
 import { HR_INLINE_HELP_ROLES } from '../src/lib/hr-help-events.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/components/HrPortalStyles.jsx');
+const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/app/hr-portal.css');
 const agencyToday = read('../src/components/HrAgencyToday.jsx');
 const agencyTodayLib = read('../src/lib/hr-agency-today.js');
 

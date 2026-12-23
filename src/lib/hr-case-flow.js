@@ -6,8 +6,9 @@
 //                              （入國通報、勞健保加保、居留證 ARC）
 // 管理者可處理所有環節。
 
-export const TRAINING_STATUSES = ['not_scheduled', 'scheduled', 'in_progress', 'completed', 'certified'];
-export const MEDICAL_STATUSES = ['not_scheduled', 'scheduled', 'in_progress', 'passed', 'retest', 'failed'];
+import { MEDICAL_STATUSES, TRAINING_STATUSES } from './hr-statuses.js';
+
+export { MEDICAL_STATUSES, TRAINING_STATUSES };
 
 // 這些申請程序有固定的負責單位；其他程序（配工日期、護照、文件到達…）維持兩種仲介都能編輯。
 export const STEP_OWNERS = {

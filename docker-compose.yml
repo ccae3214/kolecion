@@ -297,29 +297,6 @@ services:
         condition: service_healthy
     restart: always
 
-  # Linux self-hosted runner for jobs that explicitly request the "docker" label.
-  # Deploy remains pinned to the host Windows runner in .github/workflows/deploy.yml.
-  runner:
-    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
-    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
-    mem_limit: 4g
-    stop_grace_period: 10s
-    logging: *default-logging
-    image: myoung34/github-actions-runner:latest # 上游未提供版本 tag，暫留 latest，更新前先看 release notes
-    profiles: ["runner"]
-    environment:
-      - REPO_URL=https://github.com/ccae3214/kolecion
-      - RUNNER_NAME=kolecion-docker
-      - RUNNER_WORKDIR=/tmp/runner/work
-      - LABELS=docker
-      - ACCESS_TOKEN=${GITHUB_RUNNER_ACCESS_TOKEN:-}
-      - EPHEMERAL=false
-      - DISABLE_AUTO_UPDATE=false
-    volumes:
-      - runner_work:/tmp/runner/work
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: unless-stopped
-
   # Cloudflare Tunnel（盲點 17）：網站入口改走 Tunnel，不再依賴 PPPoE 撥號與 DDNS 更新 A record。
   # 先掛 profiles: ["tunnel"]，切換驗證完成前不會被一般 up / deploy 帶起來；
   # 驗證穩定後再拿掉 profile 並加入 deploy 的 up 清單（見 docs/CLOUDFLARE_TUNNEL.md）。
@@ -341,4 +318,3 @@ services:
 volumes:
   postgres_data:
   accounting_data:
-  runner_work:

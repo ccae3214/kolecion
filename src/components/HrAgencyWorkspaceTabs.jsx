@@ -47,6 +47,7 @@ import HrDocumentBatchUpload from '@/components/HrDocumentBatchUpload';
 import HrDocumentBatchApprove from '@/components/HrDocumentBatchApprove';
 import HrBatchStepsPanel from '@/components/HrBatchStepsPanel';
 import { batchApproveCandidates, canBatchApprove, canBatchReview } from '@/lib/hr-document-review-queue';
+import { DOCUMENT_STATUS_LABELS } from '@/lib/hr-statuses';
 import { useOlderSubmissions } from '@/lib/use-older-submissions';
 import { reviewBatchRequest } from '@/lib/hr-review-batch-client';
 import { workerNeedsUpload } from '@/lib/hr-worker-stages';
@@ -440,7 +441,7 @@ function AdminWorkerDocuments({ data, matchingData, focus, onChanged }) {
     return <div className="document-item" key={item.id}>
       <div className="document-heading">
         <div><strong>{item.name}</strong>{item.entry_gate&&<small>初審文件：通過後才能安排訓練</small>}{item.applicability&&<small>{item.applicability}</small>}</div>
-        <span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : ({ missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' }[item.status] || item.status)}</span>
+        <span className={`doc-status doc-${item.applicable ? item.status : 'na'}`}>{!item.applicable ? '不適用' : (DOCUMENT_STATUS_LABELS[item.status] || item.status)}</span>
       </div>
       {item.review_reason&&item.applicable&&item.status==='returned'&&<p className="return-note">補件原因：{item.review_reason}</p>}
       {item.status==='submitted'&&latest?.precheck&&<HrDocumentPrecheck submissionId={latest.id} check={latest.precheck} audience="reviewer"/>}

@@ -1,7 +1,7 @@
 // 系統管理員操作紀錄的純函式：產生「做了什麼」的敘述與寫入資料表的欄位。
 // 不 import '@/…'、不碰資料庫，node:test 可以直接測試（資料庫的讀寫在 hr-audit.js）。
 
-const ROLE_NAMES = { worker: '工作者', employer: '雇主', agency: '仲介機構員工', training_center: '訓練中心', system_admin: '系統管理者' };
+import { ROLE_NAMES } from './hr-roles.js';
 const SCOPE_NAMES = { none: '一般會員', agency: '仲介管理者', system: '系統管理者' };
 const CASE_STATUS_NAMES = { open: '進行中', on_hold: '暫停', closed: '結案' };
 const TASK_STATUS_NAMES = { todo: '待處理', in_progress: '進行中', done: '完成', blocked: '卡關' };

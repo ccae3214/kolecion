@@ -8,7 +8,7 @@ import { ORDER_FILTER_EN } from '../src/lib/hr-translations-order-filter.js';
 import { orderJourney } from '../src/lib/hr-workflow.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/components/HrPortalStyles.jsx');
+const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/app/hr-portal.css');
 const tabs = read('../src/components/HrAgencyWorkspaceTabs.jsx');
 const fields = read('../src/components/HrEmployerFields.jsx');
 const tl = read('../src/data/tl-dictionary.js');

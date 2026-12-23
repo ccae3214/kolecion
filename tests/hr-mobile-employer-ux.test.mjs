@@ -27,7 +27,7 @@ test('手機字體下限：內文 13.5、標籤 12.5、<small> 12.5、底部分�
 
 test('字體下限用到的選擇器都還存在於會員頁樣式（改名後會提醒更新）', async () => {
   const css = await read('../src/components/hr-member-mobile-nav.css');
-  const portal = await read('../src/components/HrMemberPortal.jsx') + await read('../src/components/HrPortalStyles.jsx');
+  const portal = await read('../src/components/HrMemberPortal.jsx') + await read('../src/app/hr-portal.css');
   const start = css.indexOf('手機字體下限');
   const end = css.indexOf('手機底部分頁：左邊');
   const block = css.slice(start, end);
@@ -37,7 +37,7 @@ test('字體下限用到的選擇器都還存在於會員頁樣式（改名後�
 });
 
 test('需求單的選填欄位收合：建立與編輯表單都用，手機預設收起', async () => {
-  const portal = await read('../src/components/HrMemberPortal.jsx') + await read('../src/components/HrPortalStyles.jsx');
+  const portal = await read('../src/components/HrMemberPortal.jsx') + await read('../src/app/hr-portal.css');
   const tabs = await read('../src/components/HrAgencyWorkspaceTabs.jsx');
   // 建立表單在共用分頁元件、編輯表單在成員端，兩處都用 OptionalFields。
   assert.equal(((portal + tabs).match(/<OptionalFields title="預計月薪、工作天數、發文日（選填）"/g) || []).length, 2);

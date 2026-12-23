@@ -3,6 +3,7 @@ import { migrateOnce } from './migrate-once.js';
 import { emailChannelFor, mailConfigured, renderEmail, sendMail } from './hr-mail.js';
 import { buildNoticePayload, splitNoticeText } from './hr-inbox.js';
 import { normalizeVapidPrivateKey, normalizeVapidPublicKey } from './vapid-key.js';
+import { adminEmailsFromEnv } from './hr-config.js';
 
 // No provider calls inside business transactions. Only this new table is added.
 export function ensureNotificationSchema(pool) { return migrateOnce('notifications', () => initializeNotificationSchema(pool)); }
@@ -51,7 +52,8 @@ async function initializeNotificationSchema(pool) {
 }
 
 export const notificationAuthority = (env = process.env) => ({
-  adminEmails: [env.ADMIN_EMAILS, env.HR_ADMIN_EMAILS].filter(Boolean).join(',').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
+  // 與 hr-access 同口徑：placeholder admin@example.com 不計為管理員（hr-config.js）。
+  adminEmails: adminEmailsFromEnv(env),
   rootLineIds: (env.HR_ADMIN_LINE_USER_IDS || '').split(',').map(x => x.trim()).filter(Boolean),
 });
 

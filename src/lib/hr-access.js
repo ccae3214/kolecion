@@ -2,17 +2,14 @@ import pool, { get } from '@/lib/db';
 import { MEMBER_TRASH_COLUMN_SQL } from '@/lib/hr-member-trash';
 import { LAST_LOGIN_COLUMN_SQL } from '@/lib/hr-last-login-store';
 import { migrateOnce } from './migrate-once.js';
+import { adminEmailsFromEnv } from './hr-config.js';
 
 export const HR_ROLES = new Set(['worker', 'employer', 'agency', 'training_center']);
 export const HR_MEMBER_ROLES = new Set([...HR_ROLES, 'system_admin']);
 
 export function getAdminEmails() {
-  return [process.env.ADMIN_EMAILS, process.env.HR_ADMIN_EMAILS]
-    .filter(Boolean)
-    .join(',')
-    .split(',')
-    .map(email => email.trim().toLowerCase())
-    .filter(Boolean);
+  // placeholder admin@example.com（舊 compose 預設值）不計為管理員，見 hr-config.js。
+  return adminEmailsFromEnv();
 }
 
 export function getAdminLineUserIds() {

@@ -367,8 +367,8 @@ export function ensureTrainingCenterSchema() {
             FROM hr_tc_certification_records
             WHERE case_certification_name <> ''
             GROUP BY worker_id, case_certification_name
-          ) d ON d.worker_id=c.worker_id AND d.case_certification_name=k.name
-          WHERE c.id=k.case_id AND c.status <> 'closed' AND k.status <> d.projected`);
+          ) d ON d.worker_id=c.worker_id
+          WHERE c.id=k.case_id AND d.case_certification_name=k.name AND c.status <> 'closed' AND k.status <> d.projected`);
       }
       await markMigrationWatermark(pool.query.bind(pool), CASE_CERT_PROJECTION_WATERMARK.key, CASE_CERT_PROJECTION_WATERMARK.version);
     }

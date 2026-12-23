@@ -77,3 +77,7 @@ rust/**/target
 *.exe
 scripts/mandarin-a1/.cache/
 scripts/mandarin-a1/__pycache__/
+
+# 執行紀錄與 Python 快取不進 repo
+*-log.txt
+__pycache__/

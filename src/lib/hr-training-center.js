@@ -471,7 +471,7 @@ export function ensureTrainingCenterSchema() {
     await pool.query('ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_amount NUMERIC(12,2)');
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_method TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_tc_enrollments ADD COLUMN IF NOT EXISTS payment_reported_note TEXT NOT NULL DEFAULT ''");
-    // 第二輪第 9 項：學員報名／候補意願，中心核准才真的入班（意願本身不是報名）。
+    // 舊學員報名／候補意願表（第二輪第 9 項）：意願入口已移除，資料表與舊紀錄保留不刪。
     // 同一學員同一班別同時只能有一筆待處理意願（partial unique index）。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_enrollment_requests (
       id BIGSERIAL PRIMARY KEY,

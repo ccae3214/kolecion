@@ -122,5 +122,5 @@ test('接線：schema 新欄位預設值讓舊資料口徑不變（center／conf
 // ---- Promise.all 解構順序與查詢順序一致（先前三欄位輪轉的迴歸） ----
 test('接線：訓練中心 GET 解構順序對齊查詢順序', async () => {
   const tcRoute = await read('../src/app/api/hr/training-center/route.js');
-  assert.ok(tcRoute.includes('attendance, enrollmentRequests, attendanceToday, completionCertificates, attendancePending] = await Promise.all(['));
+  assert.ok(tcRoute.includes('attendance, attendanceToday, completionCertificates, attendancePending] = await Promise.all(['));
 });

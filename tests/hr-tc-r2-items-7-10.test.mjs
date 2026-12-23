@@ -76,16 +76,16 @@ test('今天待辦去重：每人一列多標籤、逾期置頂、人數與標�
     { workerId: 1, name: 'Maria', enrollmentId: 11, classId: 1, className: 'A', tags: [{ kind: 'lagging' }, { kind: 'consent' }] },
     { workerId: 1, name: 'Maria', enrollmentId: 12, classId: 2, className: 'B', tags: [{ kind: 'unpaid', overdue: true }] },
     { workerId: 2, name: 'Jose', enrollmentId: 13, classId: 1, className: 'A', tags: [{ kind: 'lagging' }] },
-    { workerId: 3, name: 'Ana', enrollmentId: null, classId: 1, className: 'A', tags: [{ kind: 'enrollment-request', overdue: true, requestId: 9 }] },
+    { workerId: 3, name: 'Ana', enrollmentId: 15, classId: 1, className: 'A', tags: [{ kind: 'payment-reported', overdue: true }] },
     { workerId: 4, name: 'NoTag', enrollmentId: 14, classId: 1, className: 'A', tags: [] },
   ]);
   assert.equal(peopleCount, 3);
-  assert.equal(people[0].workerId, 3, '逾期且最優先（意願待核准）置頂');
+  assert.equal(people[0].workerId, 3, '逾期且最優先（繳費回報待確認）置頂');
   const maria = people.find(person => person.workerId === 1);
   assert.equal(maria.tags.length, 3, '跨班別標籤合併一列');
   assert.equal(maria.tags[0].kind, 'unpaid', '逾期標籤在前');
   assert.ok(people.indexOf(maria) < people.findIndex(person => person.workerId === 2), '逾期者在非逾期者之前');
-  assert.deepEqual(tagCounts, { lagging: 2, consent: 1, unpaid: 1, 'enrollment-request': 1 });
+  assert.deepEqual(tagCounts, { lagging: 2, consent: 1, unpaid: 1, 'payment-reported': 1 });
 });
 
 test('班別取證進度 x/y：一人取證不讓全班變已取證', () => {
@@ -214,7 +214,7 @@ test('升級／回報通知三語且收件人正確', async () => {
 });
 
 // ---- 接線與權限（source 檢查，與既有測試同一風格）----
-test('後端接線：冷卻 409、批次整批拒絕、核准才開通/入班、權限不放寬', async () => {
+test('後端接線：冷卻 409、批次整批拒絕、核准才開通、權限不放寬', async () => {
   const route = await read('../src/app/api/hr/training-center/route.js');
   assert.match(route, /nudgeCooldown\(\{ lastAt: row\.last_nudge_at \}\)/);
   assert.match(route, /24 小時內已催促過/);
@@ -222,7 +222,6 @@ test('後端接線：冷卻 409、批次整批拒絕、核准才開通/入班、
   assert.match(route, /resource === 'batch-results'/);
   assert.match(route, /resource === 'completion-certificates-bulk'/);
   assert.match(route, /resource === 'payment-report-decision'/);
-  assert.match(route, /resource === 'enrollment-request-decision'/);
   assert.match(route, /for \(const row of rows\) scope\(ctx, row\.center_id\)/, '批次記收費逐筆驗中心範圍');
   const workerRoute = await read('../src/app/api/hr/training-requests/route.js');
   assert.match(workerRoute, /principal\?\.role === 'worker'/, '學員端只限工作者本人');
@@ -238,16 +237,50 @@ test('後端接線：冷卻 409、批次整批拒絕、核准才開通/入班、
   assert.equal(TC_AUDIT_TYPE_EN['payment-report'], 'Tuition payment report');
 });
 
-test('畫面接線：今日待辦、班級待辦、批次按鈕、學員回報與意願、同意書≠報名', async () => {
+test('畫面接線：今日待辦、班級待辦、批次按鈕、學員繳費回報、同意書≠報名', async () => {
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
-  for (const text of ['今日待辦', '班級待辦', '今日未點名', '批次記收費', '全部通過儲存', '整表儲存結果', '一鍵批次發證書', '核准繳費', '核准入班', '催後已學習', '需真人介入']) {
+  for (const text of ['今日待辦', '班級待辦', '今日未點名', '批次記收費', '全部通過儲存', '整表儲存結果', '一鍵批次發證書', '核准繳費', '催後已學習', '需真人介入']) {
     assert.ok(ui.includes(text), `workspace missing: ${text}`);
   }
   const workerUi = await read('../src/components/HrWorkerTraining.jsx');
-  for (const text of ['我已繳費', '我想報名', '我想候補', '簽署同意書不等於已報名', '預覽單元']) {
+  for (const text of ['我已繳費', '預覽單元']) {
     assert.ok(workerUi.includes(text), `worker ui missing: ${text}`);
   }
   const consent = await read('../src/components/HrStudentConsent.jsx');
   assert.match(consent, /簽署同意書不等於已報名/);
   assert.match(consent, /does not mean you are enrolled/);
+});
+
+test('迴歸：學員報名／候補意願入口已移除，繳費回報與中心報名保留，舊意願表不刪', async () => {
+  const [workerUi, workerRoute, centerRoute, workspace, notices, consent, schema] = await Promise.all([
+    read('../src/components/HrWorkerTraining.jsx'),
+    read('../src/app/api/hr/training-requests/route.js'),
+    read('../src/app/api/hr/training-center/route.js'),
+    read('../src/components/HrTrainingCenterWorkspace.jsx'),
+    read('../src/lib/hr-member-notices.js'),
+    read('../src/components/HrStudentConsent.jsx'),
+    read('../src/lib/hr-training-center.js'),
+  ]);
+  // 意願入口消失：學員畫面、學員 API、中心待辦／審核、通知都不再有。
+  for (const gone of ['我想報名', '我想候補', 'submitInterest', 'cancelInterest', 'loadInterest', 'enrollment-request', 'cancel-enrollment-request']) {
+    assert.ok(!workerUi.includes(gone), `worker ui still has: ${gone}`);
+    assert.ok(!workerRoute.includes(gone), `worker route still has: ${gone}`);
+  }
+  assert.ok(!/export async function GET/.test(workerRoute), '學員端不再提供可報名班別／意願清單 GET');
+  assert.ok(!workerRoute.includes('hr_tc_enrollment_requests'), '學員 API 不再寫意願表');
+  for (const gone of ['enrollment-request-decision', 'enrollmentRequests', 'decideEnrollmentRequest', 'notifyTcEnrollmentRequest']) {
+    assert.ok(!centerRoute.includes(gone), `center route still has: ${gone}`);
+    assert.ok(!workspace.includes(gone), `workspace still has: ${gone}`);
+    assert.ok(!notices.includes(gone), `notices still has: ${gone}`);
+  }
+  assert.ok(!workspace.includes('報名意願待核准') && !workspace.includes('核准入班'), '中心今日待辦不再有意願審核');
+  assert.ok(!consent.includes('表達報名意願') && !consent.includes('express enrollment interest'), '同意書不再指向意願入口');
+  // 繳費回報仍在：學員送出、中心核准、通知中心。
+  assert.ok(workerUi.includes('我已繳費') && workerUi.includes("action: 'payment-report'"), '學員繳費回報保留');
+  assert.ok(workerRoute.includes("body?.action === 'payment-report'") && workerRoute.includes('notifyTcPaymentReported'), '繳費回報 API 與通知保留');
+  assert.ok(centerRoute.includes("resource === 'payment-report-decision'"), '中心繳費回報核准保留');
+  assert.ok(workspace.includes('核准繳費') && workspace.includes('繳費回報待確認'), '中心繳費回報待辦保留');
+  // 中心幫學員報名保留（enrollment 資源），舊意願資料表保留不刪。
+  assert.ok(centerRoute.includes('INSERT INTO hr_tc_enrollments'), '中心報名入班保留');
+  assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS hr_tc_enrollment_requests'), '舊意願表保留');
 });

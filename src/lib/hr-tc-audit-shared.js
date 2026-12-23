@@ -13,6 +13,7 @@ export const TC_AUDIT_ACTION_EN = {
   create: 'Added', update: 'Edited', status: 'Status updated', activate: 'Activated', deactivate: 'Deactivated',
   delete: 'Deleted', register: 'Registered', enroll: 'Enrolled', unenroll: 'Enrollment cancelled', nudge: 'Reminder sent',
 };
+// 'enrollment-request' 為舊意願審核的操作紀錄標籤：入口已移除，標籤保留供歷史紀錄顯示。
 export const TC_AUDIT_TYPE_ZH = {
   certification: '證照', teacher: '老師', course: '課程', unit: '課程單元', class: '班別', batch: '證照批次',
   'teacher-certification': '老師證照', enrollment: '學員報名', 'enrollment-payment': '學費收費', 'enrollment-nudge': '學員催促',

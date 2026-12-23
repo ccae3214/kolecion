@@ -19,6 +19,7 @@ import { withdrawRecommendation } from '@/lib/hr-candidate-withdrawal-store';
 import { recordCandidateDeposit } from '@/lib/hr-candidate-deposit-store';
 import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency-certification-store';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+import { loadWorkerTrainingCourses } from '@/lib/hr-worker-training-courses';
 import { deriveTrainingStatus, taipeiToday } from '@/lib/hr-training-auto-status';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
 import { syncCavCertificationRecord, syncManualCertificationRecord, projectCertificationRecordsToCases, recordStatusFromCaseStatus, deriveCaseCertification } from '@/lib/hr-certification-record';
@@ -232,6 +233,7 @@ export async function GET(request) {
     let employerAvailableWorkers = [];
     let trainingRoster = [];
     let trainingCourses = [];
+    let trainingCoursesError = null;
     if (principal.role === 'worker') {
       // 工作者 payload 白名單（第 11 項）：案件內部備註、雇主電話地址不下工作者端。
       cases = allCases.filter(item => Number(item.worker_id) === Number(principal.worker_id)).map(workerViewCase);
@@ -239,26 +241,13 @@ export async function GET(request) {
       workers = allWorkers.filter(item => Number(item.id) === Number(principal.worker_id));
       employers = allEmployers.filter(item => employerIds.has(Number(item.id))).map(workerViewEmployer);
       // 工作者報名的訓練班別：訓練／考證／取證日期，以及該班別最新證照批次的辦件日期與狀態。
-      try {
-        await ensureTrainingCenterSchema();
-        trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, ctr.display_name AS center_name,
-            to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
-            to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
-            to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status, e.payment_status, e.amount_paid, e.payment_reported_at, e.payment_reported_amount, co.fee AS course_fee, co.currency AS course_currency,
-            COALESCE(tc.payment_instructions,'') AS payment_instructions
-          FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
-          JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
-          LEFT JOIN hr_training_centers tc ON tc.id=cl.center_id
-          LEFT JOIN LATERAL (SELECT applied_date,
-            -- 批次綁名單（第 8 項）：不在名單內（或標記未過）的學員不顯示該批次狀態；舊批次無名單視為全班。
-            CASE WHEN has_roster AND NOT EXISTS(SELECT 1 FROM hr_tc_batch_students bs WHERE bs.batch_id=hr_tc_batches.id AND bs.worker_id=e.worker_id AND bs.result<>'failed')
-              THEN NULL ELSE status END AS status
-            FROM hr_tc_batches WHERE class_id=cl.id ORDER BY applied_date DESC NULLS LAST, id DESC LIMIT 1) b ON TRUE
-          LEFT JOIN LATERAL (SELECT status, source, certificate_no, issued_date FROM hr_tc_certification_records
-            WHERE worker_id=e.worker_id AND class_id=cl.id
-            ORDER BY (status='obtained') DESC, updated_at DESC LIMIT 1) rec ON TRUE
-          WHERE e.worker_id=$1 ORDER BY cl.training_start_date, e.id`, [principal.worker_id]);
-      } catch (error) { console.error('hr_worker_training_read_failed', error?.code || error?.name || 'Error'); trainingCourses = []; }
+      // 分層降級（hr-worker-training-courses）：任一新欄位／新表缺失只降級附屬資訊，
+      // 課程本體不整段消失；三層全失敗才回空並帶 trainingCoursesError，畫面顯示讀取失敗。
+      {
+        const loaded = await loadWorkerTrainingCourses(query, principal.worker_id, { ensureSchema: ensureTrainingCenterSchema });
+        trainingCourses = loaded.courses;
+        trainingCoursesError = loaded.errorCode;
+      }
       visibleAgencies = agencies.filter(item => Number(item.id) === Number(workers[0]?.agency_id));
       visibleMembers = [];
       jobOrders = [];
@@ -380,12 +369,12 @@ export async function GET(request) {
     if ((principal.role === 'admin' || principal.role === 'agency') && documentWorkerIds.size) {
       try {
         await ensureTrainingCenterSchema();
-        trainingEnrollments = await query(`SELECT e.id, e.worker_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, ctr.display_name AS center_name,
+        trainingEnrollments = await query(`SELECT e.id, e.worker_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, COALESCE(ctr.display_name,'') AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
             to_char(b.applied_date,'YYYY-MM-DD') AS batch_applied_date, CASE rec.status WHEN 'obtained' THEN 'issued' WHEN 'assessment' THEN 'submitted' WHEN 'pending' THEN 'preparing' WHEN 'failed' THEN NULL WHEN 'revoked' THEN NULL ELSE b.status END AS batch_status
           FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id JOIN hr_tc_certifications c ON c.id=cl.certification_id
-          JOIN hr_tc_courses co ON co.id=cl.course_id JOIN hr_members ctr ON ctr.id=cl.center_id
+          JOIN hr_tc_courses co ON co.id=cl.course_id LEFT JOIN hr_members ctr ON ctr.id=cl.center_id
           LEFT JOIN LATERAL (SELECT applied_date,
             CASE WHEN has_roster AND NOT EXISTS(SELECT 1 FROM hr_tc_batch_students bs WHERE bs.batch_id=hr_tc_batches.id AND bs.worker_id=e.worker_id AND bs.result<>'failed')
               THEN NULL ELSE status END AS status
@@ -600,7 +589,7 @@ export async function GET(request) {
         if (mine.status === 200) { myFees = mine.body.fees; myPayments = mine.body.payments; }
       } catch (error) { console.error('hr_my_fees_load_failed', error?.code || 'error'); }
     }
-    return jsonWithEtag(request, { payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
+    return jsonWithEtag(request, { payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
   } catch (error) {
     console.error('hr_management_read_failed', error?.code || error?.name || 'Error', error?.message || '');
     return NextResponse.json({ error: '無法讀取人力仲介資料。請確認 PostgreSQL 已啟動。' }, { status: 503 });

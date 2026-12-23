@@ -41,7 +41,7 @@ test('資料表與畫面：進度表隨單元／工作者刪除、工作者訓�
   assert.match(schema, /unit_id BIGINT NOT NULL REFERENCES hr_tc_course_units\(id\) ON DELETE CASCADE/);
   assert.match(schema, /UNIQUE\(worker_id, unit_id\)/);
   assert.match(schema, /ADD COLUMN IF NOT EXISTS vocabulary TEXT NOT NULL DEFAULT ''/);
-  assert.match(await read('../src/app/api/hr/route.js'), /SELECT e\.id, co\.id AS course_id,/);
+  assert.match(await read('../src/lib/hr-worker-training-courses.js'), /SELECT e\.id, co\.id AS course_id,/);
   const training = await read('../src/components/HrWorkerTraining.jsx');
   assert.match(training, /setLearningCourseId\(course\.course_id\)/);
   const workspace = await read('../src/components/HrTrainingCenterWorkspace.jsx');

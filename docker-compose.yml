@@ -1,3 +1,5 @@
+# 供應鏈釘版（優化清單 P2）：第三方 image 釘明確版本，不用 latest，
+# 避免上游無聲更新改行為；升級時改 tag 並在 PR 說明驗證方式。
 # Docker 專案名稱：容器、網路、資料卷都以 kolecion 為前綴（kolecion_postgres_data 等）。
 name: kolecion
 
@@ -174,7 +176,7 @@ services:
     mem_limit: 128m
     stop_grace_period: 10s
     logging: *default-logging
-    image: oznu/cloudflare-ddns:latest
+    image: oznu/cloudflare-ddns:latest # 上游只有 latest/arch tag，無版本 tag 可釘（2026-12-23 查 Docker Hub）
     environment:
       - API_KEY=${CLOUDFLARE_API_TOKEN}
       - ZONE=${CLOUDFLARE_ZONE:-kolecion.cc}
@@ -195,7 +197,7 @@ services:
     mem_limit: 512m
     stop_grace_period: 15s
     logging: *default-logging
-    image: coturn/coturn:latest
+    image: coturn/coturn:4.19.2
     profiles: ["turn"]
     ports:
       - "3478:3478/tcp"
@@ -232,7 +234,7 @@ services:
     mem_limit: 128m
     stop_grace_period: 10s
     logging: *default-logging
-    image: oznu/cloudflare-ddns:latest
+    image: oznu/cloudflare-ddns:latest # 上游只有 latest/arch tag，無版本 tag 可釘（2026-12-23 查 Docker Hub）
     profiles: ["turn"]
     environment:
       - API_KEY=${CLOUDFLARE_API_TOKEN}
@@ -255,7 +257,7 @@ services:
     mem_limit: 2g
     stop_grace_period: 15s
     logging: *default-logging
-    image: livekit/livekit-server:latest
+    image: livekit/livekit-server:v1.14.1
     profiles: ["sfu"]
     environment:
       # 整行要用引號包起來：冒號後面有空格，不加引號 YAML 會把它當成 map 而不是字串
@@ -283,7 +285,7 @@ services:
     mem_limit: 256m
     stop_grace_period: 10s
     logging: *default-logging
-    image: ${REGISTRY:-public.ecr.aws/docker/library}/nginx:alpine
+    image: ${REGISTRY:-public.ecr.aws/docker/library}/nginx:1.30-alpine
     ports:
       - "80:80"
     volumes:
@@ -301,7 +303,7 @@ services:
     mem_limit: 4g
     stop_grace_period: 10s
     logging: *default-logging
-    image: myoung34/github-actions-runner:latest
+    image: myoung34/github-actions-runner:latest # 上游未提供版本 tag，暫留 latest，更新前先看 release notes
     profiles: ["runner"]
     environment:
       - REPO_URL=https://github.com/ccae3214/kolecion
@@ -325,7 +327,7 @@ services:
     mem_limit: 128m
     stop_grace_period: 10s
     logging: *default-logging
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2
     profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
     environment:

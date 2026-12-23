@@ -41,7 +41,8 @@ const GRANDFATHER_SQL = `INSERT INTO hr_agency_certifications(taiwan_agency_id,p
   ON CONFLICT(taiwan_agency_id,philippines_agency_id) DO NOTHING`;
 
 export function ensureCertificationSchema(db) { return migrateOnce('agency-certification', () => migrateCertificationSchema(db)); }
-async function migrateCertificationSchema(db) {
+// 直接執行版：core 交易內呼叫時不走 migrateOnce 快取（rollback 後快取會誤認已完成）。
+export async function migrateCertificationSchema(db) {
   await db.query(TABLE_SQL);
   await db.query('CREATE INDEX IF NOT EXISTS hr_agency_certifications_philippines ON hr_agency_certifications(philippines_agency_id, status)');
   await db.query(GRANDFATHER_SQL);

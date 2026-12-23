@@ -41,6 +41,8 @@ services:
     mem_limit: 3g
     stop_grace_period: 30s
     logging: *default-logging
+    # 盲點9 rollback：標籤可由 deploy workflow 切換到 previous（上一版映像）。
+    image: kolecion-app:${APP_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -119,6 +121,7 @@ services:
     mem_limit: 512m
     stop_grace_period: 10s
     logging: *default-logging
+    image: kolecion-accounting-bot:${ACCOUNTING_BOT_IMAGE_TAG:-latest}
     build:
       context: ./accounting-bot
       dockerfile: Dockerfile

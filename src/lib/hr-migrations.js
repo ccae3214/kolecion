@@ -45,7 +45,7 @@ async function runDataFixOnce(key, run) {
 
 // 啟動時補齊資料表/欄位。
 export const MIGRATION_STEPS = [
-  ['core', () => ensureSchema()],
+  ['core', client => ensureSchema(client)],
   ['job-runs', () => ensureJobRunsSchema(pool)],
   ['identity', () => ensureHrIdentitySchema()],
   ['worker-photos', async () => {

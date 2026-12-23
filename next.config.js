@@ -3,6 +3,15 @@ const nextConfig = {
   reactStrictMode: true,
   // CI 只檢查 build 會不會壞，不需要 Docker 用的 standalone 打包（省約 15 秒）。
   ...(process.env.SKIP_STANDALONE ? {} : { output: 'standalone' }),
+  // hr-tc-quiz-review 以 createRequire 載 JSON 而被留待 runtime 載入，
+  // 明確要求 standalone 追蹤包入它與相依檔，避免正式站 MODULE_NOT_FOUND。
+  outputFileTracingIncludes: {
+    '/api/hr/learning': [
+      './src/lib/hr-tc-quiz-review.js',
+      './src/lib/hr-vocabulary.js',
+      './src/lib/mandarin-a1-cards.json',
+    ],
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },

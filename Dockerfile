@@ -66,6 +66,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-mail.js ./src/lib/hr-m
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/migrate-once.js ./src/lib/migrate-once.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-ticket.js ./src/lib/hr-call-ticket.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./src/lib/hr-call-signaling.js
+# hr-tc-quiz-review 用 createRequire 載 JSON，webpack 將它留待 runtime 外部載入，
+# standalone 追蹤不會包進映像（2026-12-23 正式站 MODULE_NOT_FOUND，學員讀不到學習內容），
+# 連同它 import 的 hr-vocabulary 與字卡 JSON 一起手動複製。
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-tc-quiz-review.js ./src/lib/hr-tc-quiz-review.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-vocabulary.js ./src/lib/hr-vocabulary.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/mandarin-a1-cards.json ./src/lib/mandarin-a1-cards.json
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/hr-notification-worker.mjs ./scripts/hr-notification-worker.mjs
 # 測試寄信：docker-compose exec app node scripts/send-test-email.mjs 收件信箱
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/send-test-email.mjs ./scripts/send-test-email.mjs

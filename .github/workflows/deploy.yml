@@ -32,6 +32,9 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: [self-hosted, Windows, X64]
@@ -115,9 +118,7 @@ jobs:
           $images = @(
             'public.ecr.aws/docker/library/node:20-alpine',
             'public.ecr.aws/docker/library/rust:1-alpine',
-            'public.ecr.aws/docker/library/python:3.12-slim',
-            'public.ecr.aws/docker/library/postgres:16-alpine',
-            'public.ecr.aws/docker/library/nginx:alpine'
+            'public.ecr.aws/docker/library/python:3.12-slim'
           )
           foreach ($img in $images) {
             $ok = $false
@@ -196,6 +197,29 @@ jobs:
           if ($ok) {
             docker compose ps
             Write-Host "Deploy healthy: homepage HTTP 200, /api/health HTTP 200 and database query OK."
+            # accounting-bot health: unhealthy bot must turn the workflow red.
+            $botOk = $false
+            for ($i = 1; $i -le 12; $i++) {
+              $botCid = (docker compose ps -q accounting-bot | Select-Object -First 1)
+              if ($botCid) {
+                $botHealth = (docker inspect --format '{{.State.Health.Status}}' $botCid).Trim()
+                if ($botHealth -eq 'healthy') { $botOk = $true; break }
+              }
+              Start-Sleep -Seconds 5
+            }
+            if (-not $botOk) { throw "Deploy app is healthy but accounting-bot did not become healthy. Check docker compose logs accounting-bot." }
+            # Public entry check: localhost healthy does not prove the public route works.
+            # Failure here turns the workflow red but does not roll back the app.
+            $publicOk = $false
+            for ($i = 1; $i -le 3; $i++) {
+              try {
+                $pub = Invoke-WebRequest -Uri https://kolecion.cc/api/health -UseBasicParsing -TimeoutSec 15
+                if ($pub.StatusCode -eq 200) { $publicOk = $true; break }
+              } catch { }
+              Start-Sleep -Seconds 5
+            }
+            if (-not $publicOk) { throw "Deploy app is healthy locally but https://kolecion.cc/api/health did not return 200. Check the public entry (DDNS/Tunnel/Cloudflare); app was NOT rolled back." }
+            Write-Host "accounting-bot healthy and public https://kolecion.cc/api/health returned 200."
             exit 0
           }
           $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

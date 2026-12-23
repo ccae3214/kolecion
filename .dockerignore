@@ -3,9 +3,27 @@ node_modules
 out
 dist
 database.sqlite
+# 盲點 14：.env 與備份絕不能進 build context（COPY . . 會包進映像）。
+# 根目錄與任何子目錄都要擋：只寫 .env/backups/ 只擋根目錄那一份，
+# 子目錄裡的 .env 或 backups/ 照樣被包進去。備份檔（*.dump）與本機
+# 資料庫檔散落在 backups/ 之外時同樣擋下。.env.example 是範本、要留。
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
+backups/
+**/backups/
+*.dump
+**/*.dump
+**/*.sqlite
+**/*.sqlite3
+# Windows/OneDrive 自己產生的檔案（部署檢查 allowlist 同步放行）
+desktop.ini
+**/desktop.ini
+Thumbs.db
+**/Thumbs.db
 private.pem
 public.pem
 Dockerfile
@@ -22,6 +40,5 @@ playwright-report/
 test-results/
 tests/
 playwright.config.mjs
-backups/
 .claude/
 rust/**/target

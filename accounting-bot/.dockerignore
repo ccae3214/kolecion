@@ -4,7 +4,23 @@ __pycache__
 tests
 test_*.py
 data
+# 盲點 14：同根目錄 .dockerignore，.env/備份/本機資料庫檔不進映像，
+# 根目錄與子目錄都擋（COPY . . 會把 context 全部包進去）。
 .env
 .env.*
+**/.env
+**/.env.*
+backups/
+**/backups/
+*.dump
+**/*.dump
+*.sqlite
+*.sqlite3
+**/*.sqlite
+**/*.sqlite3
+desktop.ini
+**/desktop.ini
+Thumbs.db
+**/Thumbs.db
 Dockerfile
 .dockerignore

@@ -313,8 +313,8 @@ export async function PATCH(request, { params }) {
           await syncManualCertificationRecord(runInTransaction, workerId,
             { certificationName: '', status: status === 'certified' ? 'obtained' : 'revoked', source: 'manual' });
         }
-        // 這位工作者尚未結案的案件同步更新，案件階段才會跟著前進。
-        await client.query(`UPDATE hr_cases SET ${column}=$2,updated_at=NOW() WHERE worker_id=$1 AND status<>'closed'`, [workerId, status]);
+        // 案件層唯讀投影（盲點 15）：進行中案件由 trigger
+        // （hr_sync_worker_health_to_cases）跟著工作者層走，不再手寫雙寫。
         await client.query(`INSERT INTO hr_case_activity(case_id,actor_email,action,detail)
           SELECT c.id,$2,$3,$4 FROM hr_cases c WHERE c.worker_id=$1 AND c.status<>'closed'`,
         [workerId, actor, kind === 'medical' ? '更新抵台體檢安排' : '更新訓練安排', status]);

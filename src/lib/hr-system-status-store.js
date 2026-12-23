@@ -6,6 +6,7 @@ import { ensureJobRunsSchema, KNOWN_JOBS } from './hr-job-runs-store.js';
 import { migrationRegistryStatus } from './hr-migration-watermark.js';
 import { retentionSummary } from './hr-retention-store.js';
 import { caseArrivedSql } from './hr-step-source.js';
+import { auditFailureSummary } from './hr-audit-failures.js';
 
 const rowsOf = result => result?.rows || [];
 const num = value => (value == null ? null : Number(value));
@@ -26,6 +27,13 @@ export const DRIFT_CHECKS = [
     JOIN hr_cases c ON c.worker_id=w.worker_id AND c.status<>'closed'
     WHERE (w.started_on IS NOT NULL OR w.completed_on IS NOT NULL OR w.note<>'' OR w.detail<>'')
       AND NOT EXISTS (SELECT 1 FROM hr_application_steps s WHERE s.case_id=c.id AND s.step_key=w.step_key)`],
+  // 體檢／訓練狀態投影漂移（盲點 15）：工作者層 trigger 投影到進行中案件，
+  // 不一致代表有人直接寫了案件層或 trigger 沒生效。原本只在啟動 log 出現。
+  ['health_projection_drift', `SELECT count(*)::int AS n FROM hr_cases c
+    JOIN hr_worker_health_training h ON h.worker_id=c.worker_id
+    WHERE c.status<>'closed'
+      AND (c.medical_status IS DISTINCT FROM h.medical_status
+        OR c.training_status IS DISTINCT FROM h.training_status)`],
   ['passed_without_case', `SELECT count(*)::int AS n FROM hr_job_order_candidates
     WHERE status='passed' AND case_id IS NULL`],
   ['order_filled_below_headcount', `SELECT count(*)::int AS n FROM hr_job_orders o WHERE o.status='filled'
@@ -187,11 +195,25 @@ async function driftSummary(db) {
   return results;
 }
 
+// 最近一次每日漂移檢查（hr-drift-check-store.js 寫入 hr_job_runs）：
+// 狀態頁除了即時計數，也要看得到「每日檢查有沒有在跑、上次結果」。
+async function driftLastCheck(db) {
+  const row = rowsOf(await db.query(`SELECT status,started_at,finished_at,detail,error_code
+    FROM hr_job_runs WHERE job_name='drift-check' ORDER BY id DESC LIMIT 1`))[0];
+  if (!row) return null;
+  let totalDrift = null;
+  try { totalDrift = num(JSON.parse(row.detail || '{}').totalDrift); } catch { /* 舊紀錄 detail 非 JSON */ }
+  return {
+    status: row.status, startedAt: row.started_at, finishedAt: row.finished_at,
+    totalDrift, errorCode: row.error_code || '',
+  };
+}
+
 const settle = async fn => { try { return await fn(); } catch { return null; } };
 
 export async function getSystemStatus({ db = pool, env = process.env } = {}) {
   await settle(() => ensureJobRunsSchema(db));
-  const [jobs, outbox, migrations, backup, ocr, drift, retention] = await Promise.all([
+  const [jobs, outbox, migrations, backup, ocr, drift, retention, auditFailures, lastDriftCheck] = await Promise.all([
     settle(() => jobSummaries(db)),
     settle(() => outboxSummary(db)),
     settle(() => migrationSummary(db)),
@@ -199,6 +221,11 @@ export async function getSystemStatus({ db = pool, env = process.env } = {}) {
     settle(() => ocrSummary(db)),
     driftSummary(db),
     settle(() => retentionSummary(db)),
+    settle(() => auditFailureSummary(db)),
+    settle(() => driftLastCheck(db)),
   ]);
-  return { generatedAt: new Date().toISOString(), jobs, outbox, migrations, backup, ocr, drift, retention };
+  return {
+    generatedAt: new Date().toISOString(), jobs, outbox, migrations, backup, ocr, drift, retention,
+    auditFailures, driftLastCheck: lastDriftCheck,
+  };
 }

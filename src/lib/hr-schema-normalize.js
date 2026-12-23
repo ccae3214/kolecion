@@ -113,10 +113,11 @@ async function ensureDocumentTypes(client, log) {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   for (const type of WORKER_DOCUMENT_TYPES) {
+    // seed 只補缺、不覆寫（盲點 15）：DO NOTHING，管理員在資料庫改過的
+    // 名稱／適用性／必備／排序不會在每次部署啟動時被程式預設值蓋回去。
+    // 程式新增文件類型仍會補進來；既有類型的預設值調整要人工改資料庫。
     await client.query(`INSERT INTO hr_document_types(key,name,applicability,required,sort_order) VALUES($1,$2,$3,$4,$5)
-      ON CONFLICT (key) DO UPDATE SET name=EXCLUDED.name,applicability=EXCLUDED.applicability,required=EXCLUDED.required,sort_order=EXCLUDED.sort_order,updated_at=NOW()
-      WHERE (hr_document_types.name,hr_document_types.applicability,hr_document_types.required,hr_document_types.sort_order)
-        IS DISTINCT FROM (EXCLUDED.name,EXCLUDED.applicability,EXCLUDED.required,EXCLUDED.sort_order)`,
+      ON CONFLICT (key) DO NOTHING`,
     [type.key, type.name, type.applicability, type.required, type.sortOrder]);
   }
   await client.query('ALTER TABLE hr_worker_documents ADD COLUMN IF NOT EXISTS type_key TEXT REFERENCES hr_document_types(key) ON UPDATE CASCADE');

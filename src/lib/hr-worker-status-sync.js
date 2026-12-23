@@ -84,11 +84,13 @@ export const STEPS_TRIGGER_SQL = [
 ];
 
 // 投影收斂（水位內只跑一次）：進行中案件投影與工作者層不一致的，以工作者層修齊。
+// 注意：UPDATE 目標表別名 s 不能出現在 FROM 的 JOIN ON 裡（PG 42P01
+// invalid reference to FROM-clause entry for table "s"），s 的條件要放 WHERE。
 export const RECONCILE_PROJECTION_SQL = `UPDATE hr_application_steps s SET
     started_on=w.started_on,completed_on=w.completed_on,note=w.note,detail=w.detail,
     updated_by=w.updated_by,source=w.source,corrected_at=w.corrected_at,updated_at=NOW()
-  FROM hr_cases c JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=s.step_key
-  WHERE c.id=s.case_id AND c.status<>'closed'
+  FROM hr_cases c JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id
+  WHERE c.id=s.case_id AND w.step_key=s.step_key AND c.status<>'closed'
     AND (s.started_on,s.completed_on,s.note,s.detail) IS DISTINCT FROM (w.started_on,w.completed_on,w.note,w.detail)`;
 
 // 尚未結案、但和工作者層級不一致的案件（只回報）。

@@ -8,8 +8,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(join(root, path), 'utf8');
 
 test('learningLagging 查詢用 hr_tc_unit_progress 實際欄位 completed_at', () => {
-  const route = read('src/app/api/hr/route.js');
-  assert.match(route, /MAX\(completed_at\) AS at FROM hr_tc_unit_progress/);
+  const route = read('src/lib/hr-learning-activity.js');
+  assert.match(route, /MAX\(p\.completed_at\) AS at FROM hr_tc_unit_progress/);
   assert.doesNotMatch(route, /MAX\(updated_at\) AS at FROM hr_tc_unit_progress/);
   const schema = read('src/lib/hr-training-center.js');
   const table = schema.slice(schema.indexOf('CREATE TABLE IF NOT EXISTS hr_tc_unit_progress'));

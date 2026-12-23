@@ -27,5 +27,7 @@ test('no database password or connection-string default is committed', async () 
 
 test('server.js refuses to start without DATABASE_URL', async () => {
   const server = await read('server.js');
-  assert.match(server, /if \(!process\.env\.DATABASE_URL\)[\s\S]*process\.exit\(1\)/);
+  // 盲點 16 後改走 hr-config.validateConfig（DATABASE_URL 缺失仍一律拒啟，
+  // 行為由 tests/hr-config.test.mjs 覆蓋）；server.js 檢查 errors 後 exit(1)。
+  assert.match(server, /validateConfig\(\)[\s\S]*configErrors\.length > 0[\s\S]*process\.exit\(1\)/);
 });

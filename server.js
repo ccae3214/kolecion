@@ -2,12 +2,19 @@ import { createServer } from "node:http";
 import next from "next";
 import { attachCallSignaling } from "./src/lib/hr-call-signaling.js";
 import { callSecret } from "./src/lib/hr-call-ticket.js";
+import { configSummaryLines, validateConfig } from "./src/lib/hr-config.js";
 
 const dev = process.env.NODE_ENV !== "production";
 
-// Fail fast: there is no default database connection string (see src/lib/db.js).
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is not set. Refusing to start without a database connection string (see .env.example).");
+// 啟動設定摘要與檢查（盲點 16）：先印摘要（不含密鑰值），關鍵設定缺失拒絕啟動，
+// 不要讓功能靜默停用、等使用者回報才發現。緊急時 HR_CONFIG_STRICT=off 可降級為警告
+// （DATABASE_URL 缺失除外，維持既有拒啟行為）。
+for (const line of configSummaryLines()) console.log(line);
+const { errors: configErrors, warnings: configWarnings } = validateConfig();
+for (const warning of configWarnings) console.warn(`[config] 警告：${warning}`);
+if (configErrors.length > 0) {
+  for (const error of configErrors) console.error(`[config] 錯誤：${error}`);
+  console.error("[config] 關鍵設定缺失，拒絕啟動。補齊 .env 後重啟；緊急狀況可設 HR_CONFIG_STRICT=off 降級為警告先啟動。");
   process.exit(1);
 }
 const hostname = "0.0.0.0";

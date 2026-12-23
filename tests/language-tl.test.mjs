@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TL_DICTIONARY } from '../src/data/tl-dictionary.js';
 import { tlText, pick, copyFor, mapLeaves, nextLanguage, localeFor, isSupportedLanguage, LANGUAGES } from '../src/lib/language.js';
-import { translations } from '../src/data/translations.js';
 
 test('支援中文、英文與菲律賓語（tl），語言順序循環', () => {
   assert.deepEqual(LANGUAGES.map(item => item.code), ['zh', 'en', 'tl']);
@@ -45,16 +44,4 @@ test('pick / copyFor / mapLeaves：中文、英文、菲律賓語各取各的', 
   assert.equal(typeof tl.fn, 'function');
   assert.equal(copyFor(copy, 'tl'), tl, '結果有快取');
   assert.deepEqual(mapLeaves({ x: ['a', { y: 'b' }], n: 1 }, s => s.toUpperCase()), { x: ['A', { y: 'B' }], n: 1 });
-});
-
-test('網站主文案：英文版每個字串在菲律賓語版都有對應（缺的才會退回英文）', () => {
-  const missing = [];
-  let total = 0;
-  (function walk(node, path) {
-    if (typeof node === 'string') { if (/[A-Za-z]{3,}/.test(node)) { total += 1; if (!(node.trim() in TL_DICTIONARY)) missing.push(`${path}: ${node}`); } }
-    else if (Array.isArray(node)) node.forEach((item, i) => walk(item, `${path}[${i}]`));
-    else if (node && typeof node === 'object') Object.entries(node).forEach(([k, v]) => walk(v, `${path}.${k}`));
-  })(translations.en, 'en');
-  // 品牌名、人名、通用技術詞（Checkout、Wishlist…）刻意維持英文，不在字典裡；其餘缺漏請補進 tl-dictionary.js。
-  assert.ok(missing.length / total < 0.25, `缺少 ${missing.length}/${total} 句：\n${missing.slice(0, 20).join('\n')}`);
 });

@@ -16,9 +16,8 @@
     "build:mandarin-cards": "node scripts/build-mandarin-a1-cards.mjs",
     "test:e2e": "playwright test",
     "notifications:once": "node scripts/hr-notification-worker.mjs --once",
-    "docker:build": "docker-compose build",
-    "docker:up": "docker-compose up -d",
-    "docker:verify": "powershell -ExecutionPolicy Bypass -File ./scripts/deploy-verify.ps1",
+    "docker:build": "docker compose build",
+    "docker:up": "docker compose up -d",
     "test:crap": "node scripts/crap-report.mjs"
   },
   "dependencies": {

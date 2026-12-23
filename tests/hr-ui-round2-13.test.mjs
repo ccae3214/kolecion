@@ -4,20 +4,20 @@ import test from 'node:test';
 import { resolveTcTab, tcGroupForTab, tcNavGroups } from '../src/lib/hr-training-center-nav.js';
 
 // 第一性原則第二輪第 13 項：訓練中心 9→5 重排。
-// 成員端主導航：今天／學員／聊天／班別／老師＋更多（操作紀錄），順序按頻率，手機底部列就是這個順序。
+// 成員端主導航：今天／學員／聊天／班別／老師／操作紀錄，順序按頻率，手機底部列就是這個順序。
 // 內容分頁 id 保留舊值當次層；舊跳轉經 resolveTcTab 對應到新分組次層。
 
 const MEMBER_EXTRA = ['arrangement', 'chat'];
 
-test('成員端導航 5 組＋更多，順序按頻率（今天、學員、聊天在前）', () => {
+test('成員端導航 6 組，順序按頻率（今天、學員、聊天在前）', () => {
   const groups = tcNavGroups(MEMBER_EXTRA);
-  assert.deepEqual(groups.map(group => group.id), ['today', 'learners', 'chat', 'classGroups', 'teachers', 'more']);
-  assert.deepEqual(groups.map(group => group.label), ['今天', '學員', '聊天', '班別', '老師', '更多']);
-  // 次層組成與預設（subs[0]）：學員＝學員報名＋訓練安排、班別＝開班與日期＋證照批次＋課程、更多＝操作紀錄
+  assert.deepEqual(groups.map(group => group.id), ['today', 'learners', 'chat', 'classGroups', 'teachers', 'audit']);
+  assert.deepEqual(groups.map(group => group.label), ['今天', '學員', '聊天', '班別', '老師', '操作紀錄']);
+  // 次層組成與預設（subs[0]）：學員＝學員報名＋訓練安排、班別＝開班與日期＋證照批次＋課程、操作紀錄直達
   const subsOf = id => groups.find(group => group.id === id).subs.map(sub => sub.id);
   assert.deepEqual(subsOf('learners'), ['students', 'arrangement']);
   assert.deepEqual(subsOf('classGroups'), ['classes', 'batches', 'courses']);
-  assert.deepEqual(subsOf('more'), ['audit']);
+  assert.deepEqual(subsOf('audit'), ['audit']);
   assert.deepEqual(subsOf('teachers'), ['teachers']);
   // 三語標籤齊全
   for (const group of groups) assert.ok(group.label && group.labelEn && group.labelTl, group.id);
@@ -25,7 +25,7 @@ test('成員端導航 5 組＋更多，順序按頻率（今天、學員、聊�
 
 test('管理員代入（無 extraTabs）同步套用：少聊天組、學員只剩學員報名，其餘一致', () => {
   const groups = tcNavGroups([]);
-  assert.deepEqual(groups.map(group => group.id), ['today', 'learners', 'classGroups', 'teachers', 'more']);
+  assert.deepEqual(groups.map(group => group.id), ['today', 'learners', 'classGroups', 'teachers', 'audit']);
   assert.deepEqual(groups.find(group => group.id === 'learners').subs.map(sub => sub.id), ['students']);
 });
 
@@ -35,7 +35,7 @@ test('舊 tab 值映射：舊 id 直達次層、overview／progress 到今天、
     students: 'students', arrangement: 'arrangement', chat: 'chat',
     classes: 'classes', batches: 'batches', courses: 'courses',
     teachers: 'teachers', audit: 'audit',
-    learners: 'students', classGroups: 'classes', more: 'more',
+    learners: 'students', classGroups: 'classes', more: 'audit',
   };
   for (const [input, output] of Object.entries(expected)) assert.equal(resolveTcTab(input, MEMBER_EXTRA), output, input);
   // 看不到的次層（管理員代入傳入 chat／arrangement）與認不得的值回傳 null，維持現況不跳
@@ -45,9 +45,9 @@ test('舊 tab 值映射：舊 id 直達次層、overview／progress 到今天、
   assert.equal(resolveTcTab(undefined, MEMBER_EXTRA), null);
 });
 
-test('內容分頁歸屬分組（主導航 active 判定）：操作紀錄亮「更多」、次層亮所屬組', () => {
-  assert.equal(tcGroupForTab('audit', MEMBER_EXTRA), 'more');
-  assert.equal(tcGroupForTab('more', MEMBER_EXTRA), 'more');
+test('內容分頁歸屬分組（主導航 active 判定）：操作紀錄亮自己、舊 more 映射操作紀錄、次層亮所屬組', () => {
+  assert.equal(tcGroupForTab('audit', MEMBER_EXTRA), 'audit');
+  assert.equal(tcGroupForTab('more', MEMBER_EXTRA), 'audit');
   assert.equal(tcGroupForTab('arrangement', MEMBER_EXTRA), 'learners');
   assert.equal(tcGroupForTab('students', MEMBER_EXTRA), 'learners');
   assert.equal(tcGroupForTab('courses', MEMBER_EXTRA), 'classGroups');
@@ -56,14 +56,14 @@ test('內容分頁歸屬分組（主導航 active 判定）：操作紀錄亮「
   assert.equal(tcGroupForTab('nope', MEMBER_EXTRA), null);
 });
 
-test('工作區元件：主導航與管理員按鈕列共用分組、次層切換列、更多清單頁、舊渲染分支保留', async () => {
+test('工作區元件：主導航與管理員按鈕列共用分組、次層切換列、無更多清單頁、舊渲染分支保留', async () => {
   const source = (await readFile(new URL('../src/components/HrTrainingCenterWorkspace.jsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
   assert.ok(source.includes("import { resolveTcTab, tcGroupForTab, tcNavGroups } from '@/lib/hr-training-center-nav';"));
   assert.ok(source.includes('const navGroups = tcNavGroups(extraTabIds);'));
   assert.equal(source.split('navGroups.map(group =>').length - 1, 2, '成員底部列與管理員按鈕列各一份分組渲染');
   assert.ok(source.includes("data-tour={`tc-sub-${sub.id}`}"), '次層按鈕有自己的 data-tour');
-  assert.ok(source.includes("{tab === 'more' &&"), '更多清單頁存在');
-  assert.ok(source.includes("onClick={() => setTab('audit')}"), '更多頁點操作紀錄進紀錄內容');
+  assert.ok(!source.includes("{tab === 'more' &&"), '更多清單頁已刪，操作紀錄直達');
+  assert.ok(source.includes('paymentInstructionsModal'), '繳費方式設定入口保留在操作紀錄頁');
   // 內容渲染分支 id 全保留（功能邏輯不動）
   for (const id of ['today', 'teachers', 'courses', 'classes', 'batches', 'students', 'audit']) {
     assert.ok(source.includes(`{tab === '${id}'`), `渲染分支保留：${id}`);
@@ -77,7 +77,7 @@ test('工作區元件：主導航與管理員按鈕列共用分組、次層切�
 
 test('導覽 tour 指向新分組，不再指向已收進次層的舊分頁', async () => {
   const onboarding = await readFile(new URL('../src/lib/hr-onboarding.js', import.meta.url), 'utf8');
-  for (const id of ['today', 'learners', 'chat', 'classGroups', 'teachers', 'more']) {
+  for (const id of ['today', 'learners', 'chat', 'classGroups', 'teachers', 'audit']) {
     assert.ok(onboarding.includes(`tc-tab-${id}`), `tour 步驟：${id}`);
   }
   for (const id of ['courses', 'classes', 'batches', 'overview']) {

@@ -7,6 +7,7 @@ import { migrationRegistryStatus } from './hr-migration-watermark.js';
 import { retentionSummary } from './hr-retention-store.js';
 import { caseArrivedSql } from './hr-step-source.js';
 import { auditFailureSummary } from './hr-audit-failures.js';
+import { logError } from './hr-error.js';
 
 const rowsOf = result => result?.rows || [];
 const num = value => (value == null ? null : Number(value));
@@ -209,23 +210,32 @@ async function driftLastCheck(db) {
   };
 }
 
-const settle = async fn => { try { return await fn(); } catch { return null; } };
+// 區塊查詢失敗回 null 讓整頁不倒，但要 log 並把區塊名收集進 errors，
+// 狀態頁才能區分「無資料」與「查詢爆掉」，不再靜默。
+const settle = async (section, fn, errors) => {
+  try { return await fn(); } catch (error) {
+    logError('hr_system_status_section_failed', error, { section });
+    errors.push(section);
+    return null;
+  }
+};
 
 export async function getSystemStatus({ db = pool, env = process.env } = {}) {
-  await settle(() => ensureJobRunsSchema(db));
+  const errors = [];
+  await settle('ensureJobRunsSchema', () => ensureJobRunsSchema(db), errors);
   const [jobs, outbox, migrations, backup, ocr, drift, retention, auditFailures, lastDriftCheck] = await Promise.all([
-    settle(() => jobSummaries(db)),
-    settle(() => outboxSummary(db)),
-    settle(() => migrationSummary(db)),
-    settle(() => backupSummary(db, { env })),
-    settle(() => ocrSummary(db)),
+    settle('jobs', () => jobSummaries(db), errors),
+    settle('outbox', () => outboxSummary(db), errors),
+    settle('migrations', () => migrationSummary(db), errors),
+    settle('backup', () => backupSummary(db, { env }), errors),
+    settle('ocr', () => ocrSummary(db), errors),
     driftSummary(db),
-    settle(() => retentionSummary(db)),
-    settle(() => auditFailureSummary(db)),
-    settle(() => driftLastCheck(db)),
+    settle('retention', () => retentionSummary(db), errors),
+    settle('auditFailures', () => auditFailureSummary(db), errors),
+    settle('driftLastCheck', () => driftLastCheck(db), errors),
   ]);
   return {
     generatedAt: new Date().toISOString(), jobs, outbox, migrations, backup, ocr, drift, retention,
-    auditFailures, driftLastCheck: lastDriftCheck,
+    auditFailures, driftLastCheck: lastDriftCheck, errors,
   };
 }

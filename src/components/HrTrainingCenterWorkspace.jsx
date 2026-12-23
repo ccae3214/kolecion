@@ -11,7 +11,7 @@ import HrDegradedBanner from '@/components/HrDegradedBanner';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, Ellipsis, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress, completionExceptions, strugglingStudents } from '@/lib/hr-tc-student-progress';
 import { buildTodayTodos, nudgeEffect, classCertifiedProgress } from '@/lib/hr-tc-followup';
@@ -35,7 +35,7 @@ import { deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-c
 // 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
 // 順序按使用頻率，手機底部列就是這個順序（6 項平分，不再有高頻項被擠進更多）。
 // 分組與舊分頁值映射在 hr-training-center-nav；tab state 存的是內容分頁（次層）id，舊 id 全部保留。
-const GROUP_ICONS = { today: ClipboardCheck, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, more: Ellipsis };
+const GROUP_ICONS = { today: ClipboardCheck, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, audit: ScrollText };
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
 // 課程費用顯示：全站統一金額格式（₱35,000／NT$35,000）；沒填費用顯示「—」。
@@ -185,11 +185,10 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     const resolved = resolveTcTab(id, extraTabIds);
     if (!resolved) return;
     const groupId = tcGroupForTab(resolved, extraTabIds);
-    // 「更多」不記次層：點更多永遠先看到清單頁，不直接跳進操作紀錄。
-    if (groupId && groupId !== 'more') setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
+    if (groupId) setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
     setTabState(resolved);
   };
-  // 點主導航分組：回到該組上次的次層，沒去過就落預設次層（「更多」落更多清單頁）。
+  // 點主導航分組：回到該組上次的次層，沒去過就落預設次層。
   const openGroup = group => setTab(lastSubByGroup[group.id] || group.id);
   const activeGroupId = tcGroupForTab(tab, extraTabIds);
   const activeGroup = navGroups.find(group => group.id === activeGroupId) || null;
@@ -241,7 +240,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       const resolved = event.detail?.tab ? resolveTcTab(event.detail.tab, ids) : null;
       if (!resolved) return;
       const groupId = tcGroupForTab(resolved, ids);
-      if (groupId && groupId !== 'more') setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
+      if (groupId) setLastSubByGroup(current => ({ ...current, [groupId]: resolved }));
       setTabState(resolved);
     };
     window.addEventListener('hr:open-training-center-tab', openReminderTarget);
@@ -933,15 +932,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       {activeGroup.subs.map(sub => <button key={sub.id} type="button" role="tab" data-tour={`tc-sub-${sub.id}`} aria-selected={tab === sub.id} className={tab === sub.id ? styles.viewTabActive : styles.viewTab} onClick={() => setTab(sub.id)}><span>{sub.label}</span></button>)}
     </div>}
 
-    {/* 「更多」清單頁：操作紀錄收在這裡（比照其他角色的更多頁），點進去才是紀錄內容。 */}
-    {tab === 'more' && <section className={styles.panel}>
-      <div className={styles.panelHeader}><div><h2>更多</h2></div></div>
-      <div style={{ display: 'grid', gap: 8, padding: '0 20px 20px' }}>
-        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={() => setTab('audit')}><ScrollText size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>操作紀錄</span><ChevronRight size={18} aria-hidden="true" /></button>
-        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={paymentInstructionsModal}><Wallet size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>{pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad')}{center.payment_instructions ? '' : pickLang(lang, '（尚未設定，催繳通知只會請學員聯絡中心）', ' (not set yet — reminders only ask students to contact the center)', ' (hindi pa naka-set — sasabihin lang ng paalala na makipag-ugnayan sa sentro)')}</span><ChevronRight size={18} aria-hidden="true" /></button>
-      </div>
-    </section>}
-
     {/* 「今天」上半部：落後學員、快到期的班與老師證照到期；學習與成績明細在下方同分頁的第二段。 */}
     {tab === 'today' && (() => {
       const phases = classes.map(item => classPhase(item)[0]);
@@ -1522,7 +1512,12 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
 
     {extraTabs.map(item => item.keepMounted ? <div key={item.id} hidden={tab !== item.id}>{item.render()}</div> : tab === item.id ? <div key={item.id}>{item.render()}</div> : null)}
 
-    {tab === 'audit' && <HrTrainingCenterAuditLog key={center.id} centerId={center.id} centerName={center.display_name} />}
+    {tab === 'audit' && <>
+      <section className={styles.panel}><div style={{ display: 'grid', gap: 8, padding: '16px 20px' }}>
+        <button type="button" className={styles.secondaryButton} style={{ justifyContent: 'flex-start', height: 'auto', minHeight: 52, padding: '12px 16px' }} onClick={paymentInstructionsModal}><Wallet size={18} aria-hidden="true" /><span style={{ flex: 1, textAlign: 'left' }}>{pickLang(lang, '繳費方式設定', 'Tuition payment instructions', 'Setting ng paraan ng pagbabayad')}{center.payment_instructions ? '' : pickLang(lang, '（尚未設定，催繳通知只會請學員聯絡中心）', ' (not set yet — reminders only ask students to contact the center)', ' (hindi pa naka-set — sasabihin lang ng paalala na makipag-ugnayan sa sentro)')}</span><ChevronRight size={18} aria-hidden="true" /></button>
+      </div></section>
+      <HrTrainingCenterAuditLog key={center.id} centerId={center.id} centerName={center.display_name} />
+    </>}
 
     {modal && <FormModal key={modal.title} title={modal.title} hint={modal.hint} fields={modal.fields} initial={modal.initial} onSubmit={modal.submit} close={() => setModal(null)} saving={saving} />}
   </div>;

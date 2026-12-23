@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  BACKFILL_HEALTH_SQL, BACKFILL_STEPS_SQL, DRIFT_SQL, HEALTH_TRIGGER_SQL, STEPS_TRIGGER_SQL, syncWorkerStatusSchema,
+  BACKFILL_HEALTH_SQL, BACKFILL_STEPS_SQL, DRIFT_SQL, HEALTH_TRIGGER_SQL, RECONCILE_PROJECTION_SQL, STEPS_TRIGGER_SQL, syncWorkerStatusSchema,
 } from '../src/lib/hr-worker-status-sync.js';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
@@ -31,6 +31,14 @@ test('trigger 只同步到尚未結案、而且值不同的案件（已結案保
   assert.match(steps, /AFTER INSERT OR UPDATE ON hr_worker_progress_steps/);
   // 方向只有「工作者 → 案件」，案件表上沒有反向 trigger，不會互相觸發
   assert.doesNotMatch(health + steps, /ON hr_cases|ON hr_application_steps/);
+});
+
+test('投影收斂 SQL：UPDATE 目標別名 s 不得出現在 FROM 的 JOIN ON（PG 42P01）', () => {
+  // 正式站實爆：JOIN ... ON w.step_key=s.step_key → invalid reference to
+  // FROM-clause entry for table "s"，migration 連敗 5 次、health 不健康。
+  const joinOn = RECONCILE_PROJECTION_SQL.match(/JOIN[^]*?WHERE/)?.[0] || '';
+  assert.doesNotMatch(joinOn, /\bs\./);
+  assert.match(RECONCILE_PROJECTION_SQL, /WHERE c\.id=s\.case_id AND w\.step_key=s\.step_key/);
 });
 
 test('一致性檢查只讀不改', () => {

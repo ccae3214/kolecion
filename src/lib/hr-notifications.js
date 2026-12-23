@@ -44,6 +44,9 @@ async function initializeNotificationSchema(pool) {
   await db.query('ALTER TABLE hr_notification_outbox ADD COLUMN IF NOT EXISTS recipient_email TEXT');
   // 系統狀態頁依 status 計數（failed 不在 due partial index 裡）。
   await db.query('CREATE INDEX IF NOT EXISTS hr_notification_outbox_status ON hr_notification_outbox(status, updated_at DESC)');
+  // 積壓指標（PR3）：分通道待送數＋最老 created_at，只索引待送列。
+  await db.query(`CREATE INDEX IF NOT EXISTS hr_notification_outbox_backlog ON hr_notification_outbox(channel, created_at)
+    WHERE status IN ('pending','retry')`);
   await db.query(`UPDATE hr_notification_outbox SET status='cancelled',last_error_code='channel_removed',updated_at=NOW()
     WHERE channel='line' AND status IN ('pending','retry','processing')`);
   await db.query('COMMIT');

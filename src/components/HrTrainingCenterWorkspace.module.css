@@ -27,3 +27,9 @@
 .option .missingDocs{margin-left:0;color:#9a6a12;font-size:11px;white-space:normal}
 .missingList{display:grid;gap:6px;margin:0;padding:0 20px 16px;list-style:none}
 .missingList li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:8px 10px;border:1px solid #f1deb0;border-radius:8px;background:#fffaf0;font-size:12.5px;color:#6b4a0c}
+
+/* 操作結果浮動通知：固定畫面下方置中，捲到哪都看得到（催簽/催繳等所有操作訊息共用）。 */
+.tcToast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1200; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 12px 14px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.28); font-size: 14px; line-height: 1.5; }
+.tcToastSuccess { background: #14532d; color: #f0fdf4; }
+.tcToastError { background: #7f1d1d; color: #fef2f2; }
+.tcToast button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }

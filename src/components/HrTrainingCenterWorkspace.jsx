@@ -222,7 +222,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const [attendanceReload, setAttendanceReload] = useState(0);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const learningRef = useRef(null);
-  const messageRef = useRef(null);
 
   const load = useCallback(async id => {
     try {
@@ -249,8 +248,13 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     return () => window.removeEventListener('hr:open-training-center-tab', openReminderTarget);
   }, [extraTabIdsKey]);
   useEffect(() => { if (learningCourseId) learningRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [learningCourseId]);
-  // 操作結果訊息在頁面最上方，學員名單在下方點催簽/催繳時看不到，會以為沒反應：訊息出現時捲到訊息處。
-  useEffect(() => { if (message) messageRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }, [message]);
+  // 操作結果改浮動 toast 固定在畫面下方（見 render 的 tcToast）：以前訊息在頁面最上方，
+  // 在下方學員名單點催簽/催繳完全看不到；自動捲動又會把人捲離操作位置。成功訊息 6 秒自動消失，錯誤留著手動關。
+  useEffect(() => {
+    if (!message || message.type === 'error') return undefined;
+    const timer = setTimeout(() => setMessage(null), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
   // 點名面板開啟或換日期：讀該日既有紀錄；沒有紀錄的學員預設出席（全到），老師只改缺席／遲到／請假者。
   useEffect(() => {
     if (!attendanceClassId || !attendanceDate) return undefined;
@@ -318,7 +322,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   }
 
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
-  if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
+  if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <div className={`${tc.tcToast} ${message.type === 'error' ? tc.tcToastError : tc.tcToastSuccess}`} role="status"><span>{message.text}</span><button type="button" aria-label="關閉通知" onClick={() => setMessage(null)}><X size={16} aria-hidden="true" /></button></div>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
   const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], attendanceToday = [], attendancePending = [], deadlineChains = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
@@ -917,7 +921,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         <div><h2>{self ? center.display_name : '訓練中心工作區'}</h2><p>管理訓練中心老師持有的證照、證照課程、依證照開班的訓練／考證／取證日期，以及班別的證照批次。</p></div>
         {!self && <label className={styles.filterField}>訓練中心<select className={styles.inlineSelect} value={centerId} onChange={event => { setData(null); setLearningCourseId(null); void load(event.target.value); }}>{data.centers.map(item => <option key={item.id} value={item.id}>{item.display_name}{item.active ? '' : '（停用）'}</option>)}</select></label>}
       </div>
-      {message && <p ref={messageRef} className={`${styles.message} ${message.type === 'error' ? styles.messageError : styles.messageSuccess}`} role="status">{message.text}</p>}
+      {message && <div className={`${tc.tcToast} ${message.type === 'error' ? tc.tcToastError : tc.tcToastSuccess}`} role="status"><span>{message.text}</span><button type="button" aria-label="關閉通知" onClick={() => setMessage(null)}><X size={16} aria-hidden="true" /></button></div>}
       <HrDegradedBanner degraded={data.degraded} />
       {!self && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 4px 4px' }}>
         {navGroups.map(group => <button key={group.id} data-tour={`tc-tab-${group.id}`} className={activeGroupId === group.id ? styles.primaryButton : styles.secondaryButton} onClick={() => openGroup(group)}>{pickLang(lang, group.label, group.labelEn, group.labelTl)}</button>)}

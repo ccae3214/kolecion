@@ -39,7 +39,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { newCaseNumber } from '@/lib/hr-case-number';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { hrReadScope } from '@/lib/hr-read-scope';
-import { ensureCaseFeeSchema, ensureDefaultCaseFeesForCase, listMyCaseFees } from '@/lib/hr-case-fees-store';
+import { ensureCaseFeeSchema, ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
 import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';
@@ -532,8 +532,6 @@ export async function GET(request) {
     // 同意書待簽、學習落後。雇主同樣拿自己應付費用＋付過清單（含訂金）。
     // 每一塊獨立 try：單一資料表未建不擋整個首頁。
     let workerInterviews = [];
-    let myFees = [];
-    let myPayments = [];
     let consentPending = false;
     let learningLagging = false;
     if (principal.role === 'worker' && principal.worker_id) {
@@ -587,14 +585,8 @@ export async function GET(request) {
         }
       }
     }
-    if (principal.role === 'worker' || principal.role === 'employer') {
-      try {
-        await ensureCaseFeeSchema(pool);
-        const mine = await listMyCaseFees(pool, principal);
-        if (mine.status === 200) { myFees = mine.body.fees; myPayments = mine.body.payments; }
-      } catch (error) { logError('hr_my_fees_load_failed', error); degraded.mark('myFees', error); }
-    }
-    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
+    // 費用只給系統管理員看：主 payload 不再下費用資料給工作者／雇主。
+    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
   } catch (error) {
     // 依 error code 分類訊息（盲點 7）：不再任何失敗都猜「PostgreSQL 未啟動」。
     logError('hr_management_read_failed', error);

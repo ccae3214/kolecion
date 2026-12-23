@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor } from '@/lib/language';
 import {
-  CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, COURSE_OPTIONS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, GENDERS, isSignatureImage, sameName, taipeiToday,
+  CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, COURSE_OPTIONS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, GENDERS, isSignatureImage, normalizeSignatureImage, sameName, taipeiToday,
 } from '@/lib/hr-student-consent';
 import { downloadConsentPdf } from '@/lib/hr-student-consent-pdf-client';
 import styles from './HrStudentConsent.module.css';
@@ -139,7 +139,7 @@ export function ConsentDocument({ record, t }) {
       <h4>6. Signature 簽署</h4>
       <p>{bi(CONSENT_TEXT.signature)}</p>
       <div className={styles.signedBlock}>
-        <div><small>{t.signedAs}</small><strong>{record.signature_name}</strong>{isSignatureImage(record.signature_image) && <img src={record.signature_image} alt={record.signature_name} className={styles.signatureImage} />}</div>
+        <div><small>{t.signedAs}</small><strong>{record.signature_name}</strong>{normalizeSignatureImage(record.signature_image) && <img src={normalizeSignatureImage(record.signature_image)} alt={record.signature_name} className={styles.signatureImage} onError={event => { event.currentTarget.style.display = 'none'; }} />}</div>
         <div><small>{t.signedDate}</small><strong>{formatDate(record.signed_at)}</strong></div>
       </div>
     </div>

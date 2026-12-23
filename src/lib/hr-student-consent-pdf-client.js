@@ -1,7 +1,7 @@
 // 已簽署同意書的 PDF 副本（第四輪第 5 項，瀏覽器端產生）：工作者下載自己簽過的同意書留存。
 // 沿用履歷 PDF 作法（canvas 繪製 → JPEG → 手刻 PDF 物件，見 hr-resume-pdf-client），A4 直式多頁。
 // 內容是簽署時存下的資料＋表單中英對照內文＋手寫簽名圖，與畫面 ConsentDocument 同一份來源。
-import { CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, isSignatureImage } from './hr-student-consent.js';
+import { CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, isSignatureImage, normalizeSignatureImage } from './hr-student-consent.js';
 
 const safeFilePart = value => String(value || '').trim().replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60) || 'consent';
 
@@ -109,10 +109,11 @@ export async function downloadConsentPdf(record) {
     else drawLines(item.text, font(400, 12), ink, 18, 8);
   }
   // 手寫簽名圖接在簽名欄之後。
-  if (isSignatureImage(record?.signature_image)) {
+  const signatureSrc = normalizeSignatureImage(record?.signature_image);
+  if (signatureSrc) {
     try {
       const image = new Image();
-      image.src = record.signature_image;
+      image.src = signatureSrc;
       await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
       const width = Math.min(320, image.width || 320);
       const height = Math.min(140, width * ((image.height || 140) / (image.width || 320)));

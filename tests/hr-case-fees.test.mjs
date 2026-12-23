@@ -207,10 +207,10 @@ test('費用資料只出現在費用專用檔案；付款人只讀自己應付�
   // 錄用／手動建案時可自動建立預設費用（伺服器內部，第四輪第 11 項手動建案共用副作用），但 route.js 不可讀取/回傳費用資料。
   const hrRoute = readFileSync(join(SRC, 'app/api/hr/route.js'), 'utf8');
   assert.match(hrRoute, /ensureDefaultCaseFeesForCase\(client, caseId, actor\)/);
-  assert.match(hrRoute, /listMyCaseFees\(pool, principal\)/);
+  assert.doesNotMatch(hrRoute, /listMyCaseFees|myFees|myPayments/, '主 payload 不可下費用給非管理員');
   assert.doesNotMatch(hrRoute, /listCaseFees|createCaseFees|voidCaseFee|hr_case_fees/);
   const store = readFileSync(join(SRC, 'lib/hr-case-fees-store.js'), 'utf8');
-  assert.match(store, /f\.payer=\$2/, '付款人查詢必須以 payer=角色過濾');
+  assert.match(store, /if \(!isAdminPrincipal\(principal\)\) return fail\(403, 'forbidden'\);\n  const role/, 'mine 非管理員先擋下');
 
   const mgmt = readFileSync(join(SRC, 'components/HrManagement.jsx'), 'utf8');
   assert.match(mgmt, /<HrCaseFeesAdmin admin=\{data\.role==='admin'\}\/?>/);

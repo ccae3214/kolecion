@@ -11,7 +11,7 @@ import { batchUpdateCaseFees, caseAccountReconciliation, createCaseFees, ensureC
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 案件費用：管理員管理全部；付款人（工作者／雇主）唯讀自己應付的（第四輪第 13 項）；仲介一律 403。
+// 案件費用只給系統管理員看：非管理員（工作者／雇主／仲介／訓練中心）一律 403。
 //   GET    ?mine=1   → { fees, payments }（付款人：自己應付費用＋我付過的費用彙整）
 //   GET    不帶參數  → { cases }（管理員，只列已錄用案件，供「費用與請款」選擇）
 //   GET    ?caseId=  → { fees, jobType }（管理員）
@@ -31,13 +31,12 @@ function ensureTables() {
   return schemaPromise;
 }
 
-async function context({ payerRead = false } = {}) {
+async function context() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
   await ensureTables();
   const principal = await getHrPrincipal(session);
-  const payer = payerRead && ['worker', 'employer'].includes(principal?.role);
-  if (!isAdminPrincipal(principal) && !payer) return { error: fail('forbidden', 403) };
+  if (!isAdminPrincipal(principal)) return { error: fail('forbidden', 403) };
   return { session, principal };
 }
 
@@ -53,7 +52,7 @@ const respond = result => NextResponse.json(result.body, { status: result.status
 export async function GET(request) {
   try {
     const params = new URL(request.url).searchParams;
-    const ctx = await context({ payerRead: params.get('mine') === '1' });
+    const ctx = await context();
     if (ctx.error) return ctx.error;
     if (params.get('mine') === '1') return respond(await listMyCaseFees(pool, ctx.principal));
     if (params.get('report') === 'monthly') return respond(await monthlyCaseFeeReport(pool, ctx.principal, params.get('month')));

@@ -67,7 +67,7 @@ import { hrConfirm } from '@/components/HrConfirmDialog';
 import { WORKER_RESUME_GROUPS, downloadWorkerResumePdf, normalizeExperienceRows, resumeFieldText } from '@/lib/hr-resume-pdf-client';
 import HrDocumentPrecheck from '@/components/HrDocumentPrecheck';
 import HrChatUnreadBadge from '@/components/HrChatUnreadBadge';
-import HrWorkerHomeCards, { HrMyFeesCard } from '@/components/HrWorkerHomeCards';
+import HrWorkerHomeCards from '@/components/HrWorkerHomeCards';
 import HrAgencyWorkspaceTabs, { EmployerOrderForm, canEditEmployerOrder, focusOrderField } from '@/components/HrAgencyWorkspaceTabs';
 import HrProcessRoutes from '@/components/HrProcessRoutes';
 import HrSearchBar from '@/components/HrSearchBar';
@@ -1061,7 +1061,7 @@ export default function HrMemberPortal({ actor }) {
     {!isEmployerSubPage&&<nav className="workspace-tabs" aria-label="工作區分頁">{visibleWorkspaceTabs.map(tab=>{const [label,Icon]=workspaceTabMeta[tab];const active=activeWorkspaceTab===tab||(tab==='more'&&moreWorkspaceTabs.includes(activeWorkspaceTab));return <button key={tab} type="button" data-tour={`tab-${tab}`} className={active?'active':''} aria-current={active?'page':undefined} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={17} aria-hidden="true" />{label}{tab==='chat'&&<HrChatUnreadBadge/>}</button>;})}</nav>}
     {activeWorkspaceTab==='more'&&<section className="hr-member-card"><h2>更多</h2><div className="workspace-more-list">{moreWorkspaceTabs.map(tab=>{const [label,Icon]=workspaceTabMeta[tab];return <button key={tab} type="button" data-tour={`tab-${tab}`} onClick={()=>navigateWorkspaceTab(tab)}><Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight size={18} aria-hidden="true"/></button>;})}</div></section>}
     {activeWorkspaceTab==='start'&&data.role==='worker'&&<><HrStudentConsentNotice onOpen={()=>navigateWorkspaceTab('training')}/><MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements}/><WorkspaceStart data={data} onNavigate={navigateWorkspaceTab}/><HrWorkerHomeCards data={data} cases={workerCases} requirements={workerRequirements} onNavigate={navigateWorkspaceTab}/><section className="hr-member-card member-role-home"><div className="member-home-heading"><div><span className="orders-eyebrow">TRAINING</span><h2>訓練課程</h2><p>課程進度會自動保存，隨時回來繼續學。</p></div><button type="button" onClick={()=>navigateWorkspaceTab('training')}>繼續學習</button></div></section></>}
-    {activeWorkspaceTab==='matching'&&data.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements}/><HrMyFeesCard fees={data.myFees||[]} payments={data.myPayments||[]}/></> }
+    {activeWorkspaceTab==='matching'&&data.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome data={data} cases={workerCases} requirements={workerRequirements}/></> }
     {activeWorkspaceTab==='basic'&&data.role==='employer'&&<>{basicHeader}<HrAccountBinding actor={data.actor||{}} onChanged={refresh}/></>}
     {activeWorkspaceTab==='basic'&&data.role==='worker'&&<HrAccountBinding actor={data.actor||{}} onChanged={refresh}/>}{activeWorkspaceTab==='basic'&&data.role==='worker'&&<HrWorkerActivityLog self/>}{activeWorkspaceTab==='activityLog'&&data.role==='employer'&&<HrEmployerActivityLog self/>}
     {/* 操作多半在頁面下方按，訊息放在頁首會被捲出畫面；改成黏在頁首下方的提示列。 */}

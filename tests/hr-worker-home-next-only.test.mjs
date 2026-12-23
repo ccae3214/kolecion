@@ -19,7 +19,7 @@ test('learningLagging 查詢用 hr_tc_unit_progress 實際欄位 completed_at', 
 test('工作者首頁只留下一步卡，文件移到我的資料', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
   assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'&&<HrWorkerHomeCards/);
-  assert.match(portal, /activeWorkspaceTab==='basic'&&data\.role==='worker'\)&&documentsExtra/);
+  assert.match(portal, /activeWorkspaceTab==='basic'&&data\.role==='worker'\)\)&&documentsExtra/);
   const cards = read('src/components/HrWorkerHomeCards.jsx');
   assert.equal((cards.match(/<section className="hr-member-card/g) || []).length, 1);
   assert.doesNotMatch(cards, /orders-eyebrow">(?:INTERVIEW|DEPARTURE|DEADLINES)</);
@@ -28,6 +28,6 @@ test('工作者首頁只留下一步卡，文件移到我的資料', () => {
 test('同意書文件手機不爆版：固定表格版面與 min-width 0', () => {
   const css = read('src/components/HrStudentConsent.module.css');
   assert.match(css, /\.document\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*max-width:100%/);
-  assert.match(css, /\.infoTable\{[^}]*table-layout:fixed[^}]*max-width:100%/);
+  assert.match(css, /\.infoTable\{[^}]*max-width:100%[^}]*table-layout:fixed/);
   assert.match(css, /\.infoTable th,\.infoTable td\{[^}]*overflow-wrap:anywhere/);
 });

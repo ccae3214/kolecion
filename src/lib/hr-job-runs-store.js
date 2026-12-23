@@ -14,6 +14,7 @@ export const KNOWN_JOBS = [
   'training-status',
   'document-checks',
   'data-retention',
+  'backup-heartbeat',
 ];
 
 export function ensureJobRunsSchema(db = pool) {

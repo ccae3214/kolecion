@@ -234,7 +234,7 @@ test('路由與頁面接線：同源檢查、不提供修改／刪除、工人�
   assert.ok(route.includes('requestIsSameOrigin(request)'));
   assert.ok(!/export async function (PATCH|PUT|DELETE)/.test(route));
   const portal = await read('../src/components/HrMemberPortal.jsx');
-  assert.ok(portal.includes("<HrWorkerTraining courses={data.trainingCourses||[]} consent={<HrStudentConsent/>}/>"));
+  assert.ok(portal.includes("<HrWorkerTraining courses={data.trainingCourses||[]} loadError={data.trainingCoursesError||null} consent={<HrStudentConsent/>}/>"));
   assert.ok(portal.includes("activeWorkspaceTab==='start'&&data.role==='worker'&&<><HrStudentConsentNotice onOpen={()=>navigateWorkspaceTab('training')}/>"));
   const management = await read('../src/components/HrManagement.jsx');
   assert.equal((management.match(/consent&&<button className=\{styles\.smallButton\} onClick=\{\(\)=>consent\(row\)\}>同意書<\/button>/g) || []).length, 2, '桌面與手機版都有按鈕');
@@ -269,7 +269,7 @@ test('簽署：姓名用系統格式或自然順序都可以，存進同意書�
 
 test('回歸：訓練頁真的渲染 consent（今日任務置頂、未簽收合提醒卡、已簽一行、首頁提醒簽完消失）', async () => {
   const training = await read('../src/components/HrWorkerTraining.jsx');
-  assert.match(training, /HrWorkerTraining\(\{ courses = \[\], consent = null \}\)/, '要解構 consent prop');
+  assert.match(training, /HrWorkerTraining\(\{ courses = \[\], consent = null, loadError = null \}\)/, '要解構 consent prop');
   const todayAt = training.indexOf("Today's tasks");
   const consentAt = training.indexOf('{consent}');
   const tutorAt = training.indexOf('<HrMandarinTutor />');

@@ -90,7 +90,7 @@ test('單一步驟失敗不擋後面步驟（訓練中心 schema 照常建立）
 test('訓練中心讀取逐區塊降級、backfill 失敗不擋後段 DDL', () => {
   const route = readFileSync(join(srcDir, 'app/api/hr/training-center/route.js'), 'utf8');
   assert.match(route, /const safeQuery =/);
-  assert.equal((route.match(/safeQuery\('/g) || []).length, 21);
+  assert.equal((route.match(/safeQuery\('/g) || []).length, 20); // 意願區塊已移除
   assert.match(route, /hr_training_center_section_failed/);
   const schema = readFileSync(join(srcDir, 'lib/hr-training-center.js'), 'utf8');
   for (const marker of ['hr_tc_flashcard_merge_failed', 'hr_tc_cert_backfill_failed', 'hr_tc_case_cert_projection_failed']) {

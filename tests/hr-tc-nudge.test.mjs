@@ -146,7 +146,7 @@ test('學員端未繳費提示：顯示金額與期限（有資料才顯示）',
   assert.match(workerUi, /應繳金額/);
   assert.match(workerUi, /Amount due/);
   assert.match(workerUi, /Halagang babayaran/);
-  const api = await read('../src/app/api/hr/route.js');
+  const api = await read('../src/lib/hr-worker-training-courses.js');
   assert.match(api, /co\.fee AS course_fee, co\.currency AS course_currency/);
 });
 

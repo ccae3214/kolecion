@@ -6,7 +6,6 @@ import { copyFor } from '@/lib/language';
 import {
   CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, COURSE_OPTIONS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, GENDERS, isSignatureImage, normalizeSignatureImage, sameName, taipeiToday,
 } from '@/lib/hr-student-consent';
-import { downloadConsentPdf } from '@/lib/hr-student-consent-pdf-client';
 import styles from './HrStudentConsent.module.css';
 
 // 學員報名及同意書（KLC-CLT-001）：工作者在自己的「訓練課程」分頁填寫並手寫簽名。簽署後內容不能修改。
@@ -16,7 +15,7 @@ const COPY = {
     title: '學員報名及同意書', docNo: '文件編號', version: '版本', effective: '生效日期',
     intro: '請填寫資料、閱讀全部內容並簽名。簽署後內容不能修改，請確認資料正確。',
     loading: '讀取中…', failRead: '無法讀取同意書。',
-    signedTitle: '您已簽署學員報名及同意書', signedNote: '提醒：簽署同意書不等於已報名，報名仍由訓練中心確認安排。', signedOn: '簽署時間', viewDocument: '查看已簽署的內容', hideDocument: '收合', downloadPdf: '下載同意書 PDF 副本',
+    signedTitle: '您已簽署學員報名及同意書', signedNote: '提醒：簽署同意書不等於已報名，報名仍由訓練中心確認安排。', signedOn: '簽署時間', viewDocument: '查看已簽署的內容', hideDocument: '收合',
     noticeTitle: '請簽署學員報名及同意書', noticeText: '開始中文語言訓練課程前，請先完成學員報名及同意書。簽署同意書不等於已報名，報名仍由訓練中心確認安排。', noticeAction: '前往簽署',
     sectionInfo: '1. 學員基本資料', sectionSignature: '6. 簽名',
     fullName: '姓名（與護照相同）', passportNo: '護照號碼／居留證號碼', gender: '性別', male: '男', female: '女', birthDate: '出生日期', mobile: '手機號碼', email: '電子郵件（選填）',
@@ -37,7 +36,7 @@ const COPY = {
     title: 'Student Registration and Consent Form', docNo: 'Document No.', version: 'Version', effective: 'Effective date',
     intro: 'Fill in your details, read everything and sign. The form cannot be changed after you sign, so please check it is correct.',
     loading: 'Loading…', failRead: 'Unable to load the consent form.',
-    signedTitle: 'You have signed the Student Registration and Consent Form', signedNote: 'Note: signing the consent form does not mean you are enrolled — enrollment is confirmed and arranged by the training center.', signedOn: 'Signed on', viewDocument: 'View the signed form', hideDocument: 'Hide', downloadPdf: 'Download a PDF copy of the consent form',
+    signedTitle: 'You have signed the Student Registration and Consent Form', signedNote: 'Note: signing the consent form does not mean you are enrolled — enrollment is confirmed and arranged by the training center.', signedOn: 'Signed on', viewDocument: 'View the signed form', hideDocument: 'Hide',
     noticeTitle: 'Please sign the Student Registration and Consent Form', noticeText: 'Before the Chinese Language Training Program starts, please complete the Student Registration and Consent Form. Signing it does not mean you are enrolled — enrollment is confirmed and arranged by the training center.', noticeAction: 'Go and sign',
     sectionInfo: '1. Student Information', sectionSignature: '6. Signature',
     fullName: 'Full name (as in passport)', passportNo: 'Passport No. / ARC No.', gender: 'Gender', male: 'Male', female: 'Female', birthDate: 'Date of birth', mobile: 'Mobile number', email: 'Email address (optional)',
@@ -240,7 +239,7 @@ export default function HrStudentConsent() {
 
   if (state.record) {
     return <section className="hr-member-card">
-      <p className={styles.signedBanner}>✔ {t.signedTitle}（{t.signedOn}: {formatDate(state.record.signed_at)}）{message ? ` ${message.text}` : ''} {t.signedNote} <button type="button" className="table-action" onClick={() => setShowDocument(open => !open)}>{showDocument ? t.hideDocument : t.viewDocument}</button> <button type="button" className="table-action" onClick={() => void downloadConsentPdf(state.record)}>{t.downloadPdf}</button></p>
+      <p className={styles.signedBanner}>✔ {t.signedTitle}（{t.signedOn}: {formatDate(state.record.signed_at)}）{message ? ` ${message.text}` : ''} {t.signedNote} <button type="button" className="table-action" onClick={() => setShowDocument(open => !open)}>{showDocument ? t.hideDocument : t.viewDocument}</button></p>
       {showDocument && <ConsentDocument record={state.record} t={t} />}
     </section>;
   }

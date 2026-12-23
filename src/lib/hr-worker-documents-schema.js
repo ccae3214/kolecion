@@ -46,12 +46,13 @@ async function mergeDuplicateDocuments(client) {
 
 // 回傳 { migrated, affectedWorkerIds }：migrated 表示這次真的把舊資料搬過；
 // affectedWorkerIds 是前置文件旗標被修正的工作者，呼叫端要重算他們案件的階段。
-export async function migrateWorkerDocuments(pool) {
-  const client = await pool.connect();
+export async function migrateWorkerDocuments(pool, { inTransaction = false } = {}) {
+  const client = inTransaction ? pool : await pool.connect();
   let migrated = false;
   const affected = new Set();
   try {
-    await client.query('BEGIN');
+    // core 交易內（盲點10）用 savepoint 隔離本段，失敗只回滾文件搬移再由 core 整段 rollback。
+    await client.query(inTransaction ? 'SAVEPOINT worker_documents' : 'BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(727001)');
 
     await client.query(`DO $$ BEGIN
@@ -168,12 +169,12 @@ export async function migrateWorkerDocuments(pool) {
     tdosRetired.rows.forEach(row => affected.add(Number(row.worker_id)));
 
     await backfillCaseCertifications(client);
-    await client.query('COMMIT');
+    await client.query(inTransaction ? 'RELEASE SAVEPOINT worker_documents' : 'COMMIT');
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query(inTransaction ? 'ROLLBACK TO SAVEPOINT worker_documents' : 'ROLLBACK').catch(() => {});
     throw error;
   } finally {
-    client.release();
+    if (!inTransaction) client.release();
   }
   return { migrated, affectedWorkerIds: [...affected] };
 }

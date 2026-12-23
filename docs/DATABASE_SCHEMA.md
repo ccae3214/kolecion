@@ -1,7 +1,7 @@
 # 資料庫結構與檔案儲存 / Database schema & file storage
 
 HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔案怎麼存、資料表怎麼變更、操作紀錄記什麼、哪些舊表被封存。
-最後更新：2026-11-28（PR #103、#105、#106 合併後）。
+最後更新：2026-12-23（版本化 DDL migration，盲點 18）。
 
 > 想看完整欄位定義：`docker compose exec postgres pg_dump -U postgres -d kolecion_db --schema-only`。
 > 平常沒有資料庫管理畫面；資料庫只開在本機 `127.0.0.1:5433`，可以用 DBeaver、TablePlus 等工具連線（帳密在 `.env`）。
@@ -12,7 +12,7 @@ HR 系統的 PostgreSQL 資料庫（`kolecion_db`）目前的結構重點：檔�
 - 合併到 `main` → `.github/workflows/deploy.yml` 在本機的 self-hosted runner 重建並重啟 app → 啟動時自動套用。
 - **部署前會自動備份。** `deploy.yml` 在重啟服務之前執行 `node scripts/backup-db.mjs --keep 30`；備份失敗會中止部署，網站繼續跑舊版。備份只存在部署電腦本機，仍請定期複製到另一顆硬碟或雲端（見 [BACKUP.md](BACKUP.md)）。緊急情況可手動 Run workflow 並勾選 `skip_backup`。
 - 新增的遷移函式要命名為 `ensure*Schema` 並登記到 `MIGRATION_STEPS`；`src/app` 的請求路徑不可以自己寫 `CREATE`／`ALTER`（`tests/hr-migrations.test.mjs` 會檢查）。
-- 目前沒有版本號式的遷移檔，也沒有自動回滾；要回復請用備份（見下方「回復方式」）。
+- **新 DDL 走版本化 migration**（盲點 18）：編號檔在 `src/lib/schema-migrations/`，已套用紀錄在 `public.schema_migrations`（和下方封存的 `hr_archive.schema_migrations` 是兩張表），啟動步驟最後由 runner 依序、各自交易套用；首次啟動只建紀錄表並標記 `0001` baseline，不重跑舊 DDL，既有 ensure 步驟照常跑。規矩（新欄位先加後用分兩次部署、backfill watermark＋savepoint）見 [SCHEMA_MIGRATIONS.md](SCHEMA_MIGRATIONS.md)。沒有自動回滾；要回復請用備份（見下方「回復方式」）。
 
 ## 檔案儲存 / File storage
 

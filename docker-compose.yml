@@ -41,6 +41,8 @@ services:
     mem_limit: 3g
     stop_grace_period: 30s
     logging: *default-logging
+    # 盲點9 rollback：標籤可由 deploy workflow 切換到 previous（上一版映像）。
+    image: kolecion-app:${APP_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -50,9 +52,11 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV:-production}
       - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:8080}
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-}
       - AUTH_TRUST_HOST=${AUTH_TRUST_HOST:-true}
-      - ADMIN_EMAILS=${ADMIN_EMAILS:-admin@example.com}
+      # 不給預設值：以前預設 admin@example.com，等於留一個人人知道的管理員身分（盲點 16）。
+      # 管理員信箱請在 .env 的 ADMIN_EMAILS／HR_ADMIN_EMAILS 明確設定；placeholder 會被程式忽略並警告。
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
       - HR_ADMIN_EMAILS=${HR_ADMIN_EMAILS:-}
       - APP_ORIGIN=${APP_ORIGIN:-http://localhost:8080}
       - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}
@@ -100,6 +104,23 @@ services:
       - HR_BACKUP_R2_EXPECTED=${HR_BACKUP_R2_EXPECTED:-}
       - HR_BACKUP_SQLITE_EXPECTED=${HR_BACKUP_SQLITE_EXPECTED:-}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
+      # 緊急／背景工作開關 pass-through（盲點 16）：以前這些開關不在 compose 裡，
+      # 正式環境在 .env 設了也傳不進容器，止血要改 compose 再部署。預設空值＝程式預設行為，
+      # 不改變現行運作；需要止血時在 .env 設定後 docker compose up -d app 即可。
+      # HR_STARTUP_MIGRATIONS=off 略過啟動遷移；HR_EXPIRY_REMINDERS=off 停到期推播；
+      # HR_DOCUMENT_PRECHECK=off 停文件 OCR 預檢；HR_DATA_RETENTION=off 停資料保留清理
+      # （HR_RETENTION_DRY_RUN=1 強制只計數）；HR_NOTIFY_DOCUMENT_ROUND=0 停文件結果摘要；
+      # HR_NOTIFICATION_WORKER_ENABLED=1 才允許手動跑通知 worker；
+      # HR_CONFIG_STRICT=off 把關鍵設定缺失的拒啟降級為警告（緊急逃生）。
+      - HR_STARTUP_MIGRATIONS=${HR_STARTUP_MIGRATIONS:-}
+      - HR_EXPIRY_REMINDERS=${HR_EXPIRY_REMINDERS:-}
+      - HR_DOCUMENT_PRECHECK=${HR_DOCUMENT_PRECHECK:-}
+      - HR_DATA_RETENTION=${HR_DATA_RETENTION:-}
+      - HR_RETENTION_DRY_RUN=${HR_RETENTION_DRY_RUN:-}
+      - HR_NOTIFY_DOCUMENT_ROUND=${HR_NOTIFY_DOCUMENT_ROUND:-}
+      - HR_NOTIFICATION_WORKER_ENABLED=${HR_NOTIFICATION_WORKER_ENABLED:-}
+      - HR_OCR_TESSERACT_BIN=${HR_OCR_TESSERACT_BIN:-}
+      - HR_CONFIG_STRICT=${HR_CONFIG_STRICT:-}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
     # Readiness healthcheck（盲點 3/8）：打 /api/health（DB SELECT 1＋migration 狀態），
     # 不是只看登入頁 200。start_period 給啟動 migration 時間，期間失敗不計次。
@@ -124,6 +145,7 @@ services:
     mem_limit: 512m
     stop_grace_period: 10s
     logging: *default-logging
+    image: kolecion-accounting-bot:${ACCOUNTING_BOT_IMAGE_TAG:-latest}
     build:
       context: ./accounting-bot
       dockerfile: Dockerfile

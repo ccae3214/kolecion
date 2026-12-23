@@ -11,7 +11,8 @@ async function runOnce({ db, steps, log }) {
     for (const [name, run] of steps) {
       const at = Date.now();
       try {
-        await run();
+        // 傳入持有 advisory lock 的同一 client，core step 在其上開交易（盲點10）。
+        await run(client);
         log.log(JSON.stringify({ event: 'hr_migration_step', step: name, ms: Date.now() - at }));
       } catch (error) {
         // 單一步驟失敗不能擋住後面的步驟：2026-12-23 事故就是 core 一步失敗，

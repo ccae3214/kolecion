@@ -84,7 +84,7 @@ export const createCase = {
       await ensureDefaultCaseFeesForCase(client, result[0].id, actor);
       await inheritTrainingOnCaseCreate(client, { caseId: result[0].id, workerId });
       if (order) {
-        // 把這位工人掛到需求單人選並標記已錄用，名額與案件對得起來；額滿自動 filled。
+        // 把這位工作者掛到需求單人選並標記已錄用，名額與案件對得起來；額滿自動 filled。
         await client.query(`INSERT INTO hr_job_order_agencies(job_order_id,taiwan_agency_id,broker_member_id)
           VALUES($1,$2,$3) ON CONFLICT(job_order_id,taiwan_agency_id) DO NOTHING`, [order.id, parties.tw_agency_id, assignedMemberId]);
         const dispatch = (await client.query('SELECT id FROM hr_job_order_agencies WHERE job_order_id=$1 AND taiwan_agency_id=$2', [order.id, parties.tw_agency_id])).rows[0];
@@ -119,7 +119,7 @@ export const addRequirement = {
   types: ["requirement"],
   allow: principal => principal.role === 'admin',
   async run({ principal, session, body, actor }) {
-    // 額外的文件要求加在工人身上（可傳 workerId，或傳 caseId 由案件找到工人）。
+    // 額外的文件要求加在工作者身上（可傳 workerId，或傳 caseId 由案件找到工作者）。
     let workerId = validId(body.workerId) ? Number(body.workerId) : null;
     if (!workerId && validId(body.caseId)) workerId = Number((await query('SELECT worker_id FROM hr_cases WHERE id=$1', [Number(body.caseId)]))[0]?.worker_id) || null;
     if (!workerId) return NextResponse.json({ error: '請選擇工作者。' }, { status: 400 });

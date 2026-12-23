@@ -7,7 +7,7 @@ const fail = (status, code) => ({ status, body: { error: CONSENT_ERRORS[code] ||
 export function ensureStudentConsentSchema(db) { return migrateOnce('student-consent', () => migrateStudentConsentSchema(db)); }
 
 async function migrateStudentConsentSchema(db) {
-  // 一位工人對同一版表單只有一筆；簽署後不提供修改或刪除（只會隨工人資料一起刪除）。
+  // 一位工作者對同一版表單只有一筆；簽署後不提供修改或刪除（只會隨工作者資料一起刪除）。
   await db.query(`CREATE TABLE IF NOT EXISTS hr_worker_consents (
     id BIGSERIAL PRIMARY KEY,
     worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
@@ -29,7 +29,7 @@ async function findRecord(db, workerId) {
   return found.rows?.[0] || null;
 }
 
-// 工人：自己的同意書（已簽署的內容，或尚未簽署時的預填資料）。管理者：查全部；
+// 工作者：自己的同意書（已簽署的內容，或尚未簽署時的預填資料）。管理者：查全部；
 // 訓練中心（含子帳號）：只能查在本中心班別報名的學員，清單與單筆（含簽名圖）都以報名關係限定，跨中心 403。
 export async function readConsent(db, principal, workerId) {
   const viewer = consentViewer(principal);
@@ -38,7 +38,7 @@ export async function readConsent(db, principal, workerId) {
     const worker = (await db.query('SELECT id,name,phone,email,resume_profile FROM hr_workers WHERE id=$1', [viewer.workerId])).rows?.[0];
     if (!worker) return fail(404, 'worker_not_found');
     const record = await findRecord(db, viewer.workerId);
-    // 已報名課程預勾：只查工人自己的報名（worker_id 一律用 principal 的）。
+    // 已報名課程預勾：只查工作者自己的報名（worker_id 一律用 principal 的）。
     // 訓練中心資料表還沒建好（全新資料庫）時查不到就當沒報名，不擋同意書讀取。
     let enrolledCourseNames = [];
     if (!record) {
@@ -73,7 +73,7 @@ export async function readConsent(db, principal, workerId) {
   return { status: 200, body: { formCode: FORM_CODE, formVersion: FORM_VERSION, record, workerName: worker?.name || '' } };
 }
 
-// 工人簽署自己的同意書。已簽過同一版不能再簽（不能改）。
+// 工作者簽署自己的同意書。已簽過同一版不能再簽（不能改）。
 export async function signConsent(db, principal, body) {
   const viewer = consentViewer(principal);
   if (viewer?.kind !== 'worker') return fail(403, 'forbidden');

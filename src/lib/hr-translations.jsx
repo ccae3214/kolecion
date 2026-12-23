@@ -281,7 +281,7 @@ const EN = {
   'OEC 與簽證': 'OEC and visa',
   '抵台體檢與在台文件': 'Arrival medical exam and documents',
   '由訓練中心安排訓練': 'Training center schedules training',
-  '由菲律賓仲介辦理 OEC 與簽證': 'Philippine agency handles OEC and visa', '已錄用，等待工人入境台灣': 'Hired, waiting for the worker to arrive in Taiwan',
+  '由菲律賓仲介辦理 OEC 與簽證': 'Philippine agency handles OEC and visa', '已錄用，等待工作者入境台灣': 'Hired, waiting for the worker to arrive in Taiwan',
   '由台灣仲介安排抵台體檢並辦理在台文件': 'Taiwan agency arranges the arrival medical exam and handles in-Taiwan documents',
   '建立案件後可追蹤案件進度。': 'Create a case to track case progress.',
   '目前階段（依文件、訓練、OEC／簽證與抵台進度）': 'Current stage (based on documents, training, OEC/visa, and arrival progress)',
@@ -627,6 +627,12 @@ export function translateHrText(value, lang = 'zh') {
   if (!translated) translated = translateEmployerPattern(trimmed, text => translateHrText(text, 'en')) || undefined;
   if (!translated) translated = translateDepositPattern(trimmed) || undefined;
   if (!translated) translated = translateWorkerMessagePattern(trimmed) || undefined;
+  // 資料庫裡改名前寫入的紀錄仍是「工人」，換成現行用詞再查一次。
+  if (!translated && trimmed.includes('工人')) {
+    const renamed = trimmed.replaceAll('工人', '工作者');
+    const result = translateHrText(renamed, 'en');
+    if (result !== renamed) translated = result;
+  }
   if (!translated) return value;
   const leading = value.match(/^\s*/)?.[0] || '';
   const trailing = value.match(/\s*$/)?.[0] || '';

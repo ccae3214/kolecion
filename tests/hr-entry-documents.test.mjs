@@ -31,7 +31,7 @@ test('入境文件清單六項與缺件標示', () => {
 test('入境文件下載入口與 SIM 欄位接線', () => {
   const route = readFileSync(new URL('../src/app/api/hr/workers/[id]/entry-documents-zip/route.js', import.meta.url), 'utf8');
   assert.match(route, /entryDocumentChecklist/);
-  assert.match(route, /下載工人入境文件/);
+  assert.match(route, /下載工作者入境文件/);
   const progress = readFileSync(new URL('../src/components/HrWorkerProgress.jsx', import.meta.url), 'utf8');
   assert.match(progress, /variant="entry"/);
   assert.match(progress, /taiwanSimNumber/);

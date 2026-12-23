@@ -102,7 +102,7 @@ export function computeCaseStage({ gateClosed, documentsOpen, trainingStatus, ce
   if (documentsOpen) return 'documents';
   if (!['completed', 'certified'].includes(trainingStatus) || certificationOpen) return 'medical_training';
   if (!oecDone || !visaDone) return 'application';
-  // 已錄用、OEC 與簽證辦好，但工人還沒到台灣：階段是「已錄用」，不能算完成/結案。
+  // 已錄用、OEC 與簽證辦好，但工作者還沒到台灣：階段是「已錄用」，不能算完成/結案。
   // 確定實際入境（actual_entry 已登錄）之後，才進抵台安排或完成。
   if (!arrived) return 'hired';
   if (HIDE_TAIWAN_AGENCY_STEPS) return 'completed'; // 台灣仲介事項暫時隱藏，不檢查在台文件
@@ -115,7 +115,7 @@ export function nextActionForStage(stage) {
   switch (stage) {
     case 'medical_training': return `由${OWNER_LABELS.training_center}安排訓練`;
     case 'application': return `由${OWNER_LABELS.philippines}辦理 OEC 與簽證`;
-    case 'hired': return '已錄用，等待工人入境台灣';
+    case 'hired': return '已錄用，等待工作者入境台灣';
     case 'arrangement': return HIDE_TAIWAN_AGENCY_STEPS ? '' : `由${OWNER_LABELS.taiwan}安排抵台體檢並辦理在台文件`;
     default: return '';
   }

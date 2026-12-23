@@ -1,7 +1,7 @@
 import { formatMoney } from './hr-money.js';
 
 // 案件費用紀錄：認證費、中文訓練費、體檢費、複檢費、Placement fee。
-// 管理員可管理全部；付款人（雇主／工人）唯讀看自己應付的那幾筆（第四輪第 13 項），
+// 管理員可管理全部；付款人（雇主／工作者）唯讀看自己應付的那幾筆（第四輪第 13 項），
 // 對方應付的金額不下到付款人頁面。認證費為新台幣（TWD），其餘為菲律賓披索（PHP）。
 export const FAMILY_JOB_TYPES = ['家庭看護', '家庭幫傭'];
 export const FACTORY_JOB_TYPES = ['工廠技術工'];
@@ -149,7 +149,7 @@ export function summarizeFees(rows) {
     total: 0, paid: 0, outstanding: 0,
     byPayer: { employer: { total: 0, paid: 0, outstanding: 0 }, worker: { total: 0, paid: 0, outstanding: 0 } },
     byCurrency: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
-    // 雇主／工人分攤要分幣別：認證費（雇主）是 TWD、其餘（工人）是 PHP，
+    // 雇主／工作者分攤要分幣別：認證費（雇主）是 TWD、其餘（工作者）是 PHP，
     // byPayer 直接相加會把兩種幣別混在一起，只能當舊介面保留，UI 用 byPayerCurrency。
     byPayerCurrency: {
       employer: { TWD: { total: 0, paid: 0, outstanding: 0 }, PHP: { total: 0, paid: 0, outstanding: 0 } },
@@ -354,7 +354,7 @@ export function assembleMyPayments({ caseFees = [], trainingPayments = [], depos
 }
 
 // ---- 三帳以 case_id 對帳（管理員，第 13 項）----
-// 訂金（candidate，雇主 TWD）＋案件費用＋該工人訓練繳費（enrollment 無 case_id，
+// 訂金（candidate，雇主 TWD）＋案件費用＋該工作者訓練繳費（enrollment 無 case_id，
 // 以案件 worker 對應列出）並排顯示，合計分幣別。中文訓練費雙記：案件費用有
 // chinese_training_fee 且訓練繳費也有金額時標記 possibleDoubleRecord 只提示、
 // 不自動合併或抵銷（業務未確認是否同一筆）。

@@ -44,7 +44,7 @@ export async function applyBatchSteps(pool, principal, body, actor, deps = {}) {
       await client.query('SAVEPOINT batch_step');
       try {
         // 權限檢查（與單案 application-step 相同口徑，只限進行中案件），
-        // 通過後寫工人層單一事實來源，案件層投影由 trigger 同步（detail 保留原值）。
+        // 通過後寫工作者層單一事實來源，案件層投影由 trigger 同步（detail 保留原值）。
         const target = await client.query(`SELECT c.id,c.worker_id FROM hr_cases c
           JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
           WHERE c.id=$1 AND c.status<>'closed' AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,

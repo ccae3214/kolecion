@@ -19,7 +19,7 @@ export function learningStatus({ total, done, quiz, hasActivity = false }) {
   return done > 0 || quiz.taken > 0 || hasActivity ? 'learning' : 'not_started';
 }
 
-// progress：{ worker_id, unit_id, completed_at }；quizzes：每位工人每個單元一列的彙總
+// progress：{ worker_id, unit_id, completed_at }；quizzes：每位工作者每個單元一列的彙總
 // { worker_id, unit_id, attempts, best_percent, passed, last_percent, last_correct, last_total, last_at }。
 // attendance（第 16 項）：每位學員在每個班別一列的出席彙總
 // { class_id, worker_id, present, absent, late, leave, days }（days＝點名覆蓋天數）；

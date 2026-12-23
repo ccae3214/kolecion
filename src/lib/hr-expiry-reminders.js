@@ -1,9 +1,9 @@
 // 到期提醒的規則與訊息（純函式，不碰資料庫，方便單獨測試）。
 //
-//   體檢：過期日（手填優先，沒填用體檢日 + 3 個月推算）前 10 天開始提醒工人與仲介。
+//   體檢：過期日（手填優先，沒填用體檢日 + 3 個月推算）前 10 天開始提醒工作者與仲介。
 //   體檢結果滿 3 個月：入境後仍要提醒安排複檢（複檢費 PHP 2,000）。
 //   合約（雇主的核准函）：記錄「發函日」，有效期 9 個月，到期前 20 天開始提醒。
-//   工人實際入境後，原本的體檢／合約不再提醒，但複檢提醒改為台灣仲介與工人。
+//   工作者實際入境後，原本的體檢／合約不再提醒，但複檢提醒改為台灣仲介與工作者。
 
 export const MEDICAL_REMINDER_DAYS = 10;
 export const MEDICAL_VALIDITY_MONTHS = 3;
@@ -65,7 +65,7 @@ export function taipeiToday(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-// 一位工人目前該提醒的項目。input: { medicalOn, medicalExpiryOn, contractIssuedOn, arrived, medicalStatus }，日期為 'YYYY-MM-DD'。
+// 一位工作者目前該提醒的項目。input: { medicalOn, medicalExpiryOn, contractIssuedOn, arrived, medicalStatus }，日期為 'YYYY-MM-DD'。
 export function buildExpiryReminders({ medicalOn, medicalExpiryOn, contractIssuedOn, arrived, medicalStatus }, todayIso) {
   const reminders = [];
   if (arrived) {

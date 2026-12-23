@@ -264,9 +264,9 @@ export async function monthlyCaseFeeReport(db, principal, monthInput) {
 
 
 // ---- 付款人唯讀檢視（第四輪第 13 項）----
-// 工人／雇主只看自己案件、自己應付（payer=角色）的費用；作廢不列、
+// 工作者／雇主只看自己案件、自己應付（payer=角色）的費用；作廢不列、
 // 備註與建立者不下（內部欄位）。回 { fees, payments }：payments 是
-// 「我付過的費用」彙整（工人含訓練繳費、雇主含訂金）。
+// 「我付過的費用」彙整（工作者含訓練繳費、雇主含訂金）。
 export async function listMyCaseFees(db, principal) {
   const role = principal?.role;
   if (role !== 'worker' && role !== 'employer') return fail(403, 'forbidden');

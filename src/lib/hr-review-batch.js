@@ -1,7 +1,7 @@
 // 批次文件審核（第四輪第 10 項）：後端單一交易一次審多份（核准或退回），
 // 取代前端 4 處逐份打 review API。權限與單份 review 相同（管理員或菲律賓仲介看自己工作者）。
 // 單份不合格（已更新／不在待審／無權）只跳過該份並回報，其餘照常提交（savepoint 隔離）。
-// 通知與階段重算以「工人」為單位各做一次，不再逐份重算。
+// 通知與階段重算以「工作者」為單位各做一次，不再逐份重算。
 import { entryGateClosedSql } from './hr-requirements.js';
 import { syncCavCertificationRecord, projectCertificationRecordsToCases } from './hr-certification-record.js';
 
@@ -95,7 +95,7 @@ export async function reviewBatch(pool, principal, body, actor, deps = {}) {
   } finally {
     client.release();
   }
-  // 交易完成後：每位工人一則審核摘要＋一次階段重算（不再逐份）。
+  // 交易完成後：每位工作者一則審核摘要＋一次階段重算（不再逐份）。
   for (const [workerId, entry] of workers) {
     if (deps.notifyAfterDocumentReview) {
       deps.notifyAfterDocumentReview({ workerId, submissionId: entry.submissionId, actor, gateOpened: entry.gateOpened, docsComplete: entry.docsComplete })

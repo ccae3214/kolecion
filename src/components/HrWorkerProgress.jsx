@@ -148,7 +148,7 @@ export function WorkerProgressView({ data, message, busy, t, onReview, onBatchRe
   const stepOf = key => steps.find(step => step.step_key === key) || { step_key: key };
   const programSteps = steps.filter(step => !HEALTH_TRAINING_STEP_KEYS.has(step.step_key));
   // 文件待處理預設只展開需立即動作的（待審核／退件待修正）；待收件先收合，
-  // 新工人不會一進來就被整份待收清單推到好幾屏外，摘要數字點了會展開並捲過去。
+  // 新工作者不會一進來就被整份待收清單推到好幾屏外，摘要數字點了會展開並捲過去。
   const groups = [
     ['submitted', '待審核', documents.filter(doc => doc.applicable && doc.status === 'submitted'), true],
     ['returned', '退件待修正', documents.filter(doc => doc.applicable && doc.status === 'returned'), true],

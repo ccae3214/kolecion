@@ -7,12 +7,12 @@ import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, 
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import styles from './HrCaseFees.module.css';
 
-// 案件費用（僅系統管理員；只處理已錄用案件）。工人與雇主頁面不會載入這個元件，API 也只回應管理員。
+// 案件費用（僅系統管理員；只處理已錄用案件）。工作者與雇主頁面不會載入這個元件，API 也只回應管理員。
 const COPY = {
   zh: {
-    title: '案件費用', lead: '管理員管理全部；付款人（雇主／工人）唯讀看自己應付的費用與到期日。費用不能刪除，填錯請使用「作廢」。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',
+    title: '案件費用', lead: '管理員管理全部；付款人（雇主／工作者）唯讀看自己應付的費用與到期日。費用不能刪除，填錯請使用「作廢」。', loading: '讀取中…', failRead: '無法讀取案件費用。', failSave: '儲存失敗',
     plan: '依職類建立預設費用', more: '更多操作', add: '新增費用', cancel: '取消', save: '新增', none: '尚未記錄任何費用。',
-    summary: { total: '應收合計', paid: '已收', outstanding: '未收' }, employer: '雇主支付', worker: '工人支付',
+    summary: { total: '應收合計', paid: '已收', outstanding: '未收' }, employer: '雇主支付', worker: '工作者支付',
     feeType: '費用項目', amount: '金額', note: '備註（選填）', paidOn: '收款日', dueOn: '到期日', editDue: '改到期日', reconcile: '三帳對帳（訂金／案件費用／訓練繳費）', deposit: '雇主訂金', trainingPaid: '訓練繳費', doubleRecord: '中文訓練費可能雙記：案件費用與訓練繳費都有紀錄，請業務確認是否同一筆（系統不自動合併）。', noDeposit: '尚無訂金紀錄', noTraining: '尚無訓練繳費紀錄',
     paid: '已收', unpaid: '未收', markPaid: '標為已收', markUnpaid: '改回未收', edit: '改金額', voidAction: '作廢', voided: '已作廢', reason: '原因',
     editTitle: '修改金額', voidTitle: '作廢原因（紀錄仍會保留）', saveEdit: '儲存',
@@ -26,7 +26,7 @@ const COPY = {
     payerShare: '分攤',
     recheckDue: '此案件已排複檢，請收取複檢費 ₱2,000。', addRecheck: '新增複檢費', recheckAdded: '已新增複檢費 ₱2,000。',
     planDone: n => n ? `已建立 ${n} 筆預設費用。` : '預設費用都已建立。',
-    labels: CASE_FEE_LABELS.zh, payers: { employer: '雇主', worker: '工人' },
+    labels: CASE_FEE_LABELS.zh, payers: { employer: '雇主', worker: '工作者' },
   },
   en: {
     title: 'Case fees', lead: 'Admins manage all fees; each payer (employer/worker) can view only their own fees and due dates. Fees cannot be deleted; use “Void” if something was entered by mistake.', loading: 'Loading…', failRead: 'Could not load case fees.', failSave: 'Save failed',

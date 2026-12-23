@@ -23,7 +23,7 @@ export async function GET(request, { params }) {
     await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
-    // 文件屬於工人：本人、所屬菲律賓仲介、管理者隨時可下載；雇主與案件負責台灣仲介
+    // 文件屬於工作者：本人、所屬菲律賓仲介、管理者隨時可下載；雇主與案件負責台灣仲介
     // 只限進行中案件（結案後 90 天寬限期），見 hr-document-access.js。
     const result = await pool.query(`SELECT f.*,s.requirement_id,r.worker_id,w.agency_id AS worker_agency_id
       FROM hr_document_files f

@@ -5,7 +5,7 @@ import { buildUnitQuiz, quizAvailable, scoreQuiz } from '@/lib/hr-learning';
 import styles from './HrWorkerLearning.module.css';
 
 // 單元小測驗：讀完單元內容後，用詞彙出題（看中文選英文意思），可以重複作答。
-// 工人作答時傳入 onResult，每次送出都會把成績記錄下來給訓練中心查看；管理者與訓練中心預覽時沒有 onResult，成績只在畫面上顯示。
+// 工作者作答時傳入 onResult，每次送出都會把成績記錄下來給訓練中心查看；管理者與訓練中心預覽時沒有 onResult，成績只在畫面上顯示。
 export default function HrUnitQuiz({ vocabulary, poolText, onResult }) {
   const available = useMemo(() => quizAvailable(vocabulary, poolText), [vocabulary, poolText]);
   const [questions, setQuestions] = useState(null);

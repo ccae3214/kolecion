@@ -1,7 +1,7 @@
 import { migrateOnce } from './migrate-once.js';
 // 仲介機構自己的「基本資料」與「仲介證書」。
 // 不 import '@/…'，所以 node:test 可以直接測試；db 只需要有 query(sql, params)，寫入用的 pool 需要 connect()。
-// 為什麼放在獨立資料表：hr_agencies 會回傳給工人、雇主與其他仲介（只有名稱與國家），電話、Email、地址、許可字號不應該跟著公開。
+// 為什麼放在獨立資料表：hr_agencies 會回傳給工作者、雇主與其他仲介（只有名稱與國家），電話、Email、地址、許可字號不應該跟著公開。
 // 誰可以看：系統管理者、該仲介機構的所有成員。誰可以改：系統管理者、該機構的「仲介管理者」（與相互認證相同的規則）。
 
 export const AGENCY_CERTIFICATE_TYPES = {

@@ -1,4 +1,4 @@
-// 「工人入境文件」打包清單（純函式，不碰資料庫）。
+// 「工作者入境文件」打包清單（純函式，不碰資料庫）。
 // 入境時要帶齊的六項：護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書、台灣 SIM 卡號碼。
 // 前五項是工作者文件（以 type_key 對應，顯示名稱改字也不受影響），SIM 號碼是工作者欄位資料。
 
@@ -32,7 +32,7 @@ export function entryDocumentChecklist(documents, taiwanSimNumber) {
 // ZIP 內的入境文件清單（中英文），缺件逐項標示，方便入境前核對補齊。
 export function entryDocumentsManifest(workerName, checklist, generatedAt = new Date()) {
   const lines = [
-    'Entry documents / 工人入境文件',
+    'Entry documents / 工作者入境文件',
     `Worker / 工作者: ${workerName}`,
     `Generated / 產生時間: ${generatedAt.toISOString()}`,
     '',

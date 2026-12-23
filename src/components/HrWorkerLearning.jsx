@@ -19,7 +19,7 @@ import { tlText } from '@/lib/language';
 import { useLessonTl } from '@/lib/use-lesson-tl';
 import { getTutorCardByWord, normalizeFlashcardId } from '@/lib/mandarin-tutor';
 
-// 工人的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
+// 工作者的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
 // 單元內容可朗讀：每個詞彙／例句／對話旁有播放鈕，也可以朗讀整個單元（瀏覽器內建語音）。
 export default function HrWorkerLearning({ courseId, onClose, initialUnitId = null }) {
@@ -100,7 +100,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
     finally { setSaving(false); }
   }
 
-  // 工人送出小測驗後，把成績記錄下來給訓練中心查看；失敗時丟出錯誤，由測驗元件顯示。
+  // 工作者送出小測驗後，把成績記錄下來給訓練中心查看；失敗時丟出錯誤，由測驗元件顯示。
   async function recordQuiz(target, result) {
     const response = await fetch('/api/hr/learning', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'quiz', unitId: target.id, correct: result.correct, total: result.total }),

@@ -1,7 +1,7 @@
 // 「已核准文件打包下載」的權限與檔名規則（純函式，不碰資料庫，方便單獨測試）。
-// 規則沿用單份文件下載（hr-document-access.js）：系統管理員、工人本人、所屬菲律賓仲介隨時可下載；
+// 規則沿用單份文件下載（hr-document-access.js）：系統管理員、工作者本人、所屬菲律賓仲介隨時可下載；
 // 雇主與案件負責台灣仲介只限進行中案件（結案後 90 天寬限期）。
-// 差別是雇主／仲介打包下載仍只開放給「已配對到雇主（已建案）」的工作者；工人本人不受此限。
+// 差別是雇主／仲介打包下載仍只開放給「已配對到雇主（已建案）」的工作者；工作者本人不受此限。
 
 import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from './hr-document-access.js';
 

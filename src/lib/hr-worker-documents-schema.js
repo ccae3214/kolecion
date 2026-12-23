@@ -1,6 +1,6 @@
-// 把「必要文件」從案件層搬到工人層的資料表建立／遷移。
+// 把「必要文件」從案件層搬到工作者層的資料表建立／遷移。
 // - 舊：hr_case_requirements（每個案件各一份 22 項清單）
-// - 新：hr_worker_documents（每位工人一份）＋ hr_case_certifications（案件專屬的必備證照與取證進度）
+// - 新：hr_worker_documents（每位工作者一份）＋ hr_case_certifications（案件專屬的必備證照與取證進度）
 // hr_document_submissions.requirement_id 欄位名稱沿用，現在指向 hr_worker_documents.id。
 //
 // 整個流程包在一個 transaction 裡，可重複執行（每次啟動都會跑，已遷移過就什麼都不做）。
@@ -16,7 +16,7 @@ async function hasColumn(client, table, column) {
   return result.rows.length > 0;
 }
 
-// 同一位工人在多個案件各有一列同名文件 → 合併成一列，保留所有已上傳版本與審核紀錄。
+// 同一位工作者在多個案件各有一列同名文件 → 合併成一列，保留所有已上傳版本與審核紀錄。
 async function mergeDuplicateDocuments(client) {
   const groups = await client.query(`SELECT worker_id,name FROM hr_worker_documents
     WHERE worker_id IS NOT NULL GROUP BY worker_id,name HAVING count(*)>1`);
@@ -45,7 +45,7 @@ async function mergeDuplicateDocuments(client) {
 }
 
 // 回傳 { migrated, affectedWorkerIds }：migrated 表示這次真的把舊資料搬過；
-// affectedWorkerIds 是前置文件旗標被修正的工人，呼叫端要重算他們案件的階段。
+// affectedWorkerIds 是前置文件旗標被修正的工作者，呼叫端要重算他們案件的階段。
 export async function migrateWorkerDocuments(pool) {
   const client = await pool.connect();
   let migrated = false;
@@ -131,7 +131,7 @@ export async function migrateWorkerDocuments(pool) {
     retired.rows.forEach(row => affected.add(Number(row.worker_id)));
 
     // 一次性校正：ARC（曾在台灣）、DMW Info Sheet（曾出國）、結婚／子女 PSA 依履歷判斷。
-    // 舊版建立的列預設為「手動、適用」，永遠不會被重新判斷，所以讓每一位工人尚未收件的這幾項重新依履歷判斷一次。
+    // 舊版建立的列預設為「手動、適用」，永遠不會被重新判斷，所以讓每一位工作者尚未收件的這幾項重新依履歷判斷一次。
     await client.query('CREATE TABLE IF NOT EXISTS hr_data_fixes (key TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
     const firstRun = await client.query("INSERT INTO hr_data_fixes(key) VALUES('document-applicability-2026-12') ON CONFLICT DO NOTHING RETURNING key");
     if (firstRun.rows.length) {

@@ -38,7 +38,7 @@ export default function HrDocumentPrecheck({ submissionId, check: initial, audie
 
   if (!check) return null;
   const findings = [...(check.findings || [])].sort((a, b) => (ORDER[a.level] ?? 3) - (ORDER[b.level] ?? 3));
-  // 工人只在有需要處理的提示時才看到這個區塊
+  // 工作者只在有需要處理的提示時才看到這個區塊
   if (audience === 'worker' && !pending && !findings.length) return null;
   const tone = pending ? 'pending' : check.level || 'info';
   return (

@@ -1,5 +1,5 @@
-// 工人「必要文件」分頁的階段分組。
-// 依「菲律賓移工來台工作：五方實務指南」指南一（工人）的 A–G 階段，把系統既有的文件與申辦步驟歸組；
+// 工作者「必要文件」分頁的階段分組。
+// 依「菲律賓移工來台工作：五方實務指南」指南一（工作者）的 A–G 階段，把系統既有的文件與申辦步驟歸組；
 // 不新增文件項目。費用與時間多為估計值，tag: 'estimate'＝估計、'verified'＝官方公告或新聞可查證。
 
 import { TDOS_NAME } from './hr-requirements.js';
@@ -111,7 +111,7 @@ const stepStage = new Map();
 WORKER_STAGES.forEach(stage => stage.steps.forEach(key => stepStage.set(key, stage.key)));
 const FALLBACK_STAGE = WORKER_STAGES.find(stage => stage.fallback).key;
 
-// 必要文件的狀態篩選（工人頁與雇主／仲介的文件審核清單共用）。
+// 必要文件的狀態篩選（工作者頁與雇主／仲介的文件審核清單共用）。
 export const DOCUMENT_STATUS_FILTERS = [
   ['submitted', '待審核'],
   ['returned', '被退回'],

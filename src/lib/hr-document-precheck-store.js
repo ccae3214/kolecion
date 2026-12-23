@@ -2,7 +2,7 @@
 // 流程：上傳成功（同一個交易內）登記一筆 pending → 背景工作逐筆取出、解密、OCR、套規則 → 存下提示。
 // - 只存提示與最少量的讀出欄位（到期日、遮蔽後的證件號碼），不存 OCR 全文。
 // - 一次只跑一份（OCR 吃 CPU），用 FOR UPDATE SKIP LOCKED 認領，多個行程同時跑也不會重複處理。
-// - 護照（新護照）MRZ 檢查碼正確時，若工人的「護照到期日」還沒填，自動填入；已填且不同只提示，不覆蓋。
+// - 護照（新護照）MRZ 檢查碼正確時，若工作者的「護照到期日」還沒填，自動填入；已填且不同只提示，不覆蓋。
 // 關閉：HR_DOCUMENT_PRECHECK=off（上傳照常，只是不做預檢）。
 import { createDecipheriv } from 'node:crypto';
 import pool from '@/lib/db';
@@ -78,7 +78,7 @@ async function loadDuplicates(db, row) {
   return rows.map(r => ({ typeKey: r.type_key, sameWorker: r.same_worker, sameRequirement: r.same_requirement, decision: r.decision || null }));
 }
 
-// 目前生效的「護照到期日」：工人層單一事實來源為準，工人層沒列才看案件層舊值。
+// 目前生效的「護照到期日」：工作者層單一事實來源為準，工作者層沒列才看案件層舊值。
 async function currentStepDate(db, workerId, stepKey) {
   const { rows } = await db.query(`SELECT to_char(completed_on,'YYYY-MM-DD') AS completed_on FROM (
       SELECT completed_on, 0 AS rank, updated_at FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key=$2
@@ -111,7 +111,7 @@ export async function autofillPassportExpiry(db, { typeKey, workerId, extracted 
   return { stepKey: AUTOFILL_STEP, date, result: 'filled' };
 }
 
-// 這位工人新護照最近一次讀出的號碼（遮蔽後，只留後 3 碼）
+// 這位工作者新護照最近一次讀出的號碼（遮蔽後，只留後 3 碼）
 async function latestPassportNumber(db, workerId) {
   const { rows } = await db.query(`SELECT c.extracted->>'documentNumberMasked' AS masked FROM hr_document_checks c
     JOIN hr_document_submissions s ON s.id=c.submission_id JOIN hr_worker_documents d ON d.id=s.requirement_id
@@ -173,7 +173,7 @@ export async function runDocumentCheck(db, { submissionId, attempts }, { ocr, to
   }
   const duplicates = await loadDuplicates(db, row);
   const check = precheckDocument({ typeKey: row.type_key, ocr: result, worker: { name: row.worker_name, birthDate: row.birth_date }, duplicates, today });
-  // 自動填入的前提：MRZ 上的姓名與這位工人相符、生日沒有不符（避免把別人的護照日期填進來）
+  // 自動填入的前提：MRZ 上的姓名與這位工作者相符、生日沒有不符（避免把別人的護照日期填進來）
   const codes = new Set(check.findings.map(f => f.code));
   const samePerson = codes.has('name_match') && !codes.has('birth_date_mismatch');
   let autofill = null;
@@ -183,7 +183,7 @@ export async function runDocumentCheck(db, { submissionId, attempts }, { ocr, to
   if (autofill?.result === 'filled') check.findings.push({ code: 'passport_expiry_filled', level: 'info', data: { date: autofill.date } });
   try { if (result.ok) check.findings.push(...await crossCheckDocument(db, { typeKey: row.type_key, workerId: row.worker_id, extracted: check.extracted })); }
   catch (error) { console.error('hr_document_check_cross_failed', error?.code || error?.name || 'Error'); }
-  // PSA 出生證明有 Late Registration → 補登證明改為適用，並重算該工人的案件階段
+  // PSA 出生證明有 Late Registration → 補登證明改為適用，並重算該工作者的案件階段
   try {
     if (result.ok && check.extracted.lateRegistration && await markLateBirthRegistration(db, row.worker_id)) {
       const { refreshWorkerCases } = await import('./hr-case-stage.js');
@@ -263,7 +263,7 @@ export function kickDocumentChecks() {
   if (job) setImmediate(() => { job.kick(); });
 }
 
-// 讀出多份文件的預檢結果（給審核畫面／工人畫面）。回傳 Map(submissionId → 結果)
+// 讀出多份文件的預檢結果（給審核畫面／工作者畫面）。回傳 Map(submissionId → 結果)
 export async function loadDocumentChecks(db, submissionIds) {
   const ids = [...new Set(submissionIds.map(Number).filter(Number.isSafeInteger))];
   if (!ids.length) return new Map();
@@ -278,7 +278,7 @@ export function publicCheck(row) {
   return { status: row.status, level: row.level || null, findings: row.findings || [], extracted: row.extracted || {}, autofill: row.autofill || null };
 }
 
-// 依角色決定看得到什麼：管理者、工人所屬的菲律賓仲介 → 完整提示；工人本人 → 只看自己能處理的；其他角色 → 不顯示
+// 依角色決定看得到什麼：管理者、工作者所屬的菲律賓仲介 → 完整提示；工作者本人 → 只看自己能處理的；其他角色 → 不顯示
 export function precheckAudience(principal, workerAgencyId) {
   if (!principal) return null;
   if (principal.role === 'admin') return 'reviewer';
@@ -288,7 +288,7 @@ export function precheckAudience(principal, workerAgencyId) {
 }
 
 // 把預檢結果掛到 API 回傳的 submissions（precheck 欄位）與 requirements（最新一版的 precheck_level／precheck_status）。
-// workerAgencyOf(item)：回傳該筆所屬工人的仲介編號。讀取失敗時原樣回傳，不影響頁面。
+// workerAgencyOf(item)：回傳該筆所屬工作者的仲介編號。讀取失敗時原樣回傳，不影響頁面。
 export async function attachDocumentChecks(db, { principal, submissions = [], requirements = [], workerAgencyOf = item => item.worker_agency_id }) {
   const ids = [...submissions.map(s => s.id), ...requirements.map(r => r.latest_submission_id).filter(Boolean)];
   if (!principal || !['admin', 'agency', 'worker'].includes(principal.role) || !ids.length) return { submissions, requirements };

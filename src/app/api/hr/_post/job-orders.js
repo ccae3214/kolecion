@@ -260,7 +260,7 @@ export const employerPickCandidate = {
         systemRooms.push({roomId:room.rows[0].id,agencyId});
       }
       await client.query('COMMIT');
-      // 聊天系統訊息走推播＋挑選通知工人／菲仲／台仲（第 7 項）。
+      // 聊天系統訊息走推播＋挑選通知工作者／菲仲／台仲（第 7 項）。
       queueAgencySystemPush(systemRooms,{senderMemberId:principal.id||null,senderName:principal.name||session.user.name||'雇主',body:chatBody});
       queueEventNotice('candidate_picked',{workerId,twAgencyId:orderItem.agency_id,phAgencyId:worker.rows[0].agency_id,
         excludeMemberId:principal.id||null,ref:`candidate:${selected.rows[0].id}:picked`,

@@ -18,3 +18,7 @@ test('每個中文鍵都仍出現在畫面程式裡（改了文案要同步改�
 test('字典已接進 translateHrText', () => {
   assert.ok(read('src/lib/hr-translations.jsx').includes('translated = UI_GAPS_EN[trimmed]'));
 });
+
+test('改名前存進資料庫的「工人」文字仍有相容查詢', () => {
+  assert.ok(read('src/lib/hr-translations.jsx').includes("trimmed.replaceAll('工人', '工作者')"));
+});

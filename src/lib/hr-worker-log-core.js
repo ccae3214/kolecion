@@ -1,11 +1,11 @@
-// 工人會員的「操作紀錄」：記錄每一位工人會員自己做了什麼、以及別人（仲介、管理者、雇主、訓練中心）對這位工人做了什麼。
+// 工作者會員的「操作紀錄」：記錄每一位工作者會員自己做了什麼、以及別人（仲介、管理者、雇主、訓練中心）對這位工作者做了什麼。
 // 不 import '@/…'，所以 node:test 可以直接測試（資料庫的讀寫在 hr-worker-log.js）。
 //
 // 誰能看：
-//   工人本人 → 只看得到自己的紀錄（看不到其他人的姓名，只看到身分，例如「仲介」「系統管理員」）。
-//   系統管理者 → 看得到所有工人的紀錄與操作人員姓名。
-//   仲介（菲律賓、台灣）、雇主、訓練中心 → 看不到（仲介對工人的操作仍會被記錄，但只有系統管理者看得到）。
-// 紀錄只新增、不提供修改或刪除的介面；工人資料被刪除後紀錄仍保留（worker_id 不設外鍵）。
+//   工作者本人 → 只看得到自己的紀錄（看不到其他人的姓名，只看到身分，例如「仲介」「系統管理員」）。
+//   系統管理者 → 看得到所有工作者的紀錄與操作人員姓名。
+//   仲介（菲律賓、台灣）、雇主、訓練中心 → 看不到（仲介對工作者的操作仍會被記錄，但只有系統管理者看得到）。
+// 紀錄只新增、不提供修改或刪除的介面；工作者資料被刪除後紀錄仍保留（worker_id 不設外鍵）。
 
 export const WORKER_LOG_PAGE_SIZE = 50;
 
@@ -61,7 +61,7 @@ const q = value => `「${value}」`;
 const e = value => `"${value}"`;
 const result = (action, zh, en) => ({ action, zh, en });
 
-// 這個 type 的操作是否可能跟某位工人有關（先用它快速略過不相關的操作，避免多餘的資料庫查詢）。
+// 這個 type 的操作是否可能跟某位工作者有關（先用它快速略過不相關的操作，避免多餘的資料庫查詢）。
 const WORKER_RELATED_TYPES = new Set([
   'worker', 'worker-resume', 'worker-acknowledge', 'review', 'requirement-applicability', 'workflow', 'application-step', 'application-steps', 'case',
   'certification', 'member', 'member-profile', 'member-admin-scope', 'member-restore', 'job-order-candidate',
@@ -154,14 +154,14 @@ const PATCH_DESCRIBERS = {
 const DESCRIBERS_BY_METHOD = { POST: POST_DESCRIBERS, DELETE: DELETE_DESCRIBERS };
 
 // 依操作內容產生「做了什麼」的中英文敘述（主詞是操作人員，不含主詞）；回傳 null 代表不需要記錄。
-// input: { method, type, body, name（文件或項目名稱）, isSelf（工人本人操作） }
+// input: { method, type, body, name（文件或項目名稱）, isSelf（工作者本人操作） }
 export function describeWorkerOperation({ method, type, body = {}, name = '', isSelf = false } = {}) {
   const describers = DESCRIBERS_BY_METHOD[method] || PATCH_DESCRIBERS;
   const describe = Object.hasOwn(describers, type) ? describers[type] : null;
   return describe ? describe({ body, n: label(name), isSelf }) : null;
 }
 
-// 工人自己的學習與文件操作（不是經過 /api/hr 的那一類）的敘述。
+// 工作者自己的學習與文件操作（不是經過 /api/hr 的那一類）的敘述。
 export function describeLearningUnit({ completed, name, nameEn }) {
   const zhName = label(name), enName = label(nameEn) || zhName;
   return completed
@@ -185,7 +185,7 @@ export function describeLogin() {
   return result('login', '登入了系統', 'Signed in');
 }
 
-// 看得到哪位工人的紀錄：回傳 'self'（工人本人）、'staff'（系統管理者）或 null（不能看）。
+// 看得到哪位工作者的紀錄：回傳 'self'（工作者本人）、'staff'（系統管理者）或 null（不能看）。
 // worker: { id }
 export function workerLogAudience(principal, worker) {
   if (!principal?.role || !worker) return null;
@@ -194,7 +194,7 @@ export function workerLogAudience(principal, worker) {
   return null;
 }
 
-// 是否看得到「操作人員姓名」：只有系統管理者看得到；工人本人只看身分。
+// 是否看得到「操作人員姓名」：只有系統管理者看得到；工作者本人只看身分。
 export function canSeeActorName(viewerRole) {
   return viewerRole === 'admin';
 }
@@ -215,7 +215,7 @@ export function shapeWorkerLogRow(row, viewerRole) {
   };
 }
 
-// 篩選條件整理：worker 是工人編號、q 是關鍵字、before 是上一頁最後一筆的編號。
+// 篩選條件整理：worker 是工作者編號、q 是關鍵字、before 是上一頁最後一筆的編號。
 export function normalizeWorkerLogFilters(params) {
   const get = key => (typeof params?.get === 'function' ? params.get(key) : params?.[key]) ?? '';
   const worker = String(get('workerId')).trim();

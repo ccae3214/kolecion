@@ -6,9 +6,9 @@ import { normalizeWorkerLogFilters, workerLogAudience } from '@/lib/hr-worker-lo
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 工人會員的操作紀錄。
-//   工人本人：只看得到自己的紀錄（workerId 由登入身分決定，不接受前端傳入）。
-//   系統管理者：看全部，或用 workerId 只看某位工人。
+// 工作者會員的操作紀錄。
+//   工作者本人：只看得到自己的紀錄（workerId 由登入身分決定，不接受前端傳入）。
+//   系統管理者：看全部，或用 workerId 只看某位工作者。
 // 仲介、雇主、訓練中心等其他身分一律 403。
 export async function GET(request) {
   const session = await auth();

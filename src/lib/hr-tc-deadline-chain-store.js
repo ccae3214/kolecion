@@ -1,11 +1,11 @@
 // 期限全鏈風險的資料讀取（第二輪第 16 項）：每筆報名一列，把結訓／考證／
-// 取證（班別＋個人紀錄）、PDOS／OEC／機票／預定／實際入境（工人層單一來源，
+// 取證（班別＋個人紀錄）、PDOS／OEC／機票／預定／實際入境（工作者層單一來源，
 // 案件層只補舊資料）、案件與需求單期限湊齊，交給 hr-tc-deadline-chain
 // 純函式推算。中心今天頁（限本中心）與定時預警（全站）共用同一份查詢，
 // 口徑一致。只讀，不寫任何資料、不擋流程。
 import { deadlineChain } from './hr-tc-deadline-chain.js';
 
-// 工人層單一事實來源為準（含已清空的更正，不 fallback）；工人層沒列才看案件舊值。
+// 工作者層單一事實來源為準（含已清空的更正，不 fallback）；工作者層沒列才看案件舊值。
 const stepDateSql = key => `to_char(COALESCE(
     (SELECT completed_on FROM hr_worker_progress_steps
       WHERE worker_id=e.worker_id AND step_key='${key}'),

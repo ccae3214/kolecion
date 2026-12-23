@@ -233,12 +233,12 @@ export async function GET(request) {
     let trainingRoster = [];
     let trainingCourses = [];
     if (principal.role === 'worker') {
-      // 工人 payload 白名單（第 11 項）：案件內部備註、雇主電話地址不下工人端。
+      // 工作者 payload 白名單（第 11 項）：案件內部備註、雇主電話地址不下工作者端。
       cases = allCases.filter(item => Number(item.worker_id) === Number(principal.worker_id)).map(workerViewCase);
       const employerIds = new Set(cases.map(item => Number(item.employer_id)));
       workers = allWorkers.filter(item => Number(item.id) === Number(principal.worker_id));
       employers = allEmployers.filter(item => employerIds.has(Number(item.id))).map(workerViewEmployer);
-      // 工人報名的訓練班別：訓練／考證／取證日期，以及該班別最新證照批次的辦件日期與狀態。
+      // 工作者報名的訓練班別：訓練／考證／取證日期，以及該班別最新證照批次的辦件日期與狀態。
       try {
         await ensureTrainingCenterSchema();
         trainingCourses = await query(`SELECT e.id, co.id AS course_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, ctr.display_name AS center_name,
@@ -372,7 +372,7 @@ export async function GET(request) {
     const caseIds = new Set(cases.map(item => Number(item.id)));
     const privateCaseIds = employerPrivateCaseIds || caseIds;
     const tasks = allTasks.filter(item => privateCaseIds.has(Number(item.case_id))).map(({ done_rank, ...item }) => item);
-    // 文件屬於工人：看得到哪些工人，就看得到哪些工人的文件（雇主只看得到已建立案件的工人）。
+    // 文件屬於工作者：看得到哪些工作者，就看得到哪些工作者的文件（雇主只看得到已建立案件的工作者）。
     const documentWorkerIds = principal.role === 'employer' ? new Set(cases.map(item => Number(item.worker_id))) : new Set(workers.map(item => Number(item.id)));
     const visibleRequirements = allRequirements.filter(item => documentWorkerIds.has(Number(item.worker_id)));
     // 管理者與仲介在「案件進度」要同時看到訓練中心的訓練：依可見工作者讀取各自報名的班別與證照批次進度。
@@ -396,7 +396,7 @@ export async function GET(request) {
           WHERE e.worker_id = ANY($1::bigint[]) ORDER BY e.worker_id, cl.training_start_date, e.id`, [[...documentWorkerIds]]);
       } catch (error) { console.error('hr_training_enrollments_read_failed', error?.code || error?.name || 'Error'); trainingEnrollments = []; }
     }
-    // OCR 預檢提示：管理者與工人所屬的菲律賓仲介看完整提示，工人本人只看自己能處理的（見 hr-document-precheck-store.js）
+    // OCR 預檢提示：管理者與工作者所屬的菲律賓仲介看完整提示，工作者本人只看自己能處理的（見 hr-document-precheck-store.js）
     const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
       submissions: allSubmissions.filter(item => documentWorkerIds.has(Number(item.worker_id))), requirements: visibleRequirements });
     // 案件必備證照唯讀投影（第二輪第 14 項）：有個人取證紀錄時狀態一律讀個人紀錄，
@@ -445,9 +445,9 @@ export async function GET(request) {
         approvedAtByRequirement.set(key, item.reviewed_at);
       }
     }
-    // 工人端 jobOrders/orderCandidates 已清空（不下到工人頁面），但核准函日期
+    // 工作者端 jobOrders/orderCandidates 已清空（不下到工作者頁面），但核准函日期
     // 自動帶入要用它們推導：改用未過濾的 all* 只取自己案件的發文日（第四輪第 4 項，
-    // 以前工人端核准函步驟永遠「尚未開始」、與仲介看到不一致）。
+    // 以前工作者端核准函步驟永遠「尚未開始」、與仲介看到不一致）。
     const orderIssueById = new Map(allJobOrders.map(order => [Number(order.id), order.issue_date]));
     const approvalDateByCase = new Map();
     for (const candidate of allCandidates) {
@@ -461,8 +461,8 @@ export async function GET(request) {
       if (!classesByWorker.has(key)) classesByWorker.set(key, []);
       classesByWorker.get(key).push({ start: item.training_start_date, end: item.training_end_date });
     }
-    // 工人自己的班別在 trainingCourses（trainingEnrollments 只給管理員／仲介）：
-    // 不補這段，工人端訓練步驟自動帶入是壞的（同上）。
+    // 工作者自己的班別在 trainingCourses（trainingEnrollments 只給管理員／仲介）：
+    // 不補這段，工作者端訓練步驟自動帶入是壞的（同上）。
     if (principal.role === 'worker' && principal.worker_id) {
       const key = Number(principal.worker_id);
       if (!classesByWorker.has(key)) {
@@ -534,7 +534,7 @@ export async function GET(request) {
       try { pendingWorkerRequests = await countPendingWorkerRequests(pool, Number(principal.agency_id)); }
       catch (error) { console.error('hr_worker_request_count_failed', error?.code || 'error'); }
     }
-    // 工人首頁補齊（第四輪第 4、9、13 項）：面試常駐卡、自己應付費用與付過清單、
+    // 工作者首頁補齊（第四輪第 4、9、13 項）：面試常駐卡、自己應付費用與付過清單、
     // 同意書待簽、學習落後。雇主同樣拿自己應付費用＋付過清單（含訂金）。
     // 每一塊獨立 try：單一資料表未建不擋整個首頁。
     let workerInterviews = [];
@@ -665,7 +665,7 @@ async function updateCandidateInterview({ principal, body, actor }) {
           await client.query('ROLLBACK');
           return NextResponse.json({error:'此指定已撤回，無法安排面試或錄用。'},{status:409});
         }
-        // 面試撞期檢查（第 10 項）：同一位工人 1 小時內已有另一場面試就擋下。
+        // 面試撞期檢查（第 10 項）：同一位工作者 1 小時內已有另一場面試就擋下。
         if(status==='scheduled'&&interviewAt.value){
           const others=await client.query(`SELECT c.id,c.worker_id,c.interview_at FROM hr_job_order_candidates c
             WHERE c.worker_id=$1 AND c.id<>$2 AND c.status='scheduled' AND c.interview_at IS NOT NULL`,[item.worker_id,candidateId]);
@@ -702,7 +702,7 @@ async function updateCandidateInterview({ principal, body, actor }) {
         const updated=await client.query('UPDATE hr_job_order_candidates SET status=$2,case_id=$3,interview_at=CASE WHEN $2=\'scheduled\' THEN COALESCE($4::timestamptz,interview_at) ELSE interview_at END,updated_at=NOW() WHERE id=$1 RETURNING *',[candidateId,status,caseId||null,interviewAt.value]);
         if(status==='passed') await client.query("UPDATE hr_job_orders SET status=CASE WHEN (SELECT count(*) FROM hr_job_order_candidates c JOIN hr_job_order_routes r ON r.id=c.route_id JOIN hr_job_order_agencies oa ON oa.id=r.order_agency_id WHERE oa.job_order_id=$1 AND c.status='passed') >= headcount THEN 'filled' ELSE status END,updated_at=NOW() WHERE id=$1",[item.job_order_id]);
         await client.query('COMMIT');
-        // 面試／錄用通知（第 7 項）：安排、改期、未錄用通知工人＋菲仲；錄用通知四方。
+        // 面試／錄用通知（第 7 項）：安排、改期、未錄用通知工作者＋菲仲；錄用通知四方。
         {
           const when=interviewTimeText(updated.rows[0].interview_at||interviewAt.value);
           const base={workerId:item.worker_id,employerId:item.employer_id,twAgencyId:item.taiwan_agency_id,phAgencyId:item.philippines_agency_id,excludeMemberId:principal.id||null};
@@ -1231,14 +1231,14 @@ async function handlePatch(request) {
         if (hasDetail&&!detail.ok) return NextResponse.json({error:'欄位內容不正確。'},{status:400});
         prepared.push({stepKey,step,startedOn:entry.startedOn||null,completedOn:entry.completedOn||null,note:clean(entry.note,1000),detail,hasDetail});
       }
-      // 權限與案件存在檢查（口徑與舊雙寫相同）：管理員或所屬仲介（菲律賓看工人所屬、台灣看案件所屬）。
+      // 權限與案件存在檢查（口徑與舊雙寫相同）：管理員或所屬仲介（菲律賓看工作者所屬、台灣看案件所屬）。
       const caseRow=(await query(`SELECT c.id,c.worker_id,c.status FROM hr_cases c
         JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id
         WHERE c.id=$1 AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,
         [caseId,principal.role,principal.agency_id||null,principal.agency_type||null]))[0];
       if (!caseRow) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
       // 入境登錄通知（第 7 項）與在台待辦（第 10 項）：先記舊值，日期有變才通知。
-      // 舊值讀單一事實來源：進行中案件看工人層（沒列才看案件舊值），已結案看歷史列。
+      // 舊值讀單一事實來源：進行中案件看工作者層（沒列才看案件舊值），已結案看歷史列。
       const entryBefore={};
       for (const key of ['expected_entry','actual_entry']) {
         entryBefore[key]=(await query(`SELECT CASE WHEN c.status<>'closed' AND w.worker_id IS NOT NULL THEN w.completed_on ELSE s.completed_on END AS completed_on
@@ -1248,8 +1248,8 @@ async function handlePatch(request) {
       }
       const savedRows=[];
       for (const item of prepared) {
-        // 單一事實來源（第 16 項）：進行中案件寫工人層、trigger 投影回案件層；
-        // 已結案案件只更正歷史列，不回寫工人層。detail 沒傳就保留原值。
+        // 單一事實來源（第 16 項）：進行中案件寫工作者層、trigger 投影回案件層；
+        // 已結案案件只更正歷史列，不回寫工作者層。detail 沒傳就保留原值。
         const saved=await writeCaseStep(query,caseRow,{
           stepKey:item.stepKey,startedOn:item.startedOn,completedOn:item.completedOn,
           note:item.note,detail:item.detail.value,detailMode:item.hasDetail?'set':'preserve',
@@ -1635,7 +1635,7 @@ async function handlePatch(request) {
             return NextResponse.json({ error: '此狀態不能直接跳轉，請依流程逐步更新。' }, { status: 409 });
           }
           await runInTransaction(`UPDATE hr_cases SET ${column}=$2,updated_at=NOW() WHERE id=$1`, [caseId,status]);
-          // 工人層級（尚未建案也能記錄）的同一項狀態一併更新，兩邊看到的進度才會一致。
+          // 工作者層級（尚未建案也能記錄）的同一項狀態一併更新，兩邊看到的進度才會一致。
           await runInTransaction(`INSERT INTO hr_worker_health_training(worker_id,${column},updated_by) VALUES($1,$2,$3)
             ON CONFLICT(worker_id) DO UPDATE SET ${column}=EXCLUDED.${column},updated_by=EXCLUDED.updated_by,updated_at=NOW()`, [previous[0].worker_id,status,actor]);
           // 手動標記訓練取證／退回同步進個人紀錄（名稱留空，不假設證照種類、不投影案件證照）。
@@ -1673,10 +1673,10 @@ async function handlePatch(request) {
       if (principal.role !== 'admin' && (principal.role !== 'agency' || principal.agency_type !== 'taiwan')) return NextResponse.json({ error: '案件狀態由台灣仲介或管理者管理。' }, { status: 403 });
       const status = clean(body.status,40);
       if (!CASE_STATUSES.has(status)) return NextResponse.json({ error: '案件狀態不正確。' }, { status: 400 });
-      // 結案只能在確定工人已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
+      // 結案只能在確定工作者已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
       if (status === 'closed') {
         const arrivedRows = await query(`SELECT 1 FROM hr_cases c WHERE c.id=$1 AND ${caseArrivedSql('c')}`, [id]);
-        if (!arrivedRows.length) return NextResponse.json({ error: '工人尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。' }, { status: 409 });
+        if (!arrivedRows.length) return NextResponse.json({ error: '工作者尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。' }, { status: 409 });
       }
       const assignedMemberProvided = Object.prototype.hasOwnProperty.call(body,'assignedMemberId');
       const assignedMemberId = body.assignedMemberId ? Number(body.assignedMemberId) : null;

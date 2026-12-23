@@ -55,7 +55,7 @@ export const UI_GAPS_EN = {
   "指定紀錄": "Selection history",
   "無法產生文件壓縮檔，請稍後再試。": "Unable to create the document ZIP. Please try again later.",
   "打包中…": "Packaging…",
-  "下載工人入境文件": "Download worker entry documents",
+  "下載工作者入境文件": "Download worker entry documents",
   "打包下載已核准文件": "Download approved documents (ZIP)",
   "返回工作者列表": "Back to worker list",
   "更新狀態：": "Update status:",

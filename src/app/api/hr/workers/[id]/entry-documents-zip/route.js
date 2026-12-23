@@ -10,15 +10,15 @@ import { createZipStream } from '@/lib/zip-store';
 import { MAX_ZIP_SOURCE_BYTES, documentEntryName, safeFileName } from '@/lib/hr-worker-documents-zip';
 import { ENTRY_DOCUMENT_ITEMS, entryDocumentChecklist, entryDocumentsManifest, taiwanSimText } from '@/lib/hr-entry-documents';
 
-// 工人入境文件打包下載：護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書（已核准版）
+// 工作者入境文件打包下載：護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書（已核准版）
 // ＋台灣 SIM 卡號碼文字檔＋入境文件清單（缺件逐項標示）。缺件不擋下載，清單會寫清楚缺什麼。
-// 權限沿用文件下載：系統管理員、工人本人、所屬菲律賓仲介隨時可下載；雇主與案件負責台灣仲介只限進行中案件（結案後 90 天寬限期）。
+// 權限沿用文件下載：系統管理員、工作者本人、所屬菲律賓仲介隨時可下載；雇主與案件負責台灣仲介只限進行中案件（結案後 90 天寬限期）。
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const fail = (message, status) => NextResponse.json({ error: message }, { status });
 
-// 權限與單份文件下載同一口徑（hr-document-access.js）：工人本人也可下載自己的入境文件包。
+// 權限與單份文件下載同一口徑（hr-document-access.js）：工作者本人也可下載自己的入境文件包。
 function accessError(principal, worker, cases) {
   if (!principal || !principal.role) return { status: 403, message: 'HR membership required' };
   if (canDownloadWorkerDocuments(principal, worker, cases)) return null;
@@ -92,7 +92,7 @@ export async function GET(request, { params }) {
     const actor = session.user?.email || session.user?.lineUserId || '登入帳號';
     const { stream, length } = createZipStream(entries, {
       onComplete: () => pool.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) SELECT id,$2,$3,$4 FROM hr_cases WHERE worker_id=$1',
-        [workerId, actor, '下載工人入境文件', checklist.missing.length ? `缺件：${checklist.missing.join('、')}` : '齊全']),
+        [workerId, actor, '下載工作者入境文件', checklist.missing.length ? `缺件：${checklist.missing.join('、')}` : '齊全']),
       onError: error => console.error('hr_entry_documents_zip_stream_failed', error?.message === 'document_integrity_check_failed' ? 'integrity' : error?.name || 'Error'),
     });
 

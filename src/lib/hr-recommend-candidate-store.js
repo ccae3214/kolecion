@@ -1,7 +1,7 @@
 // 菲律賓仲介「指定工作者」（type:'job-order-candidate'）的後端邏輯（第四輪第 2、5 項）：
 // 菲律賓仲介本人，或系統管理員代入菲律賓工作區（body.agencyId 指定代哪間菲律賓仲介）都能指定；
 // 指定對象仍必須是該菲律賓仲介所屬、工作意向相符、已相互認證，且沒有「進行中」案件的工作者
-// （只有已結案案件的回鍋工人可以再被指定）。query 注入方便測試；回傳 { status, body }。
+// （只有已結案案件的回鍋工作者可以再被指定）。query 注入方便測試；回傳 { status, body }。
 import { WITHDRAWAL_MARKER } from './hr-candidate-withdrawal.js';
 import { jobTypeMatchSql } from './hr-job-type-match.js';
 import { canPickMore, ORDER_CAPACITY_ERRORS } from './hr-order-capacity.js';

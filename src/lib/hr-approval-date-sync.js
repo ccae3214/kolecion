@@ -2,7 +2,7 @@
 //
 // 同一張核准函的日期以前要填三次、互不同步：
 //   1. 需求單發文日      hr_job_orders.issue_date
-//   2. 進度步驟發函日    contract_issue（工人層單一來源，案件層為投影）
+//   2. 進度步驟發函日    contract_issue（工作者層單一來源，案件層為投影）
 //   3. 雇主文件核准日期  hr_employer_documents.approval_date（doc_type='approval_letter'）
 // 到期提醒只認步驟那份（hr-expiry-reminders-store 讀 contract_issue）。
 //
@@ -33,7 +33,7 @@ async function syncOrderAndDocument(run, employerId, date) {
   );
 }
 
-// 把日期寫進這些工作者的 contract_issue 步驟（只寫工人層單一事實來源，
+// 把日期寫進這些工作者的 contract_issue 步驟（只寫工作者層單一事實來源，
 // 案件層投影由 trigger 同步；手動更正撤銷過的步驟不復活）。
 async function syncStepsForWorkers(run, workerIds, date, actor) {
   const ids = [...new Set((workerIds || []).map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];

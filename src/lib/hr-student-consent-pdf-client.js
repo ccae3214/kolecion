@@ -1,4 +1,4 @@
-// 已簽署同意書的 PDF 副本（第四輪第 5 項，瀏覽器端產生）：工人下載自己簽過的同意書留存。
+// 已簽署同意書的 PDF 副本（第四輪第 5 項，瀏覽器端產生）：工作者下載自己簽過的同意書留存。
 // 沿用履歷 PDF 作法（canvas 繪製 → JPEG → 手刻 PDF 物件，見 hr-resume-pdf-client），A4 直式多頁。
 // 內容是簽署時存下的資料＋表單中英對照內文＋手寫簽名圖，與畫面 ConsentDocument 同一份來源。
 import { CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, FORM_CODE, FORM_EFFECTIVE_DATE, FORM_VERSION, isSignatureImage } from './hr-student-consent.js';

@@ -12,8 +12,8 @@ export async function refreshCaseStage(run, caseId) {
     EXISTS(SELECT 1 FROM hr_case_certifications k WHERE k.case_id=c.id AND k.status<>'obtained') AS certification_open
     FROM hr_cases c WHERE c.id=$1`, [caseId]);
   if (!state) return null;
-  // 階段看有效步驟：進行中案件以工人層為準（投影同步前的瞬間也正確），
-  // 已結案看歷史列，工人層沒列才用案件舊值；工人層有、投影缺的步驟也算。
+  // 階段看有效步驟：進行中案件以工作者層為準（投影同步前的瞬間也正確），
+  // 已結案看歷史列，工作者層沒列才用案件舊值；工作者層有、投影缺的步驟也算。
   const steps = await run(`SELECT step_key,completed_on FROM (
       SELECT s.step_key,
         CASE WHEN c.status<>'closed' AND w.worker_id IS NOT NULL THEN w.completed_on ELSE s.completed_on END AS completed_on
@@ -47,7 +47,7 @@ export async function refreshCaseStage(run, caseId) {
   return stage;
 }
 
-// 工人的文件或進度有變動時，重算他所有案件的階段。
+// 工作者的文件或進度有變動時，重算他所有案件的階段。
 export async function refreshWorkerCases(run, workerId, { openOnly = false } = {}) {
   const sql = openOnly
     ? "SELECT id FROM hr_cases WHERE worker_id=$1 AND status<>'closed' ORDER BY id FOR UPDATE"
@@ -55,7 +55,7 @@ export async function refreshWorkerCases(run, workerId, { openOnly = false } = {
   for (const row of await run(sql, [workerId])) await refreshCaseStage(run, row.id);
 }
 
-// 工人層級（尚未建案也能記錄）的「是否已入境」：工人層實際入境為準，舊資料 fallback。
+// 工作者層級（尚未建案也能記錄）的「是否已入境」：工作者層實際入境為準，舊資料 fallback。
 export async function workerHasArrived(run, workerId) {
   const [row] = await run(`SELECT ${workerArrivedSql(1)} AS arrived`, [workerId]);
   return Boolean(row?.arrived);

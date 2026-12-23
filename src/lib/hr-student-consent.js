@@ -1,7 +1,7 @@
-// 學員報名及同意書（KLC-CLT-001）：工人在自己的頁面線上填寫並簽署。純函式與表單文字，不碰資料庫；資料庫在 hr-student-consent-store.js。
+// 學員報名及同意書（KLC-CLT-001）：工作者在自己的頁面線上填寫並簽署。純函式與表單文字，不碰資料庫；資料庫在 hr-student-consent-store.js。
 //
 // 規則：
-// - 一位工人對同一版表單只能簽署一次；簽署後內容不能修改或刪除（同意書是證明文件）。表單改版時調高 FORM_VERSION，工人再簽新版。
+// - 一位工作者對同一版表單只能簽署一次；簽署後內容不能修改或刪除（同意書是證明文件）。表單改版時調高 FORM_VERSION，工作者再簽新版。
 // - 簽署要有：完整資料、四個區塊的同意勾選、簽名圖（手寫）與打字姓名（必須和「姓名」一致）。
 // - 表單文字固定中英對照（和紙本表單一致）；畫面按鈕與提示才依語言切換。
 // - 公司代表欄位與見證人欄位是公司端／現場簽署用，線上版不含。
@@ -127,8 +127,8 @@ export function taipeiToday(now = new Date()) {
   return now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
 }
 
-// 簽名要一致：忽略大小寫、多餘空白與姓名格式差異。系統裡的工人姓名是「姓氏 / 名字 / 中間名」格式，
-// 工人自然會打「名字 中間名 姓氏」（或護照的「姓氏, 名字 中間名」），這些都算同一個姓名，不能擋下簽署。
+// 簽名要一致：忽略大小寫、多餘空白與姓名格式差異。系統裡的工作者姓名是「姓氏 / 名字 / 中間名」格式，
+// 工作者自然會打「名字 中間名 姓氏」（或護照的「姓氏, 名字 中間名」），這些都算同一個姓名，不能擋下簽署。
 const nameTokens = value => collapse(value).toLocaleLowerCase('en-US').replace(/[/,.]/g, ' ').split(/\s+/).filter(Boolean).sort();
 export const sameName = (a, b) => {
   const left = nameTokens(a); const right = nameTokens(b);
@@ -180,7 +180,7 @@ export function normalizeConsentInput(body, today = taipeiToday()) {
 
 // 已報名課程名稱 → 同意書課程類別。訓練中心課程是自由命名（例如
 // 「Mandarin A1 Course (Kolecion)」、「中文A1」），用名稱關鍵字對應；
-// 對不到的歸「其他」並把原課程名帶進 courseOther，工人送出前可改勾選。
+// 對不到的歸「其他」並把原課程名帶進 courseOther，工作者送出前可改勾選。
 export function consentCoursesForEnrollments(courseNames) {
   const courses = [];
   let courseOther = '';
@@ -198,11 +198,11 @@ export function consentCoursesForEnrollments(courseNames) {
   return { courses: COURSE_OPTIONS.filter(key => courses.includes(key)), courseOther: courses.includes('other') ? courseOther : '' };
 }
 
-// 預填：從工人資料帶入姓名、電話、Email、性別、生日、地址、簽名姓名；
+// 預填：從工作者資料帶入姓名、電話、Email、性別、生日、地址、簽名姓名；
 // 護照號碼只有履歷裡存有完整號碼時才帶——文件 OCR 依設計只存遮蔽號碼
-// （後 3 碼，見 hr-document-precheck-store），不能拿來預填，寧可留空讓工人填。
+// （後 3 碼，見 hr-document-precheck-store），不能拿來預填，寧可留空讓工作者填。
 // 已報名課程由呼叫端查 hr_tc_enrollments 後傳入名稱清單預勾。
-// 緊急聯絡人沒有現成資料，由工人自己填。
+// 緊急聯絡人沒有現成資料，由工作者自己填。
 export function consentPrefill(worker, { enrolledCourseNames = [] } = {}) {
   const profile = worker?.resume_profile && typeof worker.resume_profile === 'object' ? worker.resume_profile : {};
   const gender = String(profile.gender || '').trim().toLowerCase();
@@ -225,7 +225,7 @@ export function consentPrefill(worker, { enrolledCourseNames = [] } = {}) {
   };
 }
 
-// 工人本人才能簽；管理者可查看全部，訓練中心（含子帳號）只能查看
+// 工作者本人才能簽；管理者可查看全部，訓練中心（含子帳號）只能查看
 // 在本中心班別報名的學員（centerId 為所屬中心，讀取時以報名關係限定範圍）。
 export function consentViewer(principal) {
   if (principal?.role === 'worker' && validId(principal.worker_id)) return { kind: 'worker', workerId: Number(principal.worker_id) };

@@ -11,7 +11,7 @@ const asRun = runner => (typeof runner === 'function'
 export const stepLabelOf = stepKey =>
   WORKER_PROGRESS_STEPS.find(([key]) => key === stepKey)?.[1] || stepKey;
 
-// 寫工人層（唯一事實來源）；案件層投影由 trigger 同步到進行中案件。
+// 寫工作者層（唯一事實來源）；案件層投影由 trigger 同步到進行中案件。
 // detailMode: 'set' 用傳入 detail；'preserve' 保留既有 detail（沒傳欄位的入口）。
 // source 標記寫入來源（manual／batch／hire／approval_sync／document_precheck／
 // case_inherit…）；手動清空已填日期時記 corrected_at 墓碑，
@@ -48,8 +48,8 @@ export async function writeWorkerStep(runner, {
   return rows[0] || null;
 }
 
-// 從案件入口寫一步：進行中案件寫工人層（trigger 投影回案件層，再讀回投影列
-// 維持既有回傳形狀）；已結案案件只更正自己的歷史列，不回寫工人層。
+// 從案件入口寫一步：進行中案件寫工作者層（trigger 投影回案件層，再讀回投影列
+// 維持既有回傳形狀）；已結案案件只更正自己的歷史列，不回寫工作者層。
 // caseRow 需含 id／worker_id／status（權限檢查由呼叫端先做）。
 export async function writeCaseStep(runner, caseRow, step) {
   const run = asRun(runner);
@@ -93,7 +93,7 @@ export async function writeCaseStep(runner, caseRow, step) {
   return rows[0] || null;
 }
 
-// 建案投影：把工人層既有步驟複製進新案件的投影列（只補空白列，
+// 建案投影：把工作者層既有步驟複製進新案件的投影列（只補空白列，
 // 案件已有值不覆寫——新案件種子列都是空白，trigger 已同步的也一樣）。
 // 回傳補上的步數。
 export async function projectWorkerStepsToCase(runner, { caseId, workerId } = {}) {

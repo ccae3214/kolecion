@@ -24,7 +24,7 @@ export function orderJourney(order, assignments = [], routes = [], candidates = 
     : '雇主可從所屬台灣仲介已認證的菲律賓仲介中，挑選符合工作類型的工作者。';
   return { step, actionable, hired, dispatches, routes: forwarded, candidates: people, next };
 }
-// 需求單標題：雇主姓名；已有錄用工人（status === 'passed'）時接上工人姓名，多人以「、」分隔。
+// 需求單標題：雇主姓名；已有錄用工作者（status === 'passed'）時接上工作者姓名，多人以「、」分隔。
 export function orderTitle(order, candidates = []) {
   const employer = String(order?.employer_name || '').trim();
   const hired = candidates

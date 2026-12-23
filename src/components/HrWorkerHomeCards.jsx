@@ -1,6 +1,6 @@
 "use client";
 
-// 工人首頁補齊（第四輪第 4、9、13 項）：下一步依實際卡點排序、面試常駐卡、
+// 工作者首頁補齊（第四輪第 4、9、13 項）：下一步依實際卡點排序、面試常駐卡、
 // 預計出發日、待辦內容、入境後在台期限、我應付／我付過的費用。
 // 文案三語自帶（zh/en/tl），不靠全站字典翻譯。
 import { useLanguage } from '@/context/LanguageContext';
@@ -75,7 +75,7 @@ const COPY = {
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
 const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-// 付款人費用卡（工人／雇主共用）：我應付（含到期日與逾期標記）＋我付過的費用。
+// 付款人費用卡（工作者／雇主共用）：我應付（含到期日與逾期標記）＋我付過的費用。
 export function HrMyFeesCard({ fees = [], payments = [] }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);

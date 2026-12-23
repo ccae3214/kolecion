@@ -323,7 +323,7 @@ function MatchingOrders({ mode, agencyType, agencyId, data, matchingData, handle
       const order = orderOf(route);
       const dispatch = (matchingData.orderAgencies || []).find(row => Number(row.id) === Number(route.order_agency_id));
       if (!order) return null;
-      // 代入與成員端同一篩選：本機構、啟用中、職類相符、沒有進行中案件（只有已結案案件的回鍋工人可再指定）。
+      // 代入與成員端同一篩選：本機構、啟用中、職類相符、沒有進行中案件（只有已結案案件的回鍋工作者可再指定）。
       const eligibleWorkers = sortByRecommendation((data.workers || []).filter(worker => Number(worker.agency_id) === Number(agencyId) && worker.status === 'active' && workerJobTypeMatchesOrder(worker.job_preference, order.job_type) && !(data.cases || []).some(item => Number(item.worker_id) === Number(worker.id) && item.status !== 'closed') && !(matchingData.orderCandidates || []).some(candidate => Number(candidate.route_id) === Number(route.id) && Number(candidate.worker_id) === Number(worker.id) && candidate.status !== 'proposed')));
       const submitCandidate = async event => {
         event.preventDefault();

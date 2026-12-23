@@ -96,7 +96,7 @@ export function ensureTrainingCenterSchema() {
     // 場合分類（例如「購物與飲食」「職場溝通」）：學習頁依分類分組顯示單元；category_en 供英文介面。
     await pool.query("ALTER TABLE hr_tc_course_units ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT ''");
     await pool.query("ALTER TABLE hr_tc_course_units ADD COLUMN IF NOT EXISTS category_en TEXT NOT NULL DEFAULT ''");
-    // 工人的學習進度：讀完（標記）的單元；單元或工人刪除時一併刪除。
+    // 工作者的學習進度：讀完（標記）的單元；單元或工作者刪除時一併刪除。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_unit_progress (
       id BIGSERIAL PRIMARY KEY,
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
@@ -104,7 +104,7 @@ export function ensureTrainingCenterSchema() {
       completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(worker_id, unit_id)
     )`);
-    // 單元小測驗成績：工人每送出一次測驗就記一筆（可重複作答），訓練中心用來查看學員的測驗成績。
+    // 單元小測驗成績：工作者每送出一次測驗就記一筆（可重複作答），訓練中心用來查看學員的測驗成績。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_quiz_results (
       id BIGSERIAL PRIMARY KEY,
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
@@ -116,7 +116,7 @@ export function ensureTrainingCenterSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
     await pool.query('CREATE INDEX IF NOT EXISTS hr_tc_quiz_results_worker_unit ON hr_tc_quiz_results(worker_id, unit_id, created_at DESC)');
-    // 華語家教字卡進度＋間隔複習排程（每位工人每張卡一列，card_id 是字卡資料的 id）。
+    // 華語家教字卡進度＋間隔複習排程（每位工作者每張卡一列，card_id 是字卡資料的 id）。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_flashcard_progress (
       id BIGSERIAL PRIMARY KEY,
       worker_id BIGINT NOT NULL REFERENCES hr_workers(id) ON DELETE CASCADE,
@@ -190,7 +190,7 @@ export function ensureTrainingCenterSchema() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(class_id, batch_no)
     )`);
-    // 工人報名班別：工人頁面的訓練課程與日期提醒由此關聯產生。
+    // 工作者報名班別：工作者頁面的訓練課程與日期提醒由此關聯產生。
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_tc_enrollments (
       id BIGSERIAL PRIMARY KEY,
       class_id BIGINT NOT NULL REFERENCES hr_tc_classes(id) ON DELETE CASCADE,

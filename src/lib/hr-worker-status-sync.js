@@ -7,12 +7,12 @@
 // 已結案的案件保留結案當時的值（當作歷史），不再跟著變動。
 //
 // 第四輪第 16 項收斂為單一事實來源（規則見 hr-step-source.js）：
-// 工人層是唯一事實，案件層是唯讀投影（已結案凍結為歷史）。
+// 工作者層是唯一事實，案件層是唯讀投影（已結案凍結為歷史）。
 // 1. 補資料＋投影收斂（水位 steps-single-source，只跑一次）：案件有值但
-//    工人層沒有的補進工人層（只新增、不覆寫）；進行中案件投影與工人層
-//    不一致的以工人層為準修齊。水位之後不再重跑 backfill，
+//    工作者層沒有的補進工作者層（只新增、不覆寫）；進行中案件投影與工作者層
+//    不一致的以工作者層為準修齊。水位之後不再重跑 backfill，
 //    手動更正／刪除的步驟不會被啟動遷移復活。
-// 2. 資料庫 trigger：工人層有變動時，自動投影到尚未結案的案件
+// 2. 資料庫 trigger：工作者層有變動時，自動投影到尚未結案的案件
 //    （缺投影列就補建），之後就不會再不一致。
 // 3. 一致性檢查：仍不一致的只記錄在 log 與系統狀態頁漂移計數，不自動改。
 import { migrateOnce } from './migrate-once.js';
@@ -21,7 +21,7 @@ import { migrationWatermarkDone, markMigrationWatermark } from './hr-migration-w
 
 export const STEPS_SINGLE_SOURCE_WATERMARK = { key: 'steps-single-source', version: '2026-12-22-worker-source-v1' };
 
-// 步驟來源標記與更正墓碑欄位（兩層都有；投影複製工人層的標記）。
+// 步驟來源標記與更正墓碑欄位（兩層都有；投影複製工作者層的標記）。
 export const STEP_SOURCE_COLUMNS_SQL = [
   "ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''",
   'ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ',
@@ -60,7 +60,7 @@ export const HEALTH_TRIGGER_SQL = [
     FOR EACH ROW EXECUTE FUNCTION hr_sync_worker_health_to_cases()`,
 ];
 
-// 投影 trigger：進行中案件的投影列跟著工人層走；缺列（舊案件沒種到）就補建。
+// 投影 trigger：進行中案件的投影列跟著工作者層走；缺列（舊案件沒種到）就補建。
 // 已結案案件不碰（歷史凍結）。
 const STEP_LABEL_CASE_SQL = `CASE NEW.step_key ${WORKER_PROGRESS_STEPS
   .map(([key, label]) => `WHEN '${key}' THEN '${label.replaceAll("'", "''")}'`).join(' ')} ELSE NEW.step_key END`;
@@ -83,7 +83,7 @@ export const STEPS_TRIGGER_SQL = [
     FOR EACH ROW EXECUTE FUNCTION hr_sync_worker_steps_to_cases()`,
 ];
 
-// 投影收斂（水位內只跑一次）：進行中案件投影與工人層不一致的，以工人層修齊。
+// 投影收斂（水位內只跑一次）：進行中案件投影與工作者層不一致的，以工作者層修齊。
 export const RECONCILE_PROJECTION_SQL = `UPDATE hr_application_steps s SET
     started_on=w.started_on,completed_on=w.completed_on,note=w.note,detail=w.detail,
     updated_by=w.updated_by,source=w.source,corrected_at=w.corrected_at,updated_at=NOW()

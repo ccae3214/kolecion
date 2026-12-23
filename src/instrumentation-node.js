@@ -3,6 +3,7 @@
 // 行程提醒（今天要體檢／上課／考試）：HR_SCHEDULE_REMINDERS=off 可關閉；預設只寄 email 給沒綁 LINE 的會員。
 // 個人文件 OCR 預檢：上傳後在本機排隊 OCR 並存下提示；HR_DOCUMENT_PRECHECK=off 可關閉（上傳不受影響）。
 import { runStartupMigrations } from '@/lib/hr-migrations';
+import { markMigrationsSkipped } from '@/lib/hr-readiness';
 import { startExpiryReminderJob } from '@/lib/hr-expiry-reminders-store';
 import { registerCallNotifyHook } from '@/lib/hr-call-notify-store';
 import { registerMissedCallHook } from '@/lib/hr-missed-call';
@@ -18,6 +19,7 @@ export async function registerNode() {
   registerCallNotifyHook(); // 有人撥號時通知不在線上的被叫者（網頁推播）
   registerMissedCallHook(); // 未接來電寫進聊天室系統訊息＋推播（第四輪第 15 項）
   // 公告改用 Reply（推播額度已滿）：會員傳訊息到官方帳號時自動回覆，見 webhook route。
+  if (process.env.HR_STARTUP_MIGRATIONS === 'off') markMigrationsSkipped();
   const migrationsReady = process.env.HR_STARTUP_MIGRATIONS !== 'off' && await runStartupMigrations();
   if (process.env.HR_EXPIRY_REMINDERS !== 'off') startExpiryReminderJob();
   if (migrationsReady && process.env.HR_TRAINING_STATUS_JOB !== 'off') startTrainingStatusJob();

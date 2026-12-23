@@ -29,16 +29,21 @@ async function runOnce({ db, steps, log }) {
   }
 }
 
-export async function runMigrationSteps({ db, steps, attempts = 5, delayMs = 3000, log = console }) {
+export async function runMigrationSteps({ db, steps, attempts = 5, delayMs = 3000, log = console, onResult }) {
+  let lastFailed = [];
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const failed = await runOnce({ db, steps, log });
-      if (!failed.length) return true;
+      lastFailed = failed;
+      if (!failed.length) { onResult?.({ ok: true, failed: [] }); return true; }
       log.error(JSON.stringify({ event: 'hr_migration_failed', attempt, attempts, failed }));
     } catch (error) {
+      lastFailed = steps.map(([name]) => name);
       log.error(JSON.stringify({ event: 'hr_migration_failed', attempt, attempts, code: error?.code || error?.name || 'Error', message: error?.message || '' }));
     }
     if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, delayMs));
   }
+  // 最近一次 migration 結果給 readiness 用（/api/health，系統盲點 3）。
+  onResult?.({ ok: false, failed: lastFailed });
   return false;
 }

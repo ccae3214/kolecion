@@ -63,6 +63,16 @@ COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-notifications.js ./src/lib/hr-notifications.js
 # 通知 worker 用 node 直接載入 hr-notifications.js，它 import 的檔案也要一起複製
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-mail.js ./src/lib/hr-mail.js
+# hr-notifications.js 的其餘相依（遞迴）：hr-inbox/vapid-key，以及 hr-inbox 再 import 的
+# hr-interview-time/hr-chat-link。少任何一檔，通知 worker 在正式映像就 MODULE_NOT_FOUND
+# （2026-12-23 盲點 5）。防漏測試 tests/hr-runtime-file-tracing.test.mjs 遞迴追 entrypoint 相對 import。
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-inbox.js ./src/lib/hr-inbox.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/vapid-key.js ./src/lib/vapid-key.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-interview-time.js ./src/lib/hr-interview-time.js
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-chat-link.js ./src/lib/hr-chat-link.js
+# hr-notifications.js 還以動態 import 載入 hr-inbox-store.js(遞迴測試抓到的第 5 檔,
+# 盲點報告只列靜態 import 的 4 檔);它的相依 migrate-once/hr-inbox 已在清單內。
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-inbox-store.js ./src/lib/hr-inbox-store.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/migrate-once.js ./src/lib/migrate-once.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-ticket.js ./src/lib/hr-call-ticket.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./src/lib/hr-call-signaling.js

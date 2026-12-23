@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 系統盲點 4/5/6/8 的基礎設施不變量(2026-12-23 審查)。
+// 系統盲點 4/5/6/8/14 的基礎設施不變量(2026-12-23 審查)。
 // 這些設定以前「註解說一套、設定做一套」或根本不存在,故障時才現形;
 // 用測試釘住,之後改 compose/CI/deploy 時不會默默退回去。
 
@@ -103,4 +103,120 @@ test('盲點 3/8:deploy 健康檢查打 /api/health 而非登入頁', (t) => {
   // 盲點 9 rollback:切回上一版時舊版可能早於 /api/health,故首頁檢查可作為
   // 附加/切回驗證存在,但新版 readiness 必須要求 /api/health,不能只打登入頁。
   assert.match(deploy, /RequireHealthEndpoint \$true/, '新版健康檢查必須要求 /api/health');
+});
+
+// --- 盲點 14:部署檢查 untracked 掃描 + .dockerignore 排除 .env/backups ---
+
+// 小型 .dockerignore matcher,只實作本 repo 用到的 pattern 形狀
+// (**/、*、?、結尾 /、! negation、後面的 pattern 覆蓋前面的),
+// 用來實測「哪些路徑進不了 build context」,而不是只斷言字串存在。
+function dockerignoreMatcher(rel) {
+  const patterns = read(rel)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  const toRegExp = (pattern) => {
+    let p = pattern.replace(/^\//, '');
+    if (p.endsWith('/')) p = p.slice(0, -1);
+    let re = '';
+    for (let i = 0; i < p.length; i += 1) {
+      if (p.startsWith('**/', i)) {
+        re += '(?:.*/)?';
+        i += 2;
+      } else if (p[i] === '*') {
+        re += '[^/]*';
+      } else if (p[i] === '?') {
+        re += '[^/]';
+      } else {
+        re += p[i].replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      }
+    }
+    // pattern 命中目錄時整棵子樹一起排除(Docker 行為)
+    return new RegExp(`^${re}(/.*)?$`);
+  };
+  return (path) => {
+    let excluded = false;
+    for (const raw of patterns) {
+      const negated = raw.startsWith('!');
+      if (toRegExp(negated ? raw.slice(1) : raw).test(path)) excluded = !negated;
+    }
+    return excluded;
+  };
+}
+
+test('盲點 14:根 .dockerignore 擋 .env/backups(根目錄與子目錄),.env.example 保留', () => {
+  const excluded = dockerignoreMatcher('.dockerignore');
+  for (const path of [
+    '.env',
+    '.env.local',
+    'accounting-bot/.env',
+    'sub/dir/.env.production',
+    'backups/hr_20261223-010101.dump',
+    'sub/backups/hr_20261223-010101.dump',
+    'hr_20261223-010101.dump',
+    'sub/database.sqlite3',
+    'desktop.ini',
+    'public/Thumbs.db',
+  ]) {
+    assert.ok(excluded(path), `${path} 不應進 build context`);
+  }
+  for (const path of [
+    '.env.example',
+    'src/lib/hr-notifications.js',
+    'scripts/backup-db.mjs',
+    'public/videos/unit1.mp4',
+    'server.js',
+  ]) {
+    assert.ok(!excluded(path), `${path} 應保留在 build context`);
+  }
+});
+
+test('盲點 14:accounting-bot .dockerignore 擋 .env/backups/SQLite 資料檔', () => {
+  const excluded = dockerignoreMatcher('accounting-bot/.dockerignore');
+  for (const path of ['.env', 'sub/.env', 'backups/bot.dump', 'bot.sqlite3', 'data/bot.sqlite3']) {
+    assert.ok(excluded(path), `${path} 不應進 accounting-bot build context`);
+  }
+  for (const path of ['app.py', 'requirements.txt', 'backup_sqlite.py']) {
+    assert.ok(!excluded(path), `${path} 應保留在 accounting-bot build context`);
+  }
+});
+
+test('盲點 14:.gitignore 與部署 allowlist 同步擋 .env/backups', () => {
+  const gitignore = read('.gitignore').split('\n').map((line) => line.trim());
+  assert.ok(gitignore.includes('.env'), '.gitignore 應有 .env');
+  assert.ok(gitignore.includes('backups/'), '.gitignore 應有 backups/');
+});
+
+test('盲點 14:deploy 掃 untracked,allowlist 只放 .env/backups/OS 垃圾檔', (t) => {
+  if (!workflowLanded('.github/workflows/deploy.yml', '--untracked-files=all')) {
+    return t.skip('workflow 尚未更新:待本機套用 kolecion-blindspot14-workflow.patch 推送後自動生效');
+  }
+  const deploy = read('.github/workflows/deploy.yml');
+  // 從 workflow 抽出 allowlist regex 本體實測,不是只斷言字串存在。
+  // PowerShell -match 預設不分大小寫,JS 端用 i flag 對齊。
+  const block = deploy.match(/\$untrackedAllowlist = @\(([\s\S]*?)\n\s*\)/);
+  assert.ok(block, 'deploy 檢查應有 $untrackedAllowlist');
+  const patterns = [...block[1].matchAll(/'([^']+)'/g)].map((m) => new RegExp(m[1], 'i'));
+  assert.ok(patterns.length >= 3, 'allowlist 至少應有 .env、backups、OS 垃圾檔三條');
+  const allowed = (path) => patterns.some((re) => re.test(path));
+  for (const path of [
+    '.env',
+    '.env.local',
+    'backups/hr_20261223-010101.dump',
+    'desktop.ini',
+    'public/Thumbs.db',
+  ]) {
+    assert.ok(allowed(path), `${path} 應在 allowlist`);
+  }
+  for (const path of [
+    'src/lib/evil.js',
+    'new-script.mjs',
+    '.envrc',
+    'backups2/x.dump',
+    'public/evil.html',
+    'scripts/windows/extra.ps1',
+  ]) {
+    assert.ok(!allowed(path), `${path} 不應在 allowlist,應擋下部署`);
+  }
+  assert.match(deploy, /untracked file\(s\) that COPY \. \. would pack/);
 });

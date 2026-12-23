@@ -44,6 +44,7 @@ import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';
 import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
+import { logError, errorEnvelope, createDegradedTracker } from '@/lib/hr-error';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。
 const INTERVIEW_NOTICE_FAIL = {
@@ -113,6 +114,8 @@ const SUBMISSION_JOINS = `FROM hr_document_submissions s JOIN hr_worker_document
 export async function GET(request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  // 降級標記（盲點 7）：區塊查詢失敗回空時記在這裡，payload 帶 degraded 給前端橫幅。
+  const degraded = createDegradedTracker();
   try {
     await ensureSchema();
     const principal = await getHrPrincipal(session);
@@ -247,6 +250,7 @@ export async function GET(request) {
         const loaded = await loadWorkerTrainingCourses(query, principal.worker_id, { ensureSchema: ensureTrainingCenterSchema });
         trainingCourses = loaded.courses;
         trainingCoursesError = loaded.errorCode;
+        if (trainingCoursesError) degraded.mark('trainingCourses', { code: trainingCoursesError });
       }
       visibleAgencies = agencies.filter(item => Number(item.id) === Number(workers[0]?.agency_id));
       visibleMembers = [];
@@ -383,7 +387,7 @@ export async function GET(request) {
             WHERE worker_id=e.worker_id AND class_id=cl.id
             ORDER BY (status='obtained') DESC, updated_at DESC LIMIT 1) rec ON TRUE
           WHERE e.worker_id = ANY($1::bigint[]) ORDER BY e.worker_id, cl.training_start_date, e.id`, [[...documentWorkerIds]]);
-      } catch (error) { console.error('hr_training_enrollments_read_failed', error?.code || error?.name || 'Error'); trainingEnrollments = []; }
+      } catch (error) { logError('hr_training_enrollments_read_failed', error); degraded.mark('trainingEnrollments', error); trainingEnrollments = []; }
     }
     // OCR 預檢提示：管理者與工作者所屬的菲律賓仲介看完整提示，工作者本人只看自己能處理的（見 hr-document-precheck-store.js）
     const { submissions, requirements } = await attachDocumentChecks(pool, { principal,
@@ -416,7 +420,7 @@ export async function GET(request) {
             certification_issued_date: projected.issuedDate,
             status_source: projected.hasPersonalRecord ? 'personal_records' : 'legacy_case' };
         });
-      } catch (error) { console.error('hr_case_cert_projection_read_failed', error?.code || error?.name || 'Error'); }
+      } catch (error) { logError('hr_case_cert_projection_read_failed', error); degraded.mark('certifications', error); }
     }
     // 自動帶入與工作者進度頁一致（配工日、護照核准、文件全核准、體檢過期推算、核准函發文日）：
     // 以前只在進度頁生效，來台程序同一步顯示「尚未開始」，兩邊狀態對不起來。
@@ -492,7 +496,7 @@ export async function GET(request) {
           workers=workers.map(enrich);
           employerAvailableWorkers=employerAvailableWorkers.map(enrich);
         }
-      } catch(error) { console.error('hr_match_recommend_failed',error?.code||'error'); }
+      } catch(error) { logError('hr_match_recommend_failed', error); degraded.mark('matchRecommendations', error); }
     }
     employerAvailableWorkers = employerAvailableWorkers.map(item=>picklistWorker(item));
     visibleMembers=visibleMembers.filter(member=>{
@@ -509,19 +513,19 @@ export async function GET(request) {
     let expiryReminders = [];
     const reminderKinds = reminderKindsForRole(principal.role);
     if (reminderKinds) {
-      try { expiryReminders = await collectExpiryReminders(query, { workerIds: workers.map(item => Number(item.id)), kinds: reminderKinds }); } catch (error) { console.error('hr_expiry_reminders_load_failed', error?.code || 'error'); }
+      try { expiryReminders = await collectExpiryReminders(query, { workerIds: workers.map(item => Number(item.id)), kinds: reminderKinds }); } catch (error) { logError('hr_expiry_reminders_load_failed', error); degraded.mark('expiryReminders', error); }
     }
     // 仲介的工作起點：新機構還沒補齊聯絡人、電話或證書時，先帶他去補機構資料。
     let agencyProfileGaps = null;
     if (principal.role === 'agency' && principal.agency_id) {
       try { await ensureAgencyProfileSchema(pool); agencyProfileGaps = agencyProfileMissing(await readAgencyProfile(pool, principal.agency_id)); }
-      catch (error) { console.error('hr_agency_profile_gaps_failed', error?.code || 'error'); }
+      catch (error) { logError('hr_agency_profile_gaps_failed', error); degraded.mark('agencyProfileGaps', error); }
     }
     // 菲律賓仲介：註冊時選了自己機構、等待審核的新進工作者人數（工作起點與工作者資料頁用）。
     let pendingWorkerRequests = 0;
     if (canReviewWorkerRequests(principal)) {
       try { pendingWorkerRequests = await countPendingWorkerRequests(pool, Number(principal.agency_id)); }
-      catch (error) { console.error('hr_worker_request_count_failed', error?.code || 'error'); }
+      catch (error) { logError('hr_worker_request_count_failed', error); degraded.mark('pendingWorkerRequests', error); }
     }
     // 工作者首頁補齊（第四輪第 4、9、13 項）：面試常駐卡、自己應付費用與付過清單、
     // 同意書待簽、學習落後。雇主同樣拿自己應付費用＋付過清單（含訂金）。
@@ -543,7 +547,7 @@ export async function GET(request) {
           ORDER BY cand.interview_at DESC NULLS LAST, cand.id DESC LIMIT 5`, [principal.worker_id]);
         // 管理員手動面試通知的的方式／地點／備註存在收件匣 payload，併進常駐卡。
         const notice = await query(`SELECT payload FROM hr_inbox_notifications
-          WHERE member_id=$1 AND kind='interview' ORDER BY id DESC LIMIT 1`, [principal.id]).catch(() => []);
+          WHERE member_id=$1 AND kind='interview' ORDER BY id DESC LIMIT 1`, [principal.id]).catch(error => { logError('hr_worker_interview_notice_load_failed', error); degraded.mark('workerInterviewNotice', error); return []; });
         const payload = notice?.[0]?.payload;
         if (payload?.interviewAt && !workerInterviews.some(row => row.interview_at && new Date(row.interview_at).getTime() === new Date(payload.interviewAt).getTime())) {
           workerInterviews = [{ id: 'notice', status: 'scheduled', interview_at: payload.interviewAt, job_type: '', employer_name: '',
@@ -552,13 +556,13 @@ export async function GET(request) {
           workerInterviews = workerInterviews.map((row, index) => index === 0
             ? { ...row, method: payload.method || '', location: payload.location || '', note: payload.note || '' } : row);
         }
-      } catch (error) { console.error('hr_worker_interviews_load_failed', error?.code || 'error'); }
+      } catch (error) { logError('hr_worker_interviews_load_failed', error); degraded.mark('workerInterviews', error); }
       if (trainingCourses.length) {
         try {
           const signed = await query(`SELECT 1 FROM hr_worker_consents WHERE worker_id=$1 AND form_code=$2 AND form_version=$3 LIMIT 1`,
             [principal.worker_id, CONSENT_FORM_CODE, CONSENT_FORM_VERSION]);
           consentPending = !signed.length;
-        } catch { consentPending = false; }
+        } catch (error) { logError('hr_consent_pending_load_failed', error); degraded.mark('consentPending', error); consentPending = false; }
         // 落後：已繳費、已開班未結訓、最近學習活動 ≥7 天前（或從未學習且開班 ≥7 天）。
         const today = taipeiToday();
         const activePaid = trainingCourses.some(course => course.payment_status === 'paid'
@@ -578,7 +582,7 @@ export async function GET(request) {
             learningLagging = lastAt
               ? Date.now() - new Date(lastAt).getTime() >= 7 * 86400000
               : startedDaysAgo >= 7;
-          } catch { learningLagging = false; }
+          } catch (error) { logError('hr_learning_lagging_load_failed', error); degraded.mark('learningLagging', error); learningLagging = false; }
         }
       }
     }
@@ -587,12 +591,14 @@ export async function GET(request) {
         await ensureCaseFeeSchema(pool);
         const mine = await listMyCaseFees(pool, principal);
         if (mine.status === 200) { myFees = mine.body.fees; myPayments = mine.body.payments; }
-      } catch (error) { console.error('hr_my_fees_load_failed', error?.code || 'error'); }
+      } catch (error) { logError('hr_my_fees_load_failed', error); degraded.mark('myFees', error); }
     }
-    return jsonWithEtag(request, { payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
+    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, myFees, myPayments, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
   } catch (error) {
-    console.error('hr_management_read_failed', error?.code || error?.name || 'Error', error?.message || '');
-    return NextResponse.json({ error: '無法讀取人力仲介資料。請確認 PostgreSQL 已啟動。' }, { status: 503 });
+    // 依 error code 分類訊息（盲點 7）：不再任何失敗都猜「PostgreSQL 未啟動」。
+    logError('hr_management_read_failed', error);
+    const { status, ...body } = errorEnvelope(error, { fallbackMessage: '無法讀取人力仲介資料，請稍後再試；若持續發生，請通知管理員查看伺服器紀錄。' });
+    return NextResponse.json(body, { status });
   }
 }
 
@@ -619,7 +625,7 @@ async function handlePost(request) {
     if (error?.code === '22P02' || error?.code === '22003') return NextResponse.json({ error: '資料格式不正確。' }, { status: 400 });
     if (error?.code === '23505') return NextResponse.json({ error: '資料已存在，請檢查 Email。' }, { status: 409 });
     if (error?.code === '23503') return NextResponse.json({ error: '關聯資料不存在，請重新整理後再選擇。' }, { status: 400 });
-    console.error('hr_management_create_failed', error?.name || 'Error');
+    logError('hr_management_create_failed', error);
     return NextResponse.json({ error: '新增失敗，請稍後再試。' }, { status: 500 });
   }
 }
@@ -1749,7 +1755,7 @@ async function handlePatch(request) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
     if (error?.code === '22P02' || error?.code === '22003') return NextResponse.json({ error: '資料格式不正確。' }, { status: 400 });
     if (error?.code === '23503') return NextResponse.json({ error: '關聯資料不存在，請重新整理後再選擇。' }, { status: 400 });
-    console.error('hr_management_update_failed', error?.name || 'Error');
+    logError('hr_management_update_failed', error);
     return NextResponse.json({ error: '更新失敗，請稍後再試。' }, { status: 500 });
   }
 }
@@ -1919,7 +1925,7 @@ async function handleDelete(request) {
     return NextResponse.json({ error: '找不到所屬仲介的工作者資料。' }, { status: 404 });
   } catch (error) {
     const recordDelete=['employer','worker','case','agency'].includes(deleteType);
-    console.error(deleteType==='member'?'hr_member_delete_failed':recordDelete?'hr_record_delete_failed':'hr_agency_worker_unlink_failed', error?.name || 'Error');
+    logError(deleteType==='member'?'hr_member_delete_failed':recordDelete?'hr_record_delete_failed':'hr_agency_worker_unlink_failed', error);
     return NextResponse.json({ error: deleteType==='member'?'刪除會員帳號失敗，請稍後再試。':recordDelete?'刪除失敗，請稍後再試。':'移除工作者所屬仲介失敗。' }, { status: 500 });
   }
 }

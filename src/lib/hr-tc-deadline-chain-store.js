@@ -4,6 +4,7 @@
 // 純函式推算。中心今天頁（限本中心）與定時預警（全站）共用同一份查詢，
 // 口徑一致。只讀，不寫任何資料、不擋流程。
 import { deadlineChain } from './hr-tc-deadline-chain.js';
+import { logError } from './hr-error.js';
 
 // 工作者層單一事實來源為準（含已清空的更正，不 fallback）；工作者層沒列才看案件舊值。
 const stepDateSql = key => `to_char(COALESCE(
@@ -69,10 +70,15 @@ export const chainInputOfRow = (row, today) => ({
 });
 
 // 讀列並逐筆推算；資料表還沒建（新站）回空陣列，不擋其他功能。
-export async function readDeadlineChains(run, { centerId = null, today } = {}) {
+export async function readDeadlineChains(run, { centerId = null, today, onError } = {}) {
   let rows;
   try {
     rows = await run(deadlineChainSql(centerId), centerId ? [centerId] : []);
-  } catch { return []; }
+  } catch (error) {
+    // 回空但要現形（盲點 7）：記 log，呼叫端可用 onError 標 degraded。
+    logError('hr_deadline_chains_read_failed', error, { centerId });
+    onError?.(error);
+    return [];
+  }
   return (rows || []).map(row => ({ ...row, chain: deadlineChain(chainInputOfRow(row, today)) }));
 }

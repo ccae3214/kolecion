@@ -14,6 +14,7 @@ import { notifyTcQuizFailedToCenter } from '@/lib/hr-member-notices';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeLearningUnit, describeQuiz } from '@/lib/hr-worker-log-core';
 import { selfCheckinDecision } from '@/lib/hr-tc-attendance';
+import { logError, errorEnvelope, createDegradedTracker } from '@/lib/hr-error';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -141,12 +142,16 @@ export async function GET(request) {
       // 出席 confirm_status 是較新的欄位：pace 查詢因此失敗時退回不讀出席的版本，
       // 今日任務至少還看得到課程與進度，不要整段消失。
       let rows;
+      const degraded = createDegradedTracker();
       try { rows = await query(paceSql(true), [ctx.workerId]); }
       catch (error) {
-        console.error('hr_learning_pace_degraded', error?.code || error?.name || 'Error', error?.message || '');
+        // 降級現形（盲點 7）：出席欄位讀不到時 payload 帶 degraded，前端顯示橫幅，
+        // 不要讓出席 0 冒充真的沒出席。
+        logError('hr_learning_pace_degraded', error);
+        degraded.mark('attendance', error);
         rows = await query(paceSql(false), [ctx.workerId]);
       }
-      return NextResponse.json({ enrollments: rows.map(row => ({
+      return NextResponse.json({ degraded: degraded.list(), enrollments: rows.map(row => ({
         enrollmentId: row.enrollment_id, classId: row.class_id, courseId: row.course_id,
         paymentStatus: row.payment_status, trainingEndDate: row.training_end_date,
         totalUnits: row.total_units, doneUnits: row.done_units,
@@ -219,8 +224,9 @@ export async function GET(request) {
     const units = await query(`SELECT ${UNIT_COLUMNS} FROM hr_tc_course_units WHERE course_id=$1 ORDER BY position, id`, [course.id]);
     return NextResponse.json({ course, units, completedUnitIds: await completedIdsOf(ctx, course.id), readOnly: ctx.role !== 'worker' });
   } catch (error) {
-    console.error('hr_learning_read_failed', error?.code || error?.name || 'Error');
-    return fail('無法讀取學習內容，請稍後再試。', 500);
+    logError('hr_learning_read_failed', error);
+    const { status, ...body } = errorEnvelope(error, { fallbackMessage: '無法讀取學習內容，請稍後再試。' });
+    return NextResponse.json(body, { status });
   }
 }
 
@@ -275,7 +281,7 @@ export async function POST(request) {
       if (!inserted.rowCount) return fail('今天已簽到，等待訓練中心確認。', 409);
       return NextResponse.json({ ok: true, date: today, classId: row.class_id, confirmStatus: 'pending' });
     } catch (error) {
-      console.error('hr_self_checkin_failed', error?.code || error?.name || 'Error');
+      logError('hr_self_checkin_failed', error);
       return fail('簽到失敗，請稍後再試。', 500);
     }
   }
@@ -315,7 +321,7 @@ export async function POST(request) {
       if (saved.length) await recordActivity(ctx.workerId, 'flashcard');
       return NextResponse.json({ ok: true, saved });
     } catch (error) {
-      console.error('hr_flashcard_write_failed', error?.code || error?.name || 'Error');
+      logError('hr_flashcard_write_failed', error);
       return fail('無法記錄字卡進度，請稍後再試。', 500);
     }
   }
@@ -330,7 +336,7 @@ export async function POST(request) {
       await recordActivity(ctx.workerId, body.kind, unit.id);
       return NextResponse.json({ ok: true });
     } catch (error) {
-      console.error('hr_learning_activity_failed', error?.code || error?.name || 'Error');
+      logError('hr_learning_activity_failed', error);
       return fail('無法記錄學習活動，請稍後再試。', 500);
     }
   }
@@ -368,7 +374,7 @@ export async function POST(request) {
               percent: quiz.percent, attempts: stats?.attempts || 1, reviewCount: reviewAssigned,
             });
           }
-        } catch (error) { console.error('hr_tc_quiz_review_failed', error?.code || error?.name || 'Error'); }
+        } catch (error) { logError('hr_tc_quiz_review_failed', error); }
       }
       return NextResponse.json({ ok: true, quiz, reviewAssigned });
     }
@@ -383,7 +389,7 @@ export async function POST(request) {
     }
     return NextResponse.json({ ok: true, completedUnitIds: await completedIdsOf(ctx, unit.course_id) });
   } catch (error) {
-    console.error('hr_learning_write_failed', error?.code || error?.name || 'Error');
+    logError('hr_learning_write_failed', error);
     return fail('無法記錄學習進度，請稍後再試。', 500);
   }
 }

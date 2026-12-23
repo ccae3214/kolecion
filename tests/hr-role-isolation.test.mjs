@@ -20,6 +20,7 @@ import { parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVI
 import { caseStepsProjectionSql } from '../src/lib/hr-step-source.js';
 import { withMatchRecommendation } from '../src/lib/hr-match-recommend.js';
 import { loadWorkerTrainingCourses } from '../src/lib/hr-worker-training-courses.js';
+import { logError, errorEnvelope, createDegradedTracker } from '../src/lib/hr-error.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
@@ -90,6 +91,9 @@ const ROUTES = [
   [/FROM hr_workers w LEFT JOIN hr_agencies a ON a\.id=w\.agency_id LEFT JOIN hr_worker_health_training/, () => []],
   // 第 15 項媒合分數聚合：回每位工作者的文件統計，讓 withMatchRecommendation 真的跑到
   [/AS doc_total/, () => DATA.workers.map(w => ({ id: w.id, doc_total: 0, doc_approved: 0, doc_returned: 0, training_status: null }))],
+  // 工作者首頁面試常駐卡（盲點 7 後降級會現形，替身要代表健康 DB）
+  [/FROM hr_job_order_candidates cand/, () => []],
+  [/FROM hr_inbox_notifications/, () => []],
 ];
 
 async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLog = []) {
@@ -103,7 +107,9 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     getAdminEmails: () => [],
     getAdminLineUserIds: () => [],
     ensureSchema: async () => {},
-    ensureTrainingCenterSchema: async () => {}, loadWorkerTrainingCourses,
+    ensureTrainingCenterSchema: async () => {}, loadWorkerTrainingCourses, logError, errorEnvelope, createDegradedTracker,
+    ensureCaseFeeSchema: async () => {}, listMyCaseFees: async () => ({ status: 200, body: { fees: [], payments: [] } }),
+    ensureAgencyProfileSchema: async () => {}, readAgencyProfile: async () => null, agencyProfileMissing: () => null,
     canReviewWorkerRequests, countPendingWorkerRequests: async () => 0,
     deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, caseStepsProjectionSql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf, picklistWorker, workerViewCase, workerViewEmployer,
     certifiedPhilippinesAgencyIds: async () => new Set([20]),
@@ -124,6 +130,8 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
   const run = new AsyncFunction('scope', `with (scope) { ${getSource}\n return GET({ url: 'http://localhost/api/hr', headers: { get: () => null } }); }`);
   const response = await run(scope);
   assert.equal(response.status, 200, JSON.stringify(response.body));
+  // 降級標記（盲點 7）：正常讀取 degraded 為空陣列，區塊失敗才有內容
+  assert.deepEqual(response.body.degraded, []);
   return response.body;
 }
 const ids = rows => rows.map(row => Number(row.id)).sort();

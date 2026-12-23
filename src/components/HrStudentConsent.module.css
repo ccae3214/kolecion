@@ -18,7 +18,7 @@
 .check input{margin-top:3px;flex:none}
 .check span,.check small{display:inline}
 .formSection{display:grid;gap:10px;padding:14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px;background:var(--g-50,#f2f9f5)}
-.sectionText{display:grid;gap:10px;font-size:13.5px;line-height:1.65}
+.sectionText{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;overflow-wrap:anywhere;gap:10px;font-size:13.5px;line-height:1.65}
 .sectionText p,.sectionText ol{margin:0}
 .sectionText ol{padding-left:20px;display:grid;gap:8px}
 .sectionText span{display:block}
@@ -34,12 +34,13 @@
 .linkButton.linkButton.linkButton:hover:not(:disabled){background:none;transform:none;box-shadow:none;filter:none}
 .actions{display:flex;justify-content:flex-end}
 
-.document{display:grid;gap:14px}
-.infoTable{width:100%;border-collapse:collapse;font-size:13.5px}
-.infoTable th,.infoTable td{padding:8px 10px;border:1px solid var(--line-soft,#dfe8e2);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.document{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;max-width:100%;box-sizing:border-box}
+.document>*{min-width:0;max-width:100%;box-sizing:border-box}
+.infoTable{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px}
+.infoTable th,.infoTable td{padding:8px 10px;border:1px solid var(--line-soft,#dfe8e2);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
 .infoTable th{width:38%;background:var(--g-50,#f2f9f5);font-weight:600}
 .infoTable th span,.infoTable th small{display:block}
-.docSection{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px}
+.docSection{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;box-sizing:border-box;gap:8px;padding:12px 14px;border:1px solid var(--line-soft,#edf2ee);border-radius:12px}
 .docSection h4{margin:0;font-size:14px}
 .accepted{margin:0;color:#14532d !important;font-weight:600;font-size:13px}
 .signedBlock{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end}
@@ -48,12 +49,13 @@
 .signatureImage{display:block;width:auto;height:auto;max-width:min(260px,100%);max-height:100px;object-fit:contain;border-bottom:1px solid #999;background:#fff}
 
 .overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
-.dialog{width:min(820px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border-radius:14px;background:#fff;outline:none}
+.dialog{width:min(820px,100%);box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border-radius:14px;background:#fff;outline:none}
 .dialogBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .smallButton.smallButton.smallButton{min-height:34px;padding:5px 12px;border:1px solid #cfdad4;border-radius:10px;background:#fff;color:var(--ink,#14231d);font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
 .smallButton.smallButton.smallButton:hover:not(:disabled){transform:none;box-shadow:none;filter:none}
 
 @media (max-width:720px){
   .grid{grid-template-columns:minmax(0,1fr)}
-  .infoTable th{width:42%}
+  .infoTable th{width:40%}
+  .infoTable th,.infoTable td{padding:7px 8px}
 }

@@ -59,8 +59,6 @@ const COPY = {
   },
 };
 
-const scrollTo = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
 export default function HrWorkerHomeCards({ data, cases = [], requirements = [], onNavigate }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
@@ -81,13 +79,16 @@ export default function HrWorkerHomeCards({ data, cases = [], requirements = [],
     consent: t.consent, lagging: t.lagging, missing: t.missing(step.count),
   })[step.key];
   const nextAction = step => {
-    if (step.key === 'returned' || step.key === 'missing') return { label: t.goDocs, run: () => scrollTo('worker-documents') };
+    if (step.key === 'returned' || step.key === 'missing') return { label: t.goDocs, run: () => onNavigate?.('basic') };
     if (step.key === 'unpaid') return { label: t.goTraining, run: () => onNavigate?.('training') };
     if (step.key === 'consent' || step.key === 'lagging') return { label: t.goTraining, run: () => onNavigate?.('training') };
-    return { label: t.go, run: () => scrollTo('worker-interview') };
+    return { label: t.go, run: () => onNavigate?.('chat') };
   };
-  return <>
-    <section className="hr-member-card member-role-home" aria-label={t.nextTitle}>
+  const departure = cases.length ? departureInfo({ steps: steps.filter(step => Number(step.case_id) === Number(cases[0].id)), caseRow: cases[0] }) : null;
+  const nearestDeadline = deadlines[0] || null;
+  // 首頁只留下一步（工作者介面第 2 項）：面試／出發／期限／待辦只作卡內小字，
+  // 不再各自一張卡；完整資料在聊天、我的資料與訓練課程分頁。
+  return <section className="hr-member-card member-role-home" aria-label={t.nextTitle}>
       <div className="member-home-heading"><div><span className="orders-eyebrow">NEXT STEP</span><h2>{t.nextTitle}</h2>
         {!nextSteps.length && <p>{t.nextEmpty}</p>}</div></div>
       {nextSteps.length > 0 && <div className="member-home-case-list">{nextSteps.map(step => {
@@ -96,47 +97,9 @@ export default function HrWorkerHomeCards({ data, cases = [], requirements = [],
           {step.names?.length > 0 && <p>{step.names.slice(0, 5).join('、')}</p>}</div>
           <button type="button" onClick={action.run}>{action.label}</button></article>;
       })}</div>}
-      <div className="member-home-actions"><button type="button" onClick={() => onNavigate?.('basic')}>{t.resume}</button></div>
-    </section>
-
-    {interview && <section id="worker-interview" className="hr-member-card member-role-home">
-      <div className="member-home-heading"><div><span className="orders-eyebrow">INTERVIEW</span>
-        <h2>{interview.upcoming ? t.interviewUpcoming : t.interviewPast}</h2>
-        <p>{interviewTimeText(interview.interview_at)}（{t.taiwanTime}）
-          {interview.employer_name ? ` · ${interview.employer_name}` : ''}{interview.job_type ? ` · ${interview.job_type}` : ''}</p>
-        <p>{t.interviewStatus[interview.status] || interview.status}
-          {interview.method ? ` · ${t.method}：${interview.method === 'chat' ? t.methodChat : t.methodLine}` : ''}</p>
-        {interview.location && <p>{t.location}：{interview.location}</p>}
-        {interview.note && <p>{t.note}：{interview.note}</p>}
-      </div></div>
-    </section>}
-
-    {cases.length > 0 && <section className="hr-member-card member-role-home">
-      <div className="member-home-heading"><div><span className="orders-eyebrow">DEPARTURE</span>
-        <h2>{t.departure.expected_entry}</h2></div></div>
-      <div className="member-home-case-list">{cases.map(caseRow => {
-        const info = departureInfo({ steps: steps.filter(step => Number(step.case_id) === Number(caseRow.id)), caseRow });
-        return <article key={caseRow.id}><div>
-          <strong>{caseRow.case_number} · {caseRow.employer_name}</strong>
-          <p>{info.date ? `${t.departure[info.source]}：${info.date}${info.detail ? ` · ${info.detail}` : ''}` : t.departureNone}</p>
-        </div></article>;
-      })}</div>
-      {tasks.length > 0 && <><h3>{t.tasksTitle}</h3><div className="member-home-case-list">{tasks.map(task =>
-        <article key={task.id}><div><strong>{task.title}</strong>
-          <p>{task.case_number || ''}{task.due_date ? ` · ${t.due} ${String(task.due_date).slice(0, 10)}` : ''}</p></div></article>)}
-      </div></>}
-    </section>}
-
-    {deadlines.length > 0 && <section className="hr-member-card member-role-home">
-      <div className="member-home-heading"><div><span className="orders-eyebrow">DEADLINES</span>
-        <h2>{t.deadlinesTitle}</h2><p>{t.deadlinesNote}</p></div></div>
-      <div className="member-home-case-list">{deadlines.map(item =>
-        <article key={`${item.kind}-${item.dueOn}`}><div>
-          <strong>{t.deadlineKinds[item.kind] || item.kind} · {item.dueOn}</strong>
-          <p>{item.overdue ? t.overdue(Math.abs(item.daysLeft)) : item.daysLeft === 0 ? t.today : t.daysLeft(item.daysLeft)}</p>
-        </div></article>)}
-      </div>
-    </section>}
-
-  </>;
+      {interview && <p>{interview.upcoming ? t.interviewUpcoming : t.interviewPast}：{interviewTimeText(interview.interview_at)}（{t.taiwanTime}）{interview.employer_name ? ` · ${interview.employer_name}` : ''}{interview.location ? ` · ${t.location}：${interview.location}` : ''}</p>}
+      {departure?.date && <p>{t.departure[departure.source]}：{departure.date}</p>}
+      {nearestDeadline && <p>{t.deadlinesTitle}：{t.deadlineKinds[nearestDeadline.kind] || nearestDeadline.kind} · {nearestDeadline.dueOn}（{nearestDeadline.overdue ? t.overdue(Math.abs(nearestDeadline.daysLeft)) : nearestDeadline.daysLeft === 0 ? t.today : t.daysLeft(nearestDeadline.daysLeft)}）</p>}
+      {tasks.length > 0 && <p>{t.tasksTitle}：{tasks[0].title}{tasks.length > 1 ? `（+${tasks.length - 1}）` : ''}</p>}
+    </section>;
 }

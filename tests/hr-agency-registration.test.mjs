@@ -59,7 +59,7 @@ test('今天要推與工作摘要合併成一個分頁', async () => {
   const portal = await read('../src/components/HrMemberPortal.jsx');
   assert.ok(!portal.includes("['home','工作摘要'"));
   assert.ok(!portal.includes("activeWorkspaceTab==='home'"));
-  assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'[^]*?<MemberRoleHome[^]*?<HrWorkerHomeCards/);
+  assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'&&<HrWorkerHomeCards/); // 工作者首頁只留下一步
   // 雇主三併一：摘要卡（需求媒合進度＋下一步提示）＋下方需求清單，不再另疊下一步卡
   assert.match(portal, /activeWorkspaceTab==='matching'&&data\.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome/);
   assert.ok(!/data\.role==='employer'[^]*?<WorkspaceStart/.test(portal.split("activeWorkspaceTab==='matching'")[1] || ''), '雇主不再另疊下一步卡');

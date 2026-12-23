@@ -101,7 +101,7 @@ test('會員頁：分頁狀態與網址雙向同步，看不到的分頁回到�
 test('會員頁：被併入的分頁內容還在，只是換入口', () => {
   const portal = read('../src/components/HrMemberPortal.jsx');
   // 工作者下一步：缺文件（階段文件區）＋課程繼續學＋程序位置（階段卡）一頁
-  assert.ok(portal.includes("((activeWorkspaceTab==='documents'&&data.role!=='agency')||(activeWorkspaceTab==='start'&&data.role==='worker'))&&documentsExtra"), '工作者文件併入下一步（仲介文件走共用元件 slot）');
+  assert.ok(portal.includes("((activeWorkspaceTab==='documents'&&data.role!=='agency'&&data.role!=='worker')||(activeWorkspaceTab==='basic'&&data.role==='worker'))&&documentsExtra"), '工作者文件併入我的資料、首頁只留下一步（仲介文件走共用元件 slot）');
   assert.ok(portal.includes("training: ['訓練課程'"), '訓練課程獨立分頁入口');
   // 工作者我的資料：仲介／雇主資料與操作紀錄併入
   assert.ok(portal.includes("{activeWorkspaceTab==='activityLog'&&data.role==='worker'&&<HrWorkerActivityLog self/>}"), '工作者操作紀錄獨立分頁');

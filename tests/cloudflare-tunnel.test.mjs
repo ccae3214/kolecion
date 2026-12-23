@@ -1,0 +1,34 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const compose = readFileSync(new URL("../docker-compose.yml", import.meta.url), "utf8");
+const envExample = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
+
+function serviceBlock(name) {
+  const start = compose.indexOf(`\n  ${name}:\n`);
+  assert.notEqual(start, -1, `${name} service exists`);
+  const rest = compose.slice(start + 1);
+  const next = rest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n|\nvolumes:/);
+  return next === -1 ? rest : rest.slice(0, next + 1);
+}
+
+test("cloudflared 走 tunnel profile、token 只走 env、restart 與 log 輪替齊全", () => {
+  const block = serviceBlock("cloudflared");
+  assert.match(block, /image: cloudflare\/cloudflared:/);
+  assert.match(block, /profiles: \["tunnel"\]/);
+  assert.match(block, /command: tunnel --no-autoupdate run/);
+  assert.match(block, /TUNNEL_TOKEN=\$\{CLOUDFLARE_TUNNEL_TOKEN/);
+  assert.match(block, /restart: unless-stopped/);
+  assert.match(block, /logging: \*default-logging/);
+  assert.doesNotMatch(block, /eyJ[A-Za-z0-9_-]{20,}/, "token 不可寫死在 compose");
+});
+
+test(".env.example 有 tunnel token 佔位且為空值", () => {
+  assert.match(envExample, /^CLOUDFLARE_TUNNEL_TOKEN=$/m);
+});
+
+test("切換期 DDNS 服務保留（回退路徑）", () => {
+  assert.match(compose, /\n  cloudflare-ddns:\n/);
+  assert.match(compose, /\n  cloudflare-ddns-turn:\n/);
+});

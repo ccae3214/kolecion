@@ -44,8 +44,37 @@ jobs:
             "NGINX_CHANGED=true" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           }
 
+      # base image 已改走 ECR Public 鏡像（Dockerfile ARG REGISTRY），避開 Docker Hub
+      # production.cloudfront.docker.com 在正式站網路反覆 dial timeout。
+      # build 前先 pull 並重試：網路瞬斷時在這裡重試，不要讓 build 中途失敗整步重跑。
+      # 注意 run 區塊只能寫 ASCII（同備份步驟的 Big5 說明）。
       - name: Build app 與 accounting-bot 映像檔
-        run: docker compose build app accounting-bot
+        run: |
+          $images = @(
+            'public.ecr.aws/docker/library/node:20-alpine',
+            'public.ecr.aws/docker/library/rust:1-alpine',
+            'public.ecr.aws/docker/library/python:3.12-slim',
+            'public.ecr.aws/docker/library/postgres:16-alpine',
+            'public.ecr.aws/docker/library/nginx:alpine'
+          )
+          foreach ($img in $images) {
+            $ok = $false
+            for ($i = 1; $i -le 3; $i++) {
+              docker pull $img
+              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+              Write-Host "pull $img failed (attempt $i/3), retrying in 15s..."
+              Start-Sleep -Seconds 15
+            }
+            if (-not $ok) { throw "docker pull $img failed after 3 attempts; check network/DNS to public.ecr.aws." }
+          }
+          $built = $false
+          for ($i = 1; $i -le 2; $i++) {
+            docker compose build app accounting-bot
+            if ($LASTEXITCODE -eq 0) { $built = $true; break }
+            Write-Host "docker compose build failed (attempt $i/2), retrying in 20s..."
+            Start-Sleep -Seconds 20
+          }
+          if (-not $built) { throw "docker compose build failed after 2 attempts; see the logs above." }
 
       # 重啟前先備份：app 啟動時會自動套用資料表變更，備份必須在新版啟動之前完成。
       # 備份失敗就在這裡中止，網站繼續跑舊版容器（上一步只建映像檔，沒動到執行中的服務）。

@@ -173,23 +173,22 @@ test('三帳對帳：分幣別合計，中文訓練費雙記只標記不合併',
   assert.equal(result.totals.TWD.outstanding, 6000);
 });
 
-test('付款人唯讀：只查自己案件自己應付，仲介與管理員不能用 mine', async () => {
-  const calls = [];
-  const db = { query: async (sql, params) => {
-    calls.push({ sql, params });
-    if (/FROM hr_case_fees/.test(sql)) return { rows: [{ id: 1, case_id: 2, case_number: 'C2', fee_type: 'medical_first', payer: 'worker', amount: 4000, status: 'paid', paid_on: '2026-12-01', due_on: null }] };
-    return { rows: [] };
-  } };
-  const mine = await listMyCaseFees(db, { role: 'worker', worker_id: 7 });
-  assert.equal(mine.status, 200);
-  assert.match(calls[0].sql, /c\.worker_id=\$1 AND f\.payer=\$2/);
-  assert.deepEqual(calls[0].params, [7, 'worker']);
-  assert.equal(mine.body.payments.length, 1);
-  assert.equal((await listMyCaseFees(db, { role: 'agency', agency_id: 1 })).status, 403);
+test('費用只給系統管理員：工作者／雇主／仲介／訓練中心 mine 一律 403 且不查費用', async () => {
+  let queried = 0;
+  const db = { query: async () => { queried += 1; return { rows: [] }; } };
+  for (const principal of [{ role: 'worker', worker_id: 7 }, { role: 'employer', employer_id: 9 }, { role: 'agency', agency_id: 1 }, { role: 'training_center', agency_id: 2 }]) {
+    assert.equal((await listMyCaseFees(db, principal)).status, 403, principal.role);
+  }
+  assert.equal(queried, 0);
   assert.equal((await caseAccountReconciliation(db, { role: 'worker', worker_id: 7 }, 2)).status, 403);
+  const hrRoute = read('src/app/api/hr/route.js');
+  assert.doesNotMatch(hrRoute, /myFees, myPayments|listMyCaseFees\(pool/);
+  assert.doesNotMatch(read('src/components/HrWorkerHomeCards.jsx'), /HrMyFeesCard|我的費用/);
+  assert.doesNotMatch(read('src/components/HrMemberPortal.jsx'), /HrMyFeesCard/);
+  assert.doesNotMatch(read('src/app/api/hr/case-fees/route.js'), /payerRead/);
 });
 
-test('到期催收：只提醒付款人本人，claim 後 0 送達會刪 log', async () => {
+test('到期提醒：只提醒系統管理員，不催收付款人，claim 後 0 送達會刪 log', async () => {
   const queries = [];
   const db = { query: async (sql, params = []) => {
     queries.push({ sql, params });
@@ -199,7 +198,7 @@ test('到期催收：只提醒付款人本人，claim 後 0 送達會刪 log', a
       due_on: '2027-01-05', case_number: 'C1', worker_id: 7, employer_id: 9,
     }] };
     if (/INSERT INTO hr_case_fee_reminder_log/.test(sql)) return { rows: [{ fee_id: 11 }] };
-    if (/FROM hr_members/.test(sql)) return { rows: [{ id: 70, role: 'worker', email: null, line_user_id: null }] };
+    if (/FROM hr_members/.test(sql)) { assert.match(sql, /role='admin'/); return { rows: [{ id: 70, role: 'admin', email: null, line_user_id: null }] }; }
     return { rows: [] };
   } };
   const notified = [];

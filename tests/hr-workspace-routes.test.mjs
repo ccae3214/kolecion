@@ -35,7 +35,7 @@ test('/hr/[tab] 只接受分頁網址，不和 login、matching、workers 衝突
 
 test('主導航按角色重排：雇主 4、工作者 4、仲介 5，更多在最後', () => {
   // 工作者：下一步／訓練課程／聊天／我的資料
-  assert.deepEqual(workspaceTabsFor({ role: 'worker' }), ['start', 'training', 'chat', 'basic']);
+  assert.deepEqual(workspaceTabsFor({ role: 'worker' }), ['start', 'training', 'chat', 'activityLog', 'basic']);
   // 雇主：我的需求／文件／聊天／更多
   assert.deepEqual(workspaceTabsFor({ role: 'employer' }), ['matching', 'documents', 'chat', 'more']);
   // 菲律賓仲介：今天要推／工作者／需求與配對／聊天／更多
@@ -71,7 +71,7 @@ test('舊網址與舊分頁值映射到現在承載內容的分頁', () => {
   assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr/documents'), { role: 'worker' }), 'start');
   assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr/process'), { role: 'worker' }), 'start');
   assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr/records'), { role: 'worker' }), 'basic');
-  assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr/activity'), { role: 'worker' }), 'basic');
+  assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr/activity'), { role: 'worker' }), 'activityLog');
   // 雇主舊首頁 /hr（推播深連結也是 /hr）落在「我的需求」
   assert.equal(resolveWorkspaceTab(workspaceTabFromPath('/hr'), { role: 'employer' }), 'matching');
   // 仲介分頁 id 全部不變，舊網址直接落在原分頁（入口改從更多進）
@@ -102,9 +102,9 @@ test('會員頁：被併入的分頁內容還在，只是換入口', () => {
   const portal = read('../src/components/HrMemberPortal.jsx');
   // 工作者下一步：缺文件（階段文件區）＋課程繼續學＋程序位置（階段卡）一頁
   assert.ok(portal.includes("((activeWorkspaceTab==='documents'&&data.role!=='agency')||(activeWorkspaceTab==='start'&&data.role==='worker'))&&documentsExtra"), '工作者文件併入下一步（仲介文件走共用元件 slot）');
-  assert.ok(portal.includes('繼續學習'), '下一步有課程繼續學入口');
+  assert.ok(portal.includes("training: ['訓練課程'"), '訓練課程獨立分頁入口');
   // 工作者我的資料：仲介／雇主資料與操作紀錄併入
-  assert.ok(portal.includes("{activeWorkspaceTab==='basic'&&data.role==='worker'&&<HrWorkerActivityLog self/>}"), '工作者操作紀錄併入我的資料');
+  assert.ok(portal.includes("{activeWorkspaceTab==='activityLog'&&data.role==='worker'&&<HrWorkerActivityLog self/>}"), '工作者操作紀錄獨立分頁');
   // 雇主我的需求三併一：摘要卡在最上方，需求只在下方清單列一次，人選與進度同列
   assert.ok(portal.includes("{activeWorkspaceTab==='matching'&&data.role==='employer'&&!isEmployerSubPage&&<><MemberRoleHome"), '雇主摘要併入我的需求');
   // 更多頁列出收納的分頁

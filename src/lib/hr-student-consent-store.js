@@ -1,6 +1,6 @@
 // 學員報名及同意書的資料庫操作。規則、文字與驗證在 hr-student-consent.js。每個操作回傳 { status, body }。
 import { migrateOnce } from './migrate-once.js';
-import { CONSENT_ERRORS, FORM_CODE, FORM_VERSION, consentPrefill, consentViewer, normalizeConsentInput } from './hr-student-consent.js';
+import { CONSENT_ERRORS, FORM_CODE, FORM_VERSION, consentPrefill, consentViewer, normalizeConsentInput, normalizeSignatureImage } from './hr-student-consent.js';
 
 const fail = (status, code) => ({ status, body: { error: CONSENT_ERRORS[code] || code, code } });
 
@@ -26,7 +26,9 @@ const RECORD_COLUMNS = 'c.id,c.worker_id,c.form_code,c.form_version,c.data,c.sig
 
 async function findRecord(db, workerId) {
   const found = await db.query(`SELECT ${RECORD_COLUMNS} FROM hr_worker_consents c WHERE c.worker_id=$1 AND c.form_code=$2 AND c.form_version=$3`, [workerId, FORM_CODE, FORM_VERSION]);
-  return found.rows?.[0] || null;
+  const record = found.rows?.[0] || null;
+  if (record) record.signature_image = normalizeSignatureImage(record.signature_image);
+  return record;
 }
 
 // 工作者：自己的同意書（已簽署的內容，或尚未簽署時的預填資料）。管理者：查全部；

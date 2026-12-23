@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   CONSENT_ERRORS, CONSENT_SECTIONS, CONSENT_TEXT, COURSE_LABELS, COURSE_OPTIONS, FORM_CODE, FORM_VERSION, MAX_SIGNATURE_LENGTH,
-  consentPrefill, consentViewer, isIsoDate, isSignatureImage, normalizeConsentInput, sameName,
+  consentPrefill, consentViewer, isIsoDate, isSignatureImage, normalizeConsentInput, normalizeSignatureImage, sameName,
 } from '../src/lib/hr-student-consent.js';
 import { ensureStudentConsentSchema, readConsent, signConsent } from '../src/lib/hr-student-consent-store.js';
 import { resetMigrationJobs } from '../src/lib/migrate-once.js';
@@ -282,4 +282,13 @@ test('回歸：訓練頁真的渲染 consent（今日任務置頂、未簽收合
   // 首頁提醒每次掛載都重查 canSign，簽完回首頁就消失；同意書不 gate 任何流程（訓練頁照常渲染課程）。
   assert.match(consent, /HrStudentConsentNotice[\s\S]*?fetch\('\/api\/hr\/student-consent'[\s\S]*?json\?\.canSign/);
   assert.ok(!training.includes('consent &&'), '同意書不能變成擋課程的 gate');
+});
+
+test('簽名圖正規化：空白/缺前綴可修復，壞圖回 null 不破圖', () => {
+  const png = 'iVBORw0KGgo' + 'A'.repeat(200);
+  assert.equal(normalizeSignatureImage(`data:image/png;base64, ${png.slice(0, 50)}\n${png.slice(50)}`), `data:image/png;base64,${png}`);
+  assert.equal(normalizeSignatureImage(png), `data:image/png;base64,${png}`);
+  assert.equal(normalizeSignatureImage('data:image/png;base64,not-a-png' + 'A'.repeat(200)), null);
+  assert.equal(normalizeSignatureImage(''), null);
+  assert.equal(normalizeSignatureImage(null), null);
 });

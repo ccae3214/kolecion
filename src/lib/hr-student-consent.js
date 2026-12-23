@@ -140,6 +140,21 @@ export function isSignatureImage(value) {
   return data.startsWith(SIGNATURE_PREFIX) && data.length > SIGNATURE_PREFIX.length + 100 && data.length <= MAX_SIGNATURE_LENGTH && /^[A-Za-z0-9+/=]+$/.test(data.slice(SIGNATURE_PREFIX.length));
 }
 
+// 讀取已簽署同意書時正規化簽名圖：舊資料可能帶空白/換行、缺 data: 前綴或
+// 非 PNG 格式，直接塞進 <img src> 會破圖。正規化失敗回 null，畫面不渲染破圖。
+export function normalizeSignatureImage(value) {
+  const raw = String(value || '').trim();
+  if (!raw || raw.length > MAX_SIGNATURE_LENGTH + 1000) return null;
+  const match = raw.match(/^data:image\/(png|jpe?g|webp);base64,([\s\S]+)$/i);
+  const mime = match ? match[1].toLowerCase().replace('jpg', 'jpeg') : 'png';
+  const base64 = (match ? match[2] : raw).replace(/\s+/g, '');
+  if (base64.length <= 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
+  if (mime === 'png' && !base64.startsWith('iVBORw0KGgo')) return null;
+  if (mime === 'jpeg' && !base64.startsWith('/9j/')) return null;
+  if (mime === 'webp' && !base64.startsWith('UklGR')) return null;
+  return `data:image/${mime};base64,${base64}`;
+}
+
 // 簽署：回傳 { error: code } 或 { value }。value 的 data 是存進資料庫的內容（不含簽名圖與簽名姓名）。
 export function normalizeConsentInput(body, today = taipeiToday()) {
   if (!body || typeof body !== 'object') return { error: 'bad_body' };

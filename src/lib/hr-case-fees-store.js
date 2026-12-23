@@ -268,6 +268,8 @@ export async function monthlyCaseFeeReport(db, principal, monthInput) {
 // 備註與建立者不下（內部欄位）。回 { fees, payments }：payments 是
 // 「我付過的費用」彙整（工作者含訓練繳費、雇主含訂金）。
 export async function listMyCaseFees(db, principal) {
+  // 費用只給系統管理員看：付款人唯讀檢視已移除，非管理員一律 403、不回任何費用資料。
+  if (!isAdminPrincipal(principal)) return fail(403, 'forbidden');
   const role = principal?.role;
   if (role !== 'worker' && role !== 'employer') return fail(403, 'forbidden');
   const ownerId = Number(role === 'worker' ? principal.worker_id : principal.employer_id);
@@ -344,11 +346,9 @@ export async function sendDueCaseFeeReminders(db, { today, notify = notifyMember
     const claimed = (await db.query(`INSERT INTO hr_case_fee_reminder_log(fee_id,phase,due_on)
       VALUES($1,$2,$3::date) ON CONFLICT DO NOTHING RETURNING fee_id`, [fee.id, phase, fee.due_on])).rows || [];
     if (!claimed.length) continue;
-    const ownerColumn = fee.payer === 'worker' ? 'worker_id' : 'employer_id';
-    const ownerId = fee.payer === 'worker' ? fee.worker_id : fee.employer_id;
+    // 費用只給系統管理員看：到期提醒只送管理員，不再催收付款人。
     const recipients = (await db.query(
-      `SELECT id,line_user_id,email,role FROM hr_members WHERE active=TRUE AND role=$1 AND ${ownerColumn}=$2`,
-      [fee.payer, ownerId])).rows || [];
+      `SELECT id,line_user_id,email,role FROM hr_members WHERE active=TRUE AND role='admin'`)).rows || [];
     const daysLeft = Math.round((Date.parse(`${fee.due_on}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
     const delivered = recipients.length ? await notify(recipients,
       language => caseFeeDueMessage(language, { feeType: fee.fee_type, amount: fee.amount, dueOn: fee.due_on, daysLeft, caseNumber: fee.case_number || '' }),

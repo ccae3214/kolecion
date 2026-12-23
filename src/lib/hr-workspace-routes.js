@@ -44,10 +44,10 @@ export function workspaceTabFromPath(pathname) {
 //   菲律賓仲介：今天要推／工作者／需求與配對／聊天／更多
 //   台灣仲介：  今天要推／需求與配對／雇主／聊天／更多
 //   雇主：      我的需求／文件／聊天／更多
-//   工作者：    下一步／訓練課程／聊天／我的資料
+//   工作者：    下一步／訓練課程／聊天／操作紀錄／我的資料
 // 待審核會員、訓練中心沒有這份分頁，回傳空陣列。
 export function workspaceTabsFor({ role, agencyType } = {}) {
-  if (role === 'worker') return ['start', 'training', 'chat', 'basic'];
+  if (role === 'worker') return ['start', 'training', 'chat', 'activityLog', 'basic'];
   if (role === 'employer') return ['matching', 'documents', 'chat', 'more'];
   if (role === 'agency') {
     return agencyType === 'philippines'
@@ -81,7 +81,7 @@ export function workspaceContentTabsFor(options = {}) {
 export function resolveWorkspaceTab(tab, { role } = {}) {
   if (role === 'worker') {
     if (tab === 'documents' || tab === 'process') return 'start';
-    if (tab === 'agencyEmployer' || tab === 'activityLog') return 'basic';
+    if (tab === 'agencyEmployer') return 'basic';
   }
   if (role === 'employer' && tab === 'start') return 'matching';
   return tab;

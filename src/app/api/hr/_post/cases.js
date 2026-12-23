@@ -10,6 +10,7 @@ import { TASK_CATEGORIES, APPLICATION_STEPS, clean, WORKER_JOB_PREFERENCES, vali
 import { ensureDefaultCaseFeesForCase } from '@/lib/hr-case-fees-store';
 import { queueEventNotice } from '@/lib/hr-member-notices';
 import { canPickMore, ORDER_CAPACITY_ERRORS } from '@/lib/hr-order-capacity';
+import { withTransaction } from '@/lib/hr-transaction';
 
 export const createCase = {
   types: ["case"],
@@ -125,11 +126,16 @@ export const addRequirement = {
     if (!workerId) return NextResponse.json({ error: '請選擇工作者。' }, { status: 400 });
     const name = clean(body.name, 160);
     if (!name) return NextResponse.json({ error: '請填寫文件名稱。' }, { status: 400 });
-    const result = await query(`INSERT INTO hr_worker_documents(worker_id,name,required,entry_gate,applicability_source)
-      VALUES($1,$2,$3,$4,'manual') ON CONFLICT(worker_id,name) DO NOTHING RETURNING *`, [workerId, name, body.required !== false, body.entryGate === true]);
+    // 新增文件要求＋activity＋階段重算同一交易（盲點 15）。
+    const result = await withTransaction(pool, async (client, run) => {
+      const rows = await run(`INSERT INTO hr_worker_documents(worker_id,name,required,entry_gate,applicability_source)
+        VALUES($1,$2,$3,$4,'manual') ON CONFLICT(worker_id,name) DO NOTHING RETURNING *`, [workerId, name, body.required !== false, body.entryGate === true]);
+      if (!rows.length) return rows;
+      await recordWorkerActivity(client, workerId, actor, '新增文件要求', name);
+      await refreshWorkerCases(workerId, client);
+      return rows;
+    });
     if (!result.length) return NextResponse.json({ error: '這位工作者已經有同名的文件。' }, { status: 409 });
-    await recordWorkerActivity(pool, workerId, actor, '新增文件要求', name);
-    await refreshWorkerCases(workerId);
     const workerInfo = (await query('SELECT name,agency_id FROM hr_workers WHERE id=$1', [workerId]))[0];
     queueEventNotice('requirement_added', { workerId, phAgencyId: workerInfo?.agency_id,
       excludeMemberId: principal.id || null, ref: `requirement:${result[0].id}:added`,
@@ -145,9 +151,12 @@ export const addTask = {
     if (!validId(body.caseId)) return NextResponse.json({ error: '請選擇案件。' }, { status: 400 });
     const title = clean(body.title,200), category = clean(body.category,30) || 'other';
     if (!title || !TASK_CATEGORIES.has(category) || !validDate(body.dueDate)) return NextResponse.json({ error: '待辦內容或日期不正確。' }, { status: 400 });
-    const result = await query(`INSERT INTO hr_case_tasks(case_id,title,category,due_date,notes)
-      VALUES($1,$2,$3,$4,$5) RETURNING *`, [Number(body.caseId),title,category,body.dueDate || null,clean(body.notes,2000)]);
-    await recordActivity(Number(body.caseId), actor, '新增待辦', title);
+    const result = await withTransaction(pool, async (client, run) => {
+      const rows = await run(`INSERT INTO hr_case_tasks(case_id,title,category,due_date,notes)
+        VALUES($1,$2,$3,$4,$5) RETURNING *`, [Number(body.caseId),title,category,body.dueDate || null,clean(body.notes,2000)]);
+      await recordActivity(Number(body.caseId), actor, '新增待辦', title, client);
+      return rows;
+    });
     return NextResponse.json(result[0], { status: 201 });
   },
 };

@@ -48,7 +48,8 @@ export const WORKER_DOCUMENT_KEYS = {
   '合約 Contract（掃描檔）': 'contract', '簽證 Visa': 'visa', 'OEC 出國認證': 'oec',
 };
 
-// hr_document_types 的內容（由程式維護，啟動時同步）。
+// hr_document_types 的 seed 預設值（啟動時只補缺、不覆寫，見 hr-schema-normalize.js；
+// 資料庫裡管理員改過的值以資料庫為準）。
 export const WORKER_DOCUMENT_TYPES = WORKER_DOCUMENTS.map(([name, applicability, options], index) => ({
   key: WORKER_DOCUMENT_KEYS[name], name, applicability, required: options?.required !== false, sortOrder: index + 1,
 }));

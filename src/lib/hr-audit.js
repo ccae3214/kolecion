@@ -11,9 +11,10 @@ import {
   ADMIN_AUDIT_INSERT_SQL, ADMIN_AUDIT_INSERT_WITH_CHANGES_SQL, ADMIN_AUDIT_INSERT_WITH_DETAILS_SQL, adminActionParams, adminAuditParams, describeAdminOperation, idOf, lineAdminActionParams, targetIdOf,
 } from './hr-admin-audit-core.js';
 import { diffSnapshots, limitSize, snapshotKindOf, takeSnapshot } from './hr-audit-snapshot.js';
+import { recordAuditFailure } from './hr-audit-failures.js';
 
 // 系統管理員操作紀錄：記錄「哪一位系統管理員做了什麼操作」。
-// 紀錄失敗只會寫 log，不會影響原本的操作。
+// 紀錄失敗不會影響原本的操作，但會計數告警（hr-audit-failures.js，系統狀態頁看得到）。
 
 export function ensureAuditSchema() {
   return migrateOnce('audit', async () => {
@@ -143,7 +144,7 @@ export async function recordAdminAction(input) {
       zh: input.agency.zh || input.phrase, en: input.agency.en || '',
       before: input.before, after: input.after,
     });
-  } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('admin', error); }
 }
 
 // LINE 機器人上的系統管理員資料操作（新增／編輯／停用）也寫入同一份操作紀錄，網頁的「操作紀錄」看得到。
@@ -153,7 +154,7 @@ export async function recordLineAdminAction(input) {
   try {
     await ensureAuditSchema();
     await pool.query(ADMIN_AUDIT_INSERT_SQL, lineAdminActionParams(input));
-  } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('admin', error); }
 }
 
 // 包住 route handler：只在系統管理員或仲介成員操作成功（2xx）後記錄（另外工作者相關的操作也會記到工作者操作紀錄），記錄失敗不影響操作結果。
@@ -162,20 +163,20 @@ export function withAdminAudit(method, handler) {
     let ctx = null;
     let workerCtx = null;
     let employerCtx = null;
-    try { ctx = await prepare(request, method); } catch (error) { console.error('hr_audit_prepare_failed', error?.name || 'Error'); }
+    try { ctx = await prepare(request, method); } catch (error) { recordAuditFailure('admin', error); }
     // 工作者會員的操作紀錄：不論是誰操作（工作者本人、仲介、管理者、雇主），只要對象是某位工作者就記一筆。
-    try { workerCtx = await prepareWorkerLog(request, method); } catch (error) { console.error('hr_worker_log_prepare_failed', error?.name || 'Error'); }
+    try { workerCtx = await prepareWorkerLog(request, method); } catch (error) { recordAuditFailure('worker', error); }
     // 雇主會員的操作紀錄：不論是誰操作（雇主本人、仲介、管理者），只要對象是某位雇主的資料或需求單就記一筆。
-    try { employerCtx = await prepareEmployerLog(request, method); } catch (error) { console.error('hr_employer_log_prepare_failed', error?.name || 'Error'); }
+    try { employerCtx = await prepareEmployerLog(request, method); } catch (error) { recordAuditFailure('employer', error); }
     const response = await handler(request);
     if (ctx && response.status >= 200 && response.status < 300) {
-      try { await write(ctx, response); } catch (error) { console.error('hr_audit_write_failed', error?.name || 'Error'); }
+      try { await write(ctx, response); } catch (error) { recordAuditFailure(ctx.kind === 'agency' ? 'agency' : 'admin', error); }
     }
     if (workerCtx && response.status >= 200 && response.status < 300) {
-      try { await writeWorkerLog(workerCtx, response); } catch (error) { console.error('hr_worker_log_write_failed', error?.name || 'Error'); }
+      try { await writeWorkerLog(workerCtx, response); } catch (error) { recordAuditFailure('worker', error); }
     }
     if (employerCtx && response.status >= 200 && response.status < 300) {
-      try { await writeEmployerLog(employerCtx, response); } catch (error) { console.error('hr_employer_log_write_failed', error?.name || 'Error'); }
+      try { await writeEmployerLog(employerCtx, response); } catch (error) { recordAuditFailure('employer', error); }
     }
     return response;
   };

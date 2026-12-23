@@ -5,6 +5,7 @@ import { migrateOnce } from './migrate-once.js';
 import {
   EMPLOYER_LOG_PAGE_SIZE, describeEmployerLogin, describeEmployerOperation, isEmployerRelatedType, shapeEmployerLogRow,
 } from './hr-employer-log-core.js';
+import { recordAuditFailure } from './hr-audit-failures.js';
 
 // 雇主會員的操作紀錄（資料庫的部分）。誰能看、怎麼描述操作在 hr-employer-log-core.js。
 // 紀錄失敗只會寫 log，不會影響原本的操作；紀錄只新增、不提供修改或刪除的介面。
@@ -48,7 +49,7 @@ export async function recordEmployerLog({ employerId, employerName = '', princip
       [id, String(employerName || '').slice(0, 160), role === 'system' ? null : idOf(principal?.id), actorName, role, String(entry.action).slice(0, 40),
         String(targetType || '').slice(0, 60), String(targetName || '').slice(0, 200), String(entry.zh).slice(0, 500), String(entry.en || '').slice(0, 500)],
     );
-  } catch (error) { console.error('hr_employer_log_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('employer', error); }
 }
 
 // 雇主會員登入時記一筆（只記雇主會員；失敗不影響登入）。
@@ -62,7 +63,7 @@ export async function recordEmployerLogin({ email, lineUserId }) {
         AND (($1 <> '' AND lower(m.email)=$1) OR ($2 <> '' AND m.line_user_id=$2)) LIMIT 1`, [mail, line]);
     if (!member) return;
     await recordEmployerLog({ employerId: member.employer_id, principal: { role: 'employer', id: member.id, name: member.display_name }, entry: describeEmployerLogin(), targetType: 'login' });
-  } catch (error) { console.error('hr_employer_log_login_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('employer', error); }
 }
 
 const EMPLOYER_OF_ORDER = `SELECT e.id AS employer_id, e.name AS employer_name`;

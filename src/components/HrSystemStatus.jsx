@@ -19,7 +19,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': '啟動遷移', 'notification-outbox': '通知寄送重試', 'expiry-reminders': '到期提醒',
       'schedule-reminders': '行程提醒', 'tc-reminders': '訓練中心提醒', 'training-status': '訓練狀態同步',
-      'document-checks': '文件 OCR 預檢', 'data-retention': '資料保留清理',
+      'document-checks': '文件 OCR 預檢', 'data-retention': '資料保留清理', 'drift-check': '一致性漂移每日檢查', 'backup-heartbeat': '備份心跳告警',
     },
     outbox: '通知寄送佇列（outbox）', pending: '待寄', retry: '待重試', processing: '寄送中',
     failed: '失敗（已放棄）', sent24h: '24 小時已寄', oldestWaiting: '最舊待寄',
@@ -37,6 +37,7 @@ const COPY = {
       order_open_at_headcount: '需求單媒合中但錄用人數已滿', certified_without_record: '訓練狀態已取證但無取證紀錄',
       member_worker_active_mismatch: '會員與工作者啟用狀態不一致',
       step_projection_drift: '進行中案件步驟投影與工作者層不一致', step_projection_missing: '工作者層有步驟但案件投影缺列',
+      health_projection_drift: '進行中案件體檢／訓練狀態與工作者層不一致',
     },
     registry: '版本化遷移註冊表', expectedVersion: '預期版本', registryState: '狀態',
     registryStates: { applied: '已套用', outdated: '版本落後', pending: '待套用' },
@@ -45,6 +46,11 @@ const COPY = {
     retentionTable: '資料表', retentionDays: '保留天數', firstScan: '首次掃描（只計數）', lastRetention: '上次清理完成',
     retentionMode: '目前模式', retentionModes: { count: '只計數（尚未刪除）', delete: '刪除已過期' },
     retentionNever: '尚未執行', daysUnit: '天',
+    driftLastCheck: '最近每日檢查', driftNever: '每日檢查尚未執行', driftTotal: '總漂移',
+    auditFailures: '操作紀錄寫入失敗（累計，應為 0）',
+    auditLead: '五套操作紀錄寫入失敗的累計次數；大於 0 代表紀錄有缺段，需要查 log。',
+    auditNames: { admin: '系統管理員操作紀錄', agency: '仲介機構操作紀錄', training_center: '訓練中心操作紀錄', worker: '工作者操作紀錄', employer: '雇主操作紀錄' },
+    auditLast: '最後失敗',
     unknown: '無法檢查', none: '—',
   },
   en: {
@@ -57,7 +63,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': 'Startup migrations', 'notification-outbox': 'Notification retry', 'expiry-reminders': 'Expiry reminders',
       'schedule-reminders': 'Schedule reminders', 'tc-reminders': 'Training center reminders', 'training-status': 'Training status sync',
-      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup',
+      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup', 'drift-check': 'Daily consistency drift check', 'backup-heartbeat': 'Backup heartbeat alert',
     },
     outbox: 'Notification queue (outbox)', pending: 'Pending', retry: 'Waiting to retry', processing: 'Sending',
     failed: 'Failed (given up)', sent24h: 'Sent in 24h', oldestWaiting: 'Oldest waiting',
@@ -75,6 +81,7 @@ const COPY = {
       order_open_at_headcount: 'Open orders already at headcount', certified_without_record: 'Certified status without a certification record',
       member_worker_active_mismatch: 'Member and worker active states differ',
       step_projection_drift: 'Open-case step projection differs from worker record', step_projection_missing: 'Worker step without case projection row',
+      health_projection_drift: 'Open-case medical/training status differs from worker record',
     },
     registry: 'Versioned migration registry', expectedVersion: 'Expected version', registryState: 'State',
     registryStates: { applied: 'Applied', outdated: 'Outdated', pending: 'Pending' },
@@ -83,6 +90,11 @@ const COPY = {
     retentionTable: 'Table', retentionDays: 'Retention days', firstScan: 'First scan (count only)', lastRetention: 'Last cleanup finished',
     retentionMode: 'Current mode', retentionModes: { count: 'Count only (nothing deleted yet)', delete: 'Deleting expired data' },
     retentionNever: 'Not run yet', daysUnit: 'days',
+    driftLastCheck: 'Latest daily check', driftNever: 'Daily check has not run yet', driftTotal: 'total drift',
+    auditFailures: 'Audit log write failures (cumulative, should be 0)',
+    auditLead: 'Cumulative write failures across the five audit logs. Above 0 means records are missing; check the logs.',
+    auditNames: { admin: 'System admin audit log', agency: 'Agency audit log', training_center: 'Training center audit log', worker: 'Worker activity log', employer: 'Employer activity log' },
+    auditLast: 'last failure',
     unknown: 'Could not check', none: '—',
   },
   tl: {
@@ -95,7 +107,7 @@ const COPY = {
     jobNames: {
       'startup-migrations': 'Startup migrations', 'notification-outbox': 'Notification retry', 'expiry-reminders': 'Expiry reminders',
       'schedule-reminders': 'Schedule reminders', 'tc-reminders': 'Training center reminders', 'training-status': 'Training status sync',
-      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup',
+      'document-checks': 'Document OCR checks', 'data-retention': 'Data retention cleanup', 'drift-check': 'Araw-araw na drift check', 'backup-heartbeat': 'Backup heartbeat alert',
     },
     outbox: 'Pila ng notification (outbox)', pending: 'Naghihintay', retry: 'Magre-retry', processing: 'Ipinapadala',
     failed: 'Bigo (sinukuan na)', sent24h: 'Naipadala sa 24 oras', oldestWaiting: 'Pinakalumang naghihintay',
@@ -113,6 +125,7 @@ const COPY = {
       order_open_at_headcount: 'Open na order pero puno na ang natanggap', certified_without_record: 'Certified status na walang certification record',
       member_worker_active_mismatch: 'Hindi tugma ang active state ng member at worker',
       step_projection_drift: 'Hindi tugma ang step projection ng open case sa worker record', step_projection_missing: 'May worker step pero walang case projection row',
+      health_projection_drift: 'Hindi tugma ang medical/training status ng open case sa worker record',
     },
     registry: 'Registry ng versioned migrations', expectedVersion: 'Inaasahang bersyon', registryState: 'Status',
     registryStates: { applied: 'Na-apply na', outdated: 'Luma ang bersyon', pending: 'Naghihintay' },
@@ -121,6 +134,11 @@ const COPY = {
     retentionTable: 'Table', retentionDays: 'Araw ng retention', firstScan: 'Unang scan (bilang lang)', lastRetention: 'Huling natapos na paglilinis',
     retentionMode: 'Kasalukuyang mode', retentionModes: { count: 'Bilang lang (wala pang binubura)', delete: 'Nagbubura ng expired na data' },
     retentionNever: 'Hindi pa tumatakbo', daysUnit: 'araw',
+    driftLastCheck: 'Pinakabagong araw-araw na check', driftNever: 'Hindi pa tumatakbo ang araw-araw na check', driftTotal: 'kabuuang drift',
+    auditFailures: 'Bigo sa pagsulat ng audit log (kabuuan, dapat 0)',
+    auditLead: 'Kabuuang bigo sa pagsulat sa limang audit log. Kapag higit sa 0, may nawawalang record; tingnan ang logs.',
+    auditNames: { admin: 'Audit log ng system admin', agency: 'Audit log ng agency', training_center: 'Audit log ng training center', worker: 'Activity log ng worker', employer: 'Activity log ng employer' },
+    auditLast: 'huling bigo',
     unknown: 'Hindi masuri', none: '—',
   },
 };
@@ -279,6 +297,12 @@ export default function HrSystemStatus() {
         <div className={styles.section}>
           <h3>{t.drift}</h3>
           <p className={styles.lead} style={{ marginBottom: 8 }}>{t.driftLead}</p>
+          <p className={styles.empty} style={{ marginBottom: 8 }}>{t.driftLastCheck}: {data.driftLastCheck
+            ? <>{time(data.driftLastCheck.finishedAt || data.driftLastCheck.startedAt)}
+              {' · '}<span className={data.driftLastCheck.totalDrift > 0 ? styles.alert : undefined}>
+                {t.driftTotal} {data.driftLastCheck.totalDrift ?? t.none}</span>
+              {data.driftLastCheck.errorCode && <> · {data.driftLastCheck.errorCode}</>}</>
+            : t.driftNever}</p>
           <div className={styles.tableWrap}><table className={styles.table}>
             <tbody>{(data.drift || []).map(row => <tr key={row.key}>
               <td className={styles.wrap}>{t.driftNames[row.key] || row.key}</td>
@@ -286,6 +310,18 @@ export default function HrSystemStatus() {
                 : <span className={row.count > 0 ? styles.alert : undefined}>{row.count}</span>}</td>
             </tr>)}</tbody>
           </table></div>
+        </div>
+
+        <div className={styles.section}>
+          <h3>{t.auditFailures}</h3>
+          <p className={styles.lead} style={{ marginBottom: 8 }}>{t.auditLead}</p>
+          {data.auditFailures ? <div className={styles.tableWrap}><table className={styles.table}>
+            <tbody>{data.auditFailures.map(row => <tr key={row.kind}>
+              <td className={styles.wrap}>{t.auditNames[row.kind] || row.kind}</td>
+              <td><span className={row.count > 0 ? styles.alert : undefined}>{row.count}</span>
+                {row.lastAt && <div className={styles.muted}>{t.auditLast}: {time(row.lastAt)}{row.lastErrorCode && <> · {row.lastErrorCode}</>}</div>}</td>
+            </tr>)}</tbody>
+          </table></div> : <p className={styles.empty}>{t.unknown}</p>}
         </div>
       </>}
     </div>

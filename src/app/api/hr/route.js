@@ -75,6 +75,7 @@ import { applyBatchSteps, ensurePostArrivalTasks } from '@/lib/hr-batch-steps-st
 import { interviewTimeText } from '@/lib/hr-interview-time';
 import { consumeHandoff } from '@/lib/hr-line-handoff-store';
 import { EMPLOYER_TYPES, APPLICATION_STEPS, clean, cleanWorkerResumeProfile, persistWorkerPhoto, workerProfileWithReference, validId, employerProfileFromBody, validDate, recordActivity, recordWorkerActivity, refreshCaseStage, refreshWorkerCases } from './_shared';
+import { withTransaction } from '@/lib/hr-transaction';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -978,10 +979,13 @@ async function handlePatch(request) {
       const ownCase = await query('SELECT id FROM hr_cases WHERE id=$1 AND worker_id=$2', [caseId, principal.worker_id]);
       if (!ownCase.length) return NextResponse.json({ error: '找不到你的案件。' }, { status: 404 });
       const confirmed = body.confirmed !== false;
-      if (confirmed) await query(`INSERT INTO hr_case_acknowledgments(case_id,ack_key,confirmed_by) VALUES($1,$2,$3)
-        ON CONFLICT(case_id,ack_key) DO UPDATE SET confirmed_by=EXCLUDED.confirmed_by,confirmed_at=NOW()`, [caseId, ackKey, actor]);
-      else await query('DELETE FROM hr_case_acknowledgments WHERE case_id=$1 AND ack_key=$2', [caseId, ackKey]);
-      await recordActivity(caseId, actor, confirmed ? '工作者確認事項' : '工作者取消確認', ACK_TEXT.get(ackKey) || ackKey);
+      // 確認寫入＋activity 同一交易（盲點 15）：中途失敗不留半套、重試不重複記。
+      await withTransaction(pool, async client => {
+        if (confirmed) await client.query(`INSERT INTO hr_case_acknowledgments(case_id,ack_key,confirmed_by) VALUES($1,$2,$3)
+          ON CONFLICT(case_id,ack_key) DO UPDATE SET confirmed_by=EXCLUDED.confirmed_by,confirmed_at=NOW()`, [caseId, ackKey, actor]);
+        else await client.query('DELETE FROM hr_case_acknowledgments WHERE case_id=$1 AND ack_key=$2', [caseId, ackKey]);
+        await recordActivity(caseId, actor, confirmed ? '工作者確認事項' : '工作者取消確認', ACK_TEXT.get(ackKey) || ackKey, client);
+      });
       return NextResponse.json({ caseId, key: ackKey, confirmed });
     }
     if (principal.role === 'worker' && body.type === 'worker') {
@@ -1156,14 +1160,19 @@ async function handlePatch(request) {
       if (principal.role === 'agency' && principal.agency_type !== 'philippines') return NextResponse.json({error:'此申請流程僅開放菲律賓仲介會員。'},{status:403});
       const requirementId=Number(body.requirementId);
       if (!validId(requirementId)) return NextResponse.json({error:'文件項目編號不正確。'},{status:400});
-      const changed=await query(`UPDATE hr_worker_documents r SET applicable=$3,applicability_source='manual',
-          entry_gate=CASE WHEN r.name=ANY($6::text[]) THEN (r.required AND $3 AND r.name=ANY($5::text[])) ELSE r.entry_gate END,updated_at=NOW()
-        FROM hr_workers w
-        WHERE r.id=$1 AND w.id=r.worker_id AND r.status<>'submitted' AND (r.applicability<>'' OR $2::text='admin') AND ($2::text='admin' OR w.agency_id=$4)
-        RETURNING r.id,r.worker_id,r.required,r.entry_gate,r.applicable`,[requirementId,principal.role,body.applicable===true,principal.agency_id||null,ENTRY_GATE_DOCUMENTS,WORKER_DOCUMENT_NAMES]);
+      // 文件適用性＋activity＋階段重算同一交易（盲點 15）。
+      const changed=await withTransaction(pool, async client => {
+        const rows=(await client.query(`UPDATE hr_worker_documents r SET applicable=$3,applicability_source='manual',
+            entry_gate=CASE WHEN r.name=ANY($6::text[]) THEN (r.required AND $3 AND r.name=ANY($5::text[])) ELSE r.entry_gate END,updated_at=NOW()
+          FROM hr_workers w
+          WHERE r.id=$1 AND w.id=r.worker_id AND r.status<>'submitted' AND (r.applicability<>'' OR $2::text='admin') AND ($2::text='admin' OR w.agency_id=$4)
+          RETURNING r.id,r.worker_id,r.required,r.entry_gate,r.applicable`,[requirementId,principal.role,body.applicable===true,principal.agency_id||null,ENTRY_GATE_DOCUMENTS,WORKER_DOCUMENT_NAMES])).rows;
+        if (!rows.length) return rows;
+        await recordWorkerActivity(client,rows[0].worker_id,actor,body.applicable?'確認文件適用':'標示文件不適用',String(requirementId));
+        await refreshWorkerCases(rows[0].worker_id, client);
+        return rows;
+      });
       if (!changed.length) return NextResponse.json({error:'找不到可管理的文件項目。'},{status:404});
-      await recordWorkerActivity(pool,changed[0].worker_id,actor,body.applicable?'確認文件適用':'標示文件不適用',String(requirementId));
-      await refreshWorkerCases(changed[0].worker_id);
       return NextResponse.json(changed[0]);
     }
     if (body.type === 'certification') {
@@ -1182,19 +1191,24 @@ async function handlePatch(request) {
         [certificationId,principal.role,principal.agency_id||null,principal.agency_type||null]);
       if (!owner.length) return NextResponse.json({error:'找不到可管理的證照項目。'},{status:404});
       await ensureTrainingCenterSchema();
+      // 個人紀錄寫入＋投影＋案件規劃欄位＋activity＋階段重算同一交易（盲點 15）：
+      // 中途失敗整批 rollback，不留「紀錄改了但投影沒跟上」的半套狀態。
       // 已取得未帶實際發證日：填今天（syncManual 內 actualIssuedDateFor），
       // 已有實際日期且未帶新日期時保留原日期，不被今天覆寫。
-      const record=await syncManualCertificationRecord(pool, owner[0].worker_id, {
-        certificationName: owner[0].name, status: recordStatusFromCaseStatus(status), source: 'case_certification',
-        certificateNo: body.certificateNo === undefined ? undefined : clean(body.certificateNo,80),
-        issuedDate: status==='obtained' ? (body.issuedDate||null) : null });
-      await projectCertificationRecordsToCases(pool, owner[0].worker_id);
-      const saved=await query(`UPDATE hr_case_certifications SET target_date=$2,note=$3,updated_by=$4,updated_at=NOW()
-        WHERE id=$1 RETURNING *`,
-        [certificationId,body.targetDate===undefined?(owner[0].target_date||null):(body.targetDate||null),
-          body.note===undefined?(owner[0].note||''):clean(body.note,1000),actor]);
-      await recordActivity(owner[0].case_id,actor,'更新取證進度',`${owner[0].name}：${status}`);
-      await refreshWorkerCases(owner[0].worker_id);
+      const { record, saved }=await withTransaction(pool, async client => {
+        const record=await syncManualCertificationRecord(client, owner[0].worker_id, {
+          certificationName: owner[0].name, status: recordStatusFromCaseStatus(status), source: 'case_certification',
+          certificateNo: body.certificateNo === undefined ? undefined : clean(body.certificateNo,80),
+          issuedDate: status==='obtained' ? (body.issuedDate||null) : null });
+        await projectCertificationRecordsToCases(client, owner[0].worker_id);
+        const saved=(await client.query(`UPDATE hr_case_certifications SET target_date=$2,note=$3,updated_by=$4,updated_at=NOW()
+          WHERE id=$1 RETURNING *`,
+          [certificationId,body.targetDate===undefined?(owner[0].target_date||null):(body.targetDate||null),
+            body.note===undefined?(owner[0].note||''):clean(body.note,1000),actor])).rows;
+        await recordActivity(owner[0].case_id,actor,'更新取證進度',`${owner[0].name}：${status}`,client);
+        await refreshWorkerCases(owner[0].worker_id, client);
+        return { record, saved };
+      });
       return NextResponse.json({ ...saved[0], status_source:'personal_records', has_personal_record:true,
         certification_record_status:record?.status||'', certification_record_source:record?.source||'case_certification',
         certification_certificate_no:record?.certificate_no||'',
@@ -1241,26 +1255,37 @@ async function handlePatch(request) {
           LEFT JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=$2
           WHERE c.id=$1`,[caseId,key]))[0]?.completed_on||null;
       }
-      const savedRows=[];
-      for (const item of prepared) {
-        // 單一事實來源（第 16 項）：進行中案件寫工作者層、trigger 投影回案件層；
-        // 已結案案件只更正歷史列，不回寫工作者層。detail 沒傳就保留原值。
-        const saved=await writeCaseStep(query,caseRow,{
-          stepKey:item.stepKey,startedOn:item.startedOn,completedOn:item.completedOn,
-          note:item.note,detail:item.detail.value,detailMode:item.hasDetail?'set':'preserve',
-          actor,source:'manual'});
-        if (!saved) return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
-        await recordActivity(caseId,actor,'更新申請程序',`${item.step[1]} · ${item.completedOn||item.startedOn||'更新備註'}`);
-        savedRows.push(saved);
+      // 全部步驟＋逐筆 activity＋核准函日期同步＋階段重算同一交易（盲點 15）：
+      // 任一步失敗整批 rollback，不留半套步驟、重試不重複寫 activity。
+      // 到台待辦與通知是 commit 後的副作用，留在交易外（下方）。
+      let savedRows;
+      try {
+        savedRows=await withTransaction(pool, async (client, run) => {
+          const rows=[];
+          for (const item of prepared) {
+            // 單一事實來源（第 16 項）：進行中案件寫工作者層、trigger 投影回案件層；
+            // 已結案案件只更正歷史列，不回寫工作者層。detail 沒傳就保留原值。
+            const saved=await writeCaseStep(run,caseRow,{
+              stepKey:item.stepKey,startedOn:item.startedOn,completedOn:item.completedOn,
+              note:item.note,detail:item.detail.value,detailMode:item.hasDetail?'set':'preserve',
+              actor,source:'manual'});
+            if (!saved) throw Object.assign(new Error('case_not_found'), { code: 'case_not_found' });
+            await recordActivity(caseId,actor,'更新申請程序',`${item.step[1]} · ${item.completedOn||item.startedOn||'更新備註'}`,client);
+            rows.push(saved);
+          }
+          // 核准函日期單一來源：步驟發函日同步回需求單發文日與雇主文件核准日期。
+          const contractIssue=prepared.find(item=>item.stepKey==='contract_issue'&&item.completedOn);
+          if(contractIssue&&caseRow.worker_id){
+            await syncApprovalDateFromWorker(run,{workerId:caseRow.worker_id,date:contractIssue.completedOn,actor});
+          }
+          if (caseRow.worker_id) await refreshWorkerCases(caseRow.worker_id, client);
+          else await refreshCaseStage(caseId, client);
+          return rows;
+        });
+      } catch (error) {
+        if (error?.code === 'case_not_found') return NextResponse.json({error:'找不到可管理的所屬工作者案件。'},{status:404});
+        throw error;
       }
-      const workerCases=await query('SELECT worker_id FROM hr_cases WHERE id=$1',[caseId]);
-      // 核准函日期單一來源：步驟發函日同步回需求單發文日與雇主文件核准日期。
-      const contractIssue=prepared.find(item=>item.stepKey==='contract_issue'&&item.completedOn);
-      if(contractIssue&&workerCases[0]?.worker_id){
-        await syncApprovalDateFromWorker(query,{workerId:workerCases[0].worker_id,date:contractIssue.completedOn,actor});
-      }
-      if (workerCases[0]?.worker_id) await refreshWorkerCases(workerCases[0].worker_id);
-      else await refreshCaseStage(caseId);
       for (const item of prepared) {
         if (!['expected_entry','actual_entry'].includes(item.stepKey) || !item.completedOn) continue;
         const beforeDate=entryBefore[item.stepKey]?String(entryBefore[item.stepKey]).slice(0,10):null;
@@ -1538,9 +1563,12 @@ async function handlePatch(request) {
       if ((target[0].role === 'system_admin' || target[0].admin_scope === 'system') && !isRootAdmin) {
         return NextResponse.json({ error: '只有 ENV 綁定的 LINE 最高管理者可以變更其他系統管理者帳號狀態。' }, { status: 403 });
       }
-      if (body.active === false) await query('UPDATE hr_job_order_agencies SET broker_member_id=NULL WHERE broker_member_id=$1',[id]);
       const beforeMember = (await query('SELECT active,line_user_id,email,requested_role FROM hr_members WHERE id=$1',[id]))[0];
-      const result = await query('UPDATE hr_members SET active=$2,deleted_at=CASE WHEN $2 THEN NULL ELSE deleted_at END,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,role,active', [id,body.active !== false]);
+      // 停用時解除業務指派＋會員啟停同一交易（盲點 15）：不留「人停用了但還掛在需求單上」的半套狀態。
+      const result = await withTransaction(pool, async (client, run) => {
+        if (body.active === false) await client.query('UPDATE hr_job_order_agencies SET broker_member_id=NULL WHERE broker_member_id=$1',[id]);
+        return run('UPDATE hr_members SET active=$2,deleted_at=CASE WHEN $2 THEN NULL ELSE deleted_at END,updated_at=NOW() WHERE id=$1 RETURNING id,email,display_name,role,active', [id,body.active !== false]);
+      });
       if (!result.length) return NextResponse.json({ error: '找不到會員帳號。' }, { status: 404 });
       // 停用／重新啟用時通知會員；待審核的申請人被停用視同申請未通過。狀態沒有改變時不會發送。
       if (beforeMember) notifyAccountStatusChange({ lineUserId: beforeMember.line_user_id, email: beforeMember.email, role: target[0].role, requestedRole: beforeMember.requested_role, wasActive: beforeMember.active, nowActive: result[0].active })
@@ -1616,7 +1644,7 @@ async function handlePatch(request) {
         // Serialize both case and worker entry points on the same worker row.
         await client.query('SELECT w.id FROM hr_workers w JOIN hr_cases c ON c.worker_id=w.id WHERE c.id=$1 FOR UPDATE OF w', [caseId]);
         const result = await (async () => {
-          const previous = await runInTransaction(`SELECT c.${column} AS current_status,c.worker_id,e.agency_id AS employer_agency_id,
+          const previous = await runInTransaction(`SELECT c.${column} AS current_status,c.status AS case_status,c.worker_id,e.agency_id AS employer_agency_id,
             (${caseTaiwanAgencySql()}=$2) AS agency_can_manage,
             EXISTS(SELECT 1 FROM hr_worker_documents r WHERE r.worker_id=c.worker_id AND r.entry_gate AND r.applicable AND r.status<>'approved') AS gate_closed,
             EXISTS(SELECT 1 FROM hr_worker_documents r WHERE r.worker_id=c.worker_id AND r.required AND r.applicable AND r.status<>'approved') AS documents_open,
@@ -1629,10 +1657,15 @@ async function handlePatch(request) {
           if (!canTransition(workflowType, previous[0].current_status, status)) {
             return NextResponse.json({ error: '此狀態不能直接跳轉，請依流程逐步更新。' }, { status: 409 });
           }
-          await runInTransaction(`UPDATE hr_cases SET ${column}=$2,updated_at=NOW() WHERE id=$1`, [caseId,status]);
-          // 工作者層級（尚未建案也能記錄）的同一項狀態一併更新，兩邊看到的進度才會一致。
+          // 案件層唯讀投影（盲點 15）：只寫工作者層，進行中案件由 trigger
+          // （hr_sync_worker_health_to_cases）投影，不再手寫雙寫造成漂移。
+          // 已結案案件是歷史凍結、trigger 不碰；從已結案案件頁更正時才直寫該列，
+          // 維持既有行為（與申請程序的 case_history_correction 同原則）。
           await runInTransaction(`INSERT INTO hr_worker_health_training(worker_id,${column},updated_by) VALUES($1,$2,$3)
             ON CONFLICT(worker_id) DO UPDATE SET ${column}=EXCLUDED.${column},updated_by=EXCLUDED.updated_by,updated_at=NOW()`, [previous[0].worker_id,status,actor]);
+          if (previous[0].case_status === 'closed') {
+            await runInTransaction(`UPDATE hr_cases SET ${column}=$2,updated_at=NOW() WHERE id=$1`, [caseId,status]);
+          }
           // 手動標記訓練取證／退回同步進個人紀錄（名稱留空，不假設證照種類、不投影案件證照）。
           if (workflowType === 'training' && (status === 'certified' || previous[0].current_status === 'certified')) {
             await ensureTrainingCenterSchema();
@@ -1657,11 +1690,15 @@ async function handlePatch(request) {
     }
     if (body.type === 'case-status') {
       // 案件狀態下拉（代入工作區與成員端共用）：只改狀態，管理員代入以 agencyId 標明代辦機構。
-      const result = await updateCaseStatus(query, principal, body);
-      if (result.status >= 400) return NextResponse.json(result.body, { status: result.status });
-      await recordActivity(result.body.id, actor, '更新案件', `狀態：${result.body.caseStatus}`);
-      await refreshCaseStage(result.body.id);
-      return NextResponse.json(result.body);
+      // 狀態更新＋activity＋階段重算同一交易（盲點 15），與下方 type:'case' 入口一致。
+      const result = await withTransaction(pool, async (client, run) => {
+        const updated = await updateCaseStatus(run, principal, body);
+        if (updated.status >= 400) return updated;
+        await recordActivity(updated.body.id, actor, '更新案件', `狀態：${updated.body.caseStatus}`, client);
+        await refreshCaseStage(updated.body.id, client);
+        return updated;
+      });
+      return NextResponse.json(result.body, { status: result.status });
     }
     if (!validId(body.id)) return NextResponse.json({ error: '資料編號不正確。' }, { status: 400 });
     if (body.type === 'case') {
@@ -1684,10 +1721,17 @@ async function handlePatch(request) {
       }
       const beforeCase=(await query(`SELECT c.status,c.worker_id,c.employer_id,w.name AS worker_name,w.agency_id AS ph_agency_id,e.name AS employer_name,${caseTaiwanAgencySql()} AS tw_agency_id
         FROM hr_cases c JOIN hr_workers w ON w.id=c.worker_id JOIN hr_employers e ON e.id=c.employer_id WHERE c.id=$1`,[id]))[0];
-      const result = principal.role === 'admin'
-        ? await query(`UPDATE hr_cases SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW() WHERE id=$1 RETURNING id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000)])
-        : await query(`UPDATE hr_cases c SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(c.closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE c.assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW()
-            FROM hr_employers e WHERE c.id=$1 AND e.id=c.employer_id AND ${caseTaiwanAgencySql()}=$7 RETURNING c.id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000),principal.agency_id]);
+      // 案件更新＋activity＋階段重算同一交易（盲點 15）；通知在 commit 後才發。
+      const result = await withTransaction(pool, async (client, run) => {
+        const rows = principal.role === 'admin'
+          ? await run(`UPDATE hr_cases SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW() WHERE id=$1 RETURNING id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000)])
+          : await run(`UPDATE hr_cases c SET status=$2,closed_at=CASE WHEN $2='closed' THEN COALESCE(c.closed_at,NOW()) ELSE NULL END,assigned_member_id=CASE WHEN $3 THEN $4 ELSE c.assigned_member_id END,expected_start_date=$5,notes=$6,updated_at=NOW()
+              FROM hr_employers e WHERE c.id=$1 AND e.id=c.employer_id AND ${caseTaiwanAgencySql()}=$7 RETURNING c.id`, [id,status,assignedMemberProvided,assignedMemberId,body.expectedStartDate || null,clean(body.notes,4000),principal.agency_id]);
+        if (!rows.length) return rows;
+        await recordActivity(id, actor, '更新案件', `狀態：${status}`, client);
+        await refreshCaseStage(id, client);
+        return rows;
+      });
       if (!result.length) return NextResponse.json({ error: '找不到案件。' }, { status: 404 });
       // 案件暫停／結案通知（第 7 項）：狀態真的改變才發。
       if (beforeCase && beforeCase.status!==status && ['on_hold','closed'].includes(status)) {
@@ -1696,16 +1740,17 @@ async function handlePatch(request) {
           excludeMemberId:principal.id||null,ref:`case:${id}:${status}`,
           detail:{who:beforeCase.worker_name,employer:beforeCase.employer_name}});
       }
-      await recordActivity(id, actor, '更新案件', `狀態：${status}`);
-      await refreshCaseStage(id);
       return NextResponse.json((await query('SELECT * FROM hr_cases WHERE id=$1',[id]))[0]);
     }
     if (body.type === 'task') {
       const status = clean(body.status,30);
       if (!TASK_STATUSES.has(status)) return NextResponse.json({ error: '待辦狀態不正確。' }, { status: 400 });
-      const result = await query('UPDATE hr_case_tasks SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *', [id,status]);
+      const result = await withTransaction(pool, async (client, run) => {
+        const rows = await run('UPDATE hr_case_tasks SET status=$2,updated_at=NOW() WHERE id=$1 RETURNING *', [id,status]);
+        if (rows.length) await recordActivity(rows[0].case_id, actor, '更新待辦', `${rows[0].title}：${status}`, client);
+        return rows;
+      });
       if (!result.length) return NextResponse.json({ error: '找不到待辦。' }, { status: 404 });
-      await recordActivity(result[0].case_id, actor, '更新待辦', `${result[0].title}：${status}`);
       return NextResponse.json(result[0]);
     }
     if (body.type === 'worker-resume') {

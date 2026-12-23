@@ -80,7 +80,7 @@ test('流程：先補資料再建 trigger，全程在 transaction 裡；缺表�
 
 test('接線：案件頁存申請程序走單一事實來源寫入層，並登記到啟動遷移', async () => {
   const [route, migrations] = await Promise.all([read('../src/app/api/hr/route.js'), read('../src/lib/hr-migrations.js')]);
-  assert.match(route, /writeCaseStep\(query,caseRow/);
+  assert.match(route, /writeCaseStep\(run,caseRow/, '步驟寫入在交易內（盲點 15）');
   assert.doesNotMatch(route, /INSERT INTO hr_application_steps\(case_id,step_key,label,started_on/);
   assert.match(migrations, /\['worker-status-sync', \(\) => ensureWorkerStatusSyncSchema\(pool\)\]/);
   const steps = [...migrations.matchAll(/\['([\w-]+)', /g)].map(match => match[1]);

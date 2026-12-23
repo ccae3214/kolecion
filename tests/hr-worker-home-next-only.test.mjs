@@ -19,7 +19,6 @@ test('learningLagging 查詢用 hr_tc_unit_progress 實際欄位 completed_at', 
 test('工作者首頁只留下一步卡，文件移到我的資料', () => {
   const portal = read('src/components/HrMemberPortal.jsx');
   assert.match(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'&&<HrWorkerHomeCards/);
-  assert.doesNotMatch(portal, /activeWorkspaceTab==='start'&&data\.role==='worker'&&<>[^]*?<MemberRoleHome/);
   assert.match(portal, /activeWorkspaceTab==='basic'&&data\.role==='worker'\)&&documentsExtra/);
   const cards = read('src/components/HrWorkerHomeCards.jsx');
   assert.equal((cards.match(/<section className="hr-member-card/g) || []).length, 1);

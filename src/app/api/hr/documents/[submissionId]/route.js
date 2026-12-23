@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
-import { ensureSchema } from '@/lib/hr-schema';
+import { getHrPrincipal } from '@/lib/hr-access';
+
 import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from '@/lib/hr-document-access';
 
 export const runtime = 'nodejs';
@@ -19,8 +19,6 @@ export async function GET(request, { params }) {
   const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) return NextResponse.json({ error: '文件加密金鑰尚未設定。' }, { status: 503 });
   try {
-    await ensureSchema();
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
     // 文件屬於工作者：本人、所屬菲律賓仲介、管理者隨時可下載；雇主與案件負責台灣仲介

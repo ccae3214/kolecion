@@ -3,7 +3,7 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
+import { getHrPrincipal } from '@/lib/hr-access';
 import { loadDocumentChecks, precheckAudience } from '@/lib/hr-document-precheck-store';
 import { precheckForAudience } from '@/lib/hr-document-precheck';
 
@@ -17,7 +17,6 @@ export async function GET(request, { params }) {
   const id = Number(rawId);
   if (!Number.isSafeInteger(id) || id <= 0) return NextResponse.json({ error: '文件編號不正確。' }, { status: 400 });
   try {
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     const { rows } = await pool.query(`SELECT r.worker_id, w.agency_id FROM hr_document_submissions s
       JOIN hr_worker_documents r ON r.id=s.requirement_id JOIN hr_workers w ON w.id=r.worker_id WHERE s.id=$1`, [id]);

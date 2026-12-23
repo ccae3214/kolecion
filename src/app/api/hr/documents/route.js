@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
+import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { recordWorkerLog } from '@/lib/hr-worker-log';
 import { describeDocumentUpload } from '@/lib/hr-worker-log-core';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import { documentPrecheckEnabled, enqueueDocumentCheck, ensureDocumentCheckSchema, kickDocumentChecks } from '@/lib/hr-document-precheck-store';
+import { documentPrecheckEnabled, enqueueDocumentCheck, kickDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { queueEventNotice } from '@/lib/hr-member-notices';
 import { MAX_UPLOAD_SIZE, cleanFilename, detectContentType, documentKey, encryptFile } from '@/lib/hr-file-crypto';
 
@@ -20,7 +20,6 @@ const clean = (value, max = 1000) => typeof value === 'string' ? value.trim().sl
 export async function POST(request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  await ensureHrIdentitySchema();
   const principal = await getHrPrincipal(session);
   if (!principal || !['admin','worker','agency'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交文件。' }, { status: 403 });
@@ -46,10 +45,7 @@ export async function POST(request) {
   const { iv, authTag, encrypted, sha256 } = encryptFile(plain, key);
   const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
   // OCR 預檢：同一個交易裡登記待處理，送出後由背景工作在本機 OCR（見 hr-document-precheck-store.js）
-  const precheck = documentPrecheckEnabled() && await ensureDocumentCheckSchema().then(() => true, error => {
-    console.error('hr_document_check_schema_failed', error?.code || error?.name || 'Error');
-    return false;
-  });
+  const precheck = documentPrecheckEnabled();
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

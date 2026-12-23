@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
@@ -19,7 +19,6 @@ export async function POST(request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (principal?.role !== 'admin') return fail('forbidden', 403);
     const body = await request.json().catch(() => null);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { createRateLimiter } from '@/lib/hr-call-notify-core';
@@ -26,7 +26,6 @@ export async function POST(request) {
   const command = body.command === undefined ? undefined : String(body.command);
   if (command !== undefined && !COMMANDS.has(command)) return fail('不支援的指令。', 'bad_command', 400);
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     const who = principal?.id ? `m${principal.id}` : String(session.user.email || session.user.name || 'anon');
     if (!limiter.allow(who)) return fail('操作太頻繁，請稍後再試。', 'rate_limited', 429);

@@ -2,23 +2,19 @@ import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import {
-  WORKER_PROGRESS_STEPS, cleanStepDetail, isValidDateText, pickLatestStep, statusSetFor,
-} from '@/lib/hr-worker-progress';
-import {
-  OWNER_LABELS, STEP_OWNERS, WORKFLOW_DENIED_MESSAGES, canManageStep, canTransition, canUpdateWorkflow, workflowBlockReason, isHiddenStep,
-} from '@/lib/hr-case-flow';
+import { WORKER_PROGRESS_STEPS, cleanStepDetail, isValidDateText, pickLatestStep, statusSetFor } from '@/lib/hr-worker-progress';
+import { OWNER_LABELS, STEP_OWNERS, WORKFLOW_DENIED_MESSAGES, canManageStep, canTransition, canUpdateWorkflow, workflowBlockReason, isHiddenStep } from '@/lib/hr-case-flow';
 import { refreshWorkerCases, workerHasArrived } from '@/lib/hr-case-stage';
 import { entryGateClosedSql, visaStepBlockedByTdos } from '@/lib/hr-requirements';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { applyAutoStep, deriveAutoSteps } from '@/lib/hr-worker-progress-auto';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import { ensureWorkerProgressSchema } from '@/lib/hr-schema';
+
 import { attachDocumentChecks } from '@/lib/hr-document-precheck-store';
 import { syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { centerScopeSql } from '@/lib/hr-tc-eligibility';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
 import { syncManualCertificationRecord } from '@/lib/hr-certification-record';
 import { writeWorkerStep } from '@/lib/hr-step-source-store';
 
@@ -77,7 +73,6 @@ export async function GET(request, { params }) {
   if (!validId(rawId)) return NextResponse.json({ error: '工作者編號不正確。' }, { status: 400 });
   const workerId = Number(rawId);
   try {
-    await ensureWorkerProgressSchema();
     const principal = await getHrPrincipal(session);
     const access = await authorize(principal, workerId);
     if (access.response) return access.response;
@@ -209,7 +204,6 @@ export async function PATCH(request, { params }) {
   catch { return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 }); }
   const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
   try {
-    await ensureWorkerProgressSchema();
     const principal = await getHrPrincipal(session);
     const trainingOnly = body.type === 'status' && clean(body.workflowType, 20) === 'training';
     const access = await authorize(principal, workerId, { trainingCenterOk: trainingOnly });
@@ -309,7 +303,6 @@ export async function PATCH(request, { params }) {
         await client.query(`UPDATE hr_worker_health_training SET ${column}=$2,updated_by=$3,updated_at=NOW() WHERE worker_id=$1`, [workerId, status, actor]);
         // 手動標記訓練取證／退回同步進個人取證紀錄（第 14 項，與案件頁入口同一套）。
         if (kind === 'training' && (status === 'certified' || currentStatus === 'certified')) {
-          await ensureTrainingCenterSchema();
           await syncManualCertificationRecord(runInTransaction, workerId,
             { certificationName: '', status: status === 'certified' ? 'obtained' : 'revoked', source: 'manual' });
         }

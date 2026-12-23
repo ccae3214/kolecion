@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { resolveDelegatedAgency } from '@/lib/hr-admin-agency-delegation-store';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { PLACEMENT_ERRORS, placementActor, taipeiToday } from '@/lib/hr-placement';
-import { endPlacement, ensurePlacementSchema, listPlacements, recordNotice, reopenPlacement, savePermit } from '@/lib/hr-placement-store';
+import { endPlacement, listPlacements, recordNotice, reopenPlacement, savePermit } from '@/lib/hr-placement-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,16 +24,10 @@ export const dynamic = 'force-dynamic';
 const fail = (code, status) => NextResponse.json({ error: PLACEMENT_ERRORS[code] || code, code }, { status });
 const actorName = (session, principal) => String(principal.name || session.user?.name || session.user?.email || 'LINE 登入').slice(0, 254);
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensurePlacementSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function context(requestedAgencyId = null) {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   if (!placementActor(principal, requestedAgencyId)) return { error: fail('forbidden', 403) };
   let agency = null;

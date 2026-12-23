@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
+import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { RESUME_PDF_MAX_BYTES, parseResumePdfBuffer } from '@/lib/hr-resume-pdf-server';
 
@@ -15,7 +15,6 @@ const fail = (code, extra = {}) => NextResponse.json({ ok: false, code, error: c
 export async function POST(request) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  await ensureHrIdentitySchema();
   const principal = await getHrPrincipal(session);
   if (!principal || !['admin', 'agency', 'worker'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 });

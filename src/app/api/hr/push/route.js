@@ -1,16 +1,12 @@
 import { getReaderKey } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { normalizeVapidPublicKey } from '@/lib/vapid-key';
-import {
-  buildTestNotice, createRateLimiter, normalizeLanguage, normalizeSubscription,
-} from '@/lib/hr-call-notify-core';
-import {
-  deleteSubscription, pushConfigured, replaceSubscription, saveSubscription, sendWebPush, subscriptionsFor, removeSubscription,
-} from '@/lib/hr-call-notify-store';
+import { buildTestNotice, createRateLimiter, normalizeLanguage, normalizeSubscription } from '@/lib/hr-call-notify-core';
+import { deleteSubscription, pushConfigured, replaceSubscription, saveSubscription, sendWebPush, subscriptionsFor, removeSubscription } from '@/lib/hr-call-notify-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +20,6 @@ async function identify(request, { write }) {
   const session=await auth();
   if(!session?.user)return { response: NextResponse.json({error:'Authentication required'},{status:401}) };
   if(write&&!requestIsSameOrigin(request))return { response: NextResponse.json({error:'請從本站提交資料。',en:'Please submit from this site.'},{status:403}) };
-  await ensureSchema();
   const principal=await getHrPrincipal(session);
   if(!principal?.role)return { response: NextResponse.json({error:'HR membership required'},{status:403}) };
   return { key: getReaderKey(principal,session) };

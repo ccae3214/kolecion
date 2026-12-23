@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import { ensureInboxSchema, listInbox, markInboxRead } from '@/lib/hr-inbox-store';
+import { listInbox, markInboxRead } from '@/lib/hr-inbox-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,16 +13,10 @@ export const dynamic = 'force-dynamic';
 //   GET   → { items: [{ id, kind, payload, created_at, read_at }], unread }
 //   PATCH { id } 或 { all: true } → 標記已讀
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensureInboxSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function memberContext() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   // 沒有會員資料列的管理者（例如 .env 設定的）沒有收件匣，回空清單。
   return { memberId: principal?.id ? Number(principal.id) : null };

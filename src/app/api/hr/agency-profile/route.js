@@ -1,16 +1,13 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
-import {
-  AGENCY_PROFILE_ERRORS, canManageAgencyProfile, canViewAgencyProfile, ensureAgencyProfileSchema, normalizeAgencyProfileInput,
-  readAgencyProfile, resolveAgencyId, saveAgencyProfile,
-} from '@/lib/hr-agency-profile';
+import { AGENCY_PROFILE_ERRORS, canManageAgencyProfile, canViewAgencyProfile, normalizeAgencyProfileInput, readAgencyProfile, resolveAgencyId, saveAgencyProfile } from '@/lib/hr-agency-profile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,16 +18,10 @@ export const dynamic = 'force-dynamic';
 
 const fail = (code, status) => NextResponse.json({ error: AGENCY_PROFILE_ERRORS[code] || code, code }, { status });
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensureAgencyProfileSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function context() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   if (principal?.role !== 'admin' && principal?.role !== 'agency') return { error: fail('forbidden', 403) };
   return { session, principal };

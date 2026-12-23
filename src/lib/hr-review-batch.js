@@ -20,7 +20,7 @@ export function parseReviewBatch(body = {}) {
 }
 
 /**
- * deps（測試注入）：{ ensureTrainingCenterSchema, notifyAfterDocumentReview, refreshWorkerCases }
+ * deps（測試注入）：{ notifyAfterDocumentReview, refreshWorkerCases }
  * @returns {Promise<{status:number, body:object}>}
  */
 export async function reviewBatch(pool, principal, body, actor, deps = {}) {
@@ -64,7 +64,6 @@ export async function reviewBatch(pool, principal, body, actor, deps = {}) {
         await client.query('UPDATE hr_worker_documents SET status=$2,review_reason=$3,updated_at=NOW() WHERE id=$1',
           [item.requirement_id, decision, decision === 'returned' ? reason : '']);
         if (item.document_name === 'CAV／NC2 TESDA') {
-          if (deps.ensureTrainingCenterSchema) await deps.ensureTrainingCenterSchema();
           await syncCavCertificationRecord(client, item.worker_id, decision === 'approved');
           await projectCertificationRecordsToCases(client, item.worker_id);
         }

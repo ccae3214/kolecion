@@ -5,10 +5,7 @@ import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
-import {
-  EMPLOYER_DOCUMENT_LIMIT_PER_EMPLOYER, EMPLOYER_DOCUMENT_MAX_SIZE, EMPLOYER_DOCUMENT_TYPES, canManageEmployerDocuments,
-  detectContentType, documentKey, ensureEmployerDocumentsSchema,
-} from '@/lib/hr-employer-documents';
+import { EMPLOYER_DOCUMENT_LIMIT_PER_EMPLOYER, EMPLOYER_DOCUMENT_MAX_SIZE, EMPLOYER_DOCUMENT_TYPES, canManageEmployerDocuments, detectContentType, documentKey } from '@/lib/hr-employer-documents';
 import { APPROVAL_MESSAGES, validateApprovalFields } from '@/lib/hr-employer-approval';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
@@ -35,7 +32,6 @@ async function delegatedAgency(principal, requestedAgencyId, employerAgencyId) {
 async function context() {
   const session = await auth();
   if (!session?.user) return { error: fail('Authentication required', 401) };
-  await ensureEmployerDocumentsSchema();
   const principal = await getHrPrincipal(session);
   const allowedRole = principal?.role === 'admin' || principal?.role === 'employer' || (principal?.role === 'agency' && principal.agency_type === 'taiwan');
   if (!allowedRole) return { error: fail('只有系統管理者、雇主與台灣仲介可以管理雇主文件。', 403) };

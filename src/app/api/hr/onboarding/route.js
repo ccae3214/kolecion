@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
-import { getHrPrincipal, ensureHrIdentitySchema } from '@/lib/hr-access';
+import { getHrPrincipal } from '@/lib/hr-access';
 import { ONBOARDING_TOURS, ONBOARDING_VERSION } from '@/lib/hr-onboarding';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 export const runtime = 'nodejs';
@@ -14,7 +14,6 @@ export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   try {
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal?.id) return NextResponse.json({ persist: 'local', seen: {} });
     const rows = await query('SELECT onboarding_seen FROM hr_members WHERE id=$1', [principal.id]);
@@ -37,7 +36,6 @@ export async function POST(request) {
     return NextResponse.json({ error: '導覽資料不正確。' }, { status: 400 });
   }
   try {
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     if (!principal?.id) return NextResponse.json({ ok: true, persist: 'local' });
     await pool.query(

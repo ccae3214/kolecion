@@ -3,7 +3,7 @@ import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordTrainingCenterAction } from '@/lib/hr-tc-audit';
 import { notifyWorkerEnrolled, notifyTuitionPaid, notifyClassDatesChanged, notifyEnrollmentCancelled, notifyBatchIssued, notifyTcBatchIssuedToStudents, notifyCompletionCertificateIssued, notifyTcAgencyAlert } from '@/lib/hr-member-notices';
@@ -17,7 +17,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
 import { paymentFieldsOf, isPaid, normalizePaymentInstructions } from '@/lib/hr-tc-payment';
 import { nudgeCooldown, bulkPaymentItemsOf, batchResultsOf, daysBetweenDates } from '@/lib/hr-tc-followup';
-import { ensureStudentConsentSchema } from '@/lib/hr-student-consent-store';
+
 import { NUDGE_KINDS, notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { taipeiDate } from '@/lib/hr-learning-streak';
 import { DEFAULT_COURSES, importDefaultCourse } from '@/lib/hr-tc-default-courses';
@@ -105,8 +105,6 @@ export async function GET(request) {
   // 降級標記（盲點 7）：safeQuery 回空的區塊記在這裡，payload 帶 degraded 給前端橫幅。
   const degraded = createDegradedTracker();
   try {
-    await ensureTrainingCenterSchema();
-    await ensureStudentConsentSchema(pool).catch(error => { logError('hr_tc_consent_schema_failed', error); degraded.mark('studentConsent', error); });
     // 單日點名讀取（第 16 項）：?attendanceClassId=&attendanceDate= 回傳該班該日的出席紀錄，
     // 點名畫面開啟或換日期時用；中心只能讀自己班別（scope 檢查）。
     const params = new URL(request.url).searchParams;
@@ -428,7 +426,6 @@ const audit = (ctx, centerId, action, resource, row, phrase, detail = '') => rec
 async function nudgeStudent(ctx, body) {
   const kind = body?.kind;
   if (!NUDGE_KINDS.includes(kind)) throw new Refuse('催促類型不正確。');
-  await ensureStudentConsentSchema(pool).catch(() => {});
   const row = await one(`SELECT e.id, e.worker_id, e.payment_status, cl.center_id, cl.name AS class_name,
       to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
       to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
@@ -1108,7 +1105,6 @@ export async function POST(request) {
   try { body = await request.json(); } catch { return fail('資料格式不正確。'); }
   const resource = body?.resource;
   try {
-    await ensureTrainingCenterSchema();
     // 老師持有證照：新增或更新一筆持證紀錄。
     if (resource === 'teacher-certification') {
       const center = await requireCenter(ctx.self ? ctx.centerId : body.centerId);
@@ -1297,7 +1293,6 @@ export async function PATCH(request) {
   try { body = await request.json(); } catch { return fail('資料格式不正確。'); }
   const resource = body?.resource;
   try {
-    await ensureTrainingCenterSchema();
     // 學費收費紀錄：系統管理者，或訓練中心記錄自己班級學員的收費。
     if (resource === 'enrollment-payment') return await updatePayment(ctx, body);
     // 中心繳費方式：訓練中心只能改自己中心（self 時 centerId 固定），系統管理者可代入任一中心。
@@ -1389,7 +1384,6 @@ export async function DELETE(request) {
   const resource = url.searchParams.get('resource');
   const id = url.searchParams.get('id');
   try {
-    await ensureTrainingCenterSchema();
     if (!validId(id)) throw new Refuse('資料編號不正確。');
     if (resource === 'teacher-certification') {
       const row = await one(`SELECT tc.id, tc.teacher_id, tc.certification_id, t.center_id, t.name AS teacher_name, c.name AS certification_name

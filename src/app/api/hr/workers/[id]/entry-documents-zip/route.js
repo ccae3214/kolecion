@@ -2,13 +2,13 @@ import { createDecipheriv, createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
-import { ensureSchema } from '@/lib/hr-schema';
+import { getHrPrincipal } from '@/lib/hr-access';
+
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { canDownloadWorkerDocuments, documentAccessExpired, DOCUMENT_ACCESS_EXPIRED_MESSAGE } from '@/lib/hr-document-access';
 import { createZipStream } from '@/lib/zip-store';
 import { MAX_ZIP_SOURCE_BYTES, documentEntryName, safeFileName } from '@/lib/hr-worker-documents-zip';
-import { ENTRY_DOCUMENT_ITEMS, entryDocumentChecklist, entryDocumentsManifest, taiwanSimText } from '@/lib/hr-entry-documents';
+import { entryDocumentChecklist, entryDocumentsManifest, taiwanSimText } from '@/lib/hr-entry-documents';
 
 // 工作者入境文件打包下載：護照、簽證、OEC、照片 2x2、外國人入國工作費用及工資切結書（已核准版）
 // ＋台灣 SIM 卡號碼文字檔＋入境文件清單（缺件逐項標示）。缺件不擋下載，清單會寫清楚缺什麼。
@@ -34,8 +34,6 @@ export async function GET(request, { params }) {
   const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) return fail('文件加密金鑰尚未設定。', 503);
   try {
-    await ensureSchema();
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     const worker = (await pool.query('SELECT id,name,agency_id,taiwan_sim_number FROM hr_workers WHERE id=$1', [workerId])).rows[0];
     if (!worker) return fail('找不到工作者資料。', 404);

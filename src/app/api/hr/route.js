@@ -21,7 +21,6 @@ import { autoMatchNote } from '@/lib/hr-hire-revert';
 import { withdrawRecommendation } from '@/lib/hr-candidate-withdrawal-store';
 import { recordCandidateDeposit } from '@/lib/hr-candidate-deposit-store';
 import { isRouteCertified, certifiedPhilippinesAgencyIds } from '@/lib/hr-agency-certification-store';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { loadWorkerTrainingCourses } from '@/lib/hr-worker-training-courses';
 import { deriveTrainingStatus, taipeiToday } from '@/lib/hr-training-auto-status';
 import { TRAINING_EVIDENCE_SQL } from '@/lib/hr-training-evidence';
@@ -56,8 +55,7 @@ const INTERVIEW_NOTICE_FAIL = {
   send_failed: '面試通知寫入失敗，請稍後再試。',
 };
 import { readRequestInfo } from '@/lib/hr-member-request-info';
-import { ensureAgencyProfileSchema, saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
-import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
+import { saveAgencyProfile, readAgencyProfile, agencyProfileMissing } from '@/lib/hr-agency-profile';
 import { getReaderKey } from '@/lib/hr-chat-room-access';
 import { buildInterviewPayload } from '@/lib/hr-inbox';
 import { postInterviewChatNotices } from '@/lib/hr-chat-notice';
@@ -121,7 +119,6 @@ export async function GET(request) {
   // 降級標記（盲點 7）：區塊查詢失敗回空時記在這裡，payload 帶 degraded 給前端橫幅。
   const degraded = createDegradedTracker();
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (!principal) {
       const agencies=await query('SELECT id,name,agency_type,country,active FROM hr_agencies WHERE active=TRUE ORDER BY agency_type,name');
@@ -251,7 +248,7 @@ export async function GET(request) {
       // 分層降級（hr-worker-training-courses）：任一新欄位／新表缺失只降級附屬資訊，
       // 課程本體不整段消失；三層全失敗才回空並帶 trainingCoursesError，畫面顯示讀取失敗。
       {
-        const loaded = await loadWorkerTrainingCourses(query, principal.worker_id, { ensureSchema: ensureTrainingCenterSchema });
+        const loaded = await loadWorkerTrainingCourses(query, principal.worker_id, {});
         trainingCourses = loaded.courses;
         trainingCoursesError = loaded.errorCode;
         if (trainingCoursesError) degraded.mark('trainingCourses', { code: trainingCoursesError });
@@ -326,7 +323,6 @@ export async function GET(request) {
       // 第 13 項報名資格單一化：訓練安排名單與報名名單同一套資格（全體工作者，
       // 缺文件只顯示待補清單、不擋報名）與同一套中心範圍（正在其他中心班別
       // 受訓者不可見；未報名、已在本中心報名、其他中心已結訓者可見）。
-      await ensureTrainingCenterSchema();
       const rosterCenterId = trainingCenterIdOf(principal);
       trainingRoster = await query(`SELECT w.id,w.name,w.nationality,w.job_preference,a.name AS agency_name,
           COALESCE(h.training_status,'not_scheduled') AS training_status,
@@ -376,7 +372,6 @@ export async function GET(request) {
     let trainingEnrollments = [];
     if ((principal.role === 'admin' || principal.role === 'agency') && documentWorkerIds.size) {
       try {
-        await ensureTrainingCenterSchema();
         trainingEnrollments = await query(`SELECT e.id, e.worker_id, cl.name AS class_name, c.name AS certification_name, co.name AS course_name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, COALESCE(ctr.display_name,'') AS center_name,
             to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date, to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
             to_char(cl.exam_date,'YYYY-MM-DD') AS exam_date, cl.exam_location, COALESCE(to_char(rec.issued_date,'YYYY-MM-DD'), to_char(cl.certificate_issue_date,'YYYY-MM-DD')) AS certificate_issue_date, CASE WHEN rec.issued_date IS NOT NULL THEN 'personal_records' WHEN cl.certificate_issue_date IS NOT NULL THEN 'planned' ELSE '' END AS certificate_issue_source, rec.status AS certification_record_status, rec.source AS certification_record_source, rec.certificate_no AS certification_certificate_no,
@@ -401,7 +396,6 @@ export async function GET(request) {
     let certifications = allCertifications.filter(item => privateCaseIds.has(Number(item.case_id)));
     if (certifications.length) {
       try {
-        await ensureTrainingCenterSchema();
         const certWorkerIds = [...new Set(certifications.map(item => Number(item.worker_id)))];
         const certRecords = await query(`SELECT worker_id, status, source, case_certification_name,
             certificate_no, to_char(issued_date,'YYYY-MM-DD') AS issued_date
@@ -522,7 +516,7 @@ export async function GET(request) {
     // 仲介的工作起點：新機構還沒補齊聯絡人、電話或證書時，先帶他去補機構資料。
     let agencyProfileGaps = null;
     if (principal.role === 'agency' && principal.agency_id) {
-      try { await ensureAgencyProfileSchema(pool); agencyProfileGaps = agencyProfileMissing(await readAgencyProfile(pool, principal.agency_id)); }
+      try { agencyProfileGaps = agencyProfileMissing(await readAgencyProfile(pool, principal.agency_id)); }
       catch (error) { logError('hr_agency_profile_gaps_failed', error); degraded.mark('agencyProfileGaps', error); }
     }
     // 菲律賓仲介：註冊時選了自己機構、等待審核的新進工作者人數（工作起點與工作者資料頁用）。
@@ -604,7 +598,6 @@ async function handlePost(request) {
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交資料。' }, { status: 403 });
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (!principal || !['admin','agency','employer'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
     const body = await request.json();
@@ -707,7 +700,6 @@ async function handlePatch(request) {
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交資料。' }, { status: 403 });
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (!principal || !['admin','agency','employer','worker'].includes(principal.role)) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
     const isRootAdmin = isHrRootAdminSession(session);
@@ -729,7 +721,7 @@ async function handlePatch(request) {
     // 批次文件審核（第 10 項）：後端單交易＋批次退回，前端 4 處共用。
     if (body.type === 'review-batch') {
       const result = await reviewBatch(pool, principal, body, actor, {
-        ensureTrainingCenterSchema, notifyAfterDocumentReview, refreshWorkerCases,
+        notifyAfterDocumentReview, refreshWorkerCases,
       });
       return NextResponse.json(result.body, { status: result.status });
     }
@@ -930,7 +922,6 @@ async function handlePatch(request) {
       const notice = { interviewAt: interviewAt.value, method, location: clean(body.location, 200), note: clean(body.note, 500) };
       let chatRooms = new Map();
       try {
-        await ensureChatSchema();
         const workerMembers = await query('SELECT id, line_user_id, role FROM hr_members WHERE worker_id=$1 AND active=TRUE', [id]);
         chatRooms = await postInterviewChatNotices(query, {
           sender: { key: getReaderKey(principal, session), memberId: principal.id || null, name: principal.name || session.user?.name || '管理者', role: principal.role },
@@ -1181,7 +1172,6 @@ async function handlePatch(request) {
         WHERE k.id=$1 AND ($2::text='admin' OR ($2::text='agency' AND (($4::text='philippines' AND w.agency_id=$3) OR ($4::text='taiwan' AND ${caseTaiwanAgencySql()}=$3))))`,
         [certificationId,principal.role,principal.agency_id||null,principal.agency_type||null]);
       if (!owner.length) return NextResponse.json({error:'找不到可管理的證照項目。'},{status:404});
-      await ensureTrainingCenterSchema();
       // 個人紀錄寫入＋投影＋案件規劃欄位＋activity＋階段重算同一交易（盲點 15）：
       // 中途失敗整批 rollback，不留「紀錄改了但投影沒跟上」的半套狀態。
       // 已取得未帶實際發證日：填今天（syncManual 內 actualIssuedDateFor），
@@ -1379,7 +1369,6 @@ async function handlePatch(request) {
         const hasCenterChoice = role === 'training_center' && body.trainingCenterId !== undefined && body.trainingCenterId !== null && body.trainingCenterId !== '';
         if (hasCenterChoice && !validId(Number(body.trainingCenterId))) return NextResponse.json({ error: '請選擇有效的所屬訓練中心。' }, { status: 400 });
         const trainingCenterId = hasCenterChoice ? Number(body.trainingCenterId) : null;
-        if (trainingCenterId !== null) await ensureTrainingCenterSchema();
         if (!HR_MEMBER_ROLES.has(role) || (requiresAgency && !createAgencyFromRequest && !validId(agencyId))) return NextResponse.json({ error: '請指定有效的會員類型與所屬仲介。' }, { status: 400 });
         if (role === 'system_admin' && !isRootAdmin) return NextResponse.json({ error: '只有 ENV 綁定的 LINE 最高管理者可以指派系統管理者身分。' }, { status: 403 });
         const client = await pool.connect();
@@ -1533,7 +1522,6 @@ async function handlePatch(request) {
             // 申請時填的電話與許可證字號寫進機構資料（失敗不影響核准，管理者之後可在仲介機構資料補）。
             try {
               const wanted = readRequestInfo(requestInfoBeforeApproval);
-              await ensureAgencyProfileSchema(pool);
               await saveAgencyProfile(pool, agencyId, { name: approvedAgency.name, country: wanted?.newAgency?.agencyType === 'philippines' ? '菲律賓' : '台灣', contact_person: clean(current.display_name,80), phone: wanted?.phone || '', email: '', address: '', license_number: wanted?.newAgency?.licenseNo || '', business_id: wanted?.newAgency?.businessId || '' }, 'approval');
             } catch (error) { console.error('hr_new_agency_profile_failed', String(error?.message || error).slice(0, 120)); }
           }
@@ -1601,7 +1589,6 @@ async function handlePatch(request) {
         // CAV 是證據來源（第 14 項）：核准／退回同步進個人取證紀錄，案件必備證照
         // 只由紀錄投影（唯一路徑，可退回）；階段在交易後 refreshWorkerCases 重算。
         if (item.document_name === 'CAV／NC2 TESDA') {
-          await ensureTrainingCenterSchema();
           await syncCavCertificationRecord(client, item.worker_id, decision === 'approved');
           await projectCertificationRecordsToCases(client, item.worker_id);
         }
@@ -1659,7 +1646,6 @@ async function handlePatch(request) {
           }
           // 手動標記訓練取證／退回同步進個人紀錄（名稱留空，不假設證照種類、不投影案件證照）。
           if (workflowType === 'training' && (status === 'certified' || previous[0].current_status === 'certified')) {
-            await ensureTrainingCenterSchema();
             if (status === 'certified') {
               await syncManualCertificationRecord(runInTransaction, previous[0].worker_id,
                 { certificationName: '', status: 'obtained', source: 'manual' });
@@ -1802,7 +1788,6 @@ async function handleDelete(request) {
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交資料。' }, { status: 403 });
   const deleteType=new URL(request.url).searchParams.get('type');
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
     const isRootAdmin = isHrRootAdminSession(session);

@@ -3,7 +3,7 @@ import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { jobTypeMatchSql } from '@/lib/hr-job-type-match';
 import pool, { query } from '@/lib/db';
-import { ensureWorkerPhotoSchema, readWorkerPhotoDataUrl } from '@/lib/hr-worker-photo';
+import { readWorkerPhotoDataUrl } from '@/lib/hr-worker-photo';
 import { certifiedPhilippinesAgencyIds } from '@/lib/hr-agency-certification-store';
 
 export const runtime = 'nodejs';
@@ -62,7 +62,6 @@ export async function GET(_request, { params }) {
       )`, [Number(rawId), principal.role, Number(principal.worker_id)||null, Number(principal.agency_id)||null, Number(principal.employer_id)||null, certifiedAgencyIds]);
     if (!rows.length) return NextResponse.json({ error: 'Worker record not found.' }, { status: 404 });
     // 權限已在上面的查詢確認；照片先讀加密表，尚未搬移的舊資料才用 JSONB 裡的值。
-    await ensureWorkerPhotoSchema(pool);
     const photoDataUrl = await readWorkerPhotoDataUrl(pool, Number(rawId), rows[0].photo_data_url || '');
     return NextResponse.json({ photoDataUrl }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {

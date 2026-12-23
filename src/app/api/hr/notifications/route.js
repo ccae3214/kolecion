@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import pool from '@/lib/db';
-import { ensureNotificationSchema } from '@/lib/hr-notifications';
+
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,10 +12,8 @@ export async function GET() {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: '請先登入。' }, { status: 401 });
   try {
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     if (principal?.role !== 'admin') return NextResponse.json({ error: '僅限系統管理者。' }, { status: 403 });
-    await ensureNotificationSchema(pool);
     // One statement/snapshot: the count and preview cannot describe different revisions.
     const result = await pool.query(`WITH pending AS (
       SELECT id,display_name,requested_role,updated_at FROM hr_members

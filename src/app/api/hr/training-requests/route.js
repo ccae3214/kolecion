@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { paymentReportFieldsOf, isPaid } from '@/lib/hr-tc-payment';
 import { notifyTcPaymentReported } from '@/lib/hr-member-notices';
@@ -33,7 +33,6 @@ export async function POST(request) {
   let body;
   try { body = await request.json(); } catch { return fail('資料格式不正確。'); }
   try {
-    await ensureTrainingCenterSchema();
     if (body?.action === 'payment-report') return await reportPayment(ctx, body);
     return fail('不支援的操作。');
   } catch (error) {

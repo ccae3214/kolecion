@@ -5,7 +5,7 @@ import { WORKER_PROGRESS_STEPS } from '@/lib/hr-worker-progress';
 import { cleanEmployerProfile, employerRecordError } from '@/lib/hr-employer-profile';
 // 履歷欄位的長度上限與選項清單放在同一支檔案，只維護這一份。
 import { WORKER_RESUME_FIELD_LIMITS as WORKER_RESUME_FIELDS } from '@/lib/hr-resume-fields';
-import { WORKER_PHOTO, ensureWorkerPhotoSchema, saveWorkerPhoto } from '@/lib/hr-worker-photo';
+import { WORKER_PHOTO, saveWorkerPhoto } from '@/lib/hr-worker-photo';
 
 const EMPLOYER_TYPES = new Set(['home_care', 'factory', 'domestic_helper', 'nursing_home', 'other']);
 const TASK_CATEGORIES = new Set(['document', 'medical', 'training', 'other']);
@@ -28,7 +28,6 @@ function cleanWorkerResumeProfile(value) {
 }
 // 履歷寫入 hr_workers 之後呼叫。replace=true：整份履歷覆蓋（沒送照片代表移除）。
 async function persistWorkerPhoto(runner, workerId, profile, options = {}) {
-  await ensureWorkerPhotoSchema(pool);
   await saveWorkerPhoto(runner, workerId, profile, options);
 }
 function workerGenderCode(value) {

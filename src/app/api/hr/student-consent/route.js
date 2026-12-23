@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { CONSENT_ERRORS, consentViewer } from '@/lib/hr-student-consent';
-import { ensureStudentConsentSchema, readConsent, signConsent } from '@/lib/hr-student-consent-store';
+import { readConsent, signConsent } from '@/lib/hr-student-consent-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,16 +17,10 @@ export const dynamic = 'force-dynamic';
 //   POST （僅工作者本人）       → 簽署；同一版只能簽一次，簽署後不能修改
 const fail = (code, status) => NextResponse.json({ error: CONSENT_ERRORS[code] || code, code }, { status });
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensureStudentConsentSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function context() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   if (!consentViewer(principal)) return { error: fail('forbidden', 403) };
   return { principal };

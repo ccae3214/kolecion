@@ -2,8 +2,8 @@ import { NextResponse, after } from 'next/server';
 import { auth } from '@/auth';
 import { getHrPrincipal, HR_ROLES } from '@/lib/hr-access';
 import pool, { query } from '@/lib/db';
-import { ensureSchema } from '@/lib/hr-schema';
-import { ensureNotificationSchema, submitMemberRequest, MemberRequestConflict, notificationAuthority, dispatchNotifications } from '@/lib/hr-notifications';
+
+import { submitMemberRequest, MemberRequestConflict, notificationAuthority, dispatchNotifications } from '@/lib/hr-notifications';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { normalizeRequestInfo, REQUEST_INFO_ERRORS } from '@/lib/hr-member-request-info';
 
@@ -15,8 +15,6 @@ export async function POST(request) {
   if (!session?.user) return NextResponse.json({ error: '請先登入。' }, { status: 401 });
   if (!requestIsSameOrigin(request)) return NextResponse.json({ error: '請從本站提交資料。' }, { status: 403 });
   try {
-    await ensureSchema();
-    await ensureNotificationSchema(pool);
     const body = await request.json();
     const requestedRole = String(body?.requestedRole || '');
     if (!HR_ROLES.has(requestedRole)) return NextResponse.json({ error: '請選擇工作者、雇主、仲介或訓練中心類型。' }, { status: 400 });

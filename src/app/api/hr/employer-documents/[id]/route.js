@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { canManageEmployerDocuments, documentKey, ensureEmployerDocumentsSchema } from '@/lib/hr-employer-documents';
+import { canManageEmployerDocuments, documentKey } from '@/lib/hr-employer-documents';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,6 @@ export async function GET(request, { params }) {
   const key = documentKey();
   if (!key) return NextResponse.json({ error: '文件加密金鑰尚未設定。' }, { status: 503 });
   try {
-    await ensureEmployerDocumentsSchema();
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
     const result = await pool.query(`SELECT d.*, e.agency_id FROM hr_employer_documents d JOIN hr_employers e ON e.id=d.employer_id WHERE d.id=$1`, [id]);

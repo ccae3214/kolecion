@@ -19,7 +19,7 @@ for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js']
     const source = await read(path);
     const shared = await read('../src/lib/hr-chat-room-access.js');
     assert.match(source, /await accessibleRoom\(query,/);
-    assert.ok(source.includes("import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';"));
+    assert.ok(!source.includes('ensureTrainingCenterSchema'), 'DDL 由啟動 migration 負責，request 路徑不 ensure（第 18 項）');
     // 進房判定在 canAccessRoom（第四輪第 1 項改為查歸屬後純函式判定，行為測試見 hr-shared-room-access）。
     assert.ok(shared.includes("if (principal.role === 'training_center') return sameId(trainingCenterIdOf(principal), room.center_id);"));
     assert.ok(shared.includes("if (principal.role === 'worker') return Boolean(room.worker_enrolled);"));
@@ -27,7 +27,7 @@ for (const [name, path] of [['聊天室 API', '../src/app/api/hr/chat/route.js']
     assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND en.worker_id=$3) AS worker_enrolled"));
     assert.ok(shared.includes("WHERE cl.center_id=r.center_id AND tw.agency_id=$2) AS agency_enrolled"));
     assert.ok(!/employer[^\n]*training_center/.test(shared), '雇主不能進訓練中心群組');
-    assert.ok(source.includes('await ensureTrainingCenterSchema();'), '查報名資料前要先確定訓練中心資料表存在');
+    assert.ok(!source.includes('await ensure'), 'request 路徑不 ensure（第 18 項）');
   });
 }
 

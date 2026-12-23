@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
@@ -81,7 +81,6 @@ export async function GET(request) {
   const ctx = await accessContext();
   if (ctx.error) return ctx.error;
   try {
-    await ensureTrainingCenterSchema();
     const params = new URL(request.url).searchParams;
     if (params.get('flashcards')) {
       if (ctx.role !== 'worker') return NextResponse.json({ cards: [], dueCount: 0 });
@@ -245,7 +244,6 @@ export async function POST(request) {
   if (body?.action === 'self-checkin') {
     if (!validId(body?.classId)) return fail('資料格式不正確。');
     try {
-      await ensureTrainingCenterSchema();
       const today = taipeiDate();
       const row = (await query(`SELECT cl.id AS class_id, cl.name AS class_name, cl.class_days,
           to_char(cl.training_start_date,'YYYY-MM-DD') AS training_start_date,
@@ -287,7 +285,6 @@ export async function POST(request) {
   }
   if (body?.action === 'flashcards' || body?.action === 'flashcard-import') {
     try {
-      await ensureTrainingCenterSchema();
       if (body.action === 'flashcard-import') {
         // localStorage 舊標記一次性匯入：DB 已有紀錄的不覆蓋。
         const marks = body.marks && typeof body.marks === 'object' ? Object.entries(body.marks).slice(0, 2000) : [];
@@ -330,7 +327,6 @@ export async function POST(request) {
   if (body?.action === 'activity') {
     if (!validId(body?.unitId) || !['study', 'video'].includes(body?.kind)) return fail('資料格式不正確。');
     try {
-      await ensureTrainingCenterSchema();
       const unit = (await query('SELECT id, course_id FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
       if (!unit || !(await fullAccessCourse(ctx, unit.course_id))) return fail(PREVIEW_MESSAGE, 402);
       await recordActivity(ctx.workerId, body.kind, unit.id);
@@ -344,7 +340,6 @@ export async function POST(request) {
   const quiz = isQuiz ? quizResultOf(body) : null;
   if (!validId(body?.unitId) || (isQuiz ? !quiz : typeof body?.completed !== 'boolean')) return fail('資料格式不正確。');
   try {
-    await ensureTrainingCenterSchema();
     const unit = (await query('SELECT id, course_id, center_id, name, name_en, vocabulary FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
     // 單元所屬課程必須是這位工作者已報名的課程。
     if (unit && !(await fullAccessCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) {

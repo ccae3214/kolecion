@@ -2,15 +2,12 @@ import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { detectContentType, documentKey } from '@/lib/hr-employer-documents';
-import {
-  AGENCY_CERTIFICATE_LIMIT, AGENCY_CERTIFICATE_MAX_SIZE, AGENCY_CERTIFICATE_TYPES, canManageAgencyProfile, ensureAgencyProfileSchema,
-  normalizeExpiry, resolveAgencyId,
-} from '@/lib/hr-agency-profile';
+import { AGENCY_CERTIFICATE_LIMIT, AGENCY_CERTIFICATE_MAX_SIZE, AGENCY_CERTIFICATE_TYPES, canManageAgencyProfile, normalizeExpiry, resolveAgencyId } from '@/lib/hr-agency-profile';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 
@@ -23,16 +20,10 @@ export const dynamic = 'force-dynamic';
 const clean = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const fail = (message, status = 400, code = 'bad_request') => NextResponse.json({ error: message, code }, { status });
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensureAgencyProfileSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function context() {
   const session = await auth();
   if (!session?.user) return { error: fail('Authentication required', 401, 'auth') };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   if (principal?.role !== 'admin' && principal?.role !== 'agency') return { error: fail('只有仲介管理者可以編輯機構資料與證書。', 403, 'forbidden') };
   return { session, principal };

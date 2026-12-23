@@ -2,17 +2,14 @@ import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { detectContentType, documentKey } from '@/lib/hr-employer-documents';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import {
-  RECORD_ERRORS, RECORD_FILE_MAX_SIZE, RECORD_KINDS, RECORD_LIMIT_PER_AGENCY, RECORD_LIST_COLUMNS, canCreateAgencyRecords, canDeleteRecord, canManageAgencyRecords,
-  canViewAgencyRecords, ensureAgencyRecordsSchema, listAgencyRecords, normalizeRecordInput, resolveRecordSubjects, resolveRecordsAgencyId, retainUntil,
-} from '@/lib/hr-agency-records';
+import { RECORD_ERRORS, RECORD_FILE_MAX_SIZE, RECORD_KINDS, RECORD_LIMIT_PER_AGENCY, RECORD_LIST_COLUMNS, canCreateAgencyRecords, canDeleteRecord, canManageAgencyRecords, canViewAgencyRecords, listAgencyRecords, normalizeRecordInput, resolveRecordSubjects, resolveRecordsAgencyId, retainUntil } from '@/lib/hr-agency-records';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,16 +23,10 @@ export const dynamic = 'force-dynamic';
 const fail = (code, status) => NextResponse.json({ error: RECORD_ERRORS[code] || code, code }, { status });
 const actorName = (session, principal) => String(principal.name || session.user?.name || session.user?.email || 'LINE 登入').slice(0, 254);
 
-let schemaPromise;
-function ensureTables() {
-  schemaPromise ||= (async () => { await ensureSchema(); await ensureAgencyRecordsSchema(pool); })().catch(error => { schemaPromise = null; throw error; });
-  return schemaPromise;
-}
 
 async function context() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureTables();
   const principal = await getHrPrincipal(session);
   if (principal?.role !== 'admin' && !(principal?.role === 'agency' && principal.agency_type === 'taiwan')) return { error: fail('forbidden', 403) };
   return { session, principal };

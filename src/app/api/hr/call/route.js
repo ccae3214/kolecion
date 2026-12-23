@@ -1,8 +1,8 @@
 import { getReaderKey, accessibleRoom, caseRoomMemberSql, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { query } from '@/lib/db';
 import { requestIsSameOrigin } from '@/lib/request-origin';
@@ -35,11 +35,8 @@ export async function POST(request) {
   const secret=callSecret();
   if(!secret)return NextResponse.json(NOT_CONFIGURED,{status:503});
   try {
-    await ensureSchema();
     const principal=await getHrPrincipal(session);
     if(!principal?.role)return NextResponse.json({error:'HR membership required'},{status:403});
-    await ensureChatSchema();
-    await ensureTrainingCenterSchema();
     const body=await request.json();
     if(!body||typeof body!=='object'||Array.isArray(body))return NextResponse.json({error:'資料格式不正確。',en:'Invalid request.'},{status:400});
     const key=getReaderKey(principal,session);

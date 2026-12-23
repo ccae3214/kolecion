@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
 import { adminAgencyContext } from '@/lib/hr-admin-agency-delegation';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
-import { canAdminFollowups, canUseFollowups, ensureFollowupSchema, listDeployedWorkers, listFollowups, normalizeFollowup, quarterRange, quarterlyCsv, requestedAgencyId } from '@/lib/hr-welfare-followups';
+import { canAdminFollowups, canUseFollowups, listDeployedWorkers, listFollowups, normalizeFollowup, quarterRange, quarterlyCsv, requestedAgencyId } from '@/lib/hr-welfare-followups';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,8 +22,6 @@ const fail = (code, status) => NextResponse.json({ error: code, code }, { status
 async function context(agencyParam) {
   const session = await auth();
   if (!session?.user) return { error: fail('auth', 401) };
-  await ensureSchema();
-  await ensureFollowupSchema(pool);
   const principal = await getHrPrincipal(session);
   if (canUseFollowups(principal)) return { session, principal, agencyId: Number(principal.agency_id), asAdmin: false };
   if (!canAdminFollowups(principal)) return { error: fail('forbidden', 403) };

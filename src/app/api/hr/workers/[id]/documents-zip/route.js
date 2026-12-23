@@ -2,13 +2,11 @@ import { createDecipheriv, createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureHrIdentitySchema, getHrPrincipal } from '@/lib/hr-access';
-import { ensureSchema } from '@/lib/hr-schema';
+import { getHrPrincipal } from '@/lib/hr-access';
+
 import { caseTaiwanAgencySql } from '@/lib/hr-case-agency';
 import { createZipStream } from '@/lib/zip-store';
-import {
-  MAX_ZIP_SOURCE_BYTES, documentEntryName, documentsManifest, safeFileName, workerDocumentsAccessError,
-} from '@/lib/hr-worker-documents-zip';
+import { MAX_ZIP_SOURCE_BYTES, documentEntryName, documentsManifest, safeFileName, workerDocumentsAccessError } from '@/lib/hr-worker-documents-zip';
 
 // 把「已審核通過」的文件（每項取最新核准版本）打包成一個 ZIP：工作者本人可下載自己的文件包，
 // 雇主與仲介入境時一次下載。權限規則見 hr-worker-documents-zip.js。
@@ -26,8 +24,6 @@ export async function GET(request, { params }) {
   const key = Buffer.from(process.env.HR_DOCUMENT_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) return fail('文件加密金鑰尚未設定。', 503);
   try {
-    await ensureSchema();
-    await ensureHrIdentitySchema();
     const principal = await getHrPrincipal(session);
     const workerRows = (await pool.query('SELECT id,name,agency_id FROM hr_workers WHERE id=$1', [workerId])).rows;
     if (!workerRows.length) return fail('找不到工作者資料。', 404);

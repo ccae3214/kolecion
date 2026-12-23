@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
-import { ensureAuditSchema } from '@/lib/hr-audit';
+
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
-import { applyCertificationAction, ensureCertificationSchema, listCertifications } from '@/lib/hr-agency-certification-store';
+import { applyCertificationAction, listCertifications } from '@/lib/hr-agency-certification-store';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,6 @@ export const dynamic = 'force-dynamic';
 let schemaPromise;
 function ensureCertificationTables() {
   schemaPromise ||= (async () => {
-    await ensureSchema(); // 需求單、案件等資料表必須先存在（認證表會沿用既有合作關係）
-    await ensureCertificationSchema(pool);
   })().catch(error => { schemaPromise = null; throw error; });
   return schemaPromise;
 }
@@ -52,7 +50,6 @@ export async function POST(request) {
     // 系統管理員的操作寫入既有的「系統管理員操作紀錄」；記錄失敗不影響操作結果。
     if (principal.role === 'admin' && result.audit && result.status >= 200 && result.status < 300) {
       try {
-        await ensureAuditSchema();
         const actorName = String(principal.name || session.user.name || session.user.email || '系統管理員').slice(0, 160);
         await pool.query(
           `INSERT INTO hr_admin_audit_log(actor_member_id,actor_name,actor_email,action,target_type,target_id,target_name,summary)

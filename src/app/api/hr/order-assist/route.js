@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { canActOnOrder, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
 import { pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
@@ -14,7 +14,6 @@ export async function GET(request) {
   try {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-    await ensureSchema();
     const principal = await getHrPrincipal(session);
     const orderId = Number(new URL(request.url).searchParams.get('orderId'));
     if (!Number.isInteger(orderId) || orderId < 1) return NextResponse.json({ error: '需求單資料不正確。' }, { status: 400 });

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
-import { ensureAuditSchema } from '@/lib/hr-audit';
+
 import { buildAdminAuditQuery, normalizeAdminAuditFilters } from '@/lib/hr-admin-audit-core';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,6 @@ export async function GET(request) {
   try {
     const principal = await getHrPrincipal(session);
     if (principal?.role !== 'admin') return NextResponse.json({ error: '僅系統管理者可查看操作紀錄。' }, { status: 403 });
-    await ensureAuditSchema();
     const { sql, params, limit } = buildAdminAuditQuery(normalizeAdminAuditFilters(new URL(request.url).searchParams));
     const rows = await query(sql, params);
     return NextResponse.json({ rows: rows.slice(0, limit), hasMore: rows.length > limit });

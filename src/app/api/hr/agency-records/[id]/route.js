@@ -2,10 +2,10 @@ import { createDecipheriv, createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { documentKey } from '@/lib/hr-employer-documents';
-import { canViewAgencyRecords, ensureAgencyRecordsSchema } from '@/lib/hr-agency-records';
+import { canViewAgencyRecords } from '@/lib/hr-agency-records';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,8 +20,6 @@ export async function GET(request, { params }) {
   const key = documentKey();
   if (!key) return NextResponse.json({ error: '文件加密金鑰尚未設定。' }, { status: 503 });
   try {
-    await ensureSchema();
-    await ensureAgencyRecordsSchema(pool);
     const principal = await getHrPrincipal(session);
     if (!principal) return NextResponse.json({ error: 'HR membership is not configured for this account' }, { status: 403 });
     const result = await pool.query('SELECT agency_id,original_filename,content_type,sha256,iv,auth_tag,encrypted_data FROM hr_agency_records WHERE id=$1', [id]);

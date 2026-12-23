@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { loginCodeReplyForEvent } from '@/lib/hr-line-handoff-chat';
-import { ensureLineSchema } from '@/lib/hr-schema';
+
 import { lineMemberPrincipalLoader, syncLineLanguageOnce } from '@/lib/hr-line-language-sync';
 import { ownLineIdReply } from '@/lib/hr-line-own-id';
 import { GUIDE_IMAGE_MESSAGES } from '@/lib/hr-line-announcement';
@@ -73,7 +73,6 @@ export async function POST(request) {
     if (!Array.isArray(payload.events)) return NextResponse.json({ ok: false, message: 'Webhook 格式不正確。' }, { status: 400 });
 
     if (payload.events.length) {
-      await ensureLineSchema();
     }
 
     let replied = 0, duplicates = 0;

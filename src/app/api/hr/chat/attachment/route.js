@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import pool, { query } from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { accessibleRoom, getReaderKey } from '@/lib/hr-chat-room-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
@@ -19,11 +19,8 @@ export const dynamic = 'force-dynamic';
 async function principalOrError() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureSchema();
   const principal = await getHrPrincipal(session);
   if (!principal?.role) return { error: NextResponse.json({ error: 'HR membership required' }, { status: 403 }) };
-  await ensureChatSchema();
-  await ensureTrainingCenterSchema();
   return { session, principal };
 }
 

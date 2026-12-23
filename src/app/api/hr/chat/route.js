@@ -1,8 +1,8 @@
 import { getReaderKey, isOwnChatMessage, accessibleRoom, caseRoomAgencySql, caseRoomMemberSql, TRAINING_CENTER_MEMBER_SQL } from '@/lib/hr-chat-room-access';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { ensureSchema, ensureChatSchema } from '@/lib/hr-schema';
-import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
+
+
 import { getHrPrincipal, getAdminEmails, getAdminLineUserIds } from '@/lib/hr-access';
 import { findChattableMember, listFriends, memberChatKey, rememberAdminIdentity, searchMembers } from '@/lib/hr-chat-friends';
 import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
@@ -72,11 +72,8 @@ export async function GET(request) {
   const session=await auth();
   if(!session?.user)return NextResponse.json({error:'Authentication required'},{status:401});
   try {
-    await ensureSchema();
     const principal=await getHrPrincipal(session);
     if(!principal?.role)return NextResponse.json({error:'HR membership required'},{status:403});
-    await ensureChatSchema();
-    await ensureTrainingCenterSchema();
     await syncRooms();
     await trackAdmin(principal,session);
     const searchParams=new URL(request.url).searchParams;
@@ -181,11 +178,8 @@ export async function POST(request) {
   if(!session?.user)return NextResponse.json({error:'Authentication required'},{status:401});
   if(!requestIsSameOrigin(request))return NextResponse.json({error:'請從本站提交資料。'},{status:403});
   try {
-    await ensureSchema();
     const principal=await getHrPrincipal(session);
     if(!principal?.role)return NextResponse.json({error:'HR membership required'},{status:403});
-    await ensureChatSchema();
-    await ensureTrainingCenterSchema();
     await syncRooms();
     await trackAdmin(principal,session);
     const body=await request.json();

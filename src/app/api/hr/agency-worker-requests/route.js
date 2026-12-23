@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';
-import { ensureSchema } from '@/lib/hr-schema';
+
 import { getHrPrincipal } from '@/lib/hr-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { recordAgencyAction } from '@/lib/hr-agency-audit';
@@ -24,7 +24,6 @@ const logFailure = (label, error) => console.error(label, String(error?.message 
 async function context(requestedAgencyId = null) {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) };
-  await ensureSchema();
   const principal = await getHrPrincipal(session);
   if (canAdminReviewWorkerRequests(principal, requestedAgencyId)) {
     const agency = await resolveDelegatedAgency(pool, principal, requestedAgencyId, 'philippines');

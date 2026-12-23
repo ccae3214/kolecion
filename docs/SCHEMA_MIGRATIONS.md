@@ -48,3 +48,11 @@
 
 - 新 migration 附舊 schema 升級模擬：假設目標表存在但新欄位不存在，跑 runner 後欄位出現、紀錄寫入、第二次跑跳過（冪等）。範例見 `tests/schema-migrations.test.mjs` 的假資料庫。
 - 只測全新資料庫不算數——#305 就是全新庫全綠、正式庫才炸。PR 說明要寫首次啟動影響（新增什麼表／欄位、會不會鎖表、backfill 列數量級）。
+
+## 收斂計畫（第一性審查第 18 項）
+
+目標：migration 是唯一 DDL 來源，ensure*Schema 逐步退場。分階段，每階段獨立 PR：
+
+1. **階段一（已做）**：request 路徑不再呼叫 ensure*Schema。DDL 只在啟動 migration（`hr-migrations.js` 的步驟表）執行；`HR_STARTUP_MIGRATIONS=off` 時不再有「第一個請求補跑」的自癒，關閉啟動遷移等於明確接受 schema 不補齊。守衛測試：`tests/hr-big-items-guard.test.mjs`。
+2. **階段二**：把 ensure 步驟逐支搬成編號 migration（一次一支、先搬無 backfill 的純 DDL），搬完的 ensure 函式刪除；每支附舊 schema 升級測試。
+3. **階段三**：ensure 步驟表清空後，`hr-migrations.js` 只剩編號 migration runner 與 watermark backfill；新 DDL 一律新編號，不再新增 ensure 函式（守衛測試擋下）。

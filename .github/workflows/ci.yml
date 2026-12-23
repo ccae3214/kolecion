@@ -52,6 +52,8 @@ jobs:
           NODE_ENV: production
           PORT: '3100'
           AUTH_TRUST_HOST: 'true'
+          # 盲點 16 嚴格檢查：production 缺文件加密鑰拒啟；smoke 給拋棄式鑰（非正式機密）。
+          HR_DOCUMENT_ENCRYPTION_KEY: 'a29sZWNpb24tY2ktc21va2Utb25seS1rZXktMzJieXQ='
           # 煙霧測試沒有真的 DB：關掉啟動 migration 與背景 job，只驗打包完整性。
           HR_STARTUP_MIGRATIONS: 'off'
           HR_EXPIRY_REMINDERS: 'off'
@@ -206,11 +208,12 @@ jobs:
         env:
           DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
           NEXTAUTH_SECRET: ci-only-secret
+          HR_DOCUMENT_ENCRYPTION_KEY: 'a29sZWNpb24tY2ktc21va2Utb25seS1rZXktMzJieXQ='
         run: |
           set -euo pipefail
           docker run --rm --entrypoint node kolecion-ci scripts/hr-notification-worker.mjs | grep -q hr_notification_worker_disabled
           docker run -d --name kolecion-ci-app -p 127.0.0.1:3100:3000 \
-            -e DATABASE_URL -e NEXTAUTH_SECRET -e AUTH_TRUST_HOST=true \
+            -e DATABASE_URL -e NEXTAUTH_SECRET -e HR_DOCUMENT_ENCRYPTION_KEY -e AUTH_TRUST_HOST=true \
             -e HR_STARTUP_MIGRATIONS=off -e HR_EXPIRY_REMINDERS=off \
             -e HR_SCHEDULE_REMINDERS=off -e HR_TRAINING_STATUS_JOB=off \
             -e HR_NOTIFICATION_OUTBOX_JOB=off -e HR_DATA_RETENTION=off \

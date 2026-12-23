@@ -42,10 +42,10 @@ const COPY = {
     deadlinesNote: 'Missing these deadlines can lead to penalties. Please confirm arrangements with your agency in advance.',
   },
   tl: {
-    nextTitle: 'Susunod na hakbang', nextEmpty: 'Walang nakaharang sa iyo ngayon. Dito muna lalabas ang update sa dokumento at aplikasyon mo.',
+    nextTitle: 'Susunod na hakbang', nextEmpty: 'Wala kang kailangang asikasuhin ngayon. Dito lalabas ang mga update sa iyong dokumento at aplikasyon.',
     returned: n => `${n} dokumento ang ibinalik — pakitama at i-upload muli`, interviewNext: 'May paparating kang interview',
-    unpaid: n => `${n} bayarin ang hindi pa bayad`, consent: 'Hindi pa napipirmahan ang consent form ng estudyante', lagging: 'Nahuhuli ang pag-aaral — isang linggo nang walang study activity',
-    missing: n => `${n} kinakailangang dokumento ang kulang pa`, go: 'Asikasuhin', resume: 'Kumpletuhin ang resume ko', goDocs: 'Tingnan ang dokumento', goTraining: 'Pumunta sa training',
+    unpaid: n => `${n} bayarin ang hindi pa bayad`, consent: 'Hindi mo pa napipirmahan ang consent form', lagging: 'Isang linggo ka nang hindi nag-aaral — magpatuloy na sa iyong aralin',
+    missing: n => `May ${n} dokumento ka pang kailangang ipasa`, go: 'Asikasuhin', resume: 'Kumpletuhin ang resume ko', goDocs: 'Tingnan ang dokumento', goTraining: 'Pumunta sa training',
     interviewTitle: 'Interview', interviewUpcoming: 'Paparating na interview', interviewPast: 'Pinakabagong interview',
     interviewStatus: { scheduled: 'Naka-iskedyul', passed: 'Natanggap', rejected: 'Hindi natanggap', proposed: 'Iskedyul pa lang' },
     method: 'Paraan', methodLine: 'LINE (makikipag-ugnayan sa iyo ang administrator sa LINE)', methodChat: 'Kolecion chat room',

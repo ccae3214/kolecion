@@ -25,7 +25,7 @@ test('改版8：訓練中心「總覽」併入「學習與成績」，合併後�
 test('改版8：舊分頁值 overview／progress 相容對應到「今天」', () => {
   const source = read('src/components/HrTrainingCenterWorkspace.jsx');
   const nav = read('src/lib/hr-training-center-nav.js');
-  assert.ok(nav.includes("const LEGACY_TAB_ALIASES = Object.freeze({ overview: 'today', progress: 'today' });"));
+  assert.ok(nav.includes("const LEGACY_TAB_ALIASES = Object.freeze({ overview: 'today', progress: 'today', more: 'audit' });"));
   assert.ok(source.includes('const resolved = resolveTcTab(id, extraTabIds);'), '程式內所有 setTab 跳轉都經過映射');
   assert.ok(source.includes('resolveTcTab(event.detail.tab, ids)'),
     '外部事件跳轉到舊總覽／學習與成績也接受並對應到「今天」');

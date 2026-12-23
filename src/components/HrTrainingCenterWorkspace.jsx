@@ -7,6 +7,7 @@ import { useHrDialog } from '@/lib/use-hr-dialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateHrText } from '@/lib/hr-translations';
 import HrRecordTable from '@/components/HrRecordTable';
+import HrDegradedBanner from '@/components/HrDegradedBanner';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
@@ -247,6 +248,13 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     return () => window.removeEventListener('hr:open-training-center-tab', openReminderTarget);
   }, [extraTabIdsKey]);
   useEffect(() => { if (learningCourseId) learningRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, [learningCourseId]);
+  // 操作結果改浮動 toast 固定在畫面下方（見 render 的 tcToast）：以前訊息在頁面最上方，
+  // 在下方學員名單點催簽/催繳完全看不到；自動捲動又會把人捲離操作位置。成功訊息 6 秒自動消失，錯誤留著手動關。
+  useEffect(() => {
+    if (!message || message.type === 'error') return undefined;
+    const timer = setTimeout(() => setMessage(null), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
   // 點名面板開啟或換日期：讀該日既有紀錄；沒有紀錄的學員預設出席（全到），老師只改缺席／遲到／請假者。
   useEffect(() => {
     if (!attendanceClassId || !attendanceDate) return undefined;
@@ -314,7 +322,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   }
 
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
-  if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
+  if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <div className={`${tc.tcToast} ${message.type === 'error' ? tc.tcToastError : tc.tcToastSuccess}`} role="status"><span>{message.text}</span><button type="button" aria-label="關閉通知" onClick={() => setMessage(null)}><X size={16} aria-hidden="true" /></button></div>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
   const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], attendanceToday = [], attendancePending = [], deadlineChains = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
@@ -913,7 +921,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         <div><h2>{self ? center.display_name : '訓練中心工作區'}</h2><p>管理訓練中心老師持有的證照、證照課程、依證照開班的訓練／考證／取證日期，以及班別的證照批次。</p></div>
         {!self && <label className={styles.filterField}>訓練中心<select className={styles.inlineSelect} value={centerId} onChange={event => { setData(null); setLearningCourseId(null); void load(event.target.value); }}>{data.centers.map(item => <option key={item.id} value={item.id}>{item.display_name}{item.active ? '' : '（停用）'}</option>)}</select></label>}
       </div>
-      {message && <p className={`${styles.message} ${message.type === 'error' ? styles.messageError : styles.messageSuccess}`} role="status">{message.text}</p>}
+      {message && <div className={`${tc.tcToast} ${message.type === 'error' ? tc.tcToastError : tc.tcToastSuccess}`} role="status"><span>{message.text}</span><button type="button" aria-label="關閉通知" onClick={() => setMessage(null)}><X size={16} aria-hidden="true" /></button></div>}
+      <HrDegradedBanner degraded={data.degraded} />
       {!self && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '0 4px 4px' }}>
         {navGroups.map(group => <button key={group.id} data-tour={`tc-tab-${group.id}`} className={activeGroupId === group.id ? styles.primaryButton : styles.secondaryButton} onClick={() => openGroup(group)}>{pickLang(lang, group.label, group.labelEn, group.labelTl)}</button>)}
       </div>}
@@ -1424,7 +1433,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
             {(() => { const effect = effectTag(item, null); return effect ? <small className={tc.studentMeta}>{effect.label}</small> : null; })()}
             {item.missing_documents?.length > 0 && <small className={tc.studentMeta}>{`待補文件：${item.missing_documents.join('、')}`}</small>}
             {attendanceStatOf(row.id, item.worker_id).sessions > 0 && <small className={tc.studentMeta}>{pickLang(lang, `出席率 ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`, `Attendance ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`, `Attendance ${attendanceText(attendanceStatOf(row.id, item.worker_id))}`)}</small>}
-            <span className={tc.studentActions}>{item.payment_reported_at && <><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void decidePaymentReport(item, 'approve')}>{pickLang(lang, '核准繳費', 'Approve payment', 'Aprubahan ang bayad')}</button><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void decidePaymentReport(item, 'reject')}>{pickLang(lang, '退回回報', 'Reject report', 'Tanggihan ang ulat')}</button></>}{!isPaid(item) && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:tuition`} onClick={() => void nudgeOne(item.id, 'tuition', item.worker_name)}>{pickLang(lang, '催繳', 'Remind to pay', 'Paalala sa bayad')}</button>}{!item.consent_signed && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:consent`} onClick={() => void nudgeOne(item.id, 'consent', item.worker_name)}>{pickLang(lang, '催簽', 'Remind to sign', 'Paalala na pumirma')}</button>}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>{(() => {
+            <span className={tc.studentActions}>{item.payment_reported_at && <><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void decidePaymentReport(item, 'approve')}>{pickLang(lang, '核准繳費', 'Approve payment', 'Aprubahan ang bayad')}</button><button type="button" className={styles.smallButton} disabled={saving} onClick={() => void decidePaymentReport(item, 'reject')}>{pickLang(lang, '退回回報', 'Reject report', 'Tanggihan ang ulat')}</button></>}{!isPaid(item) && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:tuition`} onClick={() => void nudgeOne(item.id, 'tuition', item.worker_name)}>{pickLang(lang, '催繳', 'Remind to pay', 'Paalala sa bayad')}</button>}{!item.consent_signed && <button type="button" className={styles.smallButton} disabled={nudging === `${item.id}:consent`} onClick={() => void nudgeOne(item.id, 'consent', item.worker_name)}>{nudging === `${item.id}:consent` ? pickLang(lang, '傳送中…', 'Sending…', 'Ipinapadala…') : pickLang(lang, '催簽', 'Remind to sign', 'Paalala na pumirma')}</button>}<button type="button" className={styles.smallButton} disabled={saving} onClick={() => paymentModal(item)}>收費紀錄</button>{(() => {
               // 結業證書（第 16 項）：已發證顯示編號＋下載；班別已結訓未發證顯示發證按鈕。
               const cert = certificateOf(item.id);
               if (cert) return <><small className={tc.studentMeta}>{pickLang(lang, `結業證書 ${cert.certificate_no}`, `Certificate ${cert.certificate_no}`, `Sertipiko ${cert.certificate_no}`)}</small><button type="button" className={styles.smallButton} onClick={() => void downloadCompletionCertificatePdf(certificatePdfData(cert), lang)}>{pickLang(lang, '下載證書', 'Download certificate', 'I-download ang sertipiko')}</button></>;

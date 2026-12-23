@@ -1,10 +1,23 @@
 # Docker 專案名稱：容器、網路、資料卷都以 kolecion 為前綴（kolecion_postgres_data 等）。
 name: kolecion
 
+# Log 輪替（盲點 8）：以前沒有 logging 設定，容器 log 無上限長大，與映像層、備份擠同一顆
+# 磁碟；磁碟滿時 DB 寫不進去。每個服務統一套用：單檔 10MB、保留 3 份。
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 
 services:
   postgres:
-    image: postgres:16-alpine
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 1g
+    stop_grace_period: 30s
+    logging: *default-logging
+    image: ${REGISTRY:-public.ecr.aws/docker/library}/postgres:16-alpine
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
@@ -23,6 +36,11 @@ services:
       timeout: 5s
       retries: 12
   app:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 3g
+    stop_grace_period: 30s
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -76,8 +94,23 @@ services:
       - HR_CALL_EMAIL_NOTIFY=${HR_CALL_EMAIL_NOTIFY:-fallback}
       - HR_TRAINING_STATUS_JOB=${HR_TRAINING_STATUS_JOB:-on}
       - HR_NOTIFICATION_OUTBOX_JOB=${HR_NOTIFICATION_OUTBOX_JOB:-on}
+      # 備份心跳告警（盲點 12-1）：逾門檻無成功備份紀錄就通知管理員。
+      - HR_BACKUP_HEARTBEAT=${HR_BACKUP_HEARTBEAT:-on}
+      - HR_BACKUP_HEARTBEAT_MAX_AGE_HOURS=${HR_BACKUP_HEARTBEAT_MAX_AGE_HOURS:-36}
+      - HR_BACKUP_R2_EXPECTED=${HR_BACKUP_R2_EXPECTED:-}
+      - HR_BACKUP_SQLITE_EXPECTED=${HR_BACKUP_SQLITE_EXPECTED:-}
       - HR_SCHEDULE_REMINDERS=${HR_SCHEDULE_REMINDERS:-email}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-kolecion_db}
+    # Readiness healthcheck（盲點 3/8）：打 /api/health（DB SELECT 1＋migration 狀態），
+    # 不是只看登入頁 200。start_period 給啟動 migration 時間，期間失敗不計次。
+    # 注意：/api/health 由盲點 3 的 readiness endpoint 提供，兩者必須一起上線；
+    # endpoint 不存在時 app 會一直 unhealthy、nginx 不會啟動（刻意讓失敗現形，不要改回打 /）。
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,6 +119,11 @@ services:
   # LINE 記帳機器人（另一個官方帳號）。不對外開埠，由 nginx 轉送
   # /line/accounting/callback；資料存在自己的 SQLite volume，不使用 postgres。
   accounting-bot:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 512m
+    stop_grace_period: 10s
+    logging: *default-logging
     build:
       context: ./accounting-bot
       dockerfile: Dockerfile
@@ -109,6 +147,11 @@ services:
   # 刻意不設 restart：這個容器一啟動就會更新 DNS，若跟著 Docker 開機自動啟動，會在撥號前把 DNS 改成路由器的 IP。
   # 改由上面的排程工作在 PPPoE 撥上之後才把它啟動（先撥號、再更新 DDNS）。
   cloudflare-ddns:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 128m
+    stop_grace_period: 10s
+    logging: *default-logging
     image: oznu/cloudflare-ddns:latest
     environment:
       - API_KEY=${CLOUDFLARE_API_TOKEN}
@@ -117,7 +160,7 @@ services:
       - PROXIED=${CLOUDFLARE_PROXIED:-true}
       - RRTYPE=A
       - CRON=${CLOUDFLARE_DDNS_CRON:-*/5 * * * *}
-    restart: unless-stopped
+    restart: "no"
 
   # 通話的 TURN 中繼伺服器（coturn，選配：docker-compose --profile turn up -d）。
   # 兩邊的網路無法直連時（例如手機行動網路），聲音與影像會經過這裡轉送。
@@ -125,6 +168,11 @@ services:
   #       2) turn 網域是 DNS only（不能經 Cloudflare 代理，它不轉送 UDP）；
   #       3) .env 設定 HR_CALL_TURN_SECRET、TURN_EXTERNAL_IP（對外 IP）與 HR_CALL_TURN_URLS。
   coturn:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 512m
+    stop_grace_period: 15s
+    logging: *default-logging
     image: coturn/coturn:latest
     profiles: ["turn"]
     ports:
@@ -157,6 +205,11 @@ services:
 
   # turn.kolecion.cc 的 DDNS（DNS only，不經 Cloudflare 代理）。
   cloudflare-ddns-turn:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 128m
+    stop_grace_period: 10s
+    logging: *default-logging
     image: oznu/cloudflare-ddns:latest
     profiles: ["turn"]
     environment:
@@ -175,6 +228,11 @@ services:
   #       2) .env 設定 LIVEKIT_API_KEY、LIVEKIT_API_SECRET，以及 LIVEKIT_URL=/livekit（網站與 SFU 同網域，由 nginx 轉送信令）；
   #       3) 信令（7880）不對外開埠，由 nginx 的 /livekit/ 轉送，所以走 Cloudflare 沒問題；影像聲音的 UDP 是直連主機的對外 IP。
   livekit:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 2g
+    stop_grace_period: 15s
+    logging: *default-logging
     image: livekit/livekit-server:latest
     profiles: ["sfu"]
     environment:
@@ -198,18 +256,29 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:alpine
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 256m
+    stop_grace_period: 10s
+    logging: *default-logging
+    image: ${REGISTRY:-public.ecr.aws/docker/library}/nginx:alpine
     ports:
       - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
     restart: always
 
   # Linux self-hosted runner for jobs that explicitly request the "docker" label.
   # Deploy remains pinned to the host Windows runner in .github/workflows/deploy.yml.
   runner:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 4g
+    stop_grace_period: 10s
+    logging: *default-logging
     image: myoung34/github-actions-runner:latest
     profiles: ["runner"]
     environment:

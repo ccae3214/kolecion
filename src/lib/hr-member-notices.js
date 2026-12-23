@@ -1000,10 +1000,11 @@ export const EVENT_RECIPIENTS = {
   expected_entry: ['worker', 'employer', 'tw', 'ph'],
   actual_entry: ['worker', 'employer', 'tw', 'ph'],
   stalled: ['tw', 'ph'],
+  backup_stale: ['admin'],
 };
 // 冷卻分鐘數：高頻事件（上傳、停滯）拉長，其餘以 ref 區分、短冷卻防連點重送。
 export const EVENT_COOLDOWN_MINUTES = {
-  document_uploaded: 360, stalled: 7 * 24 * 60, candidate_designated: 60,
+  document_uploaded: 360, stalled: 7 * 24 * 60, candidate_designated: 60, backup_stale: 24 * 60,
 };
 const DEFAULT_COOLDOWN_MINUTES = 5;
 
@@ -1107,6 +1108,11 @@ const EVENT_COPY = {
     zh: d => `⏰ 進度停滯提醒\n${d.title || '案件'}已 ${d.days || ''} 天沒有進度，請跟進下一步。`,
     en: d => `⏰ Progress stalled\n${d.title || 'A case'} has had no progress for ${d.days || ''} day(s). Please follow up.`,
     tl: d => `⏰ Naantala ang progreso\n${d.days || ''} araw nang walang progreso ang ${d.title || 'isang kaso'}. Paki-follow up ito.`,
+  },
+  backup_stale: {
+    zh: d => `🚨 備份心跳告警\n備份成功紀錄已超過 ${d.maxAgeHours || 36} 小時（${d.summary || ''}）。請檢查每日 17:00 備份排程、R2 上傳與記帳 SQLite 快照，詳見 docs/BACKUP.md。`,
+    en: d => `🚨 Backup heartbeat alert\nNo successful backup recorded for over ${d.maxAgeHours || 36} hours (${d.summary || ''}). Check the daily 17:00 backup task, R2 upload and accounting SQLite snapshot; see docs/BACKUP.md.`,
+    tl: d => `🚨 Alerto sa backup\nMahigit ${d.maxAgeHours || 36} oras nang walang matagumpay na backup (${d.summary || ''}). Suriin ang araw-araw na 17:00 backup task, R2 upload at accounting SQLite snapshot; tingnan ang docs/BACKUP.md.`,
   },
 };
 

@@ -53,7 +53,14 @@ export const WORKER_MESSAGES_EN = {
   '關聯資料不存在，請重新整理後再選擇。': 'The related record no longer exists. Please refresh the page and choose again.',
   '新增失敗，請稍後再試。': 'Could not add the record. Please try again later.',
   '更新失敗，請稍後再試。': 'Could not update the record. Please try again later.',
-  '無法讀取人力仲介資料。請確認 PostgreSQL 已啟動。': 'Could not load the data. Please contact the administrator.',
+  // 錯誤分類訊息（盲點 7，見 hr-error.js）：依 error code 分類、不猜基礎設施。
+  '目前連不上資料庫，資料暫時讀不到。請稍後再試；若持續發生，請通知管理員查看伺服器紀錄。': 'Cannot reach the database right now, so data cannot be loaded. Please try again later; if it keeps happening, contact the administrator.',
+  '系統資料結構異常（可能是更新未完成），資料暫時讀不到。請通知管理員查看伺服器紀錄，不要重複送出。': 'There is a system data-structure problem (an update may be incomplete), so data cannot be loaded. Please contact the administrator and do not resubmit.',
+  '資料庫驗證失敗，資料暫時讀不到。請通知管理員檢查伺服器設定。': 'Database authentication failed, so data cannot be loaded. Please contact the administrator.',
+  '系統目前忙碌（資料庫連線已滿），請稍後再試。': 'The system is busy right now. Please try again later.',
+  '讀取資料逾時，請稍後再試；若持續發生，請通知管理員查看伺服器紀錄。': 'Loading data timed out. Please try again later; if it keeps happening, contact the administrator.',
+  '無法讀取人力仲介資料，請稍後再試；若持續發生，請通知管理員查看伺服器紀錄。': 'Could not load the data. Please try again later; if it keeps happening, contact the administrator.',
+  '部分資料暫時讀不到，畫面可能不完整': 'Some data could not be loaded, so this page may be incomplete',
   '找不到會員綁定的工作者資料。': 'No worker profile is linked to this member.',
 
   // 聊天室與導覽

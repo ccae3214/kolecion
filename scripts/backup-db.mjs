@@ -13,24 +13,26 @@ import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { backupFileName, backupsToPrune, detectCompose, isSafeDbName, parseDatabaseExists, parseEnvFile, resolveBackupDatabases, resolveDbConfig } from './db-backup-lib.mjs';
-import { resolveR2Config, uploadBackupToR2, uploadBufferToR2 } from './r2-backup.mjs';
+import { backupFileName, backupMetaSql, backupsToPrune, detectCompose, isSafeDbName, parseDatabaseExists, parseEnvFile, resolveBackupDatabases, resolveDbConfig, sqliteBackupFileName, sqliteBackupsToPrune } from './db-backup-lib.mjs';
+import { resolveR2Config, uploadBackupToR2, uploadBufferToR2, uploadFileToR2 } from './r2-backup.mjs';
 import { encryptEnvBackup } from './env-backup-crypto.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
-  const options = { out: path.join(root, 'backups'), keep: 14, skipDemoNotes: false, envPublicKey: '' };
+  const options = { out: path.join(root, 'backups'), keep: 14, skipDemoNotes: false, envPublicKey: '', skipAccounting: false, requireAccounting: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--out') options.out = path.resolve(argv[++index] || '');
     else if (arg === '--keep') options.keep = Number(argv[++index]);
     else if (arg === '--skip-demo-notes') options.skipDemoNotes = true;
+    else if (arg === '--skip-accounting') options.skipAccounting = true;
+    else if (arg === '--require-accounting') options.requireAccounting = true;
     else if (arg === '--env-public-key') {
       const publicKeyPath = argv[++index];
       if (!publicKeyPath) throw new Error('--env-public-key 必須指定 RSA 公鑰檔案。');
       options.envPublicKey = path.resolve(publicKeyPath);
-    } else throw new Error(`不認得的參數：${arg}（可用：--out <資料夾>、--keep <份數>、--skip-demo-notes、--env-public-key <RSA 公鑰檔案>）`);
+    } else throw new Error(`不認得的參數：${arg}（可用：--out <資料夾>、--keep <份數>、--skip-demo-notes、--skip-accounting、--require-accounting、--env-public-key <RSA 公鑰檔案>）`);
   }
   if (!Number.isInteger(options.keep) || options.keep < 1) throw new Error('--keep 必須是 1 以上的整數。');
   return options;
@@ -90,6 +92,8 @@ export async function main(argv = process.argv.slice(2)) {
   await mkdir(options.out, { recursive: true });
   const skipped = [];
   let mainBackupName = '';
+  let r2Uploaded = false;
+  let sqliteBackupName = '';
   for (const database of databases) {
     // 第一個是 HR 主資料庫，一定要備份成功；其餘是選填的 DEMO/NOTE，資料庫還沒建立就跳過並提醒，不要讓整個備份中斷。
     if (database !== db && databaseExists(compose, user, database) === false) {
@@ -110,11 +114,44 @@ export async function main(argv = process.argv.slice(2)) {
       console.log(`備份完成：${finalPath}（${(size / 1024 / 1024).toFixed(2)} MB）`);
       if (r2Config) {
         const uploaded = await uploadBackupToR2({ file: finalPath, database, config: r2Config });
+        if (database === db) r2Uploaded = true;
         console.log(`R2 備份已驗證：${uploaded.key}（${uploaded.size} bytes，SHA-256 ${uploaded.sha256}）`);
       }
     } catch (error) {
       await rm(partialPath, { force: true });
       throw error;
+    }
+  }
+
+  // 記帳 SQLite 併入備份（盲點 12-2）：容器內一致性快照（backup_sqlite.py 含 WAL、
+  // integrity_check）→ compose cp 取出到 backups\ → 有 R2 就上傳驗證。
+  // 預設失敗只警告不擋 PG 備份（部署前備份不該因記帳 bot 沒開而中止），
+  // 但心跳不會更新，app 的 backup-heartbeat job 逾門檻會告警；
+  // 每日排程建議加 --require-accounting，失敗直接讓排程顯示錯誤。
+  if (!options.skipAccounting) {
+    try {
+      const name = sqliteBackupFileName();
+      const inContainer = `/data/${name}`;
+      const snap = spawnSync(compose[0], [...compose.slice(1), 'exec', '-T', 'accounting-bot', 'python', '/app/backup_sqlite.py', '/data/bot.sqlite3', inContainer],
+        { cwd: root, encoding: 'utf8' });
+      if (snap.status !== 0) throw new Error(`accounting-bot 快照失敗：${(snap.stderr || snap.stdout || '').trim().slice(0, 300)}`);
+      const localPath = path.join(options.out, name);
+      const copied = spawnSync(compose[0], [...compose.slice(1), 'cp', `accounting-bot:${inContainer}`, localPath],
+        { cwd: root, encoding: 'utf8' });
+      if (copied.status !== 0) throw new Error(`accounting-bot 快照取出失敗：${(copied.stderr || '').trim().slice(0, 300)}`);
+      const { size } = await stat(localPath);
+      if (size === 0) throw new Error('記帳 SQLite 快照是空的。');
+      sqliteBackupName = name;
+      console.log(`記帳 SQLite 備份完成：${localPath}（${(size / 1024).toFixed(1)} KB）`);
+      if (r2Config) {
+        const uploaded = await uploadFileToR2({ file: localPath, folder: 'accounting', extension: 'sqlite3', config: r2Config });
+        console.log(`R2 記帳備份已驗證：${uploaded.key}（${uploaded.size} bytes，SHA-256 ${uploaded.sha256}）`);
+      }
+      // 清容器內暫存快照，避免 volume 堆積（失敗不影響已取出的備份）。
+      spawnSync(compose[0], [...compose.slice(1), 'exec', '-T', 'accounting-bot', 'rm', '-f', inContainer], { cwd: root, stdio: 'ignore' });
+    } catch (error) {
+      if (options.requireAccounting) throw error;
+      console.warn(`警告：記帳 SQLite 備份未完成（${error.message}）。PG 備份照常；心跳逾門檻會告警。`);
     }
   }
 
@@ -132,9 +169,15 @@ export async function main(argv = process.argv.slice(2)) {
   // 寫入失敗只警告，不讓已成功的備份變成失敗。
   try {
     const stamp = new Date().toISOString();
-    const sql = `CREATE TABLE IF NOT EXISTS hr_system_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());`
-      + ` INSERT INTO hr_system_meta(key,value,detail,updated_at) VALUES('last_backup_at','${stamp}','${mainBackupName}',NOW())`
-      + ` ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, detail=EXCLUDED.detail, updated_at=NOW();`;
+    // 心跳三鍵（盲點 12-1）：只有真的成功才更新對應時間，失敗的項目保持舊時間被告警抓到。
+    const sql = backupMetaSql({
+      last_backup_at: mainBackupName ? stamp : '',
+      last_backup_at_detail: mainBackupName,
+      last_r2_backup_at: r2Uploaded ? stamp : '',
+      last_r2_backup_at_detail: mainBackupName,
+      last_sqlite_backup_at: sqliteBackupName ? stamp : '',
+      last_sqlite_backup_at_detail: sqliteBackupName,
+    });
     const recorded = spawnSync(compose[0], [...compose.slice(1), 'exec', '-T', 'postgres', 'psql', '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-Atc', sql], { cwd: root, encoding: 'utf8' });
     if (recorded.status !== 0) console.warn('備份完成，但最後備份時間寫入資料庫失敗（系統狀態頁會顯示舊時間或未設定）。');
   } catch {
@@ -147,6 +190,11 @@ export async function main(argv = process.argv.slice(2)) {
     const stale = backupsToPrune(names, database, options.keep);
     for (const name of stale) await rm(path.join(options.out, name), { force: true });
     if (stale.length) console.log(`資料庫 ${database} 已清除 ${stale.length} 份舊備份（保留最新 ${options.keep} 份）。`);
+  }
+  if (sqliteBackupName) {
+    const staleSqlite = sqliteBackupsToPrune(await readdir(options.out), options.keep);
+    for (const name of staleSqlite) await rm(path.join(options.out, name), { force: true });
+    if (staleSqlite.length) console.log(`記帳 SQLite 已清除 ${staleSqlite.length} 份舊備份（保留最新 ${options.keep} 份）。`);
   }
 }
 

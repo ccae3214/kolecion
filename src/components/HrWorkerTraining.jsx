@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { trainingEvents, daysUntil, whenLabel, TRAINING_REMINDER_DAYS, nextUpcomingTrainingEvent, reviewCardCount } from '@/lib/hr-worker-training';
 import { learningEvidence, studentPace, COMPLETION_EVIDENCE_THRESHOLDS } from '@/lib/hr-training-auto-status';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
+import HrDegradedBanner from '@/components/HrDegradedBanner';
 import HrMandarinTutor from '@/components/HrMandarinTutor';
 import { useLanguage } from '@/context/LanguageContext';
 import { pickLang } from '@/lib/language';
@@ -21,6 +22,7 @@ export default function HrWorkerTraining({ courses = [], consent = null, loadErr
   const [initialUnitId, setInitialUnitId] = useState(null);
   const [paceByEnrollment, setPaceByEnrollment] = useState(null);
   const [paceFailed, setPaceFailed] = useState(false);
+  const [paceDegraded, setPaceDegraded] = useState([]);
   const [reviewCount, setReviewCount] = useState(0);
   const [streakInfo, setStreakInfo] = useState(null);
   // 自己的出席率與結業證書（第 16 項）：以 enrollmentId 對應課程列。
@@ -77,7 +79,7 @@ export default function HrWorkerTraining({ courses = [], consent = null, loadErr
     fetch('/api/hr/learning?pace=1', { cache: 'no-store' })
       .then(async response => (response.ok ? response.json() : null))
       .then(body => {
-        if (body?.enrollments) setPaceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row])));
+        if (body?.enrollments) { setPaceByEnrollment(Object.fromEntries(body.enrollments.map(row => [Number(row.enrollmentId), row]))); setPaceDegraded(body.degraded || []); }
         else setPaceFailed(true);
       })
       .catch(() => setPaceFailed(true));
@@ -99,6 +101,7 @@ export default function HrWorkerTraining({ courses = [], consent = null, loadErr
       <h2>{pickLang(lang, '今日任務', "Today's tasks", 'Mga gawain ngayon')}</h2>
       {streakInfo && streakInfo.streak > 0 && <p>{pickLang(lang, `🔥 連續學習 ${streakInfo.streak} 天`, `🔥 ${streakInfo.streak}-day learning streak`, `🔥 ${streakInfo.streak} araw na sunod-sunod na pag-aaral`)}</p>}
       {streakInfo?.badges?.length > 0 && <p>{streakInfo.badges.map(badge => <span key={badge.id} style={{ display: 'inline-block', padding: '2px 10px', margin: '0 6px 6px 0', borderRadius: 999, background: '#fff4d6', border: '1px solid #e8c96a', fontSize: '.85rem', fontWeight: 600 }}>🏅 {pickLang(lang, badge.zh, badge.en, badge.tl)}</span>)}</p>}
+      <HrDegradedBanner degraded={paceDegraded} />
       {loadError && <p role="alert"><strong>{pickLang(lang, '課程資料讀取失敗，這不代表你沒有報名。請重新整理頁面；若持續發生，請聯絡訓練中心。', 'Your course data failed to load — this does not mean you are not enrolled. Please refresh the page; if it keeps happening, contact the training center.', 'Hindi na-load ang datos ng kurso mo — hindi ito nangangahulugang hindi ka naka-enroll. I-refresh ang pahina; kung patuloy itong nangyayari, makipag-ugnayan sa training center.')}</strong></p>}
       {courses.length > 0 && !paceByEnrollment && !paceFailed && <p>{pickLang(lang, '正在讀取學習進度…', 'Loading your learning progress…', 'Nilo-load ang progreso ng pag-aaral…')}</p>}
       {courses.length === 0 && !loadError && <p>{pickLang(lang, '先從下面的華語家教字卡開始練習，課程安排好後這裡會出現繼續學習的按鈕。', 'Start with the Mandarin tutor flashcards below. Once your course is ready, a continue-learning button will appear here.', 'Magsimula sa flashcards ng Mandarin tutor sa ibaba. Kapag handa na ang kurso mo, lalabas dito ang button para magpatuloy.')}</p>}

@@ -1,4 +1,6 @@
-FROM python:3.12-slim
+# 同根 Dockerfile：ECR Public 鏡像避開 Docker Hub CloudFront timeout，可 --build-arg 切回
+ARG REGISTRY=public.ecr.aws/docker/library
+FROM ${REGISTRY}/python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

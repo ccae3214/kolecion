@@ -35,6 +35,7 @@ import { refreshDefaultCourseContent } from '@/lib/hr-tc-course-refresh-store';
 import { runVersionedMigration } from '@/lib/hr-migration-watermark';
 import { ensureRetentionSchema } from '@/lib/hr-retention-store';
 import { ensureJobRunsSchema, recordJobOutcome } from '@/lib/hr-job-runs-store';
+import { markMigrationsRunning, markMigrationsFinished } from '@/lib/hr-readiness';
 
 // 一次性 data-fix 水位（第四輪第 3 項）：三支裸 UPDATE 以前每次開機重跑，
 // reopen 會把管理員手動再結案的案件「復活」、備註越疊越長。現在跑完寫水位、只跑一次。
@@ -138,7 +139,17 @@ export const MIGRATION_STEPS = [
 
 export async function runStartupMigrations(options = {}) {
   const started = Date.now();
-  const ok = await runMigrationSteps({ db: pool, steps: MIGRATION_STEPS, ...options });
+  markMigrationsRunning();
+  let ok = false;
+  try {
+    ok = await runMigrationSteps({
+      db: pool, steps: MIGRATION_STEPS, ...options,
+      onResult: result => markMigrationsFinished(result),
+    });
+  } catch (error) {
+    markMigrationsFinished({ ok: false, failed: MIGRATION_STEPS.map(([name]) => name) });
+    throw error;
+  }
   // 系統狀態頁看得到最近一次啟動遷移結果（記錄失敗不影響啟動）。
   await recordJobOutcome('startup-migrations', {
     ok, durationMs: Date.now() - started, detail: JSON.stringify({ steps: MIGRATION_STEPS.length }),

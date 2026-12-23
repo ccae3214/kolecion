@@ -191,7 +191,7 @@ const EN = {
   '送出後會由管理者確認身分並指派所屬資料。審核完成前不會開放案件或會員資料。': 'An administrator will verify your identity and assign a record. Case and member data stay unavailable until approval.',
   '送出審核申請': 'Submit for review', '送出中…': 'Submitting…', '尚未選擇': 'Not selected', '工作者工作區': 'Worker workspace',
   '雇主工作區': 'Employer workspace', '仲介工作區': 'Agency workspace', '僅顯示與此帳號關聯的資料': 'Only data linked to this account is shown',
-  '我的案件': 'My cases', '關聯工作者': 'Linked workers', '雇主': 'Employers', '案件雇主': 'Case employers',
+  '我的案件': 'My cases', '關聯工作者': 'Linked workers', '案件雇主': 'Case employers',
   '可媒合與所屬工作者': 'Available and assigned workers', '我的工作者資料': 'My worker record',
   '案件文件進度': 'Case document progress', '案件待辦': 'Case tasks', '目前沒有關聯案件。': 'No cases are linked to this account.',
   '所屬工作者': 'Assigned workers', '所屬雇主': 'Assigned employers', '我的雇主資料': 'My employer records', '雇主': 'Employer',
@@ -355,7 +355,6 @@ const EN_EXTRA = {
   '碩士學位': "Master's Degree (M.A. / M.S. / MBA)", '博士學位': 'Doctoral Degree / PhD (Ph.D. / Ed.D.)',
 };
 const EN_MORE = {
-  '雇主資料': 'Employer records',
   '尚未填寫，請由仲介管理者在下方「仲介機構資料」補上': 'Not provided yet. An agency administrator can add it under “Agency profile” below.',
   '前置': 'Prep', '入境': 'Arrival', '前置作業': 'Preparation', 'VISA 路線（簽證）': 'VISA route', 'OEC 路線（出境許可）': 'OEC route (exit clearance)', '入境與在台文件': 'Arrival & Taiwan documents',
   '配工、雇主核准函（送件、收到、寄送菲律賓）、護照與個人文件、體檢；簽證與 OEC 兩條路線都會用到。': 'Matching, the employer approval letter (submission, receipt, mailing to the Philippines), passport and personal documents, and the medical exam; used by both the VISA and OEC routes.',
@@ -527,7 +526,7 @@ const FLOW_EN = {
   "查看媒合需求單": "View matching requests",
   "案件清單": "Case list", "管理案件與媒合需求單。": "Manage cases and job orders.", "案件管理檢視": "Case management views",
   "名冊": "Roster", "名冊檢視": "Roster views",
-  "聊天": "Chat", "例外佇列": "Exception queue", "文件審核": "Document review",
+  "例外佇列": "Exception queue", "文件審核": "Document review",
   "待處理檢視": "To-do views", "工作區檢視": "Workspace views",
   "只看需要人處理的例外，一列一個對象、點了直接處理；文件審核在上方切換。": "Only exceptions that need a person — one row per case or person, tap to handle it; document review is in the tabs above.",
   "台灣仲介、菲律賓仲介與訓練中心工作區，進來再選。": "Taiwan agency, Philippines agency and training center workspaces — pick one inside.",

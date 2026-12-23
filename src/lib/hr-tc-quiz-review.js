@@ -33,8 +33,6 @@ export function reviewCardIdsForVocabulary(vocabularyText, { cards } = {}) {
   return reviewSourceIdsForVocabulary(vocabularyText, cards);
 }
 
-const rowsOf = result => (Array.isArray(result) ? result : result.rows || []);
-
 // 把單元詞彙字卡拉回複習（到期＝現在）。runner 可以是 pool／client／run 函式。回傳派出的字卡數。
 export async function assignUnitVocabularyReview(runner, workerId, unit) {
   if (!workerId || !unit?.vocabulary) return 0;

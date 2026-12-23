@@ -316,7 +316,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   if (!data) return <section className={styles.panel}><Empty title="讀取中" text="正在載入訓練中心資料。" /></section>;
   if (!data.center) return <section className={styles.panel} style={THEME}><div className={styles.panelHeader}><div><h2>訓練中心工作區</h2></div></div>{message && <p className={`${styles.message} ${styles.messageError}`}>{message.text}</p>}<Empty title="尚無訓練中心" text="請先到「會員帳號」把會員類型設為訓練中心，再回來管理老師、課程與班別。" /></section>;
 
-  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], enrollmentRequests = [], attendanceToday = [], attendancePending = [], deadlineChains = [] } = data;
+  const { center, certifications, teachers, holdings, courses, units = [], classes, batches, enrollments = [], students = [], batchStudents = [], completionOverrides = [], certificationRecords = [], attendance = [], completionCertificates = [], attendanceToday = [], attendancePending = [], deadlineChains = [] } = data;
   const unitCourse = courses.find(item => Number(item.id) === Number(unitCourseId)) || null;
   const unitsOf = courseId => units.filter(item => Number(item.course_id) === Number(courseId));
   // 英文介面優先顯示英文欄位，沒填英文就顯示中文。
@@ -818,7 +818,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
     } catch (error) { setMessage({ type: 'error', text: error.message }); }
     finally { setSaving(false); }
   };
-  // 第二輪第 7–10 項共用動作：繳費回報核准／退回、意願核准／婉拒、批次記收費、
+  // 第二輪第 7–10 項共用動作：繳費回報核准／退回、批次記收費、
   // 批次結果整表儲存、結訓批次發證書。全部走後端驗權限與範圍，成功後重載。
   const decidePaymentReport = async (item, decision) => {
     setSaving(true);
@@ -830,17 +830,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         : result.partial
           ? pickLang(lang, `已核准 ${item.worker_name} 的繳費回報（部分繳費，僅開預覽，補齊後開通）。`, `Approved ${item.worker_name}'s payment report (partial payment — preview only until paid in full).`, `Inaprubahan ang ulat ng bayad ni ${item.worker_name} (bahagyang bayad — preview lang hanggang mabayaran nang buo).`)
           : pickLang(lang, `已核准 ${item.worker_name} 的繳費回報，課程已開通。`, `Approved ${item.worker_name}'s payment report — course is open.`, `Inaprubahan ang ulat ng bayad ni ${item.worker_name} — bukas na ang kurso.`) });
-    } catch (error) { setMessage({ type: 'error', text: error.message }); }
-    finally { setSaving(false); }
-  };
-  const decideEnrollmentRequest = async (req, decision) => {
-    setSaving(true);
-    try {
-      await request('POST', { resource: 'enrollment-request-decision', requestId: req.id, decision });
-      await load(centerId);
-      setMessage({ type: 'success', text: decision === 'approve'
-        ? pickLang(lang, `已核准 ${req.worker_name} 加入「${req.class_name}」班。`, `Approved ${req.worker_name} for the "${req.class_name}" class.`, `Inaprubahan si ${req.worker_name} para sa klaseng "${req.class_name}".`)
-        : pickLang(lang, `已婉拒 ${req.worker_name} 的報名意願。`, `Declined ${req.worker_name}'s enrollment interest.`, `Tinanggihan ang interes ni ${req.worker_name} na mag-enroll.`) });
     } catch (error) { setMessage({ type: 'error', text: error.message }); }
     finally { setSaving(false); }
   };
@@ -996,14 +985,9 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         if (classEnded && !certificateOf(item.id)) tags.push({ kind: 'certificate', overdue: true });
         return { workerId: item.worker_id, name: item.worker_name, enrollmentId: item.id, classId: item.class_id, className: cls.name || '', tags };
       });
-      for (const req of enrollmentRequests) {
-        todoRows.push({ workerId: req.worker_id, name: req.worker_name, enrollmentId: null, classId: req.class_id, className: req.class_name,
-          tags: [{ kind: 'enrollment-request', overdue: true, requestId: req.id, requestKind: req.kind }] });
-      }
       const todos = buildTodayTodos(todoRows);
       const TODO_LABELS = {
         'payment-reported': pickLang(lang, '繳費回報待確認', 'Payment report to confirm', 'Ulat ng bayad na kukumpirmahin'),
-        'enrollment-request': pickLang(lang, '報名意願待核准', 'Enrollment interest to approve', 'Interes na mag-enroll na aaprubahan'),
         'needs-human': pickLang(lang, '需真人介入', 'Needs personal follow-up', 'Kailangan ng personal na follow-up'),
         lagging: pickLang(lang, '落後', 'Behind schedule', 'Nahuhuli'),
         unpaid: pickLang(lang, '未繳費', 'Unpaid', 'Hindi pa bayad'),
@@ -1020,10 +1004,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         const btn = (label, onClick, disabled = false) => <button type="button" className={styles.smallButton} disabled={disabled || saving} onClick={onClick}>{label}</button>;
         switch (tag.kind) {
           case 'payment-reported': return <>{btn(pickLang(lang, '核准繳費', 'Approve payment', 'Aprubahan ang bayad'), () => void decidePaymentReport(item, 'approve'))}{btn(pickLang(lang, '退回', 'Reject', 'Tanggihan'), () => void decidePaymentReport(item, 'reject'))}</>;
-          case 'enrollment-request': {
-            const req = enrollmentRequests.find(row => Number(row.id) === Number(tag.requestId)) || {};
-            return <>{btn(pickLang(lang, '核准入班', 'Approve enrollment', 'Aprubahan ang enrollment'), () => void decideEnrollmentRequest(req, 'approve'))}{btn(pickLang(lang, '婉拒', 'Decline', 'Tanggihan'), () => void decideEnrollmentRequest(req, 'reject'))}</>;
-          }
           case 'lagging': return btn(pickLang(lang, '推播提醒', 'Send reminder', 'Magpadala ng paalala'), () => void nudgeOne(tag.enrollmentId, 'lagging', person.name), nudging === `${tag.enrollmentId}:lagging`);
           case 'unpaid': return <>{btn(pickLang(lang, '催繳', 'Remind to pay', 'Paalala sa bayad'), () => void nudgeOne(tag.enrollmentId, 'tuition', person.name), nudging === `${tag.enrollmentId}:tuition`)}{btn(pickLang(lang, '記收費', 'Record payment', 'I-record ang bayad'), () => paymentModal(item))}</>;
           case 'consent': return btn(pickLang(lang, '催簽', 'Remind to sign', 'Paalala na pumirma'), () => void nudgeOne(tag.enrollmentId, 'consent', person.name), nudging === `${tag.enrollmentId}:consent`);
@@ -1083,15 +1063,15 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
         </div>
         <section className={styles.panel}>
           <div className={styles.panelHeader}><div><h2>{pickLang(lang, '今日待辦', "Today's to-dos", 'Mga gawain ngayon')}</h2><p>{pickLang(lang,
-            '每位學員一列、多個標籤，逾期置頂；落後／未繳費／未簽同意書／缺文件／繳費回報／報名意願／證書待發都在這裡一鍵處理。自動催排程會在落後 7／14／21 天與開課前後自動提醒，手動催同人同類型 24 小時內只送一次。',
-            'One row per student with multiple tags, overdue first: behind schedule, unpaid, unsigned consent, missing documents, payment reports, enrollment interest and certificates to issue — all actionable here. Automatic reminders run at 7/14/21 days behind and around the class start; manual reminders to the same person for the same reason are limited to once per 24 hours.',
-            'Isang row bawat estudyante na may maraming tag, overdue muna: nahuhuli, hindi pa bayad, hindi pa napirmahan ang consent, kulang na dokumento, ulat ng bayad, interes na mag-enroll at mga sertipikong i-issue — lahat maaaring aksyunan dito. Awtomatikong paalala sa 7/14/21 araw na pagkahuli at sa paligid ng simula ng klase; ang manwal na paalala sa parehong tao at dahilan ay isang beses lang bawat 24 oras.')}</p></div>
+            '每位學員一列、多個標籤，逾期置頂；落後／未繳費／未簽同意書／缺文件／繳費回報／證書待發都在這裡一鍵處理。自動催排程會在落後 7／14／21 天與開課前後自動提醒，手動催同人同類型 24 小時內只送一次。',
+            'One row per student with multiple tags, overdue first: behind schedule, unpaid, unsigned consent, missing documents, payment reports and certificates to issue — all actionable here. Automatic reminders run at 7/14/21 days behind and around the class start; manual reminders to the same person for the same reason are limited to once per 24 hours.',
+            'Isang row bawat estudyante na may maraming tag, overdue muna: nahuhuli, hindi pa bayad, hindi pa napirmahan ang consent, kulang na dokumento, ulat ng bayad at mga sertipikong i-issue — lahat maaaring aksyunan dito. Awtomatikong paalala sa 7/14/21 araw na pagkahuli at sa paligid ng simula ng klase; ang manwal na paalala sa parehong tao at dahilan ay isang beses lang bawat 24 oras.')}</p></div>
             <span className={styles.rowCount}>{pickLang(lang, `${todos.peopleCount} 位學員`, `${todos.peopleCount} student(s)`, `${todos.peopleCount} estudyante`)}</span></div>
           {todos.people.length ? <HrRecordTable rows={todos.people} rowKey={person => person.workerId} columns={[
             { label: '學員', as: 'title', cell: person => <><strong translate="no">{person.name}</strong>{person.overdue && <> <Pill tone="warn">{pickLang(lang, '逾期', 'Overdue', 'Overdue')}</Pill></>}</> },
             { label: '班別', cell: person => [...new Set(person.tags.map(tag => tag.className).filter(Boolean))].join('、') || '—' },
             { label: pickLang(lang, '待辦標籤', 'Tags', 'Mga tag'), as: 'body', cell: person => person.tags.map(tag => <div key={`${tag.kind}:${tag.enrollmentId || tag.requestId || tag.classId}`} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
-              <Pill tone={tag.overdue ? 'warn' : 'neutral'}>{TODO_LABELS[tag.kind] || tag.kind}{tag.kind === 'enrollment-request' && tag.requestKind === 'waitlist' ? pickLang(lang, '（候補）', ' (waitlist)', ' (waitlist)') : ''}</Pill>
+              <Pill tone={tag.overdue ? 'warn' : 'neutral'}>{TODO_LABELS[tag.kind] || tag.kind}</Pill>
               {tag.detail && <small>{tag.detail}</small>}
               {todoAction(person, tag)}
             </div>) },

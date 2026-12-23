@@ -77,12 +77,12 @@ export function nudgeEffect({ deliveredCount = 0, lastDeliveredAt = null, lastAc
 // 每位學員一列、多個標籤、一鍵動作；同一人跨班別／跨面板只出現一次。
 // rows: [{ workerId, name, enrollmentId, classId, className, tags: [{ kind, overdue?, detail? }] }]
 // tag kind: payment-reported（待確認繳費）/ needs-human / lagging / unpaid / consent /
-// documents / exception / struggling / certificate（證書待發）/ enrollment-request（意願待核准）
+// documents / exception / struggling / certificate（證書待發）
 // 排序：逾期標籤在前，其次依標籤嚴重度與標籤數。數字口徑：counts 以「人」計（去重後），
 // tagCounts 以標籤計，畫面兩者都標明，不再出現同頁數字對不起來。
 export const TODO_TAG_PRIORITY = {
-  'payment-reported': 0, 'enrollment-request': 1, 'needs-human': 2, 'deadline-chain': 3, lagging: 4,
-  unpaid: 5, consent: 6, documents: 7, exception: 8, struggling: 9, certificate: 10,
+  'payment-reported': 0, 'needs-human': 1, 'deadline-chain': 2, lagging: 3,
+  unpaid: 4, consent: 5, documents: 6, exception: 7, struggling: 8, certificate: 9,
 };
 export function buildTodayTodos(rows = []) {
   const byWorker = new Map();

@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { parseHrView, pageMeta, etagMatches, SUBMISSIONS_PER_REQUIREMENT, ACTIVITY_CORE_LIMIT, DONE_TASKS_PER_CASE } from '../src/lib/hr-payload-split.js';
 import { caseStepsProjectionSql } from '../src/lib/hr-step-source.js';
 import { withMatchRecommendation } from '../src/lib/hr-match-recommend.js';
+import { loadWorkerTrainingCourses } from '../src/lib/hr-worker-training-courses.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const source = await readFile(new URL('../src/app/api/hr/route.js', import.meta.url), 'utf8');
@@ -102,7 +103,7 @@ async function callGet(principal, user = { email: 'viewer@example.test' }, sqlLo
     getAdminEmails: () => [],
     getAdminLineUserIds: () => [],
     ensureSchema: async () => {},
-    ensureTrainingCenterSchema: async () => {},
+    ensureTrainingCenterSchema: async () => {}, loadWorkerTrainingCourses,
     canReviewWorkerRequests, countPendingWorkerRequests: async () => 0,
     deriveTrainingStatus, taipeiToday, TRAINING_EVIDENCE_SQL, caseTaiwanAgencySql, caseStepsProjectionSql, canReviewEmployerRequests, pendingEmployerRequests, hrReadScope, visibleSteps, applyAutoToCaseSteps, centerScopeSql, missingDocumentsSql, trainingCenterIdOf, picklistWorker, workerViewCase, workerViewEmployer,
     certifiedPhilippinesAgencyIds: async () => new Set([20]),

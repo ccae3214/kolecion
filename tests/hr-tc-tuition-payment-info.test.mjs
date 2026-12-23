@@ -75,7 +75,7 @@ test('欄位與設定入口接線：migration 冪等、中心範圍、催繳查�
 });
 
 test('學員端未繳提示帶繳費方式（平行面）', async () => {
-  const api = await read('../src/app/api/hr/route.js');
+  const api = await read('../src/lib/hr-worker-training-courses.js');
   assert.match(api, /COALESCE\(tc\.payment_instructions,''\) AS payment_instructions/);
   const workerUi = await read('../src/components/HrWorkerTraining.jsx');
   assert.match(workerUi, /paymentInstructionsText\(course\.payment_instructions, lang\)/);

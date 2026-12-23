@@ -41,17 +41,17 @@ async function accessContext() {
 // 只回傳這個身分看得到的課程：工作者必須已報名該課程的班別。
 async function readableCourse(ctx, courseId) {
   if (!validId(courseId)) return null;
-  const base = `SELECT co.id, co.name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, c.name AS certification_name, ctr.display_name AS center_name
-    FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`;
+  const base = `SELECT co.id, co.name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, c.name AS certification_name, COALESCE(ctr.display_name,'') AS center_name
+    FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id LEFT JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`;
   if (ctx.role === 'worker') {
     // 已繳費＝完整學習；部分繳費（partial）＝唯讀預覽（只回單元標題，見 GET）。
     // 寫入路徑（標記完成／測驗／活動）另外用 fullAccessCourse 擋預覽者。
-    const row = (await query(`SELECT co.id, co.name, co.hours, c.name AS certification_name, ctr.display_name AS center_name,
+    const row = (await query(`SELECT co.id, co.name, co.hours, c.name AS certification_name, COALESCE(ctr.display_name,'') AS center_name,
         (SELECT e.payment_status FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
           WHERE e.worker_id=$2 AND cl.course_id=co.id
           ORDER BY (e.payment_status='paid') DESC, e.id LIMIT 1) AS payment_status
       FROM hr_tc_courses co JOIN hr_tc_certifications c ON c.id=co.certification_id
-      JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`, [courseId, ctx.workerId]))[0];
+      LEFT JOIN hr_members ctr ON ctr.id=co.center_id WHERE co.id=$1`, [courseId, ctx.workerId]))[0];
     if (!row || !['paid', 'partial'].includes(row.payment_status)) return null;
     return { ...row, preview: row.payment_status === 'partial' };
   }
@@ -109,7 +109,7 @@ export async function GET(request) {
     // 只回傳本人報名；未繳費也回（畫面顯示繳費提示、不給學習入口）。
     if (params.get('pace')) {
       if (ctx.role !== 'worker') return NextResponse.json({ enrollments: [] });
-      const rows = await query(`SELECT e.id AS enrollment_id, e.class_id, cl.course_id, e.payment_status,
+      const paceSql = withAttendance => `SELECT e.id AS enrollment_id, e.class_id, cl.course_id, e.payment_status,
           to_char(cl.training_end_date,'YYYY-MM-DD') AS training_end_date,
           (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS total_units,
           (SELECT COUNT(*)::int FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
@@ -118,8 +118,8 @@ export async function GET(request) {
             WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id) AS quiz_taken_units,
           (SELECT COUNT(DISTINCT q.unit_id)::int FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
             WHERE q.worker_id=e.worker_id AND q.passed AND u.course_id=cl.course_id) AS quiz_passed_units,
-          COALESCE(a.present,0)::int AS present, COALESCE(a.absent,0)::int AS absent,
-          COALESCE(a.late,0)::int AS late, COALESCE(a.leave,0)::int AS leave,
+          ${withAttendance ? 'COALESCE(a.present,0)' : '0'}::int AS present, ${withAttendance ? 'COALESCE(a.absent,0)' : '0'}::int AS absent,
+          ${withAttendance ? 'COALESCE(a.late,0)' : '0'}::int AS late, ${withAttendance ? 'COALESCE(a.leave,0)' : '0'}::int AS leave,
           (SELECT u.id FROM hr_tc_course_units u WHERE u.course_id=cl.course_id
             AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
             ORDER BY u.position, u.id LIMIT 1) AS next_unit_id,
@@ -130,14 +130,22 @@ export async function GET(request) {
             AND NOT EXISTS(SELECT 1 FROM hr_tc_unit_progress p WHERE p.worker_id=e.worker_id AND p.unit_id=u.id)
             ORDER BY u.position, u.id LIMIT 1) AS next_unit_name_en
         FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id
-        LEFT JOIN (SELECT class_id, worker_id,
+        ${withAttendance ? `LEFT JOIN (SELECT class_id, worker_id,
             COUNT(*) FILTER (WHERE status='present') AS present,
             COUNT(*) FILTER (WHERE status='absent') AS absent,
             COUNT(*) FILTER (WHERE status='late') AS late,
             COUNT(*) FILTER (WHERE status='leave') AS leave
           FROM hr_tc_attendance WHERE worker_id=$1 AND confirm_status='confirmed' GROUP BY class_id, worker_id) a
-          ON a.class_id=e.class_id AND a.worker_id=e.worker_id
-        WHERE e.worker_id=$1 ORDER BY e.id`, [ctx.workerId]);
+          ON a.class_id=e.class_id AND a.worker_id=e.worker_id` : ''}
+        WHERE e.worker_id=$1 ORDER BY e.id`;
+      // 出席 confirm_status 是較新的欄位：pace 查詢因此失敗時退回不讀出席的版本，
+      // 今日任務至少還看得到課程與進度，不要整段消失。
+      let rows;
+      try { rows = await query(paceSql(true), [ctx.workerId]); }
+      catch (error) {
+        console.error('hr_learning_pace_degraded', error?.code || error?.name || 'Error', error?.message || '');
+        rows = await query(paceSql(false), [ctx.workerId]);
+      }
       return NextResponse.json({ enrollments: rows.map(row => ({
         enrollmentId: row.enrollment_id, classId: row.class_id, courseId: row.course_id,
         paymentStatus: row.payment_status, trainingEndDate: row.training_end_date,

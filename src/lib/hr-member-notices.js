@@ -927,7 +927,7 @@ export async function notifyTcQuizFailedToCenter({ centerId, workerName = '', un
 
 // ---------------------------------------------------------------------------
 // 第二輪第 7、9、10 項通知：落後升級（中心／仲介）、學員繳費回報（中心）、
-// 報名意願（中心）與核准結果（學員）、結業證書發證（學員）。
+// 結業證書發證（學員）。
 const TC_FOLLOWUP_COPY = {
   laggingCenter: {
     zh: ({ who, className, days }) => `📚 學員落後提醒\n工作者「${who}」在「${className}」班已 ${days} 天沒有學習，系統已自動催促學員。請中心留意，必要時真人聯繫。`,
@@ -943,21 +943,6 @@ const TC_FOLLOWUP_COPY = {
     zh: ({ who, className, amount }) => `💰 學員回報已繳費\n工作者「${who}」回報已繳「${className}」班學費${amount ? `（${amount}）` : ''}，等待中心確認。請到訓練中心「今天」頁一鍵核准或退回。`,
     en: ({ who, className, amount }) => `💰 Student reported a tuition payment\nWorker "${who}" reports having paid the tuition for the "${className}" class${amount ? ` (${amount})` : ''} and is waiting for the center to confirm. Please approve or reject it on the training center "Today" page.`,
     tl: ({ who, className, amount }) => `💰 Iniulat ng estudyante na nakabayad na\nIniulat ng manggagawang "${who}" na nakabayad na siya ng matrikula para sa klaseng "${className}"${amount ? ` (${amount})` : ''} at naghihintay ng kumpirmasyon ng sentro. Pakiaaprubahan o tanggihan ito sa "Today" page ng training center.`,
-  },
-  enrollmentRequest: {
-    zh: ({ who, className, waitlist }) => `🙋 學員報名意願\n工作者「${who}」表示${waitlist ? '想候補' : '想報名'}「${className}」班。請到訓練中心「今天」頁核准入班或婉拒。`,
-    en: ({ who, className, waitlist }) => `🙋 Student enrollment interest\nWorker "${who}" would like to ${waitlist ? 'join the waitlist for' : 'enroll in'} the "${className}" class. Please approve or decline on the training center "Today" page.`,
-    tl: ({ who, className, waitlist }) => `🙋 Interes ng estudyante na mag-enroll\nGusto ng manggagawang "${who}" na ${waitlist ? 'sumali sa waitlist ng' : 'mag-enroll sa'} klaseng "${className}". Pakiaaprubahan o tanggihan sa "Today" page ng training center.`,
-  },
-  requestApproved: {
-    zh: ({ className }) => `🎓 報名已確認\n訓練中心已核准你加入「${className}」班。請留意繳費與開課通知，繳費確認後即可開始上課。`,
-    en: ({ className }) => `🎓 Enrollment confirmed\nThe training center has approved you for the "${className}" class. Please watch for tuition and class-start notices; you can start studying once your payment is confirmed.`,
-    tl: ({ className }) => `🎓 Nakumpirma ang enrollment\nInaprubahan ka ng training center para sa klaseng "${className}". Abangan ang mga abiso tungkol sa bayad at simula ng klase; makakapagsimulang mag-aral kapag nakumpirma ang bayad.`,
-  },
-  requestRejected: {
-    zh: ({ className }) => `ℹ️ 報名意願結果\n很抱歉，「${className}」班目前無法安排你加入。如有問題請聯絡訓練中心或你的仲介。`,
-    en: ({ className }) => `ℹ️ Enrollment interest result\nSorry, the "${className}" class cannot take you at this time. If you have questions, please contact the training center or your agency.`,
-    tl: ({ className }) => `ℹ️ Resulta ng interes na mag-enroll\nPaumanhin, hindi ka muna matatanggap ng klaseng "${className}" sa ngayon. Kung may tanong, makipag-ugnayan sa training center o sa iyong ahensya.`,
   },
 };
 
@@ -987,26 +972,6 @@ export async function notifyTcPaymentReported({ centerId, workerName = '', class
     who: short(workerName, 80), className: short(className, 80), amount: short(amount, 40),
   }), deps, new Set(), { tag: 'hr-tc-payment-reported' });
 }
-
-/** 學員報名／候補意願：通知所屬訓練中心核准。 */
-export async function notifyTcEnrollmentRequest({ centerId, workerName = '', className = '', waitlist = false }, deps = {}) {
-  const run = deps.run || query;
-  if (!centerId) return 0;
-  const recipients = await centerMembersOf(run, [centerId]);
-  return sendEach(recipients, language => TC_FOLLOWUP_COPY.enrollmentRequest[language]({
-    who: short(workerName, 80), className: short(className, 80), waitlist,
-  }), deps, new Set(), { tag: 'hr-tc-enrollment-request' });
-}
-
-/** 意願核准／婉拒結果：通知學員本人。 */
-export async function notifyTcEnrollmentRequestDecided({ workerId, className = '', approved = false }, deps = {}) {
-  const run = deps.run || query;
-  const recipients = await workerMembersOf(run, [workerId]);
-  const copy = approved ? TC_FOLLOWUP_COPY.requestApproved : TC_FOLLOWUP_COPY.requestRejected;
-  return sendEach(recipients, language => copy[language]({ className: short(className, 80) }),
-    deps, new Set(), { tag: 'hr-tc-enrollment-request-decided', url: '/hr/training' });
-}
-
 
 // ---------------------------------------------------------------------------
 // 狀態變化 → 收件人對照表（第四輪第 7 項）：全鏈事件集中在這裡宣告誰該知道，

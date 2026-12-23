@@ -6,7 +6,7 @@ import { trainingCenterIdOf } from '@/lib/hr-training-center-scope';
 import { ensureTrainingCenterSchema } from '@/lib/hr-training-center';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { recordTrainingCenterAction } from '@/lib/hr-tc-audit';
-import { notifyWorkerEnrolled, notifyTuitionPaid, notifyClassDatesChanged, notifyEnrollmentCancelled, notifyBatchIssued, notifyTcBatchIssuedToStudents, notifyCompletionCertificateIssued, notifyTcEnrollmentRequestDecided, notifyTcAgencyAlert } from '@/lib/hr-member-notices';
+import { notifyWorkerEnrolled, notifyTuitionPaid, notifyClassDatesChanged, notifyEnrollmentCancelled, notifyBatchIssued, notifyTcBatchIssuedToStudents, notifyCompletionCertificateIssued, notifyTcAgencyAlert } from '@/lib/hr-member-notices';
 import { eligibleWorkersSql, missingDocumentsSql, centerScopeSql, enrollmentWorkerIdsOf } from '@/lib/hr-tc-eligibility';
 import { teacherAssignmentCheck } from '@/lib/hr-tc-teacher-cert';
 import { taipeiToday, deriveTrainingStatus, TRAINING_STATUS_RANK, learningEvidence } from '@/lib/hr-training-auto-status';
@@ -131,7 +131,7 @@ export async function GET(request) {
     const requested = ctx.self ? ctx.centerId : new URL(request.url).searchParams.get('centerId');
     const center = centers.find(item => String(item.id) === String(requested)) || centers.find(item => item.active) || centers[0] || null;
     if (!center) return NextResponse.json({ centers, center: null });
-    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, enrollmentRequests, attendanceToday, completionCertificates, attendancePending] = await Promise.all([
+    const [certifications, teachers, holdings, courses, units, classes, batches, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, attendanceToday, completionCertificates, attendancePending] = await Promise.all([
       safeQuery('certifications', query('SELECT * FROM hr_tc_certifications WHERE center_id=$1 ORDER BY active DESC, name', [center.id])),
       safeQuery('teachers', query('SELECT * FROM hr_tc_teachers WHERE center_id=$1 ORDER BY active DESC, name', [center.id])),
       safeQuery('holdings', query(`SELECT tc.*, c.name AS certification_name FROM hr_tc_teacher_certifications tc
@@ -248,11 +248,6 @@ export async function GET(request) {
              FROM hr_tc_attendance a JOIN hr_tc_classes cl ON cl.id=a.class_id
              WHERE cl.center_id=$1 GROUP BY a.class_id, a.worker_id`, [center.id])),
       // 已發的結業證書（第 16 項）：含發證快照，中心可直接下載 PDF。
-      // 學員報名／候補意願（第二輪第 9 項）：待處理的給中心核准；意願不是報名，核准才入班。
-      safeQuery('enrollmentRequests', query(`SELECT r.id, r.worker_id, w.name AS worker_name, r.class_id, cl.name AS class_name, r.kind, r.status, r.note, r.created_at,
-               (SELECT m.id FROM hr_members m WHERE m.worker_id=r.worker_id AND m.active=TRUE ORDER BY m.id LIMIT 1) AS worker_member_id
-             FROM hr_tc_enrollment_requests r JOIN hr_tc_classes cl ON cl.id=r.class_id JOIN hr_workers w ON w.id=r.worker_id
-             WHERE r.center_id=$1 AND r.status='pending' ORDER BY r.created_at, r.id`, [center.id])),
       // 今日點名狀況（第二輪第 8、15 項）：今天有上課的班別是否已點名（有任一筆已確認紀錄＝已點；
       // 只有自簽待確認時仍算未完成，待確認另列 attendancePending 待辦）。
       safeQuery('attendanceToday', query(`SELECT a.class_id, COUNT(*)::int AS records FROM hr_tc_attendance a
@@ -276,7 +271,7 @@ export async function GET(request) {
     // 只示警不擋流程；缺入境錨點等關鍵日期時 status='unknown' 明說無法判定。
     const deadlineChains = await readDeadlineChains(query, { centerId: center.id, today: taipeiToday() });
     return NextResponse.json({
-      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, enrollmentRequests, attendanceToday, attendancePending, deadlineChains,
+      centers, center, certifications, teachers, units, enrollments, students, progress, quizzes, flashcards, activity, batchStudents, completionOverrides, certificationRecords, attendance, completionCertificates, attendanceToday, attendancePending, deadlineChains,
       courses: courses.map(course => ({ ...course, hours: course.unit_hours ?? null })),
       holdings: withDates(holdings, ['issued_date', 'expires_date']),
       classes: withDates(classes, ['training_start_date', 'training_end_date', 'exam_date', 'certificate_issue_date']),
@@ -956,7 +951,7 @@ async function issueCompletionCertificatesForClass(ctx, body) {
 }
 
 
-// ---- 第二輪第 9、10 項：繳費回報核准、報名意願核准、批次記收費、批次結果整表、結訓批次發證 ----
+// ---- 第二輪第 9、10 項：繳費回報核准、批次記收費、批次結果整表、結訓批次發證 ----
 
 // 學員「我已繳費」回報的中心決策：一鍵核准（以回報金額記收費，可改金額／方式）或退回（清回報）。
 // 核准金額未滿課程費用＝部分繳費（只開預覽），補齊核准後才開通並通知。
@@ -1002,55 +997,6 @@ async function decidePaymentReport(ctx, body) {
       .catch(error => console.error('hr_tc_paid_notice_failed', error?.message || 'Error'));
   }
   return NextResponse.json({ ok: true, decision: 'approved', paymentStatus: fields.payment_status, partial: Boolean(partial) });
-}
-
-// 學員報名／候補意願的中心決策：核准才真的入班（名額與跨中心規則同批次報名），婉拒只改狀態。
-async function decideEnrollmentRequest(ctx, body) {
-  const req = await one(`SELECT r.id, r.worker_id, r.center_id, r.class_id, r.kind, r.status,
-      cl.name AS class_name, cl.capacity, w.name AS worker_name
-    FROM hr_tc_enrollment_requests r JOIN hr_tc_classes cl ON cl.id=r.class_id JOIN hr_workers w ON w.id=r.worker_id
-    WHERE r.id=$1`, [validId(body.requestId) ? body.requestId : 0]);
-  if (!req) throw new Refuse('找不到這筆報名意願。', 404);
-  scope(ctx, req.center_id);
-  if (req.status !== 'pending') throw new Refuse('這筆報名意願已經處理過了。', 409);
-  const actor = clean(ctx.session?.user?.name || ctx.session?.user?.email || '', 200);
-  if (body.decision === 'reject') {
-    await pool.query("UPDATE hr_tc_enrollment_requests SET status='rejected', decided_by=$2, decided_at=NOW(), updated_at=NOW() WHERE id=$1", [req.id, actor]);
-    await record(ctx, { centerId: req.center_id, action: 'status', resource: 'enrollment-request', id: req.id, name: req.worker_name,
-      detail: req.class_name, phrase: `婉拒${req.worker_name}${req.kind === 'waitlist' ? '候補' : '報名'}${req.class_name}班的意願` });
-    await notifyTcEnrollmentRequestDecided({ workerId: req.worker_id, className: req.class_name, approved: false })
-      .catch(error => console.error('hr_tc_request_notice_failed', error?.message || 'Error'));
-    return NextResponse.json({ ok: true, decision: 'rejected' });
-  }
-  if (body.decision !== 'approve') throw new Refuse('請選擇核准或婉拒。');
-  const client = await pool.connect();
-  let enrollmentId = null;
-  try {
-    await client.query('BEGIN');
-    const cls = (await client.query('SELECT id, capacity FROM hr_tc_classes WHERE id=$1 FOR UPDATE', [req.class_id])).rows[0];
-    const existing = (await client.query('SELECT id FROM hr_tc_enrollments WHERE class_id=$1 AND worker_id=$2', [req.class_id, req.worker_id])).rows[0];
-    if (!existing) {
-      if (ctx.self) {
-        const other = (await client.query(`SELECT NOT (${centerScopeSql('$1', '$2')}) AS in_other_center`, [req.center_id, req.worker_id])).rows[0];
-        if (other?.in_other_center) throw new Refuse(`${req.worker_name}正在其他訓練中心的班別受訓，不可報名到這個中心。`, 403);
-      }
-      if (cls.capacity) {
-        const used = (await client.query('SELECT COUNT(*)::int AS n FROM hr_tc_enrollments WHERE class_id=$1', [req.class_id])).rows[0];
-        if (used.n >= cls.capacity) throw new Refuse(`這個班別已額滿（${used.n} / ${cls.capacity}），意願保留待處理。`, 409);
-      }
-      enrollmentId = (await client.query('INSERT INTO hr_tc_enrollments(class_id, worker_id) VALUES($1,$2) RETURNING id', [req.class_id, req.worker_id])).rows[0].id;
-    } else enrollmentId = existing.id;
-    await client.query("UPDATE hr_tc_enrollment_requests SET status='approved', decided_by=$2, decided_at=NOW(), updated_at=NOW() WHERE id=$1", [req.id, actor]);
-    await client.query('COMMIT');
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw error;
-  } finally { client.release(); }
-  await record(ctx, { centerId: req.center_id, action: 'enroll', resource: 'enrollment-request', id: req.id, name: req.worker_name,
-    detail: req.class_name, phrase: `核准${req.worker_name}的${req.kind === 'waitlist' ? '候補' : '報名'}意願，加入${req.class_name}班` });
-  await notifyTcEnrollmentRequestDecided({ workerId: req.worker_id, className: req.class_name, approved: true })
-    .catch(error => console.error('hr_tc_request_notice_failed', error?.message || 'Error'));
-  return NextResponse.json({ ok: true, decision: 'approved', enrollmentId });
 }
 
 // 批次記收費（第 10 項）：勾選多位學員一次記收費；任一筆跨中心或格式錯誤整批拒絕，不部分儲存。
@@ -1254,7 +1200,6 @@ export async function POST(request) {
     if (resource === 'completion-certificate') return await issueCompletionCertificate(ctx, body);
     if (resource === 'completion-certificates-batch' || resource === 'completion-certificates-bulk') return await issueCompletionCertificatesForClass(ctx, body);
     if (resource === 'payment-report-decision') return await decidePaymentReport(ctx, body);
-    if (resource === 'enrollment-request-decision') return await decideEnrollmentRequest(ctx, body);
     if (resource === 'enrollment-payment-bulk') return await bulkRecordPayment(ctx, body);
     if (resource === 'batch-results') return await saveBatchResults(ctx, body);
     if (!TABLES[resource]) throw new Refuse('不支援的項目。');

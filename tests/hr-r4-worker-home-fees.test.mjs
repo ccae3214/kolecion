@@ -62,6 +62,12 @@ test('下一步卡依卡點排序：退回＞面試＞未繳費＞同意書＞�
   assert.deepEqual(workerNextSteps({}), []);
 });
 
+test('learningLagging 最近活動查 completed_at：hr_tc_unit_progress 沒有 updated_at 欄位', () => {
+  const route = read('src/app/api/hr/route.js');
+  assert.match(route, /SELECT MAX\(completed_at\) AS at FROM hr_tc_unit_progress/);
+  assert.doesNotMatch(route, /SELECT MAX\(updated_at\) AS at FROM hr_tc_unit_progress/);
+});
+
 test('在台期限卡只列工人本人的（居留證／健檢／護照），不含仲介辦理事項', () => {
   const rows = workerPostArrivalDeadlines([
     { kind: 'entry_notification', dueOn: '2027-01-04', daysLeft: 1 },

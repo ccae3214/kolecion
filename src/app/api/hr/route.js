@@ -570,7 +570,7 @@ export async function GET(request) {
         if (activePaid) {
           try {
             const activityRows = await query(`SELECT MAX(at) AS last_at FROM (
-                SELECT MAX(updated_at) AS at FROM hr_tc_unit_progress WHERE worker_id=$1
+                SELECT MAX(completed_at) AS at FROM hr_tc_unit_progress WHERE worker_id=$1
                 UNION ALL SELECT MAX(created_at) FROM hr_tc_quiz_results WHERE worker_id=$1
                 UNION ALL SELECT MAX(updated_at) FROM hr_flashcard_progress WHERE worker_id=$1
               ) x`, [principal.worker_id]);

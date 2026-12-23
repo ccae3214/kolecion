@@ -7,6 +7,7 @@
 import pool from '@/lib/db';
 import { recordJobRun } from './hr-job-runs-store.js';
 import { notifyEvent } from './hr-member-notices.js';
+import { logError } from './hr-error.js';
 import {
   BACKUP_HEARTBEAT_KEYS, evaluateBackupHeartbeat, backupHeartbeatDetail,
 } from './hr-backup-heartbeat.js';
@@ -19,7 +20,13 @@ async function metaValues(db, keys) {
   try {
     const { rows } = await db.query('SELECT key,value FROM hr_system_meta WHERE key = ANY($1::text[])', [keys]);
     return Object.fromEntries((rows || []).map(row => [row.key, row.value]));
-  } catch { return {}; }
+  } catch (error) {
+    // meta 表還沒建（42P01）視為無紀錄；其他查詢失敗必須現形，
+    // 不能吞成「從未備份」又因未設 EXPECTED 旗標而不告警。
+    if (error?.code === '42P01') return {};
+    logError('hr_backup_heartbeat_meta_query_failed', error);
+    throw error;
+  }
 }
 
 async function setMeta(db, key, value, detail = '') {

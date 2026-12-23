@@ -7,6 +7,7 @@ import { migrateOnce } from './migrate-once.js';
 import { sendTcReminders } from '@/lib/hr-tc-reminders-store';
 import { recordJobRun } from '@/lib/hr-job-runs-store';
 import { effectiveStepsCteSql } from './hr-step-source.js';
+import { logError } from './hr-error.js';
 
 const STEP_KEYS = ['medical', 'pdos', 'owwa'];
 
@@ -22,7 +23,7 @@ export async function loadTodaySchedule(run = query, today = taipeiToday()) {
         to_char(c.training_start_date,'YYYY-MM-DD') AS start_on, to_char(c.exam_date,'YYYY-MM-DD') AS exam_on
       FROM hr_tc_enrollments e JOIN hr_tc_classes c ON c.id=e.class_id JOIN hr_workers w ON w.id=e.worker_id
       WHERE w.status='active' AND (c.training_start_date=$1::date OR c.exam_date=$1::date)`, [today]);
-  } catch { /* 還沒有訓練中心的資料表 */ }
+  } catch (error) { if (error?.code !== '42P01') { logError('hr_schedule_classes_query_failed', error); throw error; } }
   return buildScheduleItems({ steps, classes }, today);
 }
 
@@ -89,7 +90,7 @@ export async function sendTodayScheduleReminders(deps = {}) {
       if (!delivered) await run(`DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind='flashcard-review' AND ref='' AND on_date=$2::date`, [row.worker_id, today]);
       sent += delivered;
     }
-  } catch { /* 字卡表還沒建立時跳過 */ }
+  } catch (error) { if (error?.code !== '42P01') { logError('hr_flashcard_review_query_failed', error); throw error; } }
   return { sent };
 }
 

@@ -52,6 +52,7 @@ const COPY = {
     auditNames: { admin: '系統管理員操作紀錄', agency: '仲介機構操作紀錄', training_center: '訓練中心操作紀錄', worker: '工作者操作紀錄', employer: '雇主操作紀錄' },
     auditLast: '最後失敗',
     unknown: '無法檢查', none: '—',
+    sectionErrors: '以下區塊查詢失敗（不是無資料，請查 log）：',
   },
   en: {
     title: 'System status',
@@ -96,6 +97,7 @@ const COPY = {
     auditNames: { admin: 'System admin audit log', agency: 'Agency audit log', training_center: 'Training center audit log', worker: 'Worker activity log', employer: 'Employer activity log' },
     auditLast: 'last failure',
     unknown: 'Could not check', none: '—',
+    sectionErrors: 'These sections failed to load (not empty data; check the logs):',
   },
   tl: {
     title: 'Status ng system',
@@ -140,6 +142,7 @@ const COPY = {
     auditNames: { admin: 'Audit log ng system admin', agency: 'Audit log ng agency', training_center: 'Audit log ng training center', worker: 'Activity log ng worker', employer: 'Activity log ng employer' },
     auditLast: 'huling bigo',
     unknown: 'Hindi masuri', none: '—',
+    sectionErrors: 'Nabigo ang mga seksyong ito (hindi walang data; tingnan ang logs):',
   },
 };
 
@@ -192,6 +195,7 @@ export default function HrSystemStatus() {
       {state === 'loading' && <p className={styles.empty}>{t.loading}</p>}
       {state === 'error' && <p className={styles.empty}>{t.fail}</p>}
       {data && <>
+        {data.errors?.length > 0 && <p className={styles.empty}>{t.sectionErrors}{data.errors.join(', ')}</p>}
         <div className={styles.section}>
           <h3>{t.jobs}</h3>
           <div className={styles.tableWrap}><table className={styles.table}>

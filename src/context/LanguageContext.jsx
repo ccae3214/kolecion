@@ -1,17 +1,10 @@
 "use client";
 import React, { useState, createContext, useContext, useEffect, useCallback, useMemo } from 'react';
-import { translations as baseTranslations } from '../data/translations.js';
-import { htmlLangFor, isSupportedLanguage, mapLeaves, tlText } from '../lib/language.js';
-
-// 菲律賓語（tl）：以英文版為基礎，逐句查 TL_DICTIONARY；查不到的句子維持英文。
-const translations = { ...baseTranslations, tl: mapLeaves(baseTranslations.en, tlText) };
-
-const defaultTranslation = translations?.['zh'] || {};
+import { htmlLangFor, isSupportedLanguage } from '../lib/language.js';
 
 const LanguageContext = createContext({
   lang: 'zh',
-  setLang: () => {},
-  t: defaultTranslation
+  setLang: () => {}
 });
 
 export const LanguageProvider = ({ children }) => {
@@ -57,8 +50,7 @@ export const LanguageProvider = ({ children }) => {
     return () => window.removeEventListener('kolecion:set-language', onSetLanguage);
   }, [handleSetLang]);
 
-  const t = translations[lang] || translations['zh'];
-  const value = useMemo(() => ({ lang, setLang: handleSetLang, t }), [lang, handleSetLang, t]);
+  const value = useMemo(() => ({ lang, setLang: handleSetLang }), [lang, handleSetLang]);
 
   if (!mounted) {
     return <>{children}</>;
@@ -73,5 +65,5 @@ export const LanguageProvider = ({ children }) => {
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
-  return context || { lang: 'zh', setLang: () => {}, t: translations['zh'] };
+  return context || { lang: 'zh', setLang: () => {} };
 };

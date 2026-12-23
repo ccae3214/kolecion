@@ -107,7 +107,7 @@ PR #106 把確認不再使用的表移到 `hr_archive` schema。**資料沒有�
 
 ## 現行資料來源與歷史快照
 
-- 正式 PostgreSQL 的結構以 `src/lib/hr-migrations.js` 登記的遷移及其引用為準。`kolecion_db_schema.sql` 是歷史快照，`init.sql` 是保留的空 bootstrap，不是目前結構或正式還原來源。
+- 正式 PostgreSQL 的結構以 `src/lib/hr-migrations.js` 登記的遷移及其引用為準。`docs/archive/kolecion_db_schema.sql` 是歷史快照，`init.sql` 是保留的空 bootstrap，不是目前結構或正式還原來源。
 - 進度以 `hr_worker_health_training`、`hr_worker_progress_steps` 為準；trigger 投影到未結案的 `hr_cases`、`hr_application_steps`，已結案保留原值。訓練名單讀取只計算顯示狀態；已啟動且完成遷移時，背景工作於啟動後約 1 分鐘第一次同步，之後每 15 分鐘用台北日期推進。保留文件資格及只往前推進。需要暫停時使用 `HR_TRAINING_STATUS_JOB=off`，不影響畫面顯示計算。
 - 中心主資料已有 `hr_training_centers`；仍有讀取及聊天室關聯使用 `hr_members` 的舊 ID，不能把歷史快照當成目前全部讀取已統一。此次未更改中心外鍵或歷史保留規則。
 

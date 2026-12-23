@@ -22,10 +22,19 @@ import { notifyClassStartingSoon, notifyTeacherCertExpiry, notifyTrainingComplet
 import { notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { laggingAutoPhase, tuitionAutoPhase, autoNudgeTooSoon, daysBetweenDates } from '@/lib/hr-tc-followup';
 import { readDeadlineChains } from '@/lib/hr-tc-deadline-chain-store';
+import { logError } from './hr-error.js';
 import { deadlineChainShouldAlert, deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-chain';
 
 export const CLASS_SOON_DAYS = [3, 1];
 export const COMPLETED_WINDOW_DAYS = 14;
+
+// 查詢失敗只允許「資料表還沒建立」（42P01）降級跳過；其他錯誤（欄位寫錯、結構漂移）
+// 必須現形上拋，讓 recordJobRun 記 failed，不要吞成「寄了 0 封」假裝成功。
+function rethrowUnlessMissingTable(error, event) {
+  if (error?.code === '42P01') return 0;
+  logError(event, error);
+  throw error;
+}
 
 export function ensureTcReminderLogTable() { return migrateOnce('tc-reminder-log', migrateLogTable); }
 async function migrateLogTable() {
@@ -70,7 +79,7 @@ async function teacherCertReminders(run, today, deps) {
       JOIN hr_tc_certifications c ON c.id=tc.certification_id
       WHERE tc.expires_date IS NOT NULL AND t.active AND c.active
         AND tc.expires_date <= $1::date + 60 AND tc.expires_date >= $1::date - 30`, [today]);
-  } catch { return 0; } // 訓練中心資料表還沒建立
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_teacher_cert_query_failed'); }
   let sent = 0;
   for (const row of holdings || []) {
     const expiresOn = String(row.expires_on).slice(0, 10);
@@ -94,7 +103,7 @@ async function classSoonReminders(run, today, deps) {
     classes = await run(`SELECT id, to_char(training_start_date,'YYYY-MM-DD') AS start_on
       FROM hr_tc_classes WHERE training_start_date = ANY($1::date[])`,
     [CLASS_SOON_DAYS.map(days => addDays(today, days))]);
-  } catch { return 0; }
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_class_soon_query_failed'); }
   let sent = 0;
   for (const row of classes || []) {
     const days = daysBetween(today, row.start_on);
@@ -127,7 +136,7 @@ async function completedReminders(run, today, deps) {
       JOIN hr_workers w ON w.id=en.worker_id
       GROUP BY w.id, w.name
       HAVING MAX(cl.training_end_date) < $1::date AND MAX(cl.training_end_date) >= $1::date - ${COMPLETED_WINDOW_DAYS}`, [today]);
-  } catch { return 0; }
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_completed_query_failed'); }
   let sent = 0;
   for (const row of rows || []) {
     const classes = Array.isArray(row.classes) ? row.classes : [];
@@ -185,7 +194,7 @@ async function laggingAutoReminders(run, today, deps) {
       WHERE e.payment_status='paid' AND cl.training_start_date <= $1::date
         AND cl.training_end_date >= $1::date
       ORDER BY e.id LIMIT ${AUTO_NUDGE_RUN_LIMIT}`, [today]);
-  } catch { return 0; }
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_lagging_query_failed'); }
   const notifyNudge = deps.notifyNudge || (args => notifyTcNudge(args, deps));
   const notifyEscalation = deps.notifyEscalation || (args => notifyTcLaggingEscalation(args, deps));
   let sent = 0;
@@ -242,7 +251,7 @@ async function tuitionAutoReminders(run, today, deps) {
       WHERE e.payment_status IN ('unpaid','partial') AND e.payment_reported_at IS NULL
         AND cl.training_start_date <= $1::date + 7 AND cl.training_start_date >= $1::date - 30
       ORDER BY e.id LIMIT ${AUTO_NUDGE_RUN_LIMIT}`, [today]);
-  } catch { return 0; }
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_tuition_query_failed'); }
   const notifyNudge = deps.notifyNudge || (args => notifyTcNudge(args, deps));
   let sent = 0;
   for (const row of rows || []) {
@@ -298,7 +307,7 @@ async function highRiskReminders(run, today, deps) {
       WHERE cl.training_start_date <= $1::date AND cl.training_end_date >= $1::date
         AND COALESCE(cl.exam_date, cl.training_end_date) <= $1::date + 30
         AND COALESCE(cl.exam_date, cl.training_end_date) >= $1::date`, [today]);
-  } catch { return 0; } // 訓練中心資料表還沒建立
+  } catch (error) { return rethrowUnlessMissingTable(error, 'hr_tc_reminder_high_risk_query_failed'); }
   let sent = 0;
   for (const row of rows || []) {
     if (row.overridden) continue; // 已確認放行，不再催仲介

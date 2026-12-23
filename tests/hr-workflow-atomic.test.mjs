@@ -27,13 +27,18 @@ function fixture(fault = '', flags = {}) {
     if (sql === 'ROLLBACK') { transaction = undefined; return { rows: [] }; }
     if (sql === 'COMMIT') { state = transaction; transaction = undefined; return { rows: [] }; }
     const data = inside && transaction ? transaction : state;
-    if (sql.includes('current_status')) return { rows: [{ current_status: data.caseStatus, worker_id: 7, agency_can_manage: true, gate_closed: false, documents_open: false, arrived: true, ...flags }] };
+    if (sql.includes('current_status')) return { rows: [{ current_status: data.caseStatus, case_status: 'open', worker_id: 7, agency_can_manage: true, gate_closed: false, documents_open: false, arrived: true, ...flags }] };
     if (sql.includes(' AS gate_closed')) return { rows: [{ gate_closed: false, documents_open: false }] };
     if (sql.includes('TEST_ARRIVED')) return { rows: [{ arrived: true }] };
     if (/^UPDATE hr_cases SET training_status/.test(sql)) { data.caseStatus = params[1]; return { rows: [] }; }
     if (sql.includes('INSERT INTO hr_worker_health_training') || sql.includes('UPDATE hr_worker_health_training SET')) {
       if (fault === 'worker-write' && sql.includes('training_status')) throw new Error('injected worker failure');
-      if (params[1]) data.workerStatus = params[1];
+      if (params[1]) {
+        data.workerStatus = params[1];
+        // 模擬 DB trigger hr_sync_worker_health_to_cases：工作者層寫入投影到進行中案件
+        // （盲點 15 後案件層唯讀投影，handler 不再手寫雙寫）。
+        data.caseStatus = params[1];
+      }
       return { rows: [] };
     }
     if (sql.includes('INSERT INTO hr_worker_progress_steps')) { data.step = 'worker'; return { rows: [] }; }
@@ -124,7 +129,10 @@ test('case workflow training is not blocked by other unapproved documents once p
 test('both workflow entry points lock the worker before mutating status', () => {
   for (const branch of [mainBranch, workerBranch]) {
     const lock = branch.indexOf('FOR UPDATE');
-    const write = branch.indexOf('UPDATE hr_cases SET');
+    // 案件層唯讀投影（盲點 15）：第一個狀態寫入是工作者層，案件層靠 trigger。
+    const write = Math.min(
+      ...['INSERT INTO hr_worker_health_training', 'UPDATE hr_worker_health_training SET']
+        .map(needle => branch.indexOf(needle)).filter(index => index >= 0));
     assert.ok(lock >= 0 && lock < write);
   }
 });

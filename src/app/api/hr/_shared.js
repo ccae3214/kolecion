@@ -67,8 +67,9 @@ const validDate = value => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text;
 };
 
-async function recordActivity(caseId, actor, action, detail) {
-  await pool.query('INSERT INTO hr_case_activity(case_id, actor_email, action, detail) VALUES($1,$2,$3,$4)', [caseId, actor, action, detail]);
+// runner 預設 pool；多寫入交易內傳 client，activity 與主寫入一起 commit／rollback（盲點 15）。
+async function recordActivity(caseId, actor, action, detail, runner = pool) {
+  await runner.query('INSERT INTO hr_case_activity(case_id, actor_email, action, detail) VALUES($1,$2,$3,$4)', [caseId, actor, action, detail]);
 }
 
 // 文件屬於工作者，沒有案件時就沒有案件動態可記；有案件的話，每個案件的動態裡都會看到這筆紀錄。
@@ -78,13 +79,16 @@ async function recordWorkerActivity(runner, workerId, actor, action, detail) {
 
 const run = (sql, params) => query(sql, params);
 
-async function refreshCaseStage(caseId) {
-  await refreshStage(run, caseId);
+// runner 可以是 pool／transaction client（.query 回 {rows}）或 run 函式（回 rows）。
+const asRun = runner => (typeof runner === 'function' ? runner : async (sql, params) => (await runner.query(sql, params)).rows);
+
+async function refreshCaseStage(caseId, runner = pool) {
+  await refreshStage(asRun(runner), caseId);
 }
 
 // 工作者的文件有變動時，重算他所有案件的階段。
-async function refreshWorkerCases(workerId) {
-  await refreshStagesForWorker(run, workerId);
+async function refreshWorkerCases(workerId, runner = pool) {
+  await refreshStagesForWorker(asRun(runner), workerId);
 }
 
 export { EMPLOYER_TYPES, TASK_CATEGORIES, APPLICATION_STEPS, clean, WORKER_JOB_PREFERENCES, WORKER_RESUME_FIELDS, cleanWorkerResumeProfile, persistWorkerPhoto, workerGenderCode, workerReferenceCode, workerProfileWithReference, validId, employerProfileFromBody, validDate, recordActivity, recordWorkerActivity, run, refreshCaseStage, refreshWorkerCases };

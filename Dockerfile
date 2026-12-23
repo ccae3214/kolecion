@@ -79,6 +79,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-chat-link.js ./src/lib
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-inbox-store.js ./src/lib/hr-inbox-store.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/migrate-once.js ./src/lib/migrate-once.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-ticket.js ./src/lib/hr-call-ticket.js
+# server.js 啟動設定檢查（盲點 16）與 hr-notifications 共用；少了它 app 啟動就 MODULE_NOT_FOUND。
+COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-config.js ./src/lib/hr-config.js
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/hr-call-signaling.js ./src/lib/hr-call-signaling.js
 # hr-tc-quiz-review 用 createRequire 載 JSON，webpack 將它留待 runtime 外部載入，
 # standalone 追蹤不會包進映像（2026-12-23 正式站 MODULE_NOT_FOUND，學員讀不到學習內容），

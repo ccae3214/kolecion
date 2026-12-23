@@ -100,7 +100,9 @@ test('盲點 3/8:deploy 健康檢查打 /api/health 而非登入頁', (t) => {
   if (!workflowLanded('.github/workflows/deploy.yml', 'http://localhost/api/health')) return t.skip(WORKFLOW_PENDING);
   const deploy = read('.github/workflows/deploy.yml');
   assert.match(deploy, /http:\/\/localhost\/api\/health/);
-  assert.ok(!deploy.includes('Invoke-WebRequest -Uri http://localhost/ '), '不應只打登入頁');
+  // 盲點 9 rollback:切回上一版時舊版可能早於 /api/health,故首頁檢查可作為
+  // 附加/切回驗證存在,但新版 readiness 必須要求 /api/health,不能只打登入頁。
+  assert.match(deploy, /RequireHealthEndpoint \$true/, '新版健康檢查必須要求 /api/health');
 });
 
 // --- 盲點 14:部署檢查 untracked 掃描 + .dockerignore 排除 .env/backups ---

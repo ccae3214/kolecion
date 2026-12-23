@@ -2,6 +2,7 @@ import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import { AGENCY_AUDIT_PAGE_SIZE, shouldRecordAgencyAudit } from './hr-agency-audit-core.js';
 import { ADMIN_AGENCY_TYPES } from './hr-admin-agency-delegation.js';
+import { recordAuditFailure } from './hr-audit-failures.js';
 
 // 仲介機構的操作紀錄（資料庫的部分）。誰能看、怎麼描述操作在 hr-agency-audit-core.js。
 // 紀錄失敗只會寫 log，不會影響原本的操作；紀錄只新增、不提供修改或刪除的介面。
@@ -48,7 +49,7 @@ export async function recordAgencyAction({ principal, session, action, type, id,
         String(action).slice(0, 40), String(type || '').slice(0, 60), idOf(id), String(name || '').slice(0, 200), String(zh).slice(0, 500), String(en || '').slice(0, 500),
         before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null],
     );
-  } catch (error) { console.error('hr_agency_audit_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('agency', error); }
 }
 
 // 系統管理者「代某間仲介」操作時，也寫一筆到該機構的操作紀錄，讓機構管理者查得到是誰代為處理。
@@ -69,7 +70,7 @@ export async function recordSystemAdminAgencyAction({ principal, session, agency
         String(action).slice(0, 40), String(type || '').slice(0, 60), idOf(id), String(name || '').slice(0, 200),
         zhSummary.slice(0, 500), enSummary.slice(0, 500), before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null],
     );
-  } catch (error) { console.error('hr_agency_audit_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('agency', error); }
 }
 
 // 讀取某個仲介機構的操作紀錄（agencyId 一律由呼叫端用登入者的機構或系統管理者明確指定決定，不接受一般會員傳入）。

@@ -1,6 +1,7 @@
 import pool, { query } from '@/lib/db';
 import { migrateOnce } from './migrate-once.js';
 import { TC_AUDIT_ACTIONS, tcAuditSummary } from './hr-tc-audit-shared.js';
+import { recordAuditFailure } from './hr-audit-failures.js';
 
 // 訓練中心操作紀錄：記錄「誰在哪個訓練中心做了什麼操作」。系統管理者與訓練中心會員自己的操作都會記。
 // 系統管理者與該訓練中心自己可以查看（canViewTrainingCenterAudit）；這裡只提供新增與查詢，不提供修改或刪除。
@@ -46,7 +47,7 @@ export async function recordTrainingCenterAction({ ctx, centerId, action, type, 
       [center, String(centerRow?.display_name || '').slice(0, 160), idOf(ctx.principal?.id), actorName, String(ctx.session?.user?.email || '').slice(0, 254), actorKind,
         action, String(type || '').slice(0, 60), idOf(id), String(name || '').slice(0, 200), String(detail || '').slice(0, 200), tcAuditSummary(actorName, actorKind, phrase)]
     );
-  } catch (error) { console.error('hr_tc_audit_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('training_center', error); }
 }
 
 // 讀取某個訓練中心的操作紀錄（新的在前）。before 是上一頁最後一筆的 id，用來載入更早的紀錄。

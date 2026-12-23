@@ -96,6 +96,38 @@ jobs:
           test "$learning_code" = "401"
           ! grep -q MODULE_NOT_FOUND /tmp/kolecion-smoke.log
 
+  # 真 PostgreSQL 整合測試（系統盲點 11）：舊 schema fixture 升級 + 跑兩次冪等。
+  # 密碼只是 CI 拋棄式容器的一次性值，不是正式機密。
+  migration-integration:
+    name: migration integration (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kolecion_ci
+          POSTGRES_PASSWORD: kolecion_ci
+          POSTGRES_DB: kolecion_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kolecion_ci -d kolecion_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      HR_MIGRATION_INTEGRATION: '1'
+      DATABASE_URL: postgresql://kolecion_ci:kolecion_ci@localhost:5432/kolecion_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:migrations:integration
+
   # Rust 解析器編譯很久（測試 7–9 分鐘、映像 12–14 分鐘），只有改到相關檔案時才跑；
   # 其他 PR 會顯示 skipped。正式部署（deploy.yml）一樣會建映像，不受影響。
   # docker 映像工作另外擴大觸發（盲點 4）：改 src/lib、next.config.js、server.js、scripts

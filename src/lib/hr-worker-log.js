@@ -5,6 +5,7 @@ import { migrateOnce } from './migrate-once.js';
 import {
   WORKER_LOG_PAGE_SIZE, describeLogin, describeWorkerOperation, isWorkerRelatedType, shapeWorkerLogRow,
 } from './hr-worker-log-core.js';
+import { recordAuditFailure } from './hr-audit-failures.js';
 
 // 工作者會員的操作紀錄（資料庫的部分）。誰能看、怎麼描述操作在 hr-worker-log-core.js。
 // 紀錄失敗只會寫 log，不會影響原本的操作；紀錄只新增、不提供修改或刪除的介面。
@@ -48,7 +49,7 @@ export async function recordWorkerLog({ workerId, workerName = '', principal = n
       [id, String(workerName || '').slice(0, 160), role === 'system' ? null : idOf(principal?.id), actorName, role, String(entry.action).slice(0, 40),
         String(targetType || '').slice(0, 60), String(targetName || '').slice(0, 200), String(entry.zh).slice(0, 500), String(entry.en || '').slice(0, 500)],
     );
-  } catch (error) { console.error('hr_worker_log_write_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('worker', error); }
 }
 
 // 工作者登入時記一筆（只記有綁定工作者資料、且啟用中的工作者會員）；失敗只記 log。
@@ -62,7 +63,7 @@ export async function recordWorkerLogin({ lineUserId = null, email = null } = {}
         AND (($1 <> '' AND lower(m.email)=$1) OR ($2 <> '' AND m.line_user_id=$2)) LIMIT 1`, [mail, line]);
     if (!member) return;
     await recordWorkerLog({ workerId: member.worker_id, principal: { role: 'worker', id: member.id, name: member.display_name }, entry: describeLogin(), targetType: 'login' });
-  } catch (error) { console.error('hr_worker_log_login_failed', error?.name || 'Error'); }
+  } catch (error) { recordAuditFailure('worker', error); }
 }
 
 // 找出「這個操作是針對哪一位工作者」。要在 handler 執行前先查（刪除後就查不到名字了）。

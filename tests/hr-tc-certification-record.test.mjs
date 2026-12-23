@@ -184,7 +184,7 @@ test('更正 API 與 UI：權限不放寬、退回必填原因、記操作紀錄
 
   const hrRoute = await read('../src/app/api/hr/route.js');
   assert.match(hrRoute, /syncCavCertificationRecord\(client, item\.worker_id, decision === 'approved'\)/);
-  assert.match(hrRoute, /syncManualCertificationRecord\(pool, owner\[0\]\.worker_id/);
+  assert.match(hrRoute, /syncManualCertificationRecord\(client, owner\[0\]\.worker_id/, '個人紀錄與投影同交易寫入（盲點 15）');
   assert.match(hrRoute, /training_certification_source/);
   assert.match(hrRoute, /certificate_issue_source/);
 });

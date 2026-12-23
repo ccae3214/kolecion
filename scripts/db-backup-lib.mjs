@@ -65,3 +65,28 @@ export function detectCompose(probe, override = '') {
   if (probe(['docker-compose', 'version'])) return ['docker-compose'];
   return null;
 }
+
+// 記帳 SQLite 快照檔名（盲點 12-2）：accounting_20261126-045932.sqlite3。
+export function sqliteBackupFileName(date = new Date()) {
+  const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+  const time = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+  return `accounting_${day}-${time}.sqlite3`;
+}
+
+export function sqliteBackupsToPrune(names, keep) {
+  const keepCount = Math.max(1, Math.floor(Number(keep)) || 1);
+  const backups = names.filter(name => /^accounting_\d{8}-\d{6}\.sqlite3$/.test(name)).sort();
+  return backups.slice(0, Math.max(0, backups.length - keepCount));
+}
+
+// 備份心跳 meta 寫入 SQL（盲點 12-1）：只寫有成功紀錄的鍵，值一律跳脫單引號。
+export function backupMetaSql(entries) {
+  const esc = value => String(value).replace(/'/g, "''");
+  const rows = Object.entries(entries)
+    .filter(([key, value]) => value && !key.endsWith('_detail'))
+    .map(([key, value]) => `('${esc(key)}','${esc(value)}','${esc(entries[`${key}_detail`] || '')}',NOW())`);
+  if (!rows.length) return '';
+  return 'CREATE TABLE IF NOT EXISTS hr_system_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT \'\', detail TEXT NOT NULL DEFAULT \'\', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());'
+    + ` INSERT INTO hr_system_meta(key,value,detail,updated_at) VALUES ${rows.join(',')}`
+    + ' ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, detail=EXCLUDED.detail, updated_at=NOW();';
+}

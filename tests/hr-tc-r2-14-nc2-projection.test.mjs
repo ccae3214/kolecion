@@ -102,8 +102,8 @@ test('案件 API：不再直接寫案件 status，先寫個人紀錄再投影，
   const block = route.slice(start, route.indexOf("if (body.type === 'application-step'", start));
   assert.doesNotMatch(block, /UPDATE hr_case_certifications k SET status/,
     '案件列 status 不再被下拉直接寫入（消除雙寫）');
-  assert.match(block, /syncManualCertificationRecord\(pool, owner\[0\]\.worker_id/);
-  assert.match(block, /projectCertificationRecordsToCases\(pool, owner\[0\]\.worker_id\)/);
+  assert.match(block, /syncManualCertificationRecord\(client, owner\[0\]\.worker_id/, '個人紀錄與投影同交易寫入（盲點 15）');
+  assert.match(block, /projectCertificationRecordsToCases\(client, owner\[0\]\.worker_id\)/);
   assert.ok(block.indexOf('syncManualCertificationRecord') < block.indexOf('projectCertificationRecordsToCases'),
     '先寫個人紀錄再投影');
   assert.match(block, /UPDATE hr_case_certifications SET target_date=\$2,note=\$3/,

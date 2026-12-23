@@ -34,7 +34,11 @@ $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $StateDir = Join-Path $env:LOCALAPPDATA 'Kolecion'
 $LogFile = Join-Path $StateDir 'pppoe-ddns.log'
 $StateFile = Join-Path $StateDir 'pppoe-ddns.last-ip'
-$Phonebook = Join-Path $env:APPDATA 'Microsoft\Network\Connections\Pbk\rasphone.pbk'
+$PhonebookCandidates = @(
+    (Join-Path $env:APPDATA 'Microsoft\Network\Connections\Pbk\rasphone.pbk'),
+    (Join-Path $env:ProgramData 'Microsoft\Network\Connections\Pbk\rasphone.pbk')
+)
+$Phonebook = $PhonebookCandidates[0]
 New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
 
 function Write-Log([string]$Message) {
@@ -97,6 +101,41 @@ public static class KolecionRasDialer {
     [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
     static extern int RasHangUp(IntPtr hConn);
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct RASENTRYNAME {
+        public int dwSize;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 257)] public string szEntryName;
+        public int dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 261)] public string szPhonebookPath;
+    }
+    [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RasEnumEntries(string reserved, string pbk, IntPtr entries, ref int cb, out int count);
+
+    // 用 API 列電話簿項目，名稱由 Windows 回傳，不經檔案編碼猜測（中文名不會亂碼）
+    public static string[] ListEntries(string pbk) {
+        int size = Marshal.SizeOf(typeof(RASENTRYNAME));
+        int cb = size * 16;
+        IntPtr buf = Marshal.AllocHGlobal(cb);
+        try {
+            Marshal.WriteInt32(buf, size);
+            int count;
+            int rc = RasEnumEntries(null, pbk, buf, ref cb, out count);
+            if (rc == 603) { // ERROR_BUFFER_TOO_SMALL
+                Marshal.FreeHGlobal(buf);
+                buf = Marshal.AllocHGlobal(cb);
+                Marshal.WriteInt32(buf, size);
+                rc = RasEnumEntries(null, pbk, buf, ref cb, out count);
+            }
+            if (rc != 0) return new string[0];
+            var names = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < count; i++) {
+                var e = (RASENTRYNAME)Marshal.PtrToStructure(IntPtr.Add(buf, i * size), typeof(RASENTRYNAME));
+                if (!string.IsNullOrEmpty(e.szEntryName)) names.Add(e.szEntryName);
+            }
+            return names.ToArray();
+        } finally { Marshal.FreeHGlobal(buf); }
+    }
+
     // -1 = 沒有已存的帳號或密碼
     public static int DialSaved(string pbk, string entry) {
         var p = new RASDIALPARAMS();
@@ -149,16 +188,23 @@ function Start-Runner {
 # Runner 與 PPPoE 撥號互相獨立：即使電話簿缺失或網路撥號失敗，也要先確保部署 runner 在線。
 try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
 
-# 沒指定就用電話簿裡第一個 PPPoE 項目
-if (-not $Entry) {
-    if (-not (Test-Path $Phonebook)) { Write-Log "找不到撥號電話簿 $Phonebook"; exit 1 }
-    $current = $null
-    foreach ($line in Get-Content -Path $Phonebook -Encoding UTF8) {
-        if ($line -match '^\[(.+)\]$') { $current = $Matches[1]; continue }
-        if ($current -and $line -match '^Device=.*PPPOE') { $Entry = $current; break }
+# 項目名稱一律用 RasEnumEntries API 列舉，不解析電話簿檔案：
+# rasphone.pbk 編碼依建立方式而異（UTF-8/Big5 都有），自己讀中文名必亂碼 → 623。
+$found = $null
+foreach ($candidate in $PhonebookCandidates) {
+    if (-not (Test-Path $candidate)) { continue }
+    $names = [KolecionRasDialer]::ListEntries($candidate)
+    Write-Log "電話簿 $candidate 項目：$($names -join '、')"
+    if ($Entry) {
+        if ($names -contains $Entry) { $found = $candidate; break }
+    } elseif ($names.Count -gt 0) {
+        # 沒指定就用第一個項目；共用電話簿通常只有寬頻連線
+        $Entry = $names[0]; $found = $candidate; break
     }
-    if (-not $Entry) { Write-Log '電話簿裡沒有 PPPoE 連線項目'; exit 1 }
 }
+if (-not $found) { Write-Log "找不到撥號項目「$Entry」（查過：$($PhonebookCandidates -join '、')）"; exit 1 }
+$Phonebook = $found
+Write-Log "使用撥號項目「$Entry」（電話簿：$Phonebook）"
 
 $mutex = New-Object System.Threading.Mutex($false, 'Global\KolecionPppoeDdns')
 if (-not $mutex.WaitOne(0)) { exit 0 }
@@ -176,7 +222,11 @@ try {
                 Write-Log "「$Entry」沒有已儲存的帳號密碼：請手動連一次並勾選儲存密碼。"
                 break
             }
-            Write-Log "撥號「$Entry」失敗（第 $i 次，RAS 代碼 $code）"
+            Write-Log "撥號「$Entry」失敗（第 $i 次，RAS 代碼 $code，電話簿 $Phonebook）"
+            if ($code -eq 623) {
+                Write-Log '623 = 電話簿裡找不到這個項目名稱，重試沒用：確認連線名稱與電話簿一致，或手動連一次「寬頻連線」並儲存密碼。'
+                break
+            }
             # 691/734 也可能是重開機後 ISP 那邊舊連線還沒釋放，不要中斷，照常重試
             Start-Sleep -Seconds ([Math]::Min(10 * $i, 30))
         }

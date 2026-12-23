@@ -234,7 +234,6 @@ export const TRAINING_CENTER_EN = {
   '找不到這筆持證紀錄。': 'Certification holding record not found.',
   '找不到這筆資料。': 'Record not found.',
   '有效期限不可早於發證日期。': 'The expiry date cannot be earlier than the issue date.',
-  '沒有權限操作其他訓練中心的資料。': 'You do not have permission to modify another training center\'s data.',
   '發證日期或有效期限格式不正確。': 'The issue date or expiry date format is invalid.',
   '老師 Email 格式不正確。': 'The teacher\'s email format is invalid.',
   '考證日期不可早於訓練開始日期。': 'The exam date cannot be earlier than the training start date.',

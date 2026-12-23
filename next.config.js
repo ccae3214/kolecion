@@ -12,12 +12,13 @@ const nextConfig = {
       './src/lib/mandarin-a1-cards.json',
     ],
   },
+  // lint 門檻在 CI 的 lint-type job（npm run lint），
+  // build 內不重跑，避免 Docker build 與 CI build job 重複掃描、拉長打包時間。
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // 不設 typescript.ignoreBuildErrors：目前沒有 .ts/.tsx 與 tsconfig，
+  // 若日後加入 TS，build 的型別錯誤要直接擋下。
   images: {
     remotePatterns: [
       {

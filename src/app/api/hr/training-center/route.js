@@ -15,7 +15,7 @@ import { CERT_RECORD_STATUSES, syncBatchCertificationRecords, projectCertificati
 import { refreshWorkerCases } from '@/lib/hr-case-stage';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { orderTrainingCenters } from '@/lib/hr-training-center-order';
-import { paymentFieldsOf, isPaid, isPartiallyPaid, normalizePaymentInstructions } from '@/lib/hr-tc-payment';
+import { paymentFieldsOf, isPaid, normalizePaymentInstructions } from '@/lib/hr-tc-payment';
 import { nudgeCooldown, bulkPaymentItemsOf, batchResultsOf, daysBetweenDates } from '@/lib/hr-tc-followup';
 import { ensureStudentConsentSchema } from '@/lib/hr-student-consent-store';
 import { NUDGE_KINDS, notifyTcNudge } from '@/lib/hr-tc-nudge';

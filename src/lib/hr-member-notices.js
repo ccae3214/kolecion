@@ -1,6 +1,6 @@
 import { query } from '@/lib/db';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
-import { defaultLanguageForRole, emailChannelFor, mailConfigured, sendTextMail } from '@/lib/hr-mail';
+import { emailChannelFor } from '@/lib/hr-mail';
 import { interviewTimeText } from '@/lib/hr-interview-time';
 import { buildInterviewPayload, interviewPushNotice } from '@/lib/hr-inbox';
 import { findMemberRecipients, notifyMembersWeb } from '@/lib/hr-web-notify';

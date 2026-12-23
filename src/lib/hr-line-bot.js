@@ -1,12 +1,10 @@
-import { getAdminEmails, getHrPrincipal } from '@/lib/hr-access';
-import { isGuestPrompt, isLineCommand } from '@/lib/hr-line-command';
+import { getAdminEmails } from '@/lib/hr-access';
 import { LinkedRecordError, updateLinkedRecord } from '@/lib/hr-linked-record-store';
 import { query } from '@/lib/db';
 import pool from '@/lib/db';
 import { insertWorkerDocuments } from '@/lib/hr-requirements';
 import { normalizePersonName } from '@/lib/person-name';
 import { recordLineAdminAction } from '@/lib/hr-audit';
-import { detectedLanguage, fallbackReplyLanguage, roleDefaultLanguage } from '@/lib/hr-line-language';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
 
 const STAGE_LABELS = {
@@ -637,6 +635,7 @@ async function auditedRecordName(type, id) {
   catch { return `#${id}`; }
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 async function handleAdminManagement(lineUserId, text, principal, language = 'zh') {
   if (principal?.role !== 'admin') return null;
   const tx = adminText(language);
@@ -866,6 +865,7 @@ async function getLineProfileLanguage(lineUserId) {
   }
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 async function resolveReplyLanguage(lineUserId, fallback) {
   const preferred = await getPreferredLanguage(lineUserId);
   if (preferred) return preferred;
@@ -877,6 +877,7 @@ async function resolveReplyLanguage(lineUserId, fallback) {
 
 // 以 LINE 個人資料的語言為準：查得到（中文／英文／Filipino）就存成回覆語言並回傳，查不到回傳 null、不動原設定。
 // 用在「核准會員」與「輸入我的身分」：已加入過的會員在這兩個時間點同步成他的 LINE 語言。
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 async function refreshLanguageFromLineProfile(lineUserId) {
   const profileLanguage = await getLineProfileLanguage(lineUserId);
   if (profileLanguage) await setPreferredLanguage(lineUserId, profileLanguage);
@@ -990,6 +991,7 @@ function websiteBase() {
   return origin;
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 function memberWebsiteReply(language = 'zh', isNewMember = false) {
   const query = new URLSearchParams(isNewMember ? { register: '1', lang: language } : { lang: language });
   const url = `${websiteBase()}/hr/login?${query}`;
@@ -1026,6 +1028,7 @@ function memberWebsiteReply(language = 'zh', isNewMember = false) {
   };
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 function languagePicker(language) {
   const text = language === 'en'
     ? 'Choose your preferred reply language. You can change it at any time.'
@@ -1044,6 +1047,7 @@ function languagePicker(language) {
   };
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 function selectedLanguage(text) {
   const normalized = text.trim().toLowerCase();
   if (/^(切換語言\s*[:：]\s*zh|中文|繁體中文|chinese)$/.test(normalized)) return 'zh';
@@ -1052,6 +1056,7 @@ function selectedLanguage(text) {
   return null;
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 function languageUpdated(language) {
   if (language === 'en') return 'Language updated to English. Future replies will use this language.';
   if (language === 'tl') return 'Napalitan na ang wika sa Filipino. Gagamitin ito sa mga susunod na sagot.';
@@ -1073,6 +1078,7 @@ function memberTypeName(principal, language) {
   return names[principal.role] || principal.role;
 }
 
+// eslint-disable-next-line no-unused-vars -- LINE Bot 舊入口已下線、函式暫保留待產品決策是否重接
 function memberMenuReply(principal, language) {
   const name = memberTypeName(principal, language);
   return language === 'en'

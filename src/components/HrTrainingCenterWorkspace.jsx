@@ -955,7 +955,6 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       // 落後（已繳費且已開班）／未繳費（還進不了學習頁，要催繳）／未開班（還沒開始，不催）。
       // 最久沒學習的排最前面，從未學習的在最前。
       const progressGroups = buildStudentProgress({ classes, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [], attendance });
-      const enrollmentOf = student => enrollments.find(item => Number(item.id) === Number(student.enrollmentId)) || {};
       // 結訓例外（第 7 項）：證據未達標且 30 天內結訓（或已過結訓日），依剩餘完成率÷剩餘天數排序，最來不及在前。
       const exceptions = completionExceptions(progressGroups, { overrides: completionOverrides.map(row => row.enrollment_id) });
       // 一直考不過（第 11 項）：同單元作答多次仍未通過。

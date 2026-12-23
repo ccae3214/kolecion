@@ -9,7 +9,7 @@ import { clean, validId, validDate } from '../_shared';
 import { parseOrderFields } from '../_order-fields';
 import { isEmployerWithdrawn } from '@/lib/hr-order-retract';
 import { canActOnOrder, pickActorPrefix, ORDER_ASSIST_FORBIDDEN } from '@/lib/hr-order-assist';
-import { jobTypeMatchSql, pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
+import { pickableWorkerJobTypes } from '@/lib/hr-job-type-match';
 import { syncApprovalDateFromOrder } from '@/lib/hr-approval-date-sync';
 import { recommendCandidate as recommendCandidateStore } from '@/lib/hr-recommend-candidate-store';
 import { queueEventNotice } from '@/lib/hr-member-notices';

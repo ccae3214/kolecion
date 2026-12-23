@@ -64,7 +64,6 @@ export default function HrWorkerTraining({ courses = [], consent = null, loadErr
       setReportMessage(pickLang(lang, '已回報繳費，等待訓練中心確認；確認後課程會開通。', 'Payment reported. Please wait for the training center to confirm; your course will open once confirmed.', 'Na-report na ang bayad. Hintayin ang kumpirmasyon ng training center; bubukas ang kurso kapag nakumpirma.'));
     } catch (error) { setReportMessage(error.message); }
   }
-  const paidCourse = courses.find(course => course.course_id && course.payment_status === 'paid') || null;
   const nextEvent = nextUpcomingTrainingEvent(courses);
 
   // 今日任務：讀華語家教字卡的待複習數（資料庫到期數，fallback 本機標記）。

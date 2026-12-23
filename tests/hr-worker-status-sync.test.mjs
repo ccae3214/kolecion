@@ -85,5 +85,5 @@ test('接線：案件頁存申請程序走單一事實來源寫入層，並登�
   assert.match(migrations, /\['worker-status-sync', \(\) => ensureWorkerStatusSyncSchema\(pool\)\]/);
   const steps = [...migrations.matchAll(/\['([\w-]+)', /g)].map(match => match[1]);
   assert.ok(steps.indexOf('worker-status-sync') > steps.indexOf('worker-progress'));
-  assert.equal(steps.at(-1), 'schema-normalize');
+  assert.equal(steps.at(-1), 'schema-migrations');
 });

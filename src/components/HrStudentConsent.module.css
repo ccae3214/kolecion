@@ -38,7 +38,7 @@
 .document>*{min-width:0;max-width:100%;box-sizing:border-box}
 .infoTable{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px}
 .infoTable th,.infoTable td{padding:8px 10px;border:1px solid var(--line-soft,#dfe8e2);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
-/* 三重 class（0,3,1）：蓋過 HrPortalStyles .hr-member-shell .hr-member-card th/td（0,2,1）的 white-space:nowrap，同意書 key-value 表在卡片內必須換行，否則手機爆版右側被切。 */
+/* 三重 class：蓋過 HrPortalStyles 通用 .hr-member-card th/td 的 white-space:nowrap，key-value 表要換行不爆版。 */
 .infoTable.infoTable.infoTable th,.infoTable.infoTable.infoTable td{white-space:normal}
 .infoTable th{width:38%;background:var(--g-50,#f2f9f5);font-weight:600}
 .infoTable th span,.infoTable th small{display:block}

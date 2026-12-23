@@ -1001,10 +1001,11 @@ export const EVENT_RECIPIENTS = {
   actual_entry: ['worker', 'employer', 'tw', 'ph'],
   stalled: ['tw', 'ph'],
   backup_stale: ['admin'],
+  outbox_backlog: ['admin'],
 };
 // 冷卻分鐘數：高頻事件（上傳、停滯）拉長，其餘以 ref 區分、短冷卻防連點重送。
 export const EVENT_COOLDOWN_MINUTES = {
-  document_uploaded: 360, stalled: 7 * 24 * 60, candidate_designated: 60, backup_stale: 24 * 60,
+  document_uploaded: 360, stalled: 7 * 24 * 60, candidate_designated: 60, backup_stale: 24 * 60, outbox_backlog: 360,
 };
 const DEFAULT_COOLDOWN_MINUTES = 5;
 
@@ -1108,6 +1109,11 @@ const EVENT_COPY = {
     zh: d => `⏰ 進度停滯提醒\n${d.title || '案件'}已 ${d.days || ''} 天沒有進度，請跟進下一步。`,
     en: d => `⏰ Progress stalled\n${d.title || 'A case'} has had no progress for ${d.days || ''} day(s). Please follow up.`,
     tl: d => `⏰ Naantala ang progreso\n${d.days || ''} araw nang walang progreso ang ${d.title || 'isang kaso'}. Paki-follow up ito.`,
+  },
+  outbox_backlog: {
+    zh: d => `🚨 通知積壓告警\n待送通知 ${d.waiting || 0} 筆，最老已等 ${d.oldestAgeSeconds || 0} 秒（門檻 ${d.warnAgeSeconds || 900} 秒）。請檢查通知通道設定與 provider 狀態。`,
+    en: d => `🚨 Notification backlog alert\n${d.waiting || 0} notifications waiting, oldest ${d.oldestAgeSeconds || 0}s (threshold ${d.warnAgeSeconds || 900}s). Check channel configuration and provider status.`,
+    tl: d => `🚨 Alerto sa backlog ng notification\n${d.waiting || 0} notification ang naghihintay, pinakamatanda ${d.oldestAgeSeconds || 0}s (threshold ${d.warnAgeSeconds || 900}s). Suriin ang channel configuration at provider status.`,
   },
   backup_stale: {
     zh: d => `🚨 備份心跳告警\n備份成功紀錄已超過 ${d.maxAgeHours || 36} 小時（${d.summary || ''}）。請檢查每日 17:00 備份排程、R2 上傳與記帳 SQLite 快照，詳見 docs/BACKUP.md。`,

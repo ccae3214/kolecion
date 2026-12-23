@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  BACKFILL_HEALTH_SQL, BACKFILL_STEPS_SQL, DRIFT_SQL, HEALTH_TRIGGER_SQL, RECONCILE_PROJECTION_SQL, STEPS_TRIGGER_SQL, syncWorkerStatusSchema,
+  BACKFILL_HEALTH_SQL, BACKFILL_STEPS_SQL, DRIFT_SQL, HEALTH_TRIGGER_SQL, RECONCILE_PROJECTION_SQL, STEP_SOURCE_COLUMNS_SQL, STEPS_TRIGGER_SQL, syncWorkerStatusSchema,
 } from '../src/lib/hr-worker-status-sync.js';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
@@ -39,6 +39,18 @@ test('投影收斂 SQL：UPDATE 目標別名 s 不得出現在 FROM 的 JOIN ON�
   const joinOn = RECONCILE_PROJECTION_SQL.match(/JOIN[^]*?WHERE/)?.[0] || '';
   assert.doesNotMatch(joinOn, /\bs\./);
   assert.match(RECONCILE_PROJECTION_SQL, /WHERE c\.id=s\.case_id AND w\.step_key=s\.step_key/);
+});
+
+test('source NULL 不得複製進投影（PG 23502）：COALESCE＋欄位正規化', () => {
+  // 正式站實爆：worker 層 source 留 NULL，收斂 UPDATE 複製進
+  // hr_application_steps.source（NOT NULL）→ 23502，migration 連敗。
+  assert.match(RECONCILE_PROJECTION_SQL, /source=COALESCE\(w\.source,''\)/);
+  assert.match(STEPS_TRIGGER_SQL.join('\n'), /COALESCE\(NEW\.source,''\)/);
+  const cols = STEP_SOURCE_COLUMNS_SQL.join('\n');
+  for (const table of ['hr_worker_progress_steps', 'hr_application_steps']) {
+    assert.match(cols, new RegExp(`UPDATE ${table} SET source='' WHERE source IS NULL`));
+    assert.match(cols, new RegExp(`ALTER TABLE ${table} ALTER COLUMN source SET NOT NULL`));
+  }
 });
 
 test('一致性檢查只讀不改', () => {

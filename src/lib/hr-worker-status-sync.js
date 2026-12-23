@@ -27,6 +27,15 @@ export const STEP_SOURCE_COLUMNS_SQL = [
   'ALTER TABLE hr_worker_progress_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ',
   "ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT ''",
   'ALTER TABLE hr_application_steps ADD COLUMN IF NOT EXISTS corrected_at TIMESTAMPTZ',
+  // 正式站實爆 23502：既有 source 欄位可能是早期版本建的 nullable 版，
+  // ADD COLUMN IF NOT EXISTS 不會修它，裡面留著 NULL，投影複製過去就撞
+  // hr_application_steps.source NOT NULL。先清 NULL 再補 DEFAULT/NOT NULL。
+  "UPDATE hr_worker_progress_steps SET source='' WHERE source IS NULL",
+  "UPDATE hr_application_steps SET source='' WHERE source IS NULL",
+  "ALTER TABLE hr_worker_progress_steps ALTER COLUMN source SET DEFAULT ''",
+  'ALTER TABLE hr_worker_progress_steps ALTER COLUMN source SET NOT NULL',
+  "ALTER TABLE hr_application_steps ALTER COLUMN source SET DEFAULT ''",
+  'ALTER TABLE hr_application_steps ALTER COLUMN source SET NOT NULL',
 ];
 
 // 有案件、但工作者層級還沒有體檢／訓練紀錄：用最近一筆尚未結案的案件（沒有就用最近一筆案件）的值。
@@ -39,8 +48,8 @@ export const BACKFILL_HEALTH_SQL = `INSERT INTO hr_worker_health_training(worker
 
 // 案件上有填過的申請程序、但工作者層級還沒有：用最近更新的尚未結案案件（沒有就用最近的案件）的值。
 export const BACKFILL_STEPS_SQL = `INSERT INTO hr_worker_progress_steps(worker_id,step_key,started_on,completed_on,note,detail,updated_by,source,updated_at)
-  SELECT DISTINCT ON (c.worker_id,s.step_key) c.worker_id,s.step_key,s.started_on,s.completed_on,s.note,s.detail,
-    CASE WHEN s.updated_by='' THEN 'system:backfill' ELSE s.updated_by END,'backfill',s.updated_at
+  SELECT DISTINCT ON (c.worker_id,s.step_key) c.worker_id,s.step_key,s.started_on,s.completed_on,COALESCE(s.note,''),COALESCE(s.detail,''),
+    CASE WHEN COALESCE(s.updated_by,'')='' THEN 'system:backfill' ELSE s.updated_by END,'backfill',COALESCE(s.updated_at,NOW())
   FROM hr_application_steps s JOIN hr_cases c ON c.id=s.case_id
   WHERE (s.started_on IS NOT NULL OR s.completed_on IS NOT NULL OR s.note<>'' OR s.detail<>'')
     AND NOT EXISTS (SELECT 1 FROM hr_worker_progress_steps w WHERE w.worker_id=c.worker_id AND w.step_key=s.step_key)
@@ -68,8 +77,8 @@ export const STEPS_TRIGGER_SQL = [
   `CREATE OR REPLACE FUNCTION hr_sync_worker_steps_to_cases() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       INSERT INTO hr_application_steps(case_id,step_key,label,started_on,completed_on,note,detail,updated_by,source,corrected_at,updated_at)
-        SELECT c.id,NEW.step_key,${STEP_LABEL_CASE_SQL},NEW.started_on,NEW.completed_on,NEW.note,NEW.detail,
-            NEW.updated_by,NEW.source,NEW.corrected_at,NOW()
+        SELECT c.id,NEW.step_key,${STEP_LABEL_CASE_SQL},NEW.started_on,NEW.completed_on,COALESCE(NEW.note,''),COALESCE(NEW.detail,''),
+            COALESCE(NEW.updated_by,''),COALESCE(NEW.source,''),NEW.corrected_at,NOW()
           FROM hr_cases c WHERE c.worker_id=NEW.worker_id AND c.status<>'closed'
         ON CONFLICT(case_id,step_key) DO UPDATE SET started_on=EXCLUDED.started_on,completed_on=EXCLUDED.completed_on,
             note=EXCLUDED.note,detail=EXCLUDED.detail,updated_by=EXCLUDED.updated_by,
@@ -87,8 +96,8 @@ export const STEPS_TRIGGER_SQL = [
 // 注意：UPDATE 目標表別名 s 不能出現在 FROM 的 JOIN ON 裡（PG 42P01
 // invalid reference to FROM-clause entry for table "s"），s 的條件要放 WHERE。
 export const RECONCILE_PROJECTION_SQL = `UPDATE hr_application_steps s SET
-    started_on=w.started_on,completed_on=w.completed_on,note=w.note,detail=w.detail,
-    updated_by=w.updated_by,source=w.source,corrected_at=w.corrected_at,updated_at=NOW()
+    started_on=w.started_on,completed_on=w.completed_on,note=COALESCE(w.note,''),detail=COALESCE(w.detail,''),
+    updated_by=COALESCE(w.updated_by,''),source=COALESCE(w.source,''),corrected_at=w.corrected_at,updated_at=NOW()
   FROM hr_cases c JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id
   WHERE c.id=s.case_id AND w.step_key=s.step_key AND c.status<>'closed'
     AND (s.started_on,s.completed_on,s.note,s.detail) IS DISTINCT FROM (w.started_on,w.completed_on,w.note,w.detail)`;

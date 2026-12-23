@@ -316,6 +316,24 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 
+  # Cloudflare Tunnel（盲點 17）：網站入口改走 Tunnel，不再依賴 PPPoE 撥號與 DDNS 更新 A record。
+  # 先掛 profiles: ["tunnel"]，切換驗證完成前不會被一般 up / deploy 帶起來；
+  # 驗證穩定後再拿掉 profile 並加入 deploy 的 up 清單（見 docs/CLOUDFLARE_TUNNEL.md）。
+  # token 只走 .env 的 CLOUDFLARE_TUNNEL_TOKEN，不要寫進 git。
+  # 注意：Tunnel 只取代 HTTP 入口；coturn / LiveKit 的 UDP 直連仍走固定 IP 與 turn DDNS。
+  cloudflared:
+    mem_limit: 128m
+    stop_grace_period: 10s
+    logging: *default-logging
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - nginx
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   accounting_data:

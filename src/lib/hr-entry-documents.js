@@ -12,7 +12,7 @@ export const ENTRY_DOCUMENT_ITEMS = [
 
 export const ENTRY_SIM_LABEL = '台灣SIM卡號碼';
 
-const STATUS_TEXT = { approved: '已核准', submitted: '待審核', returned: '退件待修正', missing: '待收件' };
+import { DOCUMENT_STATUS_LABELS as STATUS_TEXT } from './hr-statuses.js';
 
 // documents: [{ type_key, name, status, applicable }]；回傳每項的狀態與缺件清單。
 export function entryDocumentChecklist(documents, taiwanSimNumber) {

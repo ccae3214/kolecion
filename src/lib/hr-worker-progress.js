@@ -1,3 +1,7 @@
+import { CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, MEDICAL_STATUSES, STATUS_LABELS, TRAINING_STATUSES } from './hr-statuses.js';
+
+export { CASE_STAGE_LABELS, DOCUMENT_STATUS_LABELS, MEDICAL_STATUSES, STATUS_LABELS, TRAINING_STATUSES };
+
 // 工作者層級的進度（不需要案件）。
 // 文件審核沿用 hr_worker_documents；進度日期與訓練／抵台體檢狀態存放於 hr_worker_progress_steps、
 // hr_worker_health_training。此檔只放常數與純函式，前端與後端都可以匯入。
@@ -80,8 +84,6 @@ export function cleanStepDetail(stepKey, value) {
 // 訓練與抵台體檢在「進度安排」上方用狀態卡片呈現，不重複列在下方的程序清單。
 export const HEALTH_TRAINING_STEP_KEYS = new Set(['training']);
 
-export const MEDICAL_STATUSES = ['not_scheduled', 'scheduled', 'in_progress', 'passed', 'retest', 'failed'];
-export const TRAINING_STATUSES = ['not_scheduled', 'scheduled', 'in_progress', 'completed', 'certified'];
 
 // 與案件層級（/api/hr 的 workflow）相同的狀態轉換規則。
 export const MEDICAL_TRANSITIONS = {
@@ -92,17 +94,6 @@ export const MEDICAL_TRANSITIONS = {
 // 訓練狀態可以自由更正：任何狀態都能改成其他狀態（與 hr-case-flow.js 的規則相同）。
 export const TRAINING_TRANSITIONS = Object.fromEntries(TRAINING_STATUSES.map(from => [from, TRAINING_STATUSES.filter(to => to !== from)]));
 
-export const STATUS_LABELS = {
-  medical: { not_scheduled: '尚未安排', scheduled: '已安排', in_progress: '進行中', passed: '已通過', retest: '需複檢', failed: '未通過' },
-  training: { not_scheduled: '尚未安排', scheduled: '已安排', in_progress: '訓練中', completed: '結訓（未取證）', certified: '結訓已取證' },
-};
-
-export const DOCUMENT_STATUS_LABELS = { missing: '待收件', submitted: '待審核', approved: '已合格', returned: '退件待修正' };
-
-export const CASE_STAGE_LABELS = {
-  intake: '建檔中', matching: '媒合中', documents: '文件準備', medical_training: '訓練',
-  application: 'OEC 與簽證', hired: '已錄用', arrangement: '抵台體檢與在台文件', completed: '已完成',
-};
 
 export function statusSetFor(kind) {
   return new Set(kind === 'medical' ? MEDICAL_STATUSES : kind === 'training' ? TRAINING_STATUSES : []);

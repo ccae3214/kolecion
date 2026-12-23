@@ -6,6 +6,9 @@ import { auth } from '@/auth';
 import { getAdminEmails, getAdminLineUserIds, getHrPrincipal, isHrRootAdminSession, HR_MEMBER_ROLES } from '@/lib/hr-access';
 import { hashPassword } from '@/lib/passwords';
 import { WORKER_DOCUMENT_NAMES, ENTRY_GATE_DOCUMENTS, CERTIFICATION_STATUSES, entryGateClosedSql, insertWorkerDocuments, insertCaseCertifications, syncWorkerDocuments, visaStepBlockedByTdos } from '@/lib/hr-requirements';
+import { MEDICAL_STATUSES as MEDICAL_STATUS_VALUES, TRAINING_STATUSES as TRAINING_STATUS_VALUES } from '@/lib/hr-statuses';
+import { isLagging, lastLearningActivitySql, LAGGING_DAYS } from '@/lib/hr-learning-activity';
+import { roleName as hrRoleName } from '@/lib/hr-roles';
 import { inheritTrainingOnCaseCreate } from '@/lib/hr-case-inherit-training';
 import { ACK_KEYS, ACK_TEXT } from '@/lib/hr-worker-stages';
 import { notifyAfterDocumentReview, notifyAccountStatusChange, notifyApplicationRejected, notifyMemberApproved, notifyWorkerInterview, diagnoseWorkerNoticeFailure, queueEventNotice } from '@/lib/hr-member-notices';
@@ -81,8 +84,8 @@ export const dynamic = 'force-dynamic';
 
 const CASE_STATUSES = new Set(['open', 'on_hold', 'closed']);
 const TASK_STATUSES = new Set(['todo', 'in_progress', 'done', 'blocked']);
-const MEDICAL_STATUSES = new Set(['not_scheduled', 'scheduled', 'in_progress', 'passed', 'retest', 'failed']);
-const TRAINING_STATUSES = new Set(['not_scheduled', 'scheduled', 'in_progress', 'completed', 'certified']);
+const MEDICAL_STATUSES = new Set(MEDICAL_STATUS_VALUES);
+const TRAINING_STATUSES = new Set(TRAINING_STATUS_VALUES);
 
 // 履歷變更後，重新套用「自動判斷」的文件適用性（仲介手動調整過的不會被覆寫）。
 async function resyncRequirements(workerId) {
@@ -569,24 +572,20 @@ export async function GET(request) {
           && (!course.training_end_date || course.training_end_date >= today));
         if (activePaid) {
           try {
-            const activityRows = await query(`SELECT MAX(at) AS last_at FROM (
-                SELECT MAX(completed_at) AS at FROM hr_tc_unit_progress WHERE worker_id=$1
-                UNION ALL SELECT MAX(created_at) FROM hr_tc_quiz_results WHERE worker_id=$1
-                UNION ALL SELECT MAX(updated_at) FROM hr_flashcard_progress WHERE worker_id=$1
-              ) x`, [principal.worker_id]);
+            const activityRows = await query(`SELECT ${lastLearningActivitySql('$1')} AS last_at`, [principal.worker_id]);
             const lastAt = activityRows?.[0]?.last_at;
             const startedDaysAgo = Math.max(...trainingCourses
               .filter(course => course.training_start_date && course.training_start_date <= today)
               .map(course => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${course.training_start_date}T00:00:00Z`)) / 86400000)), 0);
             learningLagging = lastAt
-              ? Date.now() - new Date(lastAt).getTime() >= 7 * 86400000
-              : startedDaysAgo >= 7;
+              ? isLagging({ total: 1, done: 0, lastActivity: lastAt })
+              : startedDaysAgo >= LAGGING_DAYS;
           } catch (error) { logError('hr_learning_lagging_load_failed', error); degraded.mark('learningLagging', error); learningLagging = false; }
         }
       }
     }
     // 費用只給系統管理員看：主 payload 不再下費用資料給工作者／雇主。
-    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.role === 'admin' ? '系統管理者' : principal.is_agency_admin ? '仲介管理者' : ({ worker:'工作者', employer:'雇主', agency:'仲介', training_center:'訓練中心', system_admin:'系統管理者' })[principal.role], employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
+    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.is_agency_admin ? '仲介管理者' : hrRoleName(principal.role), employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
   } catch (error) {
     // 依 error code 分類訊息（盲點 7）：不再任何失敗都猜「PostgreSQL 未啟動」。
     logError('hr_management_read_failed', error);

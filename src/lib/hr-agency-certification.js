@@ -2,7 +2,9 @@
 // 規則：同一組 (台灣仲介, 菲律賓仲介) 必須雙方都確認過（status='certified'），
 // 雇主才能挑選該菲律賓仲介的工作者、雙方才能互相辦件。
 
-export const CERTIFICATION_STATUSES = ['pending', 'certified', 'rejected', 'revoked'];
+import { AGENCY_CERTIFICATION_STATUSES } from './hr-statuses.js';
+export { AGENCY_CERTIFICATION_STATUSES };
+export const CERTIFICATION_STATUSES = AGENCY_CERTIFICATION_STATUSES;
 export const CERTIFICATION_ACTIONS = ['request', 'approve', 'reject', 'revoke', 'certify'];
 export const CERTIFICATION_STATUS_LABELS = {
   pending: '等待對方確認',

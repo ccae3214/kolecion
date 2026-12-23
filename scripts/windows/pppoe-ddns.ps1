@@ -4,22 +4,20 @@
 # 順序是「先撥號、再更新 DDNS」：cloudflare-ddns 容器不跟著 Docker 開機自動啟動（docker-compose.yml 沒設 restart），
 # 撥上之後才由這裡把它啟動並更新，避免開機時先把 DNS 改成路由器的 IP。
 #
-# 撥號後也會確認 GitHub Actions self-hosted runner（C:\actions-runner\run.cmd）有在跑，沒跑就在背景啟動，
-# 這樣合併到 main 後的自動部署（.github/workflows/deploy.yml）開機後就能用。
+# GitHub Actions runner 只用 Windows 服務一種啟動方式（見 docs/RUNNER.md），
+# 本腳本不再啟動 runner，避免 runner 身分隨啟動方式漂移（第一性審查第 14 項）。
 #
-# 由排程工作「Kolecion PPPoE DDNS」在開機時執行，之後每 5 分鐘檢查一次（斷線自動重撥、runner 掛了自動重啟）。
+# 由排程工作「Kolecion PPPoE DDNS」在開機時執行，之後每 5 分鐘檢查一次（斷線自動重撥）。
 # 帳號密碼不放在這裡：請先用「寬頻連線」手動連一次並勾選「儲存這個使用者名稱及密碼」，腳本會沿用。
 # 注意：rasdial.exe 只給連線名稱時不會讀已存帳密（會送出空帳號、ISP 回 691），所以這裡直接呼叫 RasDial API，
 # 由 RasGetEntryDialParams 取得已存帳密（密碼只是 Windows 給的代號，看不到明文）再交給 RasDial。
 #
 # 用法：
-#   pppoe-ddns.ps1                 # 檢查／撥號／啟動 runner／更新
-#   pppoe-ddns.ps1 -RunnerDir ''   # 不管 runner
+#   pppoe-ddns.ps1                 # 檢查／撥號／更新
 #   pppoe-ddns.ps1 -Install        # 建立排程工作（開機時 + 每 5 分鐘；需輸入 Windows 密碼）
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
-    [string]$RunnerDir = 'C:\actions-runner',
     [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
     [int]$DockerWaitSeconds = 300,
@@ -65,7 +63,7 @@ if ($Install) {
     $principal = New-ScheduledTaskPrincipal -UserId $credential.UserName -LogonType Password -RunLevel Limited
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($startup, $repeat) -Settings $settings `
         -Principal $principal -User $credential.UserName -Password $credential.GetNetworkCredential().Password `
-        -Description '開機時自動撥 PPPoE 固定 IP、啟動 GitHub Actions runner，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
+        -Description '開機時自動撥 PPPoE 固定 IP，並立即更新 Cloudflare kolecion.cc DNS' -Force | Out-Null
     Write-Output "已建立開機排程工作「$TaskName」。紀錄檔：$LogFile"
     return
 }
@@ -170,24 +168,6 @@ function Get-PublicIp {
     try { return (Invoke-RestMethod -Uri 'https://api.ipify.org' -TimeoutSec 10).Trim() } catch { return $null }
 }
 
-# GitHub Actions runner 沒在跑就用 run.cmd 在背景啟動（run.cmd 自己會處理 runner 更新後的重啟）
-function Start-Runner {
-    if (-not $RunnerDir) { return }
-    $runCmd = Join-Path $RunnerDir 'run.cmd'
-    if (-not (Test-Path $runCmd)) { Write-Log "找不到 runner：$runCmd"; return }
-    $dir = [Regex]::Escape($RunnerDir.TrimEnd('\'))
-    $alive = Get-CimInstance Win32_Process -Filter "Name='Runner.Listener.exe' OR Name='cmd.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.ExecutablePath -match "^$dir\\" -or $_.CommandLine -match "$dir\\run(-helper)?\.cmd" }
-    if ($alive) { return }
-    $conhost = Join-Path $env:WINDIR 'System32\conhost.exe'
-    Start-Process -FilePath $conhost -ArgumentList @('--headless', 'cmd.exe', '/c', "`"$runCmd`"") `
-        -WorkingDirectory $RunnerDir -WindowStyle Hidden
-    Write-Log "已在背景啟動 GitHub Actions runner（$runCmd）"
-}
-
-# Runner 與 PPPoE 撥號互相獨立：即使電話簿缺失或網路撥號失敗，也要先確保部署 runner 在線。
-try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
-
 # 項目名稱一律用 RasEnumEntries API 列舉，不解析電話簿檔案：
 # rasphone.pbk 編碼依建立方式而異（UTF-8/Big5 都有），自己讀中文名必亂碼 → 623。
 $found = $null
@@ -231,18 +211,13 @@ try {
             Start-Sleep -Seconds ([Math]::Min(10 * $i, 30))
         }
         if (-not $pppIp) {
-            # 撥不上還是要讓 runner 跑起來（可以走路由器的網路）
-            try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
             exit 2
         }
         $dialed = $true
         Write-Log "已撥上「$Entry」，PPPoE IP：$pppIp"
     }
 
-    # 2. 網路確定了才啟動 runner，避免剛連上就因為換預設路由而斷線
-    try { Start-Runner } catch { Write-Log "啟動 runner 失敗：$_" }
-
-    # 3. 確認對外 IP
+    # 2. 確認對外 IP
     $publicIp = $null
     for ($i = 0; $i -lt 6 -and -not $publicIp; $i++) {
         $publicIp = Get-PublicIp

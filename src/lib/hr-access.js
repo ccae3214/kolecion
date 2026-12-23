@@ -4,8 +4,8 @@ import { LAST_LOGIN_COLUMN_SQL } from '@/lib/hr-last-login-store';
 import { migrateOnce } from './migrate-once.js';
 import { adminEmailsFromEnv } from './hr-config.js';
 
-export const HR_ROLES = new Set(['worker', 'employer', 'agency', 'training_center']);
-export const HR_MEMBER_ROLES = new Set([...HR_ROLES, 'system_admin']);
+import { HR_MEMBER_ROLES, HR_ROLES } from './hr-roles.js';
+export { HR_MEMBER_ROLES, HR_ROLES };
 
 export function getAdminEmails() {
   // placeholder admin@example.com（舊 compose 預設值）不計為管理員，見 hr-config.js。

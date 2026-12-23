@@ -6,7 +6,7 @@ import { translateEmployerPattern } from '../src/lib/hr-translations-employer.js
 import { TL_DICTIONARY } from '../src/data/tl-dictionary.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/components/HrPortalStyles.jsx');
+const portal = read('../src/components/HrMemberPortal.jsx') + read('../src/app/hr-portal.css');
 const tabs = read('../src/components/HrAgencyWorkspaceTabs.jsx');
 const login = read('../src/app/hr/login/page.jsx');
 const shortlist = read('../src/components/HrEmployerShortlist.jsx');

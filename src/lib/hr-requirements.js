@@ -127,8 +127,10 @@ export const CASE_CERTIFICATION_RULES = {
   '機構看護工': ['Caregiving NC2'],
 };
 
-// 取證進度：未開始 → 訓練中 → 考照中 → 已取得
-export const CERTIFICATION_STATUSES = ['not_started', 'training', 'assessment', 'obtained'];
+// 取證進度：未開始 → 訓練中 → 考照中 → 已取得（定義在 hr-statuses.js）
+import { WORKER_CERTIFICATION_STATUSES } from './hr-statuses.js';
+export { WORKER_CERTIFICATION_STATUSES };
+export const CERTIFICATION_STATUSES = WORKER_CERTIFICATION_STATUSES;
 
 export function certificationNamesForJobType(jobType) {
   return CASE_CERTIFICATION_RULES[text(jobType)] || [];

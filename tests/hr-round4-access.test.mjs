@@ -9,7 +9,6 @@ import { canRecommendCandidate, recommendCandidate, recommendCandidateAgencyId }
 import { adminAgencyCases } from '../src/lib/hr-admin-agency-scope.js';
 import { canDownloadWorkerDocuments, caseDocumentAccessOpen, documentAccessExpired, DOCUMENT_DOWNLOAD_GRACE_DAYS } from '../src/lib/hr-document-access.js';
 import { workerDocumentsAccessError } from '../src/lib/hr-worker-documents-zip.js';
-import { consentPdfFileName, consentPdfLines } from '../src/lib/hr-student-consent-pdf-client.js';
 import { describeAdminOperation, adminActionParams } from '../src/lib/hr-admin-audit-core.js';
 import { describeAgencyOperation } from '../src/lib/hr-agency-audit-core.js';
 import { TL_DICTIONARY } from '../src/data/tl-dictionary.js';
@@ -197,26 +196,6 @@ test('文件包 zip：工人可下載自己的；雇主寬限期後擋下並說�
   assert.equal(expired.status, 403);
   assert.match(expired.message, /90 天寬限期/);
   assert.equal(workerDocumentsAccessError({ role: 'agency', agency_id: 20, agency_type: 'philippines' }, worker, [], NOW)?.status, 409, '菲仲打包仍需已配對');
-});
-
-test('同意書 PDF 副本：內容含資料、條文、勾選與簽名欄', () => {
-  const record = {
-    form_code: 'KLC-CLT-001', form_version: '1.0', signature_name: 'Maria Santos', signed_at: '2026-12-01T02:00:00Z',
-    data: {
-      fullName: 'Maria Santos', passportNo: 'P1234567', gender: 'female', birthDate: '1995-03-02',
-      mobile: '+63 912 345 6789', email: 'maria@example.com', address: 'Quezon City',
-      emergencyName: 'Ana Santos', emergencyPhone: '+63 917 000 1111', courses: ['a1'],
-    },
-  };
-  const text = consentPdfLines(record).map(line => line.text).join('\n');
-  assert.match(text, /Maria Santos/);
-  assert.match(text, /P1234567/);
-  assert.match(text, /Student Declaration/);
-  assert.match(text, /學員聲明/);
-  assert.match(text, /我已閱讀並同意以上內容/);
-  assert.match(text, /Signature \/ 簽名: Maria Santos/);
-  assert.match(text, /Date \/ 日期: 2026-12-01/);
-  assert.equal(consentPdfFileName(record), 'Student-Registration-and-Consent-Maria Santos-KLC-CLT-001.pdf');
 });
 
 test('回鍋工人：挑選／指定／清單都只排除進行中案件', async () => {

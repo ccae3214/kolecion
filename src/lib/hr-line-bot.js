@@ -6,15 +6,10 @@ import { insertWorkerDocuments } from '@/lib/hr-requirements';
 import { normalizePersonName } from '@/lib/person-name';
 import { recordLineAdminAction } from '@/lib/hr-audit';
 import { documentDisplayName } from '@/lib/hr-line-document-names';
+import { CASE_STAGE_LABELS as STAGE_LABELS, DOCUMENT_STATUS_LABELS as DOC_LABELS } from '@/lib/hr-statuses';
 
-const STAGE_LABELS = {
-  intake: '需求受理', matching: '媒合中', documents: '文件處理',
-  medical_training: '訓練', application: 'OEC 與簽證',
-  hired: '已錄用', arrangement: '抵台體檢與在台文件', completed: '完成',
-};
 const STATUS_LABELS = { open: '進行中', on_hold: '暫停', closed: '結案' };
 const TASK_LABELS = { todo: '待處理', in_progress: '處理中', blocked: '受阻', done: '完成' };
-const DOC_LABELS = { missing: '未收件', submitted: '待審核', approved: '已核准', returned: '退回補件' };
 const LANGUAGE_NAMES = { zh: '中文', en: 'English', tl: 'Filipino' };
 const ADMIN_DATA_TYPES = {
   worker: { label: '工作者',table:'hr_workers',fields: ['name','nationality','gender','phone','email','jobPreference','agencyId','status','notes'] },

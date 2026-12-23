@@ -42,8 +42,8 @@ const FIXED = [
   // 已確認
   ['src/components/HrCaseFeesAdmin.module.css', '.tab.tab.tab'],
   ['src/components/HrCaseFeesAdmin.module.css', '.tabActive.tabActive.tabActive'],
-  ['src/components/HrPortalStyles.jsx', '.hr-member-shell .hr-member-card .workspace-more-list button'],
-  ['src/components/HrPortalStyles.jsx', '.hr-member-shell .hr-member-card button.application-form-link'],
+  ['src/app/hr-portal.css', '.hr-member-shell .hr-member-card .workspace-more-list button'],
+  ['src/app/hr-portal.css', '.hr-member-shell .hr-member-card button.application-form-link'],
   ['src/components/HrOrderAssist.module.css', '.assist.assist .btn'],
   ['src/components/HrOrderAssist.module.css', '.assist.assist .btnPrimary'],
   ['src/components/HrOrderAssist.module.css', '.assist.assist .btnDanger'],
@@ -119,6 +119,6 @@ test('選中／危險變體與 base 同權重且定義在後，狀態色才勝�
 });
 
 test('通用綠底規則本身未被更動（長期 :where 降權重另案）', () => {
-  const portal = read('src/components/HrPortalStyles.jsx');
+  const portal = read('src/app/hr-portal.css');
   assert.match(portal, /\.hr-member-shell \.hr-member-card button,[^{]*\{[^}]*background:linear-gradient\(135deg,var\(--g-700\),var\(--g-600\)\);color:#fff/);
 });

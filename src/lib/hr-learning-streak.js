@@ -21,8 +21,5 @@ export const BADGES = [
 ];
 export const earnedBadges = stats => BADGES.filter(b => b.test(stats)).map(({ id, zh, en, tl }) => ({ id, zh, en, tl }));
 
-export function isLagging({ total, done, lastActivity }, now = new Date()) {
-  if (!total || done >= total) return false;
-  if (!lastActivity) return true;
-  return now - new Date(lastActivity) >= 7 * 86400000;
-}
+// 落後判定已收斂到 hr-learning-activity.js（單一事實來源），保留 re-export 相容舊 import。
+export { isLagging, LAGGING_DAYS } from './hr-learning-activity.js';

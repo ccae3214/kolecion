@@ -23,6 +23,7 @@ import { notifyTcNudge } from '@/lib/hr-tc-nudge';
 import { laggingAutoPhase, tuitionAutoPhase, autoNudgeTooSoon, daysBetweenDates } from '@/lib/hr-tc-followup';
 import { readDeadlineChains } from '@/lib/hr-tc-deadline-chain-store';
 import { logError } from './hr-error.js';
+import { lastLearningActivitySql } from './hr-learning-activity.js';
 import { deadlineChainShouldAlert, deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-chain';
 
 export const CLASS_SOON_DAYS = [3, 1];
@@ -177,14 +178,7 @@ async function laggingAutoReminders(run, today, deps) {
         (SELECT COUNT(*)::int FROM hr_tc_course_units u WHERE u.course_id=cl.course_id) AS units_total,
         (SELECT COUNT(*)::int FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
           WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id) AS units_done,
-        (SELECT MAX(x.at) FROM (
-          SELECT MAX(p.completed_at) AS at FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
-            WHERE p.worker_id=e.worker_id AND u.course_id=cl.course_id
-          UNION ALL SELECT MAX(q.created_at) FROM hr_tc_quiz_results q JOIN hr_tc_course_units u ON u.id=q.unit_id
-            WHERE q.worker_id=e.worker_id AND u.course_id=cl.course_id
-          UNION ALL SELECT MAX(f.updated_at) FROM hr_flashcard_progress f WHERE f.worker_id=e.worker_id
-          UNION ALL SELECT MAX(a.updated_at) FROM hr_learning_activity a WHERE a.worker_id=e.worker_id
-        ) AS x) AS last_activity_at,
+        ${lastLearningActivitySql('e.worker_id', 'cl.course_id')} AS last_activity_at,
         (SELECT MAX(n.created_at) FROM hr_tc_nudges n WHERE n.enrollment_id=e.id AND n.kind='lagging') AS last_nudge_at
       FROM hr_tc_enrollments e
       JOIN hr_tc_classes cl ON cl.id=e.class_id

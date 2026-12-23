@@ -39,20 +39,75 @@ jobs:
           key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.js', 'tailwind.config.cjs', 'postcss.config.cjs', 'jsconfig.json') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      # 正式打包路徑也要測（盲點 4）：以前帶 SKIP_STANDALONE 跳過 standalone，
+      # CI 全綠、正式站 MODULE_NOT_FOUND（#312）。現在 build 就產 standalone，
+      # 下一步組出 runner 映像的檔案佈局真的啟動打 route。
       - run: npm run build
         env:
           NEXTAUTH_SECRET: ci-only-secret
-          # 跳過 Docker 部署用的 standalone 打包，build 少約 15 秒；正式部署（Dockerfile）不受影響。
-          SKIP_STANDALONE: '1'
+      - name: Standalone smoke test (runner layout, representative routes)
+        env:
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+          NEXTAUTH_SECRET: ci-only-secret
+          NODE_ENV: production
+          PORT: '3100'
+          AUTH_TRUST_HOST: 'true'
+          # 煙霧測試沒有真的 DB：關掉啟動 migration 與背景 job，只驗打包完整性。
+          HR_STARTUP_MIGRATIONS: 'off'
+          HR_EXPIRY_REMINDERS: 'off'
+          HR_SCHEDULE_REMINDERS: 'off'
+          HR_TRAINING_STATUS_JOB: 'off'
+          HR_NOTIFICATION_OUTBOX_JOB: 'off'
+          HR_DATA_RETENTION: 'off'
+          HR_DOCUMENT_PRECHECK: 'off'
+        run: |
+          set -euo pipefail
+          smoke=/tmp/kolecion-standalone-smoke
+          rm -rf "$smoke" && mkdir -p "$smoke/.next"
+          # 比照 Dockerfile runner 階段：standalone + static + public + server.js，
+          # node_modules 全量複製（runner 也是），手動 COPY 清單直接解析 Dockerfile，
+          # 清單漏檔時這裡組出的佈局就跟正式映像一樣缺檔，啟動/打 route 會現形。
+          cp -r .next/standalone/. "$smoke/"
+          cp -r .next/static "$smoke/.next/static"
+          cp -r public "$smoke/public"
+          cp server.js package.json "$smoke/"
+          cp -al node_modules "$smoke/node_modules" 2>/dev/null || cp -r node_modules "$smoke/node_modules"
+          grep -oE 'COPY --from=builder --chown=[^ ]+ /app/(src/lib|scripts)/[^ ]+ \./[^ ]+' Dockerfile | while read -r _ _ _ src dest; do
+            src="${src#/app/}"; dest="${dest#./}"
+            mkdir -p "$smoke/$(dirname "$dest")"
+            cp "$src" "$smoke/$dest"
+          done
+          # 通知 worker 入口在映像佈局下必須能載入（未啟用時印 disabled 就退出，
+          # 但 import 相依在載入期就解析，缺檔會 MODULE_NOT_FOUND）。
+          (cd "$smoke" && node scripts/hr-notification-worker.mjs | grep -q hr_notification_worker_disabled)
+          (cd "$smoke" && node server.js > /tmp/kolecion-smoke.log 2>&1 & echo $! > /tmp/kolecion-smoke.pid)
+          trap 'kill "$(cat /tmp/kolecion-smoke.pid)" 2>/dev/null || true; cat /tmp/kolecion-smoke.log' EXIT
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:3100/ && break
+            sleep 2
+          done
+          root_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/)
+          echo "GET / -> $root_code"
+          case "$root_code" in 200|3*) ;; *) echo "root route failed"; exit 1;; esac
+          # 代表性 route：learning 會載入 hr-tc-quiz-review（#312 的漏檔點），
+          # 未登入應回 401；回 500 或 log 有 MODULE_NOT_FOUND 就是打包漏檔。
+          learning_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/hr/learning)
+          echo "GET /api/hr/learning -> $learning_code"
+          test "$learning_code" = "401"
+          ! grep -q MODULE_NOT_FOUND /tmp/kolecion-smoke.log
 
-  # Rust 解析器編譯很久（測試 7–9 分鐘、映像 12–14 分鐘），只有改到相關檔案時才跑下面兩個工作；
+  # Rust 解析器編譯很久（測試 7–9 分鐘、映像 12–14 分鐘），只有改到相關檔案時才跑；
   # 其他 PR 會顯示 skipped。正式部署（deploy.yml）一樣會建映像，不受影響。
+  # docker 映像工作另外擴大觸發（盲點 4）：改 src/lib、next.config.js、server.js、scripts
+  # 都可能讓正式映像漏檔（#312 正是改 src/lib 沒觸發映像檢查），這些變更也要建映像驗證；
+  # Rust 測試本身維持只在 rust 相關變更時跑，不跟著擴大。
   changes:
-    name: detect Rust changes
+    name: detect Rust / Docker changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.diff.outputs.rust }}
+      docker: ${{ steps.diff.outputs.docker }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +122,11 @@ jobs:
             echo "rust=true" >> "$GITHUB_OUTPUT"
           else
             echo "rust=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -qE '^(rust/|Dockerfile$|\.dockerignore$|src/lib/|next\.config\.js$|server\.js$|scripts/|docker-compose\.yml$|package(-lock)?\.json$|tests/fixtures/resume-pdf/|\.github/workflows/ci\.yml$)'; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker=false" >> "$GITHUB_OUTPUT"
           fi
 
   resume-pdf:
@@ -91,9 +151,9 @@ jobs:
         working-directory: rust/resume-pdf
 
   docker-image:
-    name: docker image (Rust parser + OCR)
+    name: docker image (Rust parser + OCR + app smoke)
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -108,6 +168,34 @@ jobs:
           echo "$out" | grep -q '"textSource":"ocr"'
           out=$(docker run --rm -v "$PWD/tests/fixtures/resume-pdf:/fx:ro" --entrypoint resume-pdf kolecion-ci /fx/resume-text.pdf)
           echo "$out" | grep -q '"textSource":"text-layer"'
+      # 映像真的啟動打代表性 route（盲點 4/5）：以前 smoke 不啟動 app、不打 route，
+      # 漏檔要到正式站才爆。worker 未啟用也會解析 import 相依，缺檔直接 MODULE_NOT_FOUND。
+      - name: Smoke test app and notification worker inside the image
+        env:
+          DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+          NEXTAUTH_SECRET: ci-only-secret
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint node kolecion-ci scripts/hr-notification-worker.mjs | grep -q hr_notification_worker_disabled
+          docker run -d --name kolecion-ci-app -p 127.0.0.1:3100:3000 \
+            -e DATABASE_URL -e NEXTAUTH_SECRET -e AUTH_TRUST_HOST=true \
+            -e HR_STARTUP_MIGRATIONS=off -e HR_EXPIRY_REMINDERS=off \
+            -e HR_SCHEDULE_REMINDERS=off -e HR_TRAINING_STATUS_JOB=off \
+            -e HR_NOTIFICATION_OUTBOX_JOB=off -e HR_DATA_RETENTION=off \
+            -e HR_DOCUMENT_PRECHECK=off \
+            kolecion-ci
+          trap 'docker logs kolecion-ci-app || true; docker rm -f kolecion-ci-app >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://127.0.0.1:3100/ && break
+            sleep 2
+          done
+          root_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/)
+          echo "GET / -> $root_code"
+          case "$root_code" in 200|3*) ;; *) echo "root route failed"; exit 1;; esac
+          learning_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/hr/learning)
+          echo "GET /api/hr/learning -> $learning_code"
+          test "$learning_code" = "401"
+          ! docker logs kolecion-ci-app 2>&1 | grep -q MODULE_NOT_FOUND
 
   chat-browser:
     name: chat browser checks

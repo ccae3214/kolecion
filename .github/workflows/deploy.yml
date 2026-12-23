@@ -61,20 +61,33 @@ jobs:
             throw "Database backup failed; deploy aborted and the site keeps running the old version. Fix the backup first, or for an emergency fix run this workflow manually with skip_backup checked."
           }
 
+      # 明確列服務（盲點 6）：不要無條件 up 全部——cloudflare-ddns 必須由
+      # pppoe-ddns.ps1 在 PPPoE 撥上後才啟動，deploy 順手拉起它會在撥號前把 DNS
+      # 改成路由器 IP。profile 服務（coturn/livekit/runner）也不在部署範圍。
+      # nginx depends_on app service_healthy，app 沒就緒時這步會失敗並印 log。
       - name: 重啟服務
-        run: docker compose up -d
+        run: |
+          docker compose up -d postgres app accounting-bot nginx
+          if ($LASTEXITCODE -ne 0) {
+            docker compose ps
+            docker compose logs --tail=50 app
+            throw "docker compose up failed; see the logs above. The app may not have become healthy (check /api/health and the app logs)."
+          }
 
       # nginx.conf 是「單一檔案掛載」，git 換掉檔案後容器可能還在讀舊的，需要重建容器才會生效。
       - name: 重建 nginx（nginx.conf 有變動時）
         if: env.NGINX_CHANGED == 'true'
         run: docker compose up -d --force-recreate nginx
 
+      # Readiness 檢查（盲點 3）：打 /api/health（DB SELECT 1 + migration 狀態），
+      # 登入頁 200 不代表資料讀得到。經 nginx 打，順便驗證 nginx -> app 整條路。
+      # 注意 run 區塊只能寫 ASCII（同備份步驟的 Big5 說明）。
       - name: 健康檢查
         run: |
           $ok = $false
-          for ($i = 1; $i -le 12; $i++) {
+          for ($i = 1; $i -le 24; $i++) {
             try {
-              $r = Invoke-WebRequest -Uri http://localhost/ -UseBasicParsing -TimeoutSec 10
+              $r = Invoke-WebRequest -Uri http://localhost/api/health -UseBasicParsing -TimeoutSec 10
               if ($r.StatusCode -eq 200) { $ok = $true; break }
             } catch { }
             Start-Sleep -Seconds 5
@@ -82,6 +95,6 @@ jobs:
           if (-not $ok) {
             docker compose ps
             docker compose logs --tail=50 app
-            throw "Site did not return HTTP 200 at http://localhost/ after deploy. See the logs above."
+            throw "Readiness check failed: http://localhost/api/health did not return HTTP 200 after deploy. See the logs above."
           }
           docker compose ps

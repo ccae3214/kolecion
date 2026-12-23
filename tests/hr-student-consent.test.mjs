@@ -292,3 +292,15 @@ test('簽名圖正規化：空白/缺前綴可修復，壞圖回 null 不破圖'
   assert.equal(normalizeSignatureImage(''), null);
   assert.equal(normalizeSignatureImage(null), null);
 });
+
+test('同意書表格爆版迴歸：infoTable 以三重 class 覆寫通用 nowrap，並保留 fixed 欄寬與長字串換行', async () => {
+  const css = await read('../src/components/HrStudentConsent.module.css');
+  const portal = await read('../src/components/HrPortalStyles.jsx');
+  // 通用規則仍在（其他資料表靠 nowrap＋捲動容器），所以覆寫權重必須高於它的 0,2,1。
+  assert.match(portal, /\.hr-member-shell \.hr-member-card th\{[^}]*white-space:nowrap/);
+  assert.match(portal, /\.hr-member-shell \.hr-member-card td\{[^}]*white-space:nowrap/);
+  // 三重 class = 0,3,1 > 0,2,1；只寫 .infoTable th（0,1,1）蓋不過，手機仍爆版。
+  assert.match(css, /\.infoTable\.infoTable\.infoTable th,\.infoTable\.infoTable\.infoTable td\{white-space:normal\}/);
+  assert.match(css, /\.infoTable\{[^}]*table-layout:fixed/);
+  assert.match(css, /\.infoTable th,\.infoTable td\{[^}]*overflow-wrap:anywhere/);
+});

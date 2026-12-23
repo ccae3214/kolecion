@@ -150,6 +150,25 @@ Restoring a backup also restores the archived tables in the `hr_archive` schema.
 Backups contain personal data and encrypted documents; `backups/` is excluded from git and Docker images.
 
 
+## 備份心跳告警（盲點 12-1）
+
+備份成功時，腳本把時間寫進資料庫 `hr_system_meta`：`last_backup_at`（PostgreSQL）、
+`last_r2_backup_at`（R2 上傳驗證成功）、`last_sqlite_backup_at`（記帳 SQLite 快照）。
+app 的 `backup-heartbeat` job 每 6 小時檢查一次，任一項超過 36 小時沒有成功紀錄
+（每日 17:00 備份漏跑一天就會觸發），就通知系統管理員（站內收件匣＋網頁推播＋
+email 備援），24 小時內不重複告警。系統狀態頁的 job 清單看得到 `backup-heartbeat`
+上次執行結果。
+
+- R2／SQLite 只要曾經成功過，之後停掉就會被抓到；從未成功但確定有啟用時，
+  在 `.env` 設 `HR_BACKUP_R2_EXPECTED=1`／`HR_BACKUP_SQLITE_EXPECTED=1` 強制檢查。
+- 門檻可用 `HR_BACKUP_HEARTBEAT_MAX_AGE_HOURS` 調整；`HR_BACKUP_HEARTBEAT=off` 停用。
+- 每日排程建議加 `--require-accounting`，記帳快照失敗時排程直接顯示錯誤。
+
 ## 記帳 Bot 的 SQLite
 
-PostgreSQL 備份不含記帳資料卷。SQLite 快照、還原演練與保管方式請見 [accounting-bot/README](../accounting-bot/README.md#sqlite-備份)。
+`npm run db:backup` 已併入記帳 SQLite（盲點 12-2）：在 accounting-bot 容器內用
+`/app/backup_sqlite.py` 建一致性快照（含 WAL、`integrity_check`），取出到
+`backups\accounting_<時間>.sqlite3`，有 R2 設定時一併上傳到 `backups/accounting/`
+並驗證 SHA-256，保留份數同 `--keep`。預設快照失敗只警告不擋 PostgreSQL 備份
+（心跳逾門檻會告警）；`--require-accounting` 改為失敗中止，`--skip-accounting` 略過。
+還原演練與保管方式請見 [accounting-bot/README](../accounting-bot/README.md#sqlite-備份)。

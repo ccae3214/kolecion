@@ -100,8 +100,10 @@ export default function HrChat() {
       if(response.ok){setFriends(body.friends||[]);setCanSearchMembers(!!body.canSearchMembers);}
     } catch {}
   }
+  const latestIdRef=useRef({});
   async function loadMessages(roomId, signal) {
-    const response=await fetch(`/api/hr/chat?roomId=${roomId}`,{cache:'no-store',signal}),body=await readJson(response);
+    const afterId=latestIdRef.current[roomId]||0;
+    const response=await fetch(`/api/hr/chat?roomId=${roomId}${afterId?`&afterId=${afterId}`:''}`,{cache:'no-store',signal}),body=await readJson(response);
     if(signal.aborted)return;
     if(!response.ok)throw new Error(body.error||'無法載入訊息');
     setError('');
@@ -111,12 +113,13 @@ export default function HrChat() {
       const merged=sameRoom?mergeChatMessages(current.messages,body.messages||[]):(body.messages||[]);
       const keptOlder=sameRoom&&current.oldestId!=null&&body.oldestId!=null&&current.oldestId<body.oldestId;
       return {roomId,messages:merged,members:body.members||[],
-        hasMore:keptOlder?current.hasMore:!!body.hasMore,
-        oldestId:keptOlder?current.oldestId:(body.oldestId??null)};
+        hasMore:sameRoom&&afterId?current.hasMore:(keptOlder?current.hasMore:!!body.hasMore),
+        oldestId:sameRoom&&afterId?current.oldestId:(keptOlder?current.oldestId:(body.oldestId??null))};
     });
     setRooms(current=>current.map(room=>room.id===roomId?{...room,lastMessage:body.room?.lastMessage||room.lastMessage,lastMessageAt:body.room?.lastMessageAt||room.lastMessageAt}:room));
     // 正在看這間房（聊天分頁開著、頁面可見）且有新訊息 → 標已讀。
-    const latestId=Math.max(0,...(body.messages||[]).map(message=>Number(message.id)||0));
+    const latestId=Math.max(afterId,...(body.messages||[]).map(message=>Number(message.id)||0));
+    if(latestId)latestIdRef.current[roomId]=latestId;
     if(roomId===selectedRoomRef.current&&chatVisible()&&latestId>(readMarkedRef.current[roomId]||0)){
       readMarkedRef.current[roomId]=latestId;
       void markRoomRead(roomId);
@@ -174,7 +177,7 @@ export default function HrChat() {
   async function send(event){
     event.preventDefault();const message=draft.trim();if(!message||!selectedRoomId||sending)return;
     setSending(true);setError('');
-    try{const response=await fetch('/api/hr/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:selectedRoomId,message})});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');setDraft('');const loader=threadLoaderRef.current;await Promise.all([loader?.roomId===selectedRoomId?loader.refresh():undefined,loadRooms()]);}
+    try{const response=await fetch('/api/hr/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:selectedRoomId,message})});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');setDraft('');const loader=threadLoaderRef.current;if(loader?.roomId===selectedRoomId)await loader.refresh();}
     catch(err){setError(localizeError(err));}finally{setSending(false);}
   }
 
@@ -191,7 +194,7 @@ export default function HrChat() {
       if(!response.ok){const failure=new Error(body.error||'附件送出失敗');failure.en=body.en;throw failure;}
       setDraft('');
       const loader=threadLoaderRef.current;
-      await Promise.all([loader?.roomId===selectedRoomId?loader.refresh():undefined,loadRooms()]);
+      if(loader?.roomId===selectedRoomId)await loader.refresh();
     }catch(err){setError(localizeError(err));}
     finally{setUploading(false);}
   }

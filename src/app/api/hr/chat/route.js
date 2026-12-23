@@ -122,6 +122,11 @@ export async function GET(request) {
           WHERE m.room_id=$1 AND m.body ILIKE $2 ESCAPE '\\' ORDER BY m.created_at DESC,m.id DESC LIMIT $3`,
           [room.id,`%${escapeLike(history.q)}%`,history.limit]);
         // 搜尋結果最新在前，畫面顯示時再依時間排；這裡回傳順序保持最新優先方便標示。
+      }else if(history.mode==='newer'){
+        // 增量輪詢：只抓 afterId 之後的新訊息，不重載整個對話。
+        messages=await query(`SELECT ${messageColumns} ${messageFrom}
+          WHERE m.room_id=$1 AND m.id>$2 ORDER BY m.id ASC LIMIT $3`,
+          [room.id,history.afterId,history.limit]);
       }else{
         const rows=await query(`SELECT ${messageColumns} ${messageFrom}
           WHERE m.room_id=$1 AND ($2::bigint IS NULL OR m.id<$2) ORDER BY m.created_at DESC,m.id DESC LIMIT $3`,

@@ -13,6 +13,10 @@ export function parseChatHistoryParams(searchParams) {
   const get = key => (typeof searchParams?.get === 'function' ? searchParams.get(key) : searchParams?.[key]);
   const q = String(get('q') || '').trim().slice(0, CHAT_SEARCH_MAX_LENGTH);
   if (q) return { mode: 'search', q, limit: CHAT_SEARCH_LIMIT };
+  const afterRaw = get('afterId');
+  const afterId = afterRaw == null || afterRaw === '' ? null : Number(afterRaw);
+  if (afterId !== null && (!Number.isSafeInteger(afterId) || afterId < 1)) return { error: '訊息編號不正確。' };
+  if (afterId) return { mode: 'newer', afterId, limit: CHAT_PAGE_SIZE };
   const beforeRaw = get('beforeId');
   const beforeId = beforeRaw == null || beforeRaw === '' ? null : Number(beforeRaw);
   if (beforeId !== null && (!Number.isSafeInteger(beforeId) || beforeId < 1)) return { error: '訊息編號不正確。' };

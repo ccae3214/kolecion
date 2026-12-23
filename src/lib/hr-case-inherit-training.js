@@ -1,9 +1,9 @@
 // 建案繼承訓練狀態與進度步驟（第 9 項）：先結訓／取證、後建案時，
 // 案件不再卡在「訓練」階段——建案當下就把既有事實複製進來：
-//   1. training_status：工人層級狀態與報名班別推導（結訓日、批次 issued 名單、CAV 核准）取較後面者，
-//      寫回工人層級（trigger 同步未結案案件）並直接寫入新案件（trigger 只在工人層變動時觸發）。
-//   2. 既有工人層步驟投影到案件層（只補空白，不覆寫案件已有日期）。
-//   3. training 步驟自動帶班別日期寫工人層（開始日＝最早開班、完成日＝最晚結訓且已過；
+//   1. training_status：工作者層級狀態與報名班別推導（結訓日、批次 issued 名單、CAV 核准）取較後面者，
+//      寫回工作者層級（trigger 同步未結案案件）並直接寫入新案件（trigger 只在工作者層變動時觸發）。
+//   2. 既有工作者層步驟投影到案件層（只補空白，不覆寫案件已有日期）。
+//   3. training 步驟自動帶班別日期寫工作者層（開始日＝最早開班、完成日＝最晚結訓且已過；
 //      更正撤銷過的不復活），再投影到新案件。
 //   4. 批次／CAV 證據先同步進個人取證紀錄，再投影案件必備證照（唯一路徑，可退回）。
 // runner 可以是 pool、transaction client（.query 回 {rows}）或回傳 rows 的 run 函式。
@@ -20,7 +20,7 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
   const query = typeof runner === 'function' ? runner : (sql, params) => runner.query(sql, params);
   const run = async (sql, params) => rowsOf(await query(sql, params));
 
-  // 1) 訓練狀態：工人層級手動狀態為底，報名推導較後面就採用推導（先結訓後建案的關鍵）。
+  // 1) 訓練狀態：工作者層級手動狀態為底，報名推導較後面就採用推導（先結訓後建案的關鍵）。
   const [health] = await run('SELECT training_status FROM hr_worker_health_training WHERE worker_id=$1', [workerId]);
   let status = TRAINING_STATUS_RANK[health?.training_status] === undefined ? 'not_scheduled' : health.training_status;
   let classes = [];
@@ -55,11 +55,11 @@ export async function inheritTrainingOnCaseCreate(runner, { caseId, workerId, to
       [caseId, status]);
   }
 
-  // 2) 工人層步驟投影進新案件（單一事實來源的投影，只補空白列）。
+  // 2) 工作者層步驟投影進新案件（單一事實來源的投影，只補空白列）。
   const stepsCopied = await projectWorkerStepsToCase(run, { caseId, workerId });
 
-  // 3) training 步驟自動帶班別日期：寫工人層（只補空白、更正撤銷過的不復活），
-  //    trigger 投影到新案件；工人層已有訓練日期時投影已在第 2 步完成。
+  // 3) training 步驟自動帶班別日期：寫工作者層（只補空白、更正撤銷過的不復活），
+  //    trigger 投影到新案件；工作者層已有訓練日期時投影已在第 2 步完成。
   if (classes.length) {
     const starts = classes.map(item => item.start).filter(Boolean).sort();
     const ends = classes.map(item => item.end).filter(Boolean);

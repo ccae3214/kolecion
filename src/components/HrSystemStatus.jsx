@@ -32,11 +32,11 @@ const COPY = {
     ocrDone24h: '24 小時完成', oldestPending: '最舊待處理',
     drift: '一致性漂移（應為 0）', driftLead: '依業務規則不該存在的資料組合；大於 0 時需要人工確認，不會自動修改。',
     driftNames: {
-      closed_not_arrived: '已結案但工人未入境', completed_stage_not_arrived: '階段已完成但未入境且未結案',
+      closed_not_arrived: '已結案但工作者未入境', completed_stage_not_arrived: '階段已完成但未入境且未結案',
       passed_without_case: '已錄用但沒有案件', order_filled_below_headcount: '需求單已額滿但錄用人數不足',
       order_open_at_headcount: '需求單媒合中但錄用人數已滿', certified_without_record: '訓練狀態已取證但無取證紀錄',
       member_worker_active_mismatch: '會員與工作者啟用狀態不一致',
-      step_projection_drift: '進行中案件步驟投影與工人層不一致', step_projection_missing: '工人層有步驟但案件投影缺列',
+      step_projection_drift: '進行中案件步驟投影與工作者層不一致', step_projection_missing: '工作者層有步驟但案件投影缺列',
     },
     registry: '版本化遷移註冊表', expectedVersion: '預期版本', registryState: '狀態',
     registryStates: { applied: '已套用', outdated: '版本落後', pending: '待套用' },

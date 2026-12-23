@@ -5,7 +5,7 @@ import { tlText } from './language.js';
 
 export const ZIP_TEXT_EN = {
   '打包下載已核准文件': 'Download approved documents (ZIP)',
-  '下載工人入境文件': 'Download entry documents (ZIP)',
+  '下載工作者入境文件': 'Download entry documents (ZIP)',
   '入境文件的總大小超過打包上限，請改為逐份下載。': 'The entry documents are too large to package together. Please download them one by one.',
   '打包中…': 'Preparing ZIP…',
   '無法產生文件壓縮檔，請稍後再試。': 'Unable to create the document ZIP. Please try again later.',

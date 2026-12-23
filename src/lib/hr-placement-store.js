@@ -32,12 +32,12 @@ async function migratePlacementSchema(db) {
   )`);
 }
 
-// 工作者目前是否已入境：工人層實際入境為準（舊資料 fallback 與已結案歷史見 hr-step-source）。
+// 工作者目前是否已入境：工作者層實際入境為準（舊資料 fallback 與已結案歷史見 hr-step-source）。
 const ARRIVED_SQL = caseArrivedSql('c');
 
 // 名單：已入境的案件（或已有在台紀錄的案件）。已結案的案件只有在它是該工作者最新一筆案件、或已有在台紀錄時才列入，
 // 這樣換雇主前的舊案件不會重複出現，案件結案後仍在台灣的工作者也不會消失。台灣仲介只看自己機構負責的案件；管理者看全部。
-// 進度日期取工人層單一事實來源（案件層只補舊資料），與到期提醒、工作者進度頁一致。
+// 進度日期取工作者層單一事實來源（案件層只補舊資料），與到期提醒、工作者進度頁一致。
 export async function listPlacements(db, principal, today, requestedAgencyId = null) {
   const actor = placementActor(principal, requestedAgencyId);
   if (!actor) return fail(403, 'forbidden');

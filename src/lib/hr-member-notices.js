@@ -262,7 +262,7 @@ const COPY = {
         en: ({ who }) => `ℹ️ Arrival schedule notice\nWorker "${who}"'s training, exam and departure schedule is at risk of delay; the agency and training center are following up.`,
         tl: ({ who }) => `ℹ️ Abiso sa iskedyul ng pagdating\nMay panganib ng pagkaantala ang iskedyul ng training, exam at pag-alis ng manggagawang "${who}"; fina-follow up na ito ng ahensya at training center.`,
       },
-      // 工人本人（第四輪第 4 項）：自己的出發時程有延誤風險要本人知道，
+      // 工作者本人（第四輪第 4 項）：自己的出發時程有延誤風險要本人知道，
       // 摘要版不帶全鏈技術細節，講清楚誰在跟進、自己要做什麼。
       worker: {
         zh: ({ detail }) => `ℹ️ 來台時程提醒\n你的結訓、考證與出發時程有延誤風險，仲介與訓練中心已在跟進調整。${detail ? `\n${detail}` : ''}\n請留意仲介的後續通知；如果考試或文件日期有變動，請主動告訴仲介。`,
@@ -767,8 +767,8 @@ export async function notifyTcAgencyAlert({ kind, ref, workerIds = [], workerId 
       ? (await run(`SELECT id, line_user_id, role, email FROM hr_members
           WHERE role='training_center' AND (id=$1 OR training_center_id=$1) AND ${NOTIFIABLE_MEMBER}`, [centerId]) || [])
         .map(m => ({ ...m, audience: 'center' })) : [];
-    // 期限全鏈延誤同時通知工人本人（第四輪第 4 項）：以前只有中心／菲仲／雇主知道，
-    // 工人是最後知道自己出發時程延誤的人。其他 kind 維持原收件人。
+    // 期限全鏈延誤同時通知工作者本人（第四輪第 4 項）：以前只有中心／菲仲／雇主知道，
+    // 工作者是最後知道自己出發時程延誤的人。其他 kind 維持原收件人。
     const workerSelf = kind === 'deadline_chain'
       ? (await run(`SELECT id, line_user_id, role, email FROM hr_members WHERE worker_id=$1 AND ${NOTIFIABLE_MEMBER}`, [worker.id]) || [])
         .map(m => ({ ...m, audience: 'worker' })) : [];
@@ -1011,7 +1011,7 @@ export async function notifyTcEnrollmentRequestDecided({ workerId, className = '
 // ---------------------------------------------------------------------------
 // 狀態變化 → 收件人對照表（第四輪第 7 項）：全鏈事件集中在這裡宣告誰該知道，
 // 各 handler 只呼叫 notifyEvent(event, ctx)，不再各自漏通知。
-// audience：worker（工人本人）／employer（雇主）／tw（台灣仲介）／ph（菲律賓仲介）／admin（系統管理者）。
+// audience：worker（工作者本人）／employer（雇主）／tw（台灣仲介）／ph（菲律賓仲介）／admin（系統管理者）。
 // 節流：hr_event_notice_log 以 (member,event,ref) 記上次送出，冷卻期內同 ref 不重送；
 // ref 由呼叫端給「同一件事」的識別（candidateId／orderId／workerId…），不同事件互不影響。
 export const EVENT_RECIPIENTS = {

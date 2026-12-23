@@ -12,7 +12,7 @@ test('未入境的已錄用案件階段是已錄用，入境後才完成', () =>
   assert.equal(computeCaseStage({ ...base, arrived: true }), 'completed');
   assert.equal(caseStageLabel('hired'), '已錄用');
   assert.ok(CASE_STAGES.some(([key]) => key === 'hired'));
-  assert.match(nextActionForStage('hired'), /等待工人入境台灣/);
+  assert.match(nextActionForStage('hired'), /等待工作者入境台灣/);
 });
 
 test('所有自動結案路徑都要求實際入境已登錄', () => {
@@ -28,5 +28,5 @@ test('所有自動結案路徑都要求實際入境已登錄', () => {
 
 test('手動結案未入境被擋下', () => {
   const route = read('src/app/api/hr/route.js');
-  assert.match(route, /status === 'closed'[\s\S]*?actual_entry[\s\S]*?工人尚未入境台灣，不能結案/);
+  assert.match(route, /status === 'closed'[\s\S]*?actual_entry[\s\S]*?工作者尚未入境台灣，不能結案/);
 });

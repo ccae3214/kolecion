@@ -68,11 +68,11 @@ const scope = (ctx, centerId) => {
   if (ctx.self && Number(centerId) !== Number(ctx.centerId)) throw new Refuse('沒有權限操作其他訓練中心的資料。', 403);
 };
 
-// 可報名的工人（第 13 項，與訓練安排名單同一套資格與中心範圍，見 hr-tc-eligibility）：
-// 不限制文件是否備齊，只要有建立工人資料即可報名；缺文件持續顯示待補清單、不擋報名。
+// 可報名的工作者（第 13 項，與訓練安排名單同一套資格與中心範圍，見 hr-tc-eligibility）：
+// 不限制文件是否備齊，只要有建立工作者資料即可報名；缺文件持續顯示待補清單、不擋報名。
 // 正在其他中心班別受訓者不在本中心範圍內。
 
-// 工人必須報名了該單元所屬課程的班別，才算這個課程的學員（取消報名後就不再顯示學習紀錄）。
+// 工作者必須報名了該單元所屬課程的班別，才算這個課程的學員（取消報名後就不再顯示學習紀錄）。
 const enrolledInCourseSql = alias => `EXISTS(SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=${alias}.worker_id AND cl.course_id=u.course_id)`;
 
 const one = async (sql, params) => (await query(sql, params))[0] || null;
@@ -188,7 +188,7 @@ export async function GET(request) {
                FROM hr_tc_nudges GROUP BY enrollment_id) n ON n.enrollment_id=e.id
              WHERE cl.center_id=$1 ORDER BY w.name, e.id`, [center.id])),
       safeQuery('students', query(eligibleWorkersSql('$1'), [center.id])),
-      // 學員的學習進度與小測驗成績：只回傳「已報名這門課程班別」的工人，且單元屬於這個訓練中心。
+      // 學員的學習進度與小測驗成績：只回傳「已報名這門課程班別」的工作者，且單元屬於這個訓練中心。
       safeQuery('progress', query(`SELECT p.worker_id, p.unit_id, p.completed_at FROM hr_tc_unit_progress p JOIN hr_tc_course_units u ON u.id=p.unit_id
              WHERE u.center_id=$1 AND ${enrolledInCourseSql('p')}`, [center.id])),
       safeQuery('quizzes', query(`SELECT q.worker_id, q.unit_id, COUNT(*)::int AS attempts, MAX(q.percent)::int AS best_percent, BOOL_OR(q.passed) AS passed,

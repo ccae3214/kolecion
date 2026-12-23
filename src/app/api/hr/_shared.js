@@ -71,7 +71,7 @@ async function recordActivity(caseId, actor, action, detail) {
   await pool.query('INSERT INTO hr_case_activity(case_id, actor_email, action, detail) VALUES($1,$2,$3,$4)', [caseId, actor, action, detail]);
 }
 
-// 文件屬於工人，沒有案件時就沒有案件動態可記；有案件的話，每個案件的動態裡都會看到這筆紀錄。
+// 文件屬於工作者，沒有案件時就沒有案件動態可記；有案件的話，每個案件的動態裡都會看到這筆紀錄。
 async function recordWorkerActivity(runner, workerId, actor, action, detail) {
   await runner.query('INSERT INTO hr_case_activity(case_id,actor_email,action,detail) SELECT id,$2,$3,$4 FROM hr_cases WHERE worker_id=$1', [workerId, actor, action, detail]);
 }
@@ -82,7 +82,7 @@ async function refreshCaseStage(caseId) {
   await refreshStage(run, caseId);
 }
 
-// 工人的文件有變動時，重算他所有案件的階段。
+// 工作者的文件有變動時，重算他所有案件的階段。
 async function refreshWorkerCases(workerId) {
   await refreshStagesForWorker(run, workerId);
 }

@@ -32,7 +32,7 @@ export function matchRecommendation(worker = {}) {
     else reasons.push({ code: 'docs_none', approved: 0, total: docTotal });
     if (Number(worker.doc_returned) > 0) reasons.push({ code: 'docs_returned', count: Number(worker.doc_returned) });
   } else {
-    // 還沒建立文件清單（舊資料／新工人）：中性分，不因資料缺漏被排到最後。
+    // 還沒建立文件清單（舊資料／新工作者）：中性分，不因資料缺漏被排到最後。
     score += Math.round(MATCH_SCORE_WEIGHTS.documents / 2);
     reasons.push({ code: 'docs_unknown' });
   }
@@ -60,7 +60,7 @@ export function matchRecommendation(worker = {}) {
   return { score: Math.max(0, Math.min(100, score)), reasons };
 }
 
-// 把分數與理由掛回工人列（新物件，不改原列）；已有 match_score 的列不重算（伺服器算過就沿用）。
+// 把分數與理由掛回工作者列（新物件，不改原列）；已有 match_score 的列不重算（伺服器算過就沿用）。
 export function withMatchRecommendation(worker) {
   if (!worker || typeof worker !== 'object') return worker;
   if (Number.isFinite(Number(worker.match_score)) && Array.isArray(worker.match_reasons)) return worker;

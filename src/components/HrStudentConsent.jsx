@@ -9,7 +9,7 @@ import {
 import { downloadConsentPdf } from '@/lib/hr-student-consent-pdf-client';
 import styles from './HrStudentConsent.module.css';
 
-// 學員報名及同意書（KLC-CLT-001）：工人在自己的「訓練課程」分頁填寫並手寫簽名。簽署後內容不能修改。
+// 學員報名及同意書（KLC-CLT-001）：工作者在自己的「訓練課程」分頁填寫並手寫簽名。簽署後內容不能修改。
 // 表單內文固定中英對照（和紙本一致）；按鈕與提示依語言顯示，伺服器錯誤依 code 對應 COPY.errors。
 const COPY = {
   zh: {
@@ -112,7 +112,7 @@ function SignaturePad({ onChange, clearLabel, hint }) {
   </div>;
 }
 
-// 已簽署的同意書（唯讀）：工人自己查看、管理者與訓練中心檢視。
+// 已簽署的同意書（唯讀）：工作者自己查看、管理者與訓練中心檢視。
 export function ConsentDocument({ record, t }) {
   const data = record.data || {};
   const rows = [
@@ -146,7 +146,7 @@ export function ConsentDocument({ record, t }) {
   </div>;
 }
 
-// 工人首頁的提醒：尚未簽署時顯示，按下去到「訓練課程」分頁。
+// 工作者首頁的提醒：尚未簽署時顯示，按下去到「訓練課程」分頁。
 export function HrStudentConsentNotice({ onOpen }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
@@ -160,7 +160,7 @@ export function HrStudentConsentNotice({ onOpen }) {
   </section>;
 }
 
-// 管理者／訓練中心檢視某位工人的已簽署同意書（唯讀）。
+// 管理者／訓練中心檢視某位工作者的已簽署同意書（唯讀）。
 export function HrStudentConsentViewer({ workerId, workerName, onClose }) {
   const { lang } = useLanguage();
   const t = copyFor(COPY, lang);
@@ -190,7 +190,7 @@ const blankForm = prefill => ({
   accepted: { declaration: false, consent: false, privacy: false, additional: false }, signatureName: prefill?.signatureName || prefill?.fullName || '', signatureImage: '',
 });
 
-// 工人頁面（今日任務之下的提醒卡，不擋任何流程）：
+// 工作者頁面（今日任務之下的提醒卡，不擋任何流程）：
 // 尚未簽署時先收合成提醒卡，點「前往簽署」才展開表單；已簽署時只剩一行，可展開查看內容。
 export default function HrStudentConsent() {
   const { lang } = useLanguage();

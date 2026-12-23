@@ -1,4 +1,4 @@
-// 工人的訓練課程：把班別日期與證照辦件日期整理成時間軸與提醒（工人頁面與提醒面板共用）。
+// 工作者的訓練課程：把班別日期與證照辦件日期整理成時間軸與提醒（工作者頁面與提醒面板共用）。
 
 export const TRAINING_REMINDER_DAYS = 30;
 const BATCH_STATUS_LABELS = { preparing: '準備中', submitted: '已送件', issued: '已發證' };
@@ -26,7 +26,7 @@ export function trainingEvents(course) {
   ].filter(event => event.date);
 }
 
-// 近期（含今天）要提醒工人的事件，依日期由近到遠。
+// 近期（含今天）要提醒工作者的事件，依日期由近到遠。
 export function collectTrainingReminders(courses = [], today = startOfToday()) {
   return courses.flatMap(course => trainingEvents(course).flatMap(event => {
     const days = daysUntil(event.date, today);

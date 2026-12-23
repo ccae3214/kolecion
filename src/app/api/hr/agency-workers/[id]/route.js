@@ -252,7 +252,7 @@ export async function PATCH(request, { params }) {
         await client.query('BEGIN');
         await client.query('SELECT id FROM hr_workers WHERE id=$1 FOR UPDATE', [workerId]);
         for (const item of prepared) {
-          // 單一事實來源（第 16 項）：只寫工人層，案件層投影由 trigger 同步。
+          // 單一事實來源（第 16 項）：只寫工作者層，案件層投影由 trigger 同步。
           await writeWorkerStep(client, { workerId, stepKey: item.stepKey,
             startedOn: item.startedOn || null, completedOn: item.completedOn || null,
             note: item.note, detail: item.detail.value, actor, source: 'manual' });

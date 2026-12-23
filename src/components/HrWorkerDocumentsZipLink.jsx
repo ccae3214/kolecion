@@ -33,7 +33,7 @@ export default function HrWorkerDocumentsZipLink({ workerId, className = 'table-
     finally { setBusy(false); }
   }
   return <>
-    <button type="button" className={className} disabled={busy} onClick={() => void download()}>{zipText(busy ? '打包中…' : variant === 'entry' ? '下載工人入境文件' : '打包下載已核准文件', lang)}</button>
+    <button type="button" className={className} disabled={busy} onClick={() => void download()}>{zipText(busy ? '打包中…' : variant === 'entry' ? '下載工作者入境文件' : '打包下載已核准文件', lang)}</button>
     {error && <small role="alert" style={{ display: 'block', color: '#b42318' }}>{zipText(error, lang)}</small>}
   </>;
 }

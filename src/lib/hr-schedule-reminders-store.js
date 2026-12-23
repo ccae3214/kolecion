@@ -10,7 +10,7 @@ import { effectiveStepsCteSql } from './hr-step-source.js';
 
 const STEP_KEYS = ['medical', 'pdos', 'owwa'];
 
-// 今天的進度項目（工人層單一事實來源為準，案件層只補舊資料）與今天開課／考試的訓練班。
+// 今天的進度項目（工作者層單一事實來源為準，案件層只補舊資料）與今天開課／考試的訓練班。
 export async function loadTodaySchedule(run = query, today = taipeiToday()) {
   const steps = await run(`WITH ${effectiveStepsCteSql(1)}
     SELECT l.worker_id, l.step_key FROM latest l JOIN hr_workers w ON w.id=l.worker_id
@@ -68,7 +68,7 @@ export async function sendTodayScheduleReminders(deps = {}) {
     if (!delivered) await run('DELETE FROM hr_schedule_reminder_log WHERE worker_id=$1 AND kind=$2 AND ref=$3 AND on_date=$4::date', [item.workerId, item.kind, item.ref, today]);
     sent += delivered;
   }
-  // 字卡間隔複習到期提醒：每位工人每天最多一則（同一個 log 表防重複）。
+  // 字卡間隔複習到期提醒：每位工作者每天最多一則（同一個 log 表防重複）。
   try {
     const due = await run(`SELECT f.worker_id, COUNT(*)::int AS due_count FROM hr_flashcard_progress f
       JOIN hr_workers w ON w.id=f.worker_id

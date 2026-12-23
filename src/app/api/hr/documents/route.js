@@ -86,10 +86,10 @@ export async function POST(request) {
       await recordAgencyAction({ principal, session, action: 'upload', type: 'worker-document', id: requirement.worker_id, name: requirement.name,
         zh: `為工作者上傳了文件「${requirement.name}」第 ${submission.version_number} 版（${originalFilename}）`, en: `Uploaded document "${requirement.name}" v${submission.version_number} for a worker (${originalFilename})` });
     }
-    // 工人操作紀錄：工人本人、仲介或管理者替這位工人上傳文件都會記一筆。
+    // 工作者操作紀錄：工作者本人、仲介或管理者替這位工作者上傳文件都會記一筆。
     await recordWorkerLog({ workerId: requirement.worker_id, principal, session, targetType: 'worker-document', targetName: requirement.name,
       entry: describeDocumentUpload({ name: requirement.name, version: submission.version_number, filename: originalFilename }) });
-    // 工人上傳文件通知審核者（第 7 項）：菲仲＋管理者，6 小時冷卻防洗版；上傳者本人不收。
+    // 工作者上傳文件通知審核者（第 7 項）：菲仲＋管理者，6 小時冷卻防洗版；上傳者本人不收。
     queueEventNotice('document_uploaded', { phAgencyId: requirement.agency_id, excludeMemberId: principal.id || null,
       ref: `worker:${requirement.worker_id}:upload`,
       detail: { who: requirement.worker_name || '', documentName: requirement.name } });

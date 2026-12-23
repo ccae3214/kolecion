@@ -1,5 +1,5 @@
 // 單一文件版本的 OCR 預檢結果（上傳後畫面輪詢用）。
-// 看得到的人與內容和列表相同：管理者、工人所屬的菲律賓仲介 → 完整提示；工人本人 → 只看自己能處理的。
+// 看得到的人與內容和列表相同：管理者、工作者所屬的菲律賓仲介 → 完整提示；工作者本人 → 只看自己能處理的。
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { auth } from '@/auth';

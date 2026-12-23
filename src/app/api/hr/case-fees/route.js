@@ -11,12 +11,12 @@ import { batchUpdateCaseFees, caseAccountReconciliation, createCaseFees, ensureC
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 案件費用：管理員管理全部；付款人（工人／雇主）唯讀自己應付的（第四輪第 13 項）；仲介一律 403。
+// 案件費用：管理員管理全部；付款人（工作者／雇主）唯讀自己應付的（第四輪第 13 項）；仲介一律 403。
 //   GET    ?mine=1   → { fees, payments }（付款人：自己應付費用＋我付過的費用彙整）
 //   GET    不帶參數  → { cases }（管理員，只列已錄用案件，供「費用與請款」選擇）
 //   GET    ?caseId=  → { fees, jobType }（管理員）
 //   GET    ?reconcile=caseId → 三帳對帳（管理員：訂金＋案件費用＋訓練繳費）
-//   GET    ?report=monthly[&month=YYYY-MM] → { month, months, rows, summary }（每月已錄用的工人與對應費用，依幣別分開）
+//   GET    ?report=monthly[&month=YYYY-MM] → { month, months, rows, summary }（每月已錄用的工作者與對應費用，依幣別分開）
 //   POST   { caseId, plan:true } 依職類建立預設費用；{ caseId, feeType, amount, note?, dueOn? } 新增單筆
 //   PATCH  { id, amount?, status?, paidOn?, note?, dueOn? }  更新
 //   PATCH  { type:'batch', caseId, status, paidOn?, ids? }  批次更新收款狀態／收款日

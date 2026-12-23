@@ -9,7 +9,7 @@ export const INBOX_LIST_LIMIT = 30;
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
 
 export function buildInterviewPayload({ interviewAt, method = 'line', location = '', note = '' }) {
-  // url：鈴鐺列點下去回工人首頁，面試常駐卡在那裡（第四輪第 4 項）。
+  // url：鈴鐺列點下去回工作者首頁，面試常駐卡在那裡（第四輪第 4 項）。
   return { interviewAt: String(interviewAt || ''), method: method === 'chat' ? 'chat' : 'line', location: clean(location, 200), note: clean(note, 500), url: '/hr' };
 }
 

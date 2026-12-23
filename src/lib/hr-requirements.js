@@ -84,7 +84,7 @@ function overseasRows(profile) {
 // 依履歷（與工作意向）判斷 7 項可推導的條件式文件是否適用。
 // 資料不足（欄位空白、選了「有伴侶」）時一律回傳 false，維持原本「預設不適用，由仲介覆核」的行為。
 // 「出生逾10年補登證明」無法從履歷推導：預設不適用，PSA 出生證明預檢讀到 Late Registration 時才改為適用（markLateBirthRegistration）。
-// jobPreference 是工人的工作意向（hr_workers.job_preference）；還沒填的時候 CAV 維持「適用」，避免漏收文件。
+// jobPreference 是工作者的工作意向（hr_workers.job_preference）；還沒填的時候 CAV 維持「適用」，避免漏收文件。
 export function deriveApplicability(resumeProfile, jobPreference = '') {
   const profile = resumeProfile && typeof resumeProfile === 'object' && !Array.isArray(resumeProfile) ? resumeProfile : {};
   const marital = text(profile.maritalStatus);
@@ -119,8 +119,8 @@ export function buildRequirementRows(resumeProfile, jobPreference = '') {
 }
 
 // ---- 案件專屬要求（證照）規則 ----
-// 文件（護照、PSA…）屬於工人，與案件無關；案件只會因為職類多出「必備證照」，
-// 例如看護案件需要 Caregiving NC2。工人還沒有證照時，用取證進度追蹤。
+// 文件（護照、PSA…）屬於工作者，與案件無關；案件只會因為職類多出「必備證照」，
+// 例如看護案件需要 Caregiving NC2。工作者還沒有證照時，用取證進度追蹤。
 export const CASE_CERTIFICATION_RULES = {
   '家庭看護': ['Caregiving NC2'],
   '機構看護工': ['Caregiving NC2'],
@@ -135,8 +135,8 @@ export function certificationNamesForJobType(jobType) {
 
 // ---- 資料庫小工具（runner 可以是 pool 或 transaction 的 client，只要有 .query）----
 
-// 工人建立時就建立完整文件清單；適用性依履歷與工作意向預設。已存在的文件不會被動到。
-// 沒有明確傳入 jobPreference 時，由資料庫讀取這位工人目前的工作意向。
+// 工作者建立時就建立完整文件清單；適用性依履歷與工作意向預設。已存在的文件不會被動到。
+// 沒有明確傳入 jobPreference 時，由資料庫讀取這位工作者目前的工作意向。
 export async function insertWorkerDocuments(runner, workerId, resumeProfile, jobPreference) {
   const job = jobPreference === undefined
     ? (await runner.query('SELECT job_preference FROM hr_workers WHERE id=$1', [workerId])).rows[0]?.job_preference
@@ -148,7 +148,7 @@ export async function insertWorkerDocuments(runner, workerId, resumeProfile, job
   [workerId, ...rows.flatMap(row => [row.name, row.required, row.entryGate, row.applicability, row.applicable])]);
 }
 
-// 替「還缺文件列」的工人補齊清單（舊資料、之後新增的文件種類、漏掉的建立入口都靠這個補）。
+// 替「還缺文件列」的工作者補齊清單（舊資料、之後新增的文件種類、漏掉的建立入口都靠這個補）。
 export async function backfillWorkerDocuments(runner) {
   const missing = await runner.query(`SELECT w.id,w.resume_profile FROM hr_workers w
     WHERE (SELECT count(*) FROM hr_worker_documents d WHERE d.worker_id=w.id AND d.name=ANY($1::text[]))<$2`,
@@ -159,7 +159,7 @@ export async function backfillWorkerDocuments(runner) {
 
 // 履歷更新後，重新套用「仍是自動判斷、且尚未收件」的文件適用性。
 // 仲介手動調整過（applicability_source='manual'）或已經有人上傳／審核的文件不會被動到。
-// 回傳是否有任何文件變動，呼叫端再重算該工人所有案件的階段。
+// 回傳是否有任何文件變動，呼叫端再重算該工作者所有案件的階段。
 export async function syncWorkerDocuments(runner, workerId, { includeManual = false } = {}) {
   const worker = await runner.query('SELECT resume_profile,job_preference FROM hr_workers WHERE id=$1', [workerId]);
   if (!worker.rows.length) return false;
@@ -176,7 +176,7 @@ export async function syncWorkerDocuments(runner, workerId, { includeManual = fa
   return changed;
 }
 
-// PSA 出生證明上有 Late Registration → 這位工人需要補登證明。
+// PSA 出生證明上有 Late Registration → 這位工作者需要補登證明。
 // 仲介手動標示過（applicability_source='manual'）或已經收件的不動。回傳是否有變動，呼叫端再重算案件階段。
 export async function markLateBirthRegistration(runner, workerId) {
   const result = await runner.query(`UPDATE hr_worker_documents SET applicable=TRUE,applicability_source='auto',updated_at=NOW()
@@ -227,7 +227,7 @@ export async function visaStepBlockedByTdos(runner, workerId, stepKey, startedOn
   const same = value => String(value || '').slice(0, 10);
   const changed = (startedOn && same(startedOn) !== same(current?.started_on)) || (completedOn && same(completedOn) !== same(current?.completed_on));
   if (!changed) return null;
-  // TDOS 完成看工人層單一來源；工人層沒列才看案件層舊值（fallback）。
+  // TDOS 完成看工作者層單一來源；工作者層沒列才看案件層舊值（fallback）。
   const done = await runner.query(`SELECT 1 FROM hr_worker_progress_steps WHERE worker_id=$1 AND step_key='tdos' AND completed_on IS NOT NULL
     UNION ALL SELECT 1 FROM hr_application_steps a JOIN hr_cases c ON c.id=a.case_id
       WHERE c.worker_id=$1 AND a.step_key='tdos' AND a.completed_on IS NOT NULL

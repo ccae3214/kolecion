@@ -13,7 +13,7 @@ import { photoFileError } from '@/lib/hr-photo-file';
 import { HrWorkerEmployerRecords } from '@/components/HrMemberAgencyRecords';
 import { HrEmployerCaseRecords, HrEmployerWorkerRecords } from '@/components/HrEmployerRecords';
 // 訓練中心工作區（179KB）只有訓練中心角色看得到：dynamic import，
-// 工人／雇主／仲介手機不再下載它（第 14 項依角色 code splitting）。
+// 工作者／雇主／仲介手機不再下載它（第 14 項依角色 code splitting）。
 import dynamic from 'next/dynamic';
 const HrTrainingCenterWorkspace = dynamic(() => import('@/components/HrTrainingCenterWorkspace'), { loading: () => <p>載入中…</p> });
 import HrFilePicker from '@/components/HrFilePicker';

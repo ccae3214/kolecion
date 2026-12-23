@@ -17,7 +17,7 @@ import { selfCheckinDecision } from '@/lib/hr-tc-attendance';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// 學習系統（閱讀）：工人讀自己已報名課程的單元內容並標記讀完。
+// 學習系統（閱讀）：工作者讀自己已報名課程的單元內容並標記讀完。
 // 系統管理者與訓練中心會員可以預覽（唯讀），訓練中心只能看自己的課程。
 
 const recordActivity = (workerId, kind, unitId = null) => pool.query(
@@ -38,7 +38,7 @@ async function accessContext() {
   return { error: fail('僅工作者、系統管理者或訓練中心會員可使用學習系統。', 403) };
 }
 
-// 只回傳這個身分看得到的課程：工人必須已報名該課程的班別。
+// 只回傳這個身分看得到的課程：工作者必須已報名該課程的班別。
 async function readableCourse(ctx, courseId) {
   if (!validId(courseId)) return null;
   const base = `SELECT co.id, co.name, NULLIF((SELECT COALESCE(SUM(u.hours),0) FROM hr_tc_course_units u WHERE u.course_id=co.id),0)::int AS hours, c.name AS certification_name, ctr.display_name AS center_name
@@ -66,7 +66,7 @@ const fullAccessCourse = async (ctx, courseId) => {
 };
 const PREVIEW_MESSAGE = '你已部分繳費，目前只能預覽單元標題；補齊學費並經訓練中心確認後即可開始上課。';
 
-// 已報名但學費還沒收到：不能上課，回應要告訴工人原因（而不是「沒有報名」）。
+// 已報名但學費還沒收到：不能上課，回應要告訴工作者原因（而不是「沒有報名」）。
 const UNPAID_MESSAGE = '尚未收到學費，收到學費後才能開始上課。請聯絡訓練中心或 Kolecion。';
 const unpaidEnrollment = async (ctx, courseId) => ctx.role === 'worker' && validId(courseId) && Boolean((await query(
   `SELECT 1 FROM hr_tc_enrollments e JOIN hr_tc_classes cl ON cl.id=e.class_id WHERE e.worker_id=$1 AND cl.course_id=$2 LIMIT 1`, [ctx.workerId, courseId]))[0]);
@@ -216,7 +216,7 @@ export async function GET(request) {
   }
 }
 
-// 工人標記單元「已讀完」或取消標記；或送出單元小測驗的成績（action: 'quiz'，每次作答記一筆，訓練中心可查看）。
+// 工作者標記單元「已讀完」或取消標記；或送出單元小測驗的成績（action: 'quiz'，每次作答記一筆，訓練中心可查看）。
 export async function POST(request) {
   if (!requestIsSameOrigin(request)) return fail('Invalid origin', 403);
   const ctx = await accessContext();
@@ -332,7 +332,7 @@ export async function POST(request) {
   try {
     await ensureTrainingCenterSchema();
     const unit = (await query('SELECT id, course_id, center_id, name, name_en, vocabulary FROM hr_tc_course_units WHERE id=$1', [body.unitId]))[0];
-    // 單元所屬課程必須是這位工人已報名的課程。
+    // 單元所屬課程必須是這位工作者已報名的課程。
     if (unit && !(await fullAccessCourse(ctx, unit.course_id)) && (await unpaidEnrollment(ctx, unit.course_id))) {
       const readable = await readableCourse(ctx, unit.course_id);
       return fail(readable?.preview ? PREVIEW_MESSAGE : UNPAID_MESSAGE, 402);

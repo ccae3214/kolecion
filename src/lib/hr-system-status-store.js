@@ -17,7 +17,7 @@ export const DRIFT_CHECKS = [
     AND NOT ${caseArrivedSql('c')}`],
   ['completed_stage_not_arrived', `SELECT count(*)::int AS n FROM hr_cases c WHERE c.stage='completed' AND c.status<>'closed'
     AND NOT ${caseArrivedSql('c')}`],
-  // 步驟投影漂移（第 16 項）：進行中案件投影與工人層不一致，或工人層有值但投影缺列。
+  // 步驟投影漂移（第 16 項）：進行中案件投影與工作者層不一致，或工作者層有值但投影缺列。
   ['step_projection_drift', `SELECT count(*)::int AS n FROM hr_application_steps s
     JOIN hr_cases c ON c.id=s.case_id AND c.status<>'closed'
     JOIN hr_worker_progress_steps w ON w.worker_id=c.worker_id AND w.step_key=s.step_key

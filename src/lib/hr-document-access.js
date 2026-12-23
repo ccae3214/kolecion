@@ -1,5 +1,5 @@
-// 工人文件下載權限的單一口徑（第四輪第 5 項，個資止血）：
-// - 系統管理員、工人本人、工人目前所屬菲律賓仲介：隨時可下載（建案前審核文件是正常流程，不擋）。
+// 工作者文件下載權限的單一口徑（第四輪第 5 項，個資止血）：
+// - 系統管理員、工作者本人、工作者目前所屬菲律賓仲介：隨時可下載（建案前審核文件是正常流程，不擋）。
 // - 雇主、案件負責台灣仲介：只限「進行中案件」，結案後保留 90 天寬限期（入境後補件、查核），
 //   寬限期過後前雇主／前仲介就不能再下載護照等文件。
 // 寬限期起點是 hr_cases.closed_at（結案時寫入、重開清除）；舊資料沒有 closed_at 時退回 updated_at。
@@ -20,7 +20,7 @@ export function caseDocumentAccessOpen(caseRow, now = new Date()) {
   return now.getTime() - closedTime <= DOCUMENT_DOWNLOAD_GRACE_DAYS * DAY_MS;
 }
 
-// worker: { id, agency_id }；cases: 這位工人的案件 [{ employer_id, employer_agency_id,
+// worker: { id, agency_id }；cases: 這位工作者的案件 [{ employer_id, employer_agency_id,
 // case_taiwan_agency_id, status, closed_at, updated_at }]。
 export function canDownloadWorkerDocuments(principal, worker, cases, now = new Date()) {
   if (!principal?.role || !worker) return false;

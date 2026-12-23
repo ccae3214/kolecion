@@ -73,9 +73,9 @@ test('管理者取消需求單：已入境才連動結案，未入境維持已�
   assert.match(calls[0][0], /actual_entry/);
   assert.match(calls[0][0], /oa\.job_order_id=\$1/);
   assert.equal(calls[0][1][0], 42);
-  assert.match(calls[0][1][1], /工人已入境台灣，案件自動結案/);
+  assert.match(calls[0][1][1], /工作者已入境台灣，案件自動結案/);
   // 第二句未入境不改狀態，只標示需求單已取消、維持已錄用
   assert.doesNotMatch(calls[1][0], /SET status='closed'/);
   assert.match(calls[1][0], /NOT \(EXISTS/);
-  assert.match(calls[1][1][1], /工人尚未入境，案件維持已錄用/);
+  assert.match(calls[1][1][1], /工作者尚未入境，案件維持已錄用/);
 });

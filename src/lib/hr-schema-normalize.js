@@ -1,6 +1,6 @@
 // 資料表整理（正規化第一批）。原則：不刪任何資料。
 // 1. 舊表移到 hr_archive schema（ALTER TABLE ... SET SCHEMA，資料原封不動，一行 SQL 就能搬回來）：
-//    - hr_case_requirements：文件改為工人層後留下的空表
+//    - hr_case_requirements：文件改為工作者層後留下的空表
 //    - hr_staff：舊的承辦人表，已由 hr_cases.assigned_member_id 取代；hr_cases.assigned_staff_id 只有在「全部是 NULL」時才移除
 //    - schema_migrations：別的專案留下的紀錄（001_init.sql、002_seed_fashion_catalog.sql），這個專案沒有用到
 // 2. hr_worker_documents 的主鍵、約束、序列名稱改回與表名一致（只改名稱）。

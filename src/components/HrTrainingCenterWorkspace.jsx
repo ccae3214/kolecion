@@ -209,7 +209,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const [certRecordQuery, setCertRecordQuery] = useState('');
   // 學員報名分頁的搜尋字（班別、證照、課程或學員姓名）。
   const [studentQuery, setStudentQuery] = useState('');
-  // 學習預覽：用工人看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
+  // 學習預覽：用工作者看到的學習頁預覽課程內容（管理者與訓練中心為唯讀）。
   const [learningCourseId, setLearningCourseId] = useState(null);
   // 逐日點名（第 16 項）：開啟的班別、點名日期、編輯中狀態（workerId → status，預設全到）。
   const [attendanceClassId, setAttendanceClassId] = useState('');

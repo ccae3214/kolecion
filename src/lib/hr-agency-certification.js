@@ -1,6 +1,6 @@
 // 台灣仲介 ↔ 菲律賓仲介「相互認證」的純邏輯（不連資料庫、不授予權限）。
 // 規則：同一組 (台灣仲介, 菲律賓仲介) 必須雙方都確認過（status='certified'），
-// 雇主才能挑選該菲律賓仲介的工人、雙方才能互相辦件。
+// 雇主才能挑選該菲律賓仲介的工作者、雙方才能互相辦件。
 
 export const CERTIFICATION_STATUSES = ['pending', 'certified', 'rejected', 'revoked'];
 export const CERTIFICATION_ACTIONS = ['request', 'approve', 'reject', 'revoke', 'certify'];

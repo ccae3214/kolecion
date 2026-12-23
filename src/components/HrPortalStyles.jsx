@@ -611,7 +611,7 @@ export function PortalStyles() {
 .hr-member-shell .hr-member-card button,.hr-member-shell .workspace-tabs button,.hr-member-shell .member-home-metrics article{transition:none}}
 @media(max-width:420px){.hr-member-shell .workspace-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hr-member-shell .workspace-tabs button{padding:8px 6px}}
-/* ===== 工人階段文件 ===== */
+/* ===== 工作者階段文件 ===== */
 .hr-member-shell .stage-overall{display:grid;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(120deg,var(--g-50),#fff)}
 .hr-member-shell .stage-overall>div{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2);font-size:13px}
 .hr-member-shell .stage-overall strong{font-weight:800;color:var(--ink)}

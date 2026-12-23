@@ -1,4 +1,4 @@
-// 到期提醒的資料層：讀出工人的體檢過期日／核准函發函日、畫面提醒清單、收件匣＋網頁推播／email 備援（含防重複）與背景排程。
+// 到期提醒的資料層：讀出工作者的體檢過期日／核准函發函日、畫面提醒清單、收件匣＋網頁推播／email 備援（含防重複）與背景排程。
 // 規則與訊息文字在 hr-expiry-reminders.js（純函式）。
 import pool, { query } from '@/lib/db';
 import { buildExpiryReminders, expiryMessage, taipeiToday } from '@/lib/hr-expiry-reminders';
@@ -14,7 +14,7 @@ import { sendStalledPushes } from './hr-stalled-push-store.js';
 
 const STEP_KEYS = [...new Set(['medical', 'medical_expiry', 'contract_issue', ...POST_ARRIVAL_STEP_KEYS])];
 
-// 每位工人這些進度項目的有效值：工人層單一事實來源為準，案件層只補舊資料。
+// 每位工作者這些進度項目的有效值：工作者層單一事實來源為準，案件層只補舊資料。
 export async function loadExpiryInputs(run = query, workerIds = null) {
   return run(`WITH ${effectiveStepsCteSql(1)}
     SELECT w.id AS worker_id, w.name AS worker_name, w.agency_id,
@@ -31,7 +31,7 @@ export async function loadExpiryInputs(run = query, workerIds = null) {
     GROUP BY w.id, w.name, w.agency_id`, [STEP_KEYS, workerIds]);
 }
 
-// 目前該提醒的清單。kinds 可限制種類（工人本人只看體檢）。
+// 目前該提醒的清單。kinds 可限制種類（工作者本人只看體檢）。
 export async function collectExpiryReminders(run = query, { workerIds = null, kinds = null, today = taipeiToday() } = {}) {
   const rows = await loadExpiryInputs(run, workerIds);
   const result = [];
@@ -47,8 +47,8 @@ export async function collectExpiryReminders(run = query, { workerIds = null, ki
   return result.sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
-// 依登入者角色決定畫面上看得到哪些提醒：管理者與仲介看全部；工人看自己的體檢
-// 與入境後在台期限（居留證／健檢／護照，第四輪第 9 項，逾期罰工人本人）；其他角色不顯示。
+// 依登入者角色決定畫面上看得到哪些提醒：管理者與仲介看全部；工作者看自己的體檢
+// 與入境後在台期限（居留證／健檢／護照，第四輪第 9 項，逾期罰工作者本人）；其他角色不顯示。
 export function reminderKindsForRole(role) {
   if (role === 'admin' || role === 'agency') return ['medical', 'medical_recheck', 'contract', ...POST_ARRIVAL_KINDS];
   if (role === 'worker') return ['medical', 'medical_recheck', ...WORKER_POST_ARRIVAL_KINDS];
@@ -75,7 +75,7 @@ export function recipientAgencyIds({ kind, agencyId, taiwanAgencyId }) {
   return ids.filter(Boolean);
 }
 
-// 收件人：體檢與在台期限（居留證／健檢／護照）→ 工人本人 ＋ 對應仲介成員；
+// 收件人：體檢與在台期限（居留證／健檢／護照）→ 工作者本人 ＋ 對應仲介成員；
 // 合約核准函 → 菲律賓仲介成員（啟用中會員皆可，收件匣不需要 LINE/email）。
 export const workerGetsReminder = kind =>
   ['medical', 'medical_recheck'].includes(kind) || WORKER_POST_ARRIVAL_KINDS.includes(kind);
@@ -86,7 +86,7 @@ async function reminderRecipients(reminder) {
   [workerGetsReminder(reminder.kind), reminder.workerId, recipientAgencyIds(reminder)]);
 }
 
-// 每個「工人＋種類＋到期日＋階段（快到期／已過期）」只推一次；先寫入紀錄再推播，避免兩個程序同時送出。
+// 每個「工作者＋種類＋到期日＋階段（快到期／已過期）」只推一次；先寫入紀錄再推播，避免兩個程序同時送出。
 // 一個人都沒送達時會刪掉紀錄，下次排程再試。
 export async function sendDueExpiryReminders({ now = new Date() } = {}) {
   await ensureLogTable();

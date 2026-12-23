@@ -1,5 +1,5 @@
 // 共用的 PDF 履歷匯入：PDF 交給伺服器端 Rust 解析器（文字層、掃描檔 OCR、照片），這裡負責欄位辨識。
-// 工人頁面、管理者與仲介編輯工人履歷時共用，確保解析結果一致。
+// 工作者頁面、管理者與仲介編輯工作者履歷時共用，確保解析結果一致。
 import { pickLang } from '@/lib/language';
 export const WORKER_RESUME_YES_NO = new Set(['hasTattoo','smokes','drinksAlcohol','willingToWorkWithPets','seriousIllness','operationLast12Months','allergies','dayOffChores','finishChoresBeforeOuting','returnBy8PM','makeupAtWork','workOnDaysOff','workedAbroad']);
 const RESUME_IMPORT_LABELS = [

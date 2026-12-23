@@ -44,12 +44,12 @@ function pushSystemRooms(principal, { rooms, body }) {
   queueAgencySystemPush(rooms, { senderMemberId: principal.id || null, senderName: principal.name || '雇主', body });
 }
 
-// 工人是否已確定到台灣：工人層實際入境為準（單一事實來源，見 hr-step-source）。
+// 工作者是否已確定到台灣：工作者層實際入境為準（單一事實來源，見 hr-step-source）。
 import { caseArrivedSql } from './hr-step-source.js';
 export { caseArrivedSql };
 
 // 管理者把需求單改成已取消時，連動處理這張需求單錄用建立的案件（保留資料，不刪除）：
-// 只有確定工人已到台灣的才結案；還沒入境的已錄用案件維持已錄用（狀態不動），只在備註標示需求單已取消。
+// 只有確定工作者已到台灣的才結案；還沒入境的已錄用案件維持已錄用（狀態不動），只在備註標示需求單已取消。
 // 雇主/仲介取消走 cancelOrder，有錄用會被擋下，所以只有管理者路徑會走到這裡。
 export async function closeCasesForCancelledOrder(client, orderId) {
   const linked = `SELECT c.case_id FROM hr_job_order_candidates c
@@ -59,12 +59,12 @@ export async function closeCasesForCancelledOrder(client, orderId) {
   const closed = await client.query(`UPDATE hr_cases SET status='closed',closed_at=COALESCE(closed_at,NOW()),updated_at=NOW(),
       notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
     WHERE status<>'closed' AND id IN (${linked}) AND ${caseArrivedSql('hr_cases')}
-    RETURNING id`, [orderId, `需求單 #${orderId} 已取消，工人已入境台灣，案件自動結案。`]);
+    RETURNING id`, [orderId, `需求單 #${orderId} 已取消，工作者已入境台灣，案件自動結案。`]);
   await client.query(`UPDATE hr_cases SET updated_at=NOW(),
       notes=CASE WHEN notes='' THEN $2 ELSE notes||E'\n'||$2 END
     WHERE status<>'closed' AND id IN (${linked}) AND NOT ${caseArrivedSql('hr_cases')}
       AND position($2 IN notes)=0`,
-    [orderId, `需求單 #${orderId} 已取消，工人尚未入境，案件維持已錄用。`]);
+    [orderId, `需求單 #${orderId} 已取消，工作者尚未入境，案件維持已錄用。`]);
   return closed.rows.map(row => row.id);
 }
 

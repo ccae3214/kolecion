@@ -17,8 +17,8 @@ export async function GET(_request, { params }) {
     if (!/^\d+$/.test(String(rawId)) || Number(rawId) < 1) return NextResponse.json({ error: 'Worker ID is invalid.' }, { status: 400 });
     const principal = await getHrPrincipal(session);
     if (!principal?.role) return NextResponse.json({ error: 'HR membership required' }, { status: 403 });
-    // 雇主挑工人的清單是依「台灣仲介與菲律賓仲介已互相認證」列出工人（見 /api/hr 的 availableWorkers），
-    // 相片權限也要用同一套條件，否則沒有對應需求單路線的工人會挑得到、卻看不到相片。
+    // 雇主挑工作者的清單是依「台灣仲介與菲律賓仲介已互相認證」列出工作者（見 /api/hr 的 availableWorkers），
+    // 相片權限也要用同一套條件，否則沒有對應需求單路線的工作者會挑得到、卻看不到相片。
     let certifiedAgencyIds = [];
     if (principal.role === 'employer' && Number(principal.employer_id) > 0) {
       const [employer] = await query('SELECT agency_id FROM hr_employers WHERE id=$1', [Number(principal.employer_id)]);

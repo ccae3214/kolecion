@@ -2,7 +2,7 @@ import pool from '@/lib/db';
 import { ensureHrIdentitySchema } from '@/lib/hr-access';
 import { migrateOnce } from './migrate-once.js';
 
-// 雇主文件（目前是「核准函」）。檔案用和工人文件相同的 AES-256-GCM 加密存放。
+// 雇主文件（目前是「核准函」）。檔案用和工作者文件相同的 AES-256-GCM 加密存放。
 // 誰可以管理：系統管理者、雇主本人、雇主所屬的台灣仲介。
 
 export const EMPLOYER_DOCUMENT_TYPES = { approval_letter: { zh: '核准函', en: 'Approval letter' } };

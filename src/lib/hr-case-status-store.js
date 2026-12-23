@@ -10,7 +10,7 @@ const validId = value => Number.isSafeInteger(Number(value)) && Number(value) > 
 const fail = (status, error) => ({ status, body: { error } });
 
 // body: { id, status, agencyId? }。agencyId 是管理員代入時指定「代哪間仲介」，
-// 必須與案件相關（工人所屬菲律賓仲介或案件負責台灣仲介），操作紀錄才會正確標明代辦機構；
+// 必須與案件相關（工作者所屬菲律賓仲介或案件負責台灣仲介），操作紀錄才會正確標明代辦機構；
 // 仲介本人送 agencyId 時只能是自己機構，不能靠這個參數切換機構。
 export async function updateCaseStatus(query, principal, body) {
   const isAdmin = principal?.role === 'admin';
@@ -40,9 +40,9 @@ export async function updateCaseStatus(query, principal, body) {
     && agencyId !== Number(found.case_taiwan_agency_id)) {
     return fail(403, '代入的仲介與此案件無關，請確認選擇的機構。');
   }
-  // 結案只能在確定工人已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
+  // 結案只能在確定工作者已到台灣（實際入境已登錄）之後；未入境的已錄用案件不能結案。
   if (status === 'closed' && !found.arrived) {
-    return fail(409, '工人尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。');
+    return fail(409, '工作者尚未入境台灣，不能結案；已錄用案件請先登錄實際入境日期。');
   }
   // closed_at 是文件下載寬限期的起點（見 hr-document-access.js）；重開就清除，再結案重新起算。
   await query(`UPDATE hr_cases SET status=$2,

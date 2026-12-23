@@ -13,7 +13,7 @@ import { attendanceSummary } from '@/lib/hr-tc-attendance';
 import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-client';
 import { formatMoney } from '@/lib/hr-money';
 
-// 工人訓練頁：華語家教（N1/N2/A1/A2）+ 已報名課程/學習。
+// 工作者訓練頁：華語家教（N1/N2/A1/A2）+ 已報名課程/學習。
 // consent：學員報名及同意書（由 HrMemberPortal 傳入）；今日任務置頂，同意書是其下的提醒卡，不擋任何流程。
 export default function HrWorkerTraining({ courses = [], consent = null }) {
   const { lang } = useLanguage();

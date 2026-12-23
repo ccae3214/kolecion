@@ -105,7 +105,7 @@ export function ensureSchema() {
     await pool.query('CREATE INDEX IF NOT EXISTS hr_chat_messages_room_created ON hr_chat_messages(room_id,created_at DESC,id DESC)');
     await pool.query("ALTER TABLE hr_cases ADD COLUMN IF NOT EXISTS medical_status TEXT NOT NULL DEFAULT 'not_scheduled'");
     await pool.query("ALTER TABLE hr_cases ADD COLUMN IF NOT EXISTS training_status TEXT NOT NULL DEFAULT 'not_scheduled'");
-    // 必要文件屬於工人（hr_worker_documents），案件只有專屬的必備證照（hr_case_certifications）。舊的案件層資料會在這裡自動搬移。
+    // 必要文件屬於工作者（hr_worker_documents），案件只有專屬的必備證照（hr_case_certifications）。舊的案件層資料會在這裡自動搬移。
     const documentMigration = await migrateWorkerDocuments(pool);
     await pool.query(`CREATE TABLE IF NOT EXISTS hr_document_submissions (
       id BIGSERIAL PRIMARY KEY, requirement_id BIGINT NOT NULL REFERENCES hr_worker_documents(id) ON DELETE CASCADE,
@@ -192,7 +192,7 @@ export function ensureSchema() {
     await pool.query(`INSERT INTO hr_application_steps(case_id,step_key,label)
       SELECT c.id,s.step_key,s.label FROM hr_cases c CROSS JOIN (VALUES ${APPLICATION_STEPS.map((_,index)=>`($${index*2+1},$${index*2+2})`).join(',')}) AS s(step_key,label)
       ON CONFLICT(case_id,step_key) DO UPDATE SET label=EXCLUDED.label`, APPLICATION_STEPS.flat());
-    // 文件搬到工人層、或前置文件旗標被修正後，重算受影響案件的階段。
+    // 文件搬到工作者層、或前置文件旗標被修正後，重算受影響案件的階段。
     const staleCases = documentMigration.migrated
       ? await pool.query("SELECT id FROM hr_cases WHERE status<>'closed'")
       : await pool.query('SELECT id FROM hr_cases WHERE worker_id=ANY($1::bigint[])', [documentMigration.affectedWorkerIds]);

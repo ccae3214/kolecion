@@ -1,7 +1,7 @@
 // 批次與推進（第四輪第 10 項）的純函式：面試撞期、跨案件批次步驟驗證、
 // 實際入境後自動建立的在台待辦、停滯推播節奏。不碰資料庫，可單獨測試。
 
-// 面試撞期：同一位工人（或同一需求單）已有相近時間的面試。
+// 面試撞期：同一位工作者（或同一需求單）已有相近時間的面試。
 // existing：[{ candidateId, workerId, interviewAt }]；回傳撞期的那一筆或 null。
 export const INTERVIEW_CONFLICT_MINUTES = 60;
 export function interviewConflict(existing = [], { candidateId, workerId, interviewAt, windowMinutes = INTERVIEW_CONFLICT_MINUTES } = {}) {

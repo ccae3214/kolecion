@@ -1,4 +1,4 @@
-// 工人首頁的純函式投影（第四輪第 4、9 項）：預計出發日、下一步卡排序、
+// 工作者首頁的純函式投影（第四輪第 4、9 項）：預計出發日、下一步卡排序、
 // 入境後在台期限。不碰資料庫，前後端與 node:test 都能用。
 import { workerNeedsUpload } from './hr-worker-stages.js';
 
@@ -8,7 +8,7 @@ const dateOnly = value => {
 };
 
 // 預計出發／入境日：機票步驟日期（已訂票的出境日）優先，其次預定入境步驟，
-// 最後案件預計開始日（聊天室案件面板看得到、工人首頁以前看不到的那個）。
+// 最後案件預計開始日（聊天室案件面板看得到、工作者首頁以前看不到的那個）。
 // 已實際入境就回 actual，首頁改顯示實際入境日、不再顯示「預計」。
 export function departureInfo({ steps = [], caseRow = null } = {}) {
   const stepDate = key => dateOnly(steps.find(step => step.step_key === key)?.completed_on);
@@ -62,8 +62,8 @@ export function workerNextSteps({
   return steps.sort((a, b) => WORKER_NEXT_STEP_ORDER.indexOf(a.key) - WORKER_NEXT_STEP_ORDER.indexOf(b.key));
 }
 
-// 入境後工人本人要看的在台期限（居留證／健檢／護照）；入國通報、聘僱許可
-// 是仲介辦理事項，不放進工人期限卡（提醒也不發工人，見 hr-expiry-reminders-store）。
+// 入境後工作者本人要看的在台期限（居留證／健檢／護照）；入國通報、聘僱許可
+// 是仲介辦理事項，不放進工作者期限卡（提醒也不發工作者，見 hr-expiry-reminders-store）。
 export const WORKER_POST_ARRIVAL_KINDS = ['entry_health', 'arc_apply', 'health_6', 'health_18', 'health_30', 'arc_expiry', 'passport_expiry'];
 export function workerPostArrivalDeadlines(reminders = []) {
   return (reminders || [])

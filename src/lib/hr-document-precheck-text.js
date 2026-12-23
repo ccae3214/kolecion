@@ -17,7 +17,7 @@ const sheetPassport = d => [d.sheetNumber, d.sheetDate].filter(Boolean).join(' �
 const recordedPassport = d => [d.passportNumber, d.recordedDate].filter(Boolean).join(' · ') || '—';
 const estimatedNote = (d, lang) => (d.estimated ? { zh: `（依簽發日 ${d.issuedOn || ''} 推估 60 天）`, en: ` (estimated: 60 days from issue ${d.issuedOn || ''})`, fil: ` (tantiya: 60 araw mula ${d.issuedOn || ''})` }[lang] : '');
 
-// audience：'reviewer'｜'worker'（同一個代碼對工人用「請重拍」的說法）
+// audience：'reviewer'｜'worker'（同一個代碼對工作者用「請重拍」的說法）
 export function precheckFindingText(finding, lang, audience = 'reviewer') {
   const d = finding?.data || {};
   const worker = audience === 'worker';

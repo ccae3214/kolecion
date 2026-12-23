@@ -6,15 +6,15 @@ import { copyFor } from '@/lib/language';
 import { CASE_FEE_LABELS, REPORT_CURRENCIES, buildMonthlyFeeCsv, filterMonthlyRowsUnpaid, formatFeeAmount, formatMoney, summarizeMonthlyRows } from '@/lib/hr-case-fees';
 import styles from './HrCaseFeesMonthly.module.css';
 
-// 每月錄用與應收費用（僅系統管理員）：依錄用日分月，列出當月已錄用的工人與對應的各項費用。
+// 每月錄用與應收費用（僅系統管理員）：依錄用日分月，列出當月已錄用的工作者與對應的各項費用。
 // 認證費是新台幣、其他是菲律賓披索：合計分幣別顯示，不把兩種幣別加在一起。
 const COPY = {
   zh: {
-    lead: '依錄用日（案件建立日，台灣時間）分月，列出當月已錄用的工人與對應的費用。認證費為新台幣（NT$），其他費用為菲律賓披索（₱），兩種幣別分開計算；已作廢的費用不計入。',
-    month: '月份', loading: '讀取中…', failRead: '無法讀取每月費用。', none: '這個月沒有已錄用的工人。', people: n => `${n} 人`,
+    lead: '依錄用日（案件建立日，台灣時間）分月，列出當月已錄用的工作者與對應的費用。認證費為新台幣（NT$），其他費用為菲律賓披索（₱），兩種幣別分開計算；已作廢的費用不計入。',
+    month: '月份', loading: '讀取中…', failRead: '無法讀取每月費用。', none: '這個月沒有已錄用的工作者。', people: n => `${n} 人`,
     hired: '已錄用人數', totalDue: '應收', paidShort: '已收', outstandingShort: '未收', currencyName: { PHP: '菲律賓披索', TWD: '新台幣' },
-    hiredOn: '錄用日', worker: '工人', employer: '雇主／職類', fees: '費用明細', subtotal: '小計', outstanding: '未收', paidLabel: '已收', unpaidLabel: '未收',
-    monthTotal: '本月合計', noFees: '尚無費用', payers: { employer: '雇主', worker: '工人' }, labels: CASE_FEE_LABELS.zh,
+    hiredOn: '錄用日', worker: '工作者', employer: '雇主／職類', fees: '費用明細', subtotal: '小計', outstanding: '未收', paidLabel: '已收', unpaidLabel: '未收',
+    monthTotal: '本月合計', noFees: '尚無費用', payers: { employer: '雇主', worker: '工作者' }, labels: CASE_FEE_LABELS.zh,
     filter: '篩選', allCases: '全部案件', unpaidOnly: '只看未收', exportCsv: '匯出 CSV', openCase: '查看案件', filtered: n => `符合 ${n} 筆`,
     exportScope: (scope, n) => `CSV 與上方統計跟隨目前篩選（${scope}，${n} 筆案件）。`, payerShare: '分攤',
     errors: { forbidden: '只有系統管理員可以管理案件費用。', bad_month: '月份格式不正確，請用 YYYY-MM（例如 2026-03）。', server: '伺服器發生錯誤，請稍後再試。' },

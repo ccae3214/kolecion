@@ -1,4 +1,4 @@
-// 學習系統共用工具（工人學習頁、訓練中心預覽與測試共用）。
+// 學習系統共用工具（工作者學習頁、訓練中心預覽與測試共用）。
 import { parseVocabularyEntries } from './hr-vocabulary.js';
 
 // 詞彙、例句、對話都是「每行一筆」：中文 | 拼音 | 英文（拼音、英文可省略）。
@@ -86,7 +86,7 @@ export function scoreQuiz(questions = [], answers = {}) {
   return { total, correct, percent, passed: total > 0 && percent >= QUIZ_PASS_PERCENT };
 }
 
-// 驗證並整理工人送出的測驗成績（答對題數／總題數），格式不對回傳 null。
+// 驗證並整理工作者送出的測驗成績（答對題數／總題數），格式不對回傳 null。
 // 題目是在畫面上隨機出的，伺服器無法重算答案，所以只檢查數字合理：總題數 1～QUIZ_QUESTION_COUNT、答對題數 0～總題數的整數。
 export function quizResultOf(input) {
   const correct = Number(input?.correct), total = Number(input?.total);

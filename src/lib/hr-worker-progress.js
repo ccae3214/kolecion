@@ -121,8 +121,8 @@ export function isValidDateText(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-// 單一事實來源（第 16 項）：工人層為準（含已清空的更正墓碑），
-// 工人層完全沒有列時才用案件層舊值（fallback）。函式名保留舊名相容呼叫端。
+// 單一事實來源（第 16 項）：工作者層為準（含已清空的更正墓碑），
+// 工作者層完全沒有列時才用案件層舊值（fallback）。函式名保留舊名相容呼叫端。
 export function pickLatestStep(workerRow, caseRow) {
   if (workerRow) return { ...workerRow, source: 'worker' };
   if (caseRow) return { ...caseRow, source: 'case' };

@@ -18,7 +18,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // 仲介證書上傳與刪除（列表在 /api/hr/agency-profile，下載在 /api/hr/agency-certificates/[id]）。
-// 檔案與工人文件、雇主核准函一樣用 AES-256-GCM 加密存放；只有該仲介管理者與系統管理者可以上傳或刪除。
+// 檔案與工作者文件、雇主核准函一樣用 AES-256-GCM 加密存放；只有該仲介管理者與系統管理者可以上傳或刪除。
 
 const clean = (value, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const fail = (message, status = 400, code = 'bad_request') => NextResponse.json({ error: message, code }, { status });

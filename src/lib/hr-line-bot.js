@@ -904,7 +904,7 @@ async function visibleCases(principal, limit = 8) {
     ORDER BY c.updated_at DESC LIMIT ${limitParam}`, params);
 }
 
-// 文件屬於工人（不需要案件）。工人看自己的；雇主只看已與自己建案的工人；仲介看所屬工人與所屬雇主案件中的工人。
+// 文件屬於工作者（不需要案件）。工作者看自己的；雇主只看已與自己建案的工作者；仲介看所屬工作者與所屬雇主案件中的工作者。
 async function visibleRequirements(principal) {
   let where, params;
   if (principal.role === 'admin') { where = 'TRUE'; params = []; }

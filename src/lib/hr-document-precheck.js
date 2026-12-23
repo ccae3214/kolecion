@@ -1,4 +1,4 @@
-// 個人文件 OCR 預檢規則。純函式：輸入 OCR 文字與工人資料，輸出「提示」清單。
+// 個人文件 OCR 預檢規則。純函式：輸入 OCR 文字與工作者資料，輸出「提示」清單。
 // 只提示、不自動核准或退回；最後由審核人員決定。
 //
 // 每個提示：{ code, level, data }
@@ -210,12 +210,12 @@ export function precheckDocument({ typeKey, ocr, worker = {}, duplicates = [], t
   const add = (code, level, data) => findings.push(data ? { code, level, data } : { code, level });
 
   // 同一個檔案先前上傳過：只出一筆提示。同一項目重傳（例如補備註）不算問題，除非那一版被退回過。
-  // 優先指出最值得注意的那一筆：被退回過 > 別的工人 > 同一工人的其他項目
+  // 優先指出最值得注意的那一筆：被退回過 > 別的工作者 > 同一工作者的其他項目
   const relevant = duplicates.filter(dup => !dup.sameRequirement || dup.decision === 'returned');
   if (relevant.length) {
     const rank = dup => (dup.sameRequirement ? 0 : !dup.sameWorker ? 1 : 2);
     const first = [...relevant].sort((a, b) => rank(a) - rank(b))[0];
-    // 別的工人也交過同一個檔案、或重交被退回的同一檔案 → warn；同一工人放在不同項目 → info
+    // 別的工作者也交過同一個檔案、或重交被退回的同一檔案 → warn；同一工作者放在不同項目 → info
     add('duplicate_file', first.sameWorker && !first.sameRequirement ? 'info' : 'warn', {
       count: relevant.length, typeKey: first.typeKey, sameWorker: !!first.sameWorker, sameRequirement: !!first.sameRequirement, decision: first.decision || null,
     });
@@ -344,7 +344,7 @@ ${ocr.mrzText || ''}`;
     }
   }
 
-  // PSA 出生證明上註記「Late Registration／Delayed Registration」→ 這位工人還要補收「出生逾10年補登證明」。
+  // PSA 出生證明上註記「Late Registration／Delayed Registration」→ 這位工作者還要補收「出生逾10年補登證明」。
   // 只記在 extracted，由 hr-document-precheck-store 套用到文件適用性（不新增提示，避免干擾審核）。
   if (typeKey === 'psa_birth' && readable && /(?:LATE|DELAYED)\s*REGISTRATION|LATE\s*REGISTERED/i.test(text)) extracted.lateRegistration = true;
 
@@ -380,8 +380,8 @@ export function precheckLevel(findings = []) {
   return 'info';
 }
 
-// 工人本人只看「自己能處理」的提示（重拍、交錯項目、過期），不顯示姓名比對、重複檔案等審核用資訊
-// （E-registration 上的護照過期，工人自己到 DMW 網站更新即可，所以也給工人看；簽證、OEC 由仲介辦理，只給審核者看）
+// 工作者本人只看「自己能處理」的提示（重拍、交錯項目、過期），不顯示姓名比對、重複檔案等審核用資訊
+// （E-registration 上的護照過期，工作者自己到 DMW 網站更新即可，所以也給工作者看；簽證、OEC 由仲介辦理，只給審核者看）
 export const WORKER_VISIBLE_CODES = new Set(['unreadable', 'type_mismatch', 'id_back_only', 'passport_expired', 'passport_expiring', 'nbi_expired', 'nbi_expiring',
   'sheet_passport_expired', 'sheet_passport_mismatch']);
 

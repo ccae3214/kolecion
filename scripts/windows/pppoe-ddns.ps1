@@ -1,4 +1,4 @@
-﻿# 開機（登入）後自動撥 PPPoE 固定 IP，撥上或 IP 變動時立刻叫 cloudflare-ddns-turn 容器更新 turn.kolecion.cc。
+﻿# 開機（登入）後自動撥 PPPoE 固定 IP，撥上或 IP 變動時立刻叫 cloudflare-ddns 容器更新 kolecion.cc。
 # Auto-dial the PPPoE fixed-IP connection after logon, then trigger an immediate Cloudflare DDNS update.
 #
 # 順序是「先撥號、再更新 DDNS」：cloudflare-ddns 容器不跟著 Docker 開機自動啟動（docker-compose.yml 沒設 restart），
@@ -18,7 +18,7 @@
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
-    [string]$Container = 'kolecion-cloudflare-ddns-turn-1',
+    [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
     [int]$DockerWaitSeconds = 300,
     [switch]$ForceUpdate,
@@ -235,7 +235,7 @@ try {
         & docker info *> $null
         if ($LASTEXITCODE -eq 0 -and (& docker inspect -f '{{.State.Running}}' $Container 2>$null) -ne 'true') {
             Push-Location $RepoDir
-            try { & docker compose --profile turn up -d cloudflare-ddns-turn *> $null } finally { Pop-Location }
+            try { & docker compose up -d cloudflare-ddns *> $null } finally { Pop-Location }
             Write-Log "DDNS 容器沒在跑，已在 PPPoE 連線下啟動（$Container）"
         }
         exit 0
@@ -253,7 +253,7 @@ try {
     $running = (& docker inspect -f '{{.State.Running}}' $Container 2>$null)
     if ($running -ne 'true') {
         Push-Location $RepoDir
-        try { & docker compose --profile turn up -d cloudflare-ddns-turn *> $null } finally { Pop-Location }
+        try { & docker compose up -d cloudflare-ddns *> $null } finally { Pop-Location }
         Start-Sleep -Seconds 5
     }
     $result = & docker exec $Container /etc/cont-init.d/50-ddns 2>&1 | Out-String

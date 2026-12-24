@@ -172,6 +172,22 @@ services:
   # 撥上或 IP 變動時會直接叫這個容器更新一次（scripts/windows/pppoe-ddns.ps1）；這裡的 CRON 是備援。
   # 刻意不設 restart：這個容器一啟動就會更新 DNS，若跟著 Docker 開機自動啟動，會在撥號前把 DNS 改成路由器的 IP。
   # 改由上面的排程工作在 PPPoE 撥上之後才把它啟動（先撥號、再更新 DDNS）。
+  cloudflare-ddns:
+    # 資源上限與停止寬限（盲點 8）：避免單一服務吃光記憶體讓 OOM 先殺 postgres；
+    # stop_grace_period 給 SIGTERM 收尾時間（app 的 server.js 25 秒內強制退出）。
+    mem_limit: 128m
+    stop_grace_period: 10s
+    logging: *default-logging
+    image: oznu/cloudflare-ddns:latest # 上游只有 latest/arch tag，無版本 tag 可釘（2026-12-23 查 Docker Hub）
+    environment:
+      - API_KEY=${CLOUDFLARE_API_TOKEN}
+      - ZONE=${CLOUDFLARE_ZONE:-kolecion.cc}
+      - SUBDOMAIN=${CLOUDFLARE_SUBDOMAIN:-}
+      - PROXIED=${CLOUDFLARE_PROXIED:-true}
+      - RRTYPE=A
+      - CRON=${CLOUDFLARE_DDNS_CRON:-*/5 * * * *}
+    restart: "no"
+
   # 通話的 TURN 中繼伺服器（coturn，選配：docker-compose --profile turn up -d）。
   # 兩邊的網路無法直連時（例如手機行動網路），聲音與影像會經過這裡轉送。
   # 需要：1) 路由器把 3478（TCP 與 UDP）和 49160-49260（UDP）轉到這台電腦、防火牆放行；
@@ -273,7 +289,7 @@ services:
     logging: *default-logging
     image: ${REGISTRY:-public.ecr.aws/docker/library}/nginx:1.30-alpine
     ports:
-      - "127.0.0.1:80:80"
+      - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
@@ -281,8 +297,9 @@ services:
         condition: service_healthy
     restart: always
 
-  # Cloudflare Tunnel（第 19 項定案完成切換）：網站入口走 Tunnel，不再依賴
-  # PPPoE 撥號與網站 DDNS。deploy 的 up 清單含 cloudflared（見 docs/CLOUDFLARE_TUNNEL.md）。
+  # Cloudflare Tunnel（盲點 17）：網站入口改走 Tunnel，不再依賴 PPPoE 撥號與 DDNS 更新 A record。
+  # 先掛 profiles: ["tunnel"]，切換驗證完成前不會被一般 up / deploy 帶起來；
+  # 驗證穩定後再拿掉 profile 並加入 deploy 的 up 清單（見 docs/CLOUDFLARE_TUNNEL.md）。
   # token 只走 .env 的 CLOUDFLARE_TUNNEL_TOKEN，不要寫進 git。
   # 注意：Tunnel 只取代 HTTP 入口；coturn / LiveKit 的 UDP 直連仍走固定 IP 與 turn DDNS。
   cloudflared:
@@ -290,6 +307,7 @@ services:
     stop_grace_period: 10s
     logging: *default-logging
     image: cloudflare/cloudflared:2026.12.2
+    profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}

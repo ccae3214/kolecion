@@ -149,14 +149,14 @@ jobs:
             throw "Database backup failed; deploy aborted and the site keeps running the old version. Fix the backup first, or for an emergency fix run this workflow manually with skip_backup checked."
           }
 
-      # 明確列服務（盲點 6）：不要無條件 up 全部——cloudflare-ddns 必須由
+      # 明確列服務（盲點 6）：不要無條件 up 全部——cloudflare-ddns-turn 必須由
       # pppoe-ddns.ps1 在 PPPoE 撥上後才啟動，deploy 順手拉起它會在撥號前把 DNS
       # 改成路由器 IP。profile 服務（coturn/livekit/runner）也不在部署範圍。
       # nginx depends_on app service_healthy，app 沒就緒時這步會失敗並印 log。
       - name: 重啟服務
         if: ${{ github.event.inputs.mode != 'rollback' }}
         run: |
-          docker compose up -d postgres app accounting-bot nginx
+          docker compose up -d postgres app accounting-bot nginx cloudflared
           if ($LASTEXITCODE -ne 0) {
             docker compose ps
             docker compose logs --tail=50 app
@@ -235,7 +235,7 @@ jobs:
           $env:APP_IMAGE_TAG = 'previous'
           $env:ACCOUNTING_BOT_IMAGE_TAG = 'previous'
           docker compose up -d app accounting-bot
-          docker compose up -d --no-deps nginx
+          docker compose up -d --no-deps nginx cloudflared
           $restored = $false
           for ($i = 1; $i -le 24; $i++) {
             if (Test-SiteHealthy -RequireHealthEndpoint $false) { $restored = $true; break }

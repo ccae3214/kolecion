@@ -1,8 +1,7 @@
-﻿# 開機（登入）後自動撥 PPPoE 固定 IP，撥上或 IP 變動時立刻叫 cloudflare-ddns 容器更新 kolecion.cc。
-# Auto-dial the PPPoE fixed-IP connection after logon, then trigger an immediate Cloudflare DDNS update.
+﻿# 開機（登入）後自動撥 PPPoE 固定 IP。網站入口已改走 Cloudflare Tunnel，不再更新網站 DNS；
+# PPPoE 保留給 TURN／LiveKit 的 UDP 直連與 runner 使用。
+# Auto-dial the PPPoE fixed-IP connection after logon. The website uses Cloudflare Tunnel; no website DNS update here.
 #
-# 順序是「先撥號、再更新 DDNS」：cloudflare-ddns 容器不跟著 Docker 開機自動啟動（docker-compose.yml 沒設 restart），
-# 撥上之後才由這裡把它啟動並更新，避免開機時先把 DNS 改成路由器的 IP。
 #
 # GitHub Actions runner 只用 Windows 服務一種啟動方式（見 docs/RUNNER.md），
 # 本腳本不再啟動 runner，避免 runner 身分隨啟動方式漂移（第一性審查第 14 項）。
@@ -18,9 +17,7 @@
 #   pppoe-ddns.ps1 -Uninstall      # 移除排程工作
 param(
     [string]$Entry = '',
-    [string]$Container = 'kolecion-cloudflare-ddns-1',
     [int]$DialRetries = 5,
-    [int]$DockerWaitSeconds = 300,
     [switch]$ForceUpdate,
     [switch]$Install,
     [switch]$Uninstall
@@ -229,40 +226,10 @@ try {
     }
 
     $lastIp = if (Test-Path $StateFile) { (Get-Content -Path $StateFile -Raw).Trim() } else { '' }
-    if (-not ($dialed -or $ForceUpdate -or $publicIp -ne $lastIp)) {
-        # IP 沒變也要確認 DDNS 容器在跑：它沒有 restart policy（避免開機時搶在撥號前更新），
-        # Docker 重啟後只會由這裡補啟動。容器啟動時自己會更新一次 DNS。
-        & docker info *> $null
-        if ($LASTEXITCODE -eq 0 -and (& docker inspect -f '{{.State.Running}}' $Container 2>$null) -ne 'true') {
-            Push-Location $RepoDir
-            try { & docker compose up -d cloudflare-ddns *> $null } finally { Pop-Location }
-            Write-Log "DDNS 容器沒在跑，已在 PPPoE 連線下啟動（$Container）"
-        }
-        exit 0
+    if ($dialed -or $ForceUpdate -or $publicIp -ne $lastIp) {
+        Set-Content -Path $StateFile -Value $publicIp -Encoding ASCII
+        Write-Log "PPPoE IP 已記錄（$lastIp -> $publicIp）；網站走 Tunnel，不更新網站 DNS"
     }
-
-    # 4. 撥號完成後才等 Docker 起來、啟動 DDNS 容器，然後立刻更新一次
-    #    （容器沒有 restart policy，開機時不會自己搶在撥號前更新）
-    $deadline = (Get-Date).AddSeconds($DockerWaitSeconds)
-    while ($true) {
-        & docker info *> $null
-        if ($LASTEXITCODE -eq 0) { break }
-        if ((Get-Date) -gt $deadline) { Write-Log 'Docker 還沒啟動，下次再更新'; exit 4 }
-        Start-Sleep -Seconds 10
-    }
-    $running = (& docker inspect -f '{{.State.Running}}' $Container 2>$null)
-    if ($running -ne 'true') {
-        Push-Location $RepoDir
-        try { & docker compose up -d cloudflare-ddns *> $null } finally { Pop-Location }
-        Start-Sleep -Seconds 5
-    }
-    $result = & docker exec $Container /etc/cont-init.d/50-ddns 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) {
-        Write-Log "DDNS 更新失敗：$($result.Trim() -replace '\s+', ' ')"
-        exit 5
-    }
-    Set-Content -Path $StateFile -Value $publicIp -Encoding ASCII
-    Write-Log "Cloudflare 已更新（$lastIp → $publicIp）：$($result.Trim() -replace '\s+', ' ')"
 }
 finally {
     $mutex.ReleaseMutex()

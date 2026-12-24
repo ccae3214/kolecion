@@ -11,7 +11,7 @@ import styles from './HrSystemStatus.module.css';
 const COPY = {
   zh: {
     title: '系統狀態',
-    lead: '背景工作、通知佇列、遷移、備份與資料一致性。失敗或數字異常時先看這裡。',
+    lead: '背景工作、通知佇列、遷移、備份、資料庫容量與資料一致性。失敗或數字異常時先看這裡。',
     refresh: '重新整理', loading: '讀取中…', fail: '無法讀取系統狀態，請稍後再試。',
     jobs: '背景工作', job: '工作', status: '最近狀態', lastRun: '最近執行', sent: '寄送／處理數',
     lastSuccess: '最近成功', lastFailure: '最近失敗', day: '24 小時（次／失敗／寄送）', never: '尚未執行',
@@ -28,6 +28,16 @@ const COPY = {
     backup: '備份', lastBackup: '最後備份時間', backupUnset: '未設定（系統沒有備份紀錄，請確認備份排程）',
     backupNoFile: '已設定備份位置，但找不到備份檔', backupSource: '來源',
     backupSources: { record: '備份腳本紀錄', env: '環境變數', directory: '備份資料夾' },
+    backupSize: '備份大小', backupDuration: '備份耗時',
+    database: '資料庫容量', databaseLead: '表大小含索引與 TOAST（pg_total_relation_size），加密檔案表合計不是純檔案內容大小。',
+    dbTotal: '資料庫總大小', byteaTotal: '加密檔案表（BYTEA）合計', byteaShare: 'BYTEA 佔資料庫',
+    largestTables: '最大資料表（Top 10）', byteaTables: '加密檔案表明細',
+    tableName: '資料表', tableSize: '大小', share: '佔比',
+    byteaIncomplete: '部分加密檔案表尚未建立，合計不完整。', tableMissing: '尚未建立', noTables: '尚無資料表。',
+    byteaTableNames: {
+      hr_document_files: '工作者文件', hr_chat_attachments: '聊天附件', hr_worker_photos: '履歷照片',
+      hr_employer_documents: '雇主文件', hr_agency_records: '機構紀錄', hr_agency_certificates: '機構證照',
+    },
     ocr: '文件 OCR 佇列', ocrPending: '待處理', ocrRunning: '處理中', ocrFailed: '失敗',
     ocrDone24h: '24 小時完成', oldestPending: '最舊待處理',
     drift: '一致性漂移（應為 0）', driftLead: '依業務規則不該存在的資料組合；大於 0 時需要人工確認，不會自動修改。',
@@ -51,12 +61,19 @@ const COPY = {
     auditLead: '五套操作紀錄寫入失敗的累計次數；大於 0 代表紀錄有缺段，需要查 log。',
     auditNames: { admin: '系統管理員操作紀錄', agency: '仲介機構操作紀錄', training_center: '訓練中心操作紀錄', worker: '工作者操作紀錄', employer: '雇主操作紀錄' },
     auditLast: '最後失敗',
+    docVersions: '文件舊版本盤點（dry-run，只盤點不刪除）',
+    docVersionsLead: '被取代舊版＝同一文件要求下非最新版、且未核准（已退回或未審核就被新版取代）的版本。已核准舊版與最新版不列入。這裡只統計筆數與大小，不會刪除任何檔案；要不要清理、保留多久，之後再訂政策。',
+    docSupersededCount: '被取代舊版筆數', docSupersededBytes: '被取代舊版大小',
+    docSupersededShare: '佔文件總大小比例', docTotal: '文件總量（所有版本）',
+    docReturned: '已退回', docUnreviewed: '未審核', docMissingFile: '其中無檔案列',
+    docByYear: '依上傳年份分布（被取代舊版）', docYear: '年份', docCount: '筆數', docBytes: '大小',
+    docNoSuperseded: '目前沒有被取代的舊版本。', versionsUnit: '版',
     unknown: '無法檢查', none: '—',
     sectionErrors: '以下區塊查詢失敗（不是無資料，請查 log）：',
   },
   en: {
     title: 'System status',
-    lead: 'Background jobs, notification queue, migrations, backup and data consistency. Check here first when something fails.',
+    lead: 'Background jobs, notification queue, migrations, backup, database capacity and data consistency. Check here first when something fails.',
     refresh: 'Refresh', loading: 'Loading…', fail: 'Unable to load system status. Please try again later.',
     jobs: 'Background jobs', job: 'Job', status: 'Latest status', lastRun: 'Last run', sent: 'Sent / processed',
     lastSuccess: 'Last success', lastFailure: 'Last failure', day: '24h (runs / failures / sent)', never: 'Never run',
@@ -73,6 +90,16 @@ const COPY = {
     backup: 'Backup', lastBackup: 'Last backup time', backupUnset: 'Not set up (no backup record; check the backup schedule)',
     backupNoFile: 'Backup location is set but no backup file was found', backupSource: 'Source',
     backupSources: { record: 'Backup script record', env: 'Environment variable', directory: 'Backup folder' },
+    backupSize: 'Backup size', backupDuration: 'Backup duration',
+    database: 'Database capacity', databaseLead: 'Table sizes include indexes and TOAST (pg_total_relation_size); the encrypted-file table total is not pure file content size.',
+    dbTotal: 'Total database size', byteaTotal: 'Encrypted-file tables (BYTEA) total', byteaShare: 'BYTEA share of database',
+    largestTables: 'Largest tables (Top 10)', byteaTables: 'Encrypted-file tables',
+    tableName: 'Table', tableSize: 'Size', share: 'Share',
+    byteaIncomplete: 'Some encrypted-file tables are not created yet, so the total is incomplete.', tableMissing: 'Not created yet', noTables: 'No tables yet.',
+    byteaTableNames: {
+      hr_document_files: 'Worker documents', hr_chat_attachments: 'Chat attachments', hr_worker_photos: 'Resume photos',
+      hr_employer_documents: 'Employer documents', hr_agency_records: 'Agency records', hr_agency_certificates: 'Agency certificates',
+    },
     ocr: 'Document OCR queue', ocrPending: 'Pending', ocrRunning: 'Running', ocrFailed: 'Failed',
     ocrDone24h: 'Done in 24h', oldestPending: 'Oldest pending',
     drift: 'Consistency drift (should be 0)', driftLead: 'Data combinations that should not exist under the business rules. Anything above 0 needs a human check; nothing is auto-fixed.',
@@ -96,12 +123,19 @@ const COPY = {
     auditLead: 'Cumulative write failures across the five audit logs. Above 0 means records are missing; check the logs.',
     auditNames: { admin: 'System admin audit log', agency: 'Agency audit log', training_center: 'Training center audit log', worker: 'Worker activity log', employer: 'Employer activity log' },
     auditLast: 'last failure',
+    docVersions: 'Superseded document versions (dry-run, inventory only — nothing is deleted)',
+    docVersionsLead: 'A superseded version is not the latest version of its document requirement and was never approved (returned, or replaced before review). Approved older versions and the latest version are excluded. This only counts versions and bytes; no file is deleted. Whether to clean up, and how long to keep versions, is a policy decision for later.',
+    docSupersededCount: 'Superseded versions', docSupersededBytes: 'Superseded size',
+    docSupersededShare: 'Share of total document size', docTotal: 'All document versions',
+    docReturned: 'returned', docUnreviewed: 'never reviewed', docMissingFile: 'without a file row',
+    docByYear: 'Superseded versions by upload year', docYear: 'Year', docCount: 'Versions', docBytes: 'Size',
+    docNoSuperseded: 'No superseded versions right now.', versionsUnit: 'versions',
     unknown: 'Could not check', none: '—',
     sectionErrors: 'These sections failed to load (not empty data; check the logs):',
   },
   tl: {
     title: 'Status ng system',
-    lead: 'Background jobs, pila ng notification, migrations, backup at consistency ng data. Dito muna tingnan kapag may pumalya.',
+    lead: 'Background jobs, pila ng notification, migrations, backup, kapasidad ng database at consistency ng data. Dito muna tingnan kapag may pumalya.',
     refresh: 'I-refresh', loading: 'Naglo-load…', fail: 'Hindi ma-load ang status ng system. Subukan ulit mamaya.',
     jobs: 'Background jobs', job: 'Job', status: 'Pinakabagong status', lastRun: 'Huling takbo', sent: 'Naipadala / naproseso',
     lastSuccess: 'Huling tagumpay', lastFailure: 'Huling pagkabigo', day: '24 oras (takbo / bigo / padala)', never: 'Hindi pa tumatakbo',
@@ -118,6 +152,16 @@ const COPY = {
     backup: 'Backup', lastBackup: 'Oras ng huling backup', backupUnset: 'Hindi naka-set up (walang backup record; tingnan ang backup schedule)',
     backupNoFile: 'Naka-set ang backup location pero walang nakitang backup file', backupSource: 'Pinagmulan',
     backupSources: { record: 'Record ng backup script', env: 'Environment variable', directory: 'Backup folder' },
+    backupSize: 'Laki ng backup', backupDuration: 'Tagal ng backup',
+    database: 'Kapasidad ng database', databaseLead: 'Kasama sa laki ng table ang indexes at TOAST (pg_total_relation_size); ang kabuuan ng encrypted-file tables ay hindi purong laki ng file content.',
+    dbTotal: 'Kabuuang laki ng database', byteaTotal: 'Kabuuan ng encrypted-file tables (BYTEA)', byteaShare: 'Bahagi ng BYTEA sa database',
+    largestTables: 'Pinakamalalaking table (Top 10)', byteaTables: 'Encrypted-file tables',
+    tableName: 'Table', tableSize: 'Laki', share: 'Bahagi',
+    byteaIncomplete: 'May encrypted-file tables na hindi pa nagagawa, kaya hindi kumpleto ang kabuuan.', tableMissing: 'Hindi pa nagagawa', noTables: 'Wala pang table.',
+    byteaTableNames: {
+      hr_document_files: 'Dokumento ng worker', hr_chat_attachments: 'Chat attachments', hr_worker_photos: 'Larawan sa resume',
+      hr_employer_documents: 'Dokumento ng employer', hr_agency_records: 'Record ng agency', hr_agency_certificates: 'Sertipiko ng agency',
+    },
     ocr: 'Pila ng document OCR', ocrPending: 'Naghihintay', ocrRunning: 'Pinoproseso', ocrFailed: 'Bigo',
     ocrDone24h: 'Natapos sa 24 oras', oldestPending: 'Pinakalumang naghihintay',
     drift: 'Consistency drift (dapat 0)', driftLead: 'Mga kombinasyon ng data na hindi dapat umiral ayon sa business rules. Kapag higit sa 0, kailangang suriin ng tao; walang awtomatikong inaayos.',
@@ -141,6 +185,13 @@ const COPY = {
     auditLead: 'Kabuuang bigo sa pagsulat sa limang audit log. Kapag higit sa 0, may nawawalang record; tingnan ang logs.',
     auditNames: { admin: 'Audit log ng system admin', agency: 'Audit log ng agency', training_center: 'Audit log ng training center', worker: 'Activity log ng worker', employer: 'Activity log ng employer' },
     auditLast: 'huling bigo',
+    docVersions: 'Imbentaryo ng lumang bersyon ng dokumento (dry-run, bilang lang — walang binubura)',
+    docVersionsLead: 'Ang superseded na bersyon ay hindi pinakabago sa requirement nito at hindi naaprubahan (ibinalik, o napalitan bago ma-review). Hindi kasama ang naaprubahang lumang bersyon at ang pinakabago. Binibilang lang dito ang bersyon at laki; walang file na binubura. Ang desisyon kung lilinisin at gaano katagal itatago ay gagawin pa lang.',
+    docSupersededCount: 'Superseded na bersyon', docSupersededBytes: 'Laki ng superseded',
+    docSupersededShare: 'Bahagi ng kabuuang laki ng dokumento', docTotal: 'Lahat ng bersyon ng dokumento',
+    docReturned: 'ibinalik', docUnreviewed: 'hindi na-review', docMissingFile: 'walang file row',
+    docByYear: 'Superseded na bersyon ayon sa taon ng upload', docYear: 'Taon', docCount: 'Bersyon', docBytes: 'Laki',
+    docNoSuperseded: 'Walang superseded na bersyon ngayon.', versionsUnit: 'bersyon',
     unknown: 'Hindi masuri', none: '—',
     sectionErrors: 'Nabigo ang mga seksyong ito (hindi walang data; tingnan ang logs):',
   },
@@ -154,6 +205,30 @@ const timeText = (value, lang) => {
 };
 
 const badgeClass = status => (status === 'success' ? styles.ok : status === 'failed' ? styles.bad : status === 'running' ? styles.warn : '');
+
+// 容量顯示：null（無來源／表未建）一律回 null，呼叫端顯示「—」，不顯示 0 冒充。
+const formatBytes = value => {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  const bytes = Number(value);
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let size = bytes;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+  const text = unit === 0 ? String(Math.round(size)) : size.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : 2);
+  return `${text} ${units[unit]}`;
+};
+const formatPercent = value => {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  const percent = Number(value);
+  return `${percent < 1 ? percent.toFixed(2) : percent.toFixed(1)}%`;
+};
+const formatDuration = value => {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  const ms = Number(value);
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${(ms / 60000).toFixed(1)}min`;
+};
 
 function StatCard({ value, label, sub, alert = false }) {
   return <div className={styles.card}>
@@ -241,8 +316,46 @@ export default function HrSystemStatus() {
           {data.backup?.lastBackupAt
             ? <p className={styles.empty}>{t.lastBackup}: <strong>{time(data.backup.lastBackupAt)}</strong>
               {data.backup.source && <> · {t.backupSource}: {t.backupSources[data.backup.source] || data.backup.source}</>}
-              {data.backup.detail && <> · {data.backup.detail}</>}</p>
+              {data.backup.detail && <> · {data.backup.detail}</>}
+              {' · '}{t.backupSize}: {formatBytes(data.backup.sizeBytes) || t.none}
+              {' · '}{t.backupDuration}: {formatDuration(data.backup.durationMs) || t.none}</p>
             : <p className={`${styles.empty} ${styles.alert}`}>{data.backup?.configured ? t.backupNoFile : t.backupUnset}</p>}
+        </div>
+
+        <div className={styles.section}>
+          <h3>{t.database}</h3>
+          <p className={styles.lead} style={{ marginBottom: 8 }}>{t.databaseLead}</p>
+          {data.database ? <>
+            <div className={styles.cards}>
+              <StatCard value={formatBytes(data.database.totalBytes)} label={t.dbTotal} />
+              <StatCard value={formatBytes(data.database.bytea?.totalBytes)} label={t.byteaTotal}
+                sub={data.database.bytea && !data.database.bytea.complete ? t.byteaIncomplete : null} />
+              <StatCard value={formatPercent(data.database.bytea?.sharePercent)} label={t.byteaShare} />
+            </div>
+            <h3 style={{ marginTop: 14 }}>{t.largestTables}</h3>
+            {data.database.largestTables?.length
+              ? <div className={styles.tableWrap}><table className={styles.table}>
+                <thead><tr><th>{t.tableName}</th><th>{t.tableSize}</th><th>{t.share}</th></tr></thead>
+                <tbody>{data.database.largestTables.map(row => <tr key={row.table}>
+                  <td className={styles.wrap}>{row.table}</td>
+                  <td>{formatBytes(row.totalBytes) || t.none}</td>
+                  <td>{formatPercent(row.sharePercent) || t.none}</td>
+                </tr>)}</tbody>
+              </table></div>
+              : <p className={styles.empty}>{t.noTables}</p>}
+            <h3 style={{ marginTop: 14 }}>{t.byteaTables}</h3>
+            <div className={styles.tableWrap}><table className={styles.table}>
+              <thead><tr><th>{t.tableName}</th><th>{t.tableSize}</th><th>{t.share}</th></tr></thead>
+              <tbody>{(data.database.bytea?.tables || []).map(row => <tr key={row.table}>
+                <td className={styles.wrap}>{t.byteaTableNames[row.table] || row.table}
+                  <div className={styles.muted}>{row.table}</div></td>
+                <td>{row.totalBytes == null
+                  ? <span className={styles.muted}>{t.tableMissing}</span>
+                  : formatBytes(row.totalBytes)}</td>
+                <td>{formatPercent(row.sharePercent) || t.none}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </> : <p className={styles.empty}>{t.unknown}</p>}
         </div>
 
         <div className={styles.section}>
@@ -295,6 +408,30 @@ export default function HrSystemStatus() {
                 <td>{policy.days} {t.daysUnit}</td>
               </tr>)}</tbody>
             </table></div>
+          </> : <p className={styles.empty}>{t.unknown}</p>}
+        </div>
+
+        <div className={styles.section}>
+          <h3>{t.docVersions}</h3>
+          <p className={styles.lead} style={{ marginBottom: 8 }}>{t.docVersionsLead}</p>
+          {data.documentVersions ? <>
+            <div className={styles.cards}>
+              <StatCard value={data.documentVersions.supersededCount} label={t.docSupersededCount}
+                sub={`${t.docReturned} ${data.documentVersions.supersededReturned} · ${t.docUnreviewed} ${data.documentVersions.supersededUnreviewed}${data.documentVersions.supersededMissingFile > 0 ? ` · ${t.docMissingFile} ${data.documentVersions.supersededMissingFile}` : ''}`} />
+              <StatCard value={formatBytes(data.documentVersions.supersededBytes)} label={t.docSupersededBytes} />
+              <StatCard value={data.documentVersions.supersededSharePercent == null ? t.none : `${data.documentVersions.supersededSharePercent}%`} label={t.docSupersededShare} />
+              <StatCard value={formatBytes(data.documentVersions.totalBytes)} label={t.docTotal}
+                sub={`${data.documentVersions.totalCount} ${t.versionsUnit}`} />
+            </div>
+            <h3 style={{ marginTop: 14 }}>{t.docByYear}</h3>
+            {data.documentVersions.byYear?.length
+              ? <div className={styles.tableWrap}><table className={styles.table}>
+                <thead><tr><th>{t.docYear}</th><th>{t.docCount}</th><th>{t.docBytes}</th></tr></thead>
+                <tbody>{data.documentVersions.byYear.map(row => <tr key={row.year}>
+                  <td>{row.year}</td><td>{row.count}</td><td>{formatBytes(row.bytes)}</td>
+                </tr>)}</tbody>
+              </table></div>
+              : <p className={styles.empty}>{t.docNoSuperseded}</p>}
           </> : <p className={styles.empty}>{t.unknown}</p>}
         </div>
 

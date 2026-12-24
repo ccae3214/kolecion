@@ -16,6 +16,8 @@ export const KNOWN_JOBS = [
   'data-retention',
   'backup-heartbeat',
   'drift-check',
+  // 主 GET 耗時／payload 彙總（盲點 19）：每分鐘最多一筆，不是背景 job 本身。
+  'main-get-metrics',
 ];
 
 export function ensureJobRunsSchema(db = pool) {

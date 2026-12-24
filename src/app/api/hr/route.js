@@ -46,7 +46,7 @@ import { parseInterviewAt } from '@/lib/hr-interview-time';
 import { syncApprovalDateFromOrder, syncApprovalDateFromWorker } from '@/lib/hr-approval-date-sync';
 import { applyAutoToCaseSteps } from '@/lib/hr-worker-progress-auto';
 import { FORM_CODE as CONSENT_FORM_CODE, FORM_VERSION as CONSENT_FORM_VERSION } from '@/lib/hr-student-consent';
-import { logError, errorEnvelope, createDegradedTracker } from '@/lib/hr-error';
+import { logError, errorEnvelope, createDegradedTracker } from '@/lib/hr-error'; import { recordMainGetSample } from '@/lib/hr-main-get-metrics';
 
 // 面試通知沒送出的原因（管理者畫面直接顯示）。
 const INTERVIEW_NOTICE_FAIL = {
@@ -93,13 +93,14 @@ async function resyncRequirements(workerId) {
 // ETag / 304（第四輪第 14 項）：輪詢時資料沒變回 304 空 body，
 // 省整包 JSON 傳輸。Cache-Control private,no-cache 表示每次都要回來驗證，
 // 不會拿到過期資料；ETag 是 body 雜湊，內容一變就失效。
-function jsonWithEtag(request, body) {
+function jsonWithEtag(request, body, onSerialized) {
   const text = JSON.stringify(body);
   const etag = `"${createHash('sha256').update(text).digest('hex')}"`;
   const headers = { ETag: etag, 'Cache-Control': 'private, no-cache' };
-  if (etagMatches(request?.headers?.get?.('if-none-match'), etag)) {
-    return new NextResponse(null, { status: 304, headers });
-  }
+  const notModified = etagMatches(request?.headers?.get?.('if-none-match'), etag);
+  // 量測回呼（盲點 19）：用已序列化的 text 算 payload bytes，不重複 stringify；失敗不擋回應。
+  if (onSerialized) { try { onSerialized(text, notModified); } catch { /* 量測不擋回應 */ } }
+  if (notModified) return new NextResponse(null, { status: 304, headers });
   return new NextResponse(text, { headers: { ...headers, 'Content-Type': 'application/json' } });
 }
 
@@ -114,6 +115,7 @@ const SUBMISSION_JOINS = `FROM hr_document_submissions s JOIN hr_worker_document
   LEFT JOIN hr_document_reviews v ON v.submission_id=s.id LEFT JOIN hr_document_files f ON f.submission_id=s.id`;
 
 export async function GET(request) {
+  const startedAt = performance.now(); // 主 GET 耗時起點（盲點 19）：含 auth／17 查詢／組裝／序列化，只在全量 payload 成功時記錄
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   // 降級標記（盲點 7）：區塊查詢失敗回空時記在這裡，payload 帶 degraded 給前端橫幅。
@@ -579,7 +581,7 @@ export async function GET(request) {
       }
     }
     // 費用只給系統管理員看：主 payload 不再下費用資料給工作者／雇主。
-    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.is_agency_admin ? '仲介管理者' : hrRoleName(principal.role), employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } });
+    return jsonWithEtag(request, { degraded: degraded.list(), payloadMeta: { submissionsPerRequirement: SUBMISSIONS_PER_REQUIREMENT, activityCoreLimit: ACTIVITY_CORE_LIMIT, doneTasksPerCase: DONE_TASKS_PER_CASE }, agencyProfileGaps, pendingWorkerRequests, workerInterviews, consentPending, learningLagging, employerRequests: canReviewEmployerRequests(principal) ? pendingEmployerRequests(members, principal.agency_id) : [], role: principal.role, isRootAdmin, adminScope: principal.admin_scope || (principal.is_agency_admin ? 'agency' : null), isAgencyAdmin: !!principal.is_agency_admin, agencyType: principal.agency_type || null, agencyId: principal.agency_id || null, roleName: principal.is_agency_admin ? '仲介管理者' : hrRoleName(principal.role), employers, workers, availableWorkers: employerAvailableWorkers, trainingRoster, expiryReminders, trainingCourses, trainingCoursesError, trainingEnrollments, agencies: visibleAgencies, members: protectedMembers.filter(item => !item.deleted_at), trashedMembers: principal.role === 'admin' ? protectedMembers.filter(item => item.deleted_at) : [], agencyContacts, cases, tasks, requirements, submissions: submissions.map(({ version_rank, ...item }) => item), applicationSteps, certifications, acknowledgments, jobOrders, orderAgencies, orderRoutes, orderCandidates, activity, counts, actor: { name: principal.name || session.user.name || session.user.email || 'LINE 帳號', email: principal.email || session.user.email || '', preferredLanguage: principal.preferred_language || null, hasEmail: !!principal.email, hasLine: !!principal.line_user_id } }, (text, notModified) => recordMainGetSample({ durationMs: performance.now() - startedAt, text, notModified }));
   } catch (error) {
     // 依 error code 分類訊息（盲點 7）：不再任何失敗都猜「PostgreSQL 未啟動」。
     logError('hr_management_read_failed', error);

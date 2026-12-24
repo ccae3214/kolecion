@@ -7,7 +7,7 @@ import { createRateLimiter, HANDOFF_START_LIMIT } from '../src/lib/hr-rate-limit
 import { trainingCenterDeleteBlockers, loadTrainingCenterDeleteBlockers } from '../src/lib/hr-member-trash.js';
 import { normalizeAdminAuditFilters, buildAdminAuditQuery } from '../src/lib/hr-admin-audit-core.js';
 import { recordLastLogin } from '../src/lib/hr-last-login-store.js';
-import { backupSummary, DRIFT_CHECKS } from '../src/lib/hr-system-status-store.js';
+import { backupSummary, DRIFT_CHECKS, documentVersionInventory, getSystemStatus } from '../src/lib/hr-system-status-store.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const exists = path => existsSync(new URL(`../${path}`, import.meta.url));
@@ -173,10 +173,10 @@ test('最後登入：LINE 優先、email 次之，登入事件有寫入', async 
 test('系統狀態：備份時間來源順序與未設定、漂移檢查清單、API 只給管理員', async () => {
   const noMeta = { query: async () => { throw new Error('no table'); } };
   assert.deepEqual(await backupSummary(noMeta, { env: {} }),
-    { configured: false, lastBackupAt: null, detail: '', source: null });
+    { configured: false, lastBackupAt: null, detail: '', source: null, sizeBytes: null, durationMs: null });
   const fromEnv = await backupSummary(noMeta, { env: { HR_LAST_BACKUP_AT: '2026-12-22T00:00:00Z' } });
   assert.equal(fromEnv.source, 'env');
-  const withMeta = { query: async () => ({ rows: [{ value: '2026-12-22T01:00:00Z', detail: 'kolecion_db.dump', updated_at: null }] }) };
+  const withMeta = { query: async () => ({ rows: [{ key: 'last_backup_at', value: '2026-12-22T01:00:00Z', detail: 'kolecion_db.dump', updated_at: null }] }) };
   const fromRecord = await backupSummary(withMeta, { env: {} });
   assert.equal(fromRecord.source, 'record');
   assert.equal(fromRecord.lastBackupAt, '2026-12-22T01:00:00Z');
@@ -185,4 +185,69 @@ test('系統狀態：備份時間來源順序與未設定、漂移檢查清單�
   const route = read('src/app/api/hr/system-status/route.js');
   assert.match(route, /principal\?\.role !== 'admin'/);
   assert.match(read('scripts/backup-db.mjs'), /last_backup_at/);
+});
+
+test('文件舊版本盤點 dry-run：被取代定義、筆數／bytes／年份／比例，只查不刪', async () => {
+  const calls = [];
+  const db = {
+    query: async sql => {
+      calls.push(sql);
+      // pg 的 bigint SUM 回字串，盤點要自己轉數字。
+      if (sql.includes('GROUP BY year')) return { rows: [
+        { year: 2025, n: 2, bytes: '3000000' },
+        { year: 2026, n: 3, bytes: '1000000' },
+      ] };
+      return { rows: [{
+        total_count: 20, total_bytes: '16000000',
+        superseded_count: 5, superseded_bytes: '4000000',
+        superseded_returned: 3, superseded_unreviewed: 2, superseded_missing_file: 1,
+      }] };
+    },
+  };
+  const inventory = await documentVersionInventory(db);
+  assert.equal(inventory.dryRun, true);
+  assert.equal(inventory.totalCount, 20);
+  assert.equal(inventory.totalBytes, 16000000);
+  assert.equal(inventory.supersededCount, 5);
+  assert.equal(inventory.supersededBytes, 4000000);
+  assert.equal(inventory.supersededReturned, 3);
+  assert.equal(inventory.supersededUnreviewed, 2);
+  assert.equal(inventory.supersededMissingFile, 1);
+  assert.equal(inventory.supersededSharePercent, 25);
+  assert.deepEqual(inventory.byYear, [
+    { year: 2025, count: 2, bytes: 3000000 },
+    { year: 2026, count: 3, bytes: 1000000 },
+  ]);
+  // 定義依據：同 requirement 非最新版（version_number < 該組 MAX），
+  // 且未核准（reviews.decision 非 'approved'，含退回與無 review 列）；
+  // 大小用 size_bytes，年份以 Asia/Taipei 計。
+  const sql = calls.join('\n');
+  assert.match(sql, /s\.version_number < MAX\(s\.version_number\) OVER \(PARTITION BY s\.requirement_id\)/);
+  assert.match(sql, /v\.decision IS DISTINCT FROM 'approved'/);
+  assert.match(sql, /FROM hr_document_reviews/);
+  assert.match(sql, /COALESCE\(f\.size_bytes, 0\)/);
+  assert.match(sql, /EXTRACT\(YEAR FROM created_at AT TIME ZONE 'Asia\/Taipei'\)/);
+  assert.ok(!/DELETE|UPDATE|INSERT/.test(sql), 'dry-run 只盤點，不刪不改');
+  // 狀態頁明示 dry-run 只盤點不刪除，並顯示盤點區塊。
+  const page = read('src/components/HrSystemStatus.jsx');
+  assert.match(page, /文件舊版本盤點（dry-run，只盤點不刪除）/);
+  assert.match(page, /data\.documentVersions/);
+  assert.match(page, /docNoSuperseded/);
+});
+
+test('文件舊版本盤點：總量為 0 時比例回 null，表不存在降級 null 不整頁失敗', async () => {
+  const emptyDb = {
+    query: async sql => (sql.includes('GROUP BY year')
+      ? { rows: [] }
+      : { rows: [{ total_count: 0, total_bytes: '0', superseded_count: 0, superseded_bytes: '0',
+          superseded_returned: 0, superseded_unreviewed: 0, superseded_missing_file: 0 }] }),
+  };
+  const empty = await documentVersionInventory(emptyDb);
+  assert.equal(empty.supersededSharePercent, null);
+  assert.deepEqual(empty.byYear, []);
+  // 所有查詢都爆（表還沒建）時，settle 讓 documentVersions 回 null 並記進 errors。
+  const noTables = { query: async () => { throw new Error('relation does not exist'); } };
+  const status = await getSystemStatus({ db: noTables, env: {} });
+  assert.equal(status.documentVersions, null);
+  assert.ok(status.errors.includes('documentVersions'));
 });

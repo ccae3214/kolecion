@@ -230,16 +230,6 @@ const formatDuration = value => {
   return `${(ms / 60000).toFixed(1)}min`;
 };
 
-// 文件大小顯示（盤點 dry-run）：bytes 換算 KB／MB／GB，取一位小數。
-const formatBytes = value => {
-  if (value == null) return '—';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let size = Number(value);
-  let unit = 0;
-  while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
-  return `${unit === 0 ? size : size.toFixed(1)} ${units[unit]}`;
-};
-
 function StatCard({ value, label, sub, alert = false }) {
   return <div className={styles.card}>
     <strong className={alert && value > 0 ? styles.alert : undefined}>{value ?? '—'}</strong>

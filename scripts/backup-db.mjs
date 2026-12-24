@@ -92,6 +92,10 @@ export async function main(argv = process.argv.slice(2)) {
   await mkdir(options.out, { recursive: true });
   const skipped = [];
   let mainBackupName = '';
+  // 主資料庫備份大小／耗時（盲點 19/20）：同 last_backup_at 一起寫 meta，
+  // 系統狀態頁才看得到最近備份多大、pg_dump＋驗證花多久。
+  let mainBackupSizeBytes = 0;
+  let mainBackupDurationMs = 0;
   let r2Uploaded = false;
   let sqliteBackupName = '';
   for (const database of databases) {
@@ -105,12 +109,17 @@ export async function main(argv = process.argv.slice(2)) {
     const partialPath = `${finalPath}.partial`;
     try {
       console.log(`備份資料庫 ${database} …`);
+      const dumpStartedAt = Date.now();
       await runToFile([...compose, 'exec', '-T', 'postgres', 'pg_dump', '-U', user, '-d', database, '-Fc'], partialPath);
       const { size } = await stat(partialPath);
       if (size === 0) throw new Error('備份檔是空的，備份失敗。');
       await runWithFileInput([...compose, 'exec', '-T', 'postgres', 'pg_restore', '--list'], partialPath);
       await rename(partialPath, finalPath);
-      if (database === db) mainBackupName = path.basename(finalPath);
+      if (database === db) {
+        mainBackupName = path.basename(finalPath);
+        mainBackupSizeBytes = size;
+        mainBackupDurationMs = Date.now() - dumpStartedAt;
+      }
       console.log(`備份完成：${finalPath}（${(size / 1024 / 1024).toFixed(2)} MB）`);
       if (r2Config) {
         const uploaded = await uploadBackupToR2({ file: finalPath, database, config: r2Config });
@@ -173,6 +182,11 @@ export async function main(argv = process.argv.slice(2)) {
     const sql = backupMetaSql({
       last_backup_at: mainBackupName ? stamp : '',
       last_backup_at_detail: mainBackupName,
+      // 大小／耗時只在主備份成功時同批更新，失敗保持舊值與舊時間成對，不張冠李戴。
+      last_backup_size_bytes: mainBackupName && mainBackupSizeBytes ? String(mainBackupSizeBytes) : '',
+      last_backup_size_bytes_detail: mainBackupName,
+      last_backup_duration_ms: mainBackupName && mainBackupDurationMs ? String(mainBackupDurationMs) : '',
+      last_backup_duration_ms_detail: mainBackupName,
       last_r2_backup_at: r2Uploaded ? stamp : '',
       last_r2_backup_at_detail: mainBackupName,
       last_sqlite_backup_at: sqliteBackupName ? stamp : '',

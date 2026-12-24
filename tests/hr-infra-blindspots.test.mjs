@@ -47,9 +47,10 @@ test('盲點 8:每個 compose 服務都有 log 輪替、mem 上限與 stop_grace
   }
 });
 
-test('盲點 6:cloudflare-ddns restart 為 "no",交給 pppoe-ddns.ps1 撥上後啟動', () => {
+test('盲點 6:網站入口走 Tunnel,cloudflared restart unless-stopped 且無網站 DDNS', () => {
   const services = composeServices();
-  assert.match(services['cloudflare-ddns'], /restart: "no"/);
+  assert.match(services.cloudflared, /restart: unless-stopped/);
+  assert.equal(services['cloudflare-ddns'], undefined);
 });
 
 test('盲點 8:app healthcheck 打 /api/health,nginx 等 app service_healthy', () => {
@@ -81,7 +82,7 @@ test('盲點 4:docker 映像工作觸發路徑涵蓋 src/lib、next.config.js、
   assert.match(ci, /if: needs\.changes\.outputs\.docker == 'true'/);
 });
 
-test('盲點 6:deploy 明確列服務,不啟動 cloudflare-ddns', (t) => {
+test('盲點 6:deploy 明確列服務,不啟動網站 DDNS', (t) => {
   if (!workflowLanded('.github/workflows/deploy.yml', 'docker compose up -d postgres app accounting-bot nginx')) return t.skip(WORKFLOW_PENDING);
   const deploy = read('.github/workflows/deploy.yml');
   assert.match(deploy, /docker compose up -d postgres app accounting-bot nginx/);

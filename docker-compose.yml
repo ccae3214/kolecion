@@ -171,21 +171,6 @@ services:
       - accounting_data:/data
     restart: unless-stopped
 
-  # 網站入口（Cloudflare Tunnel）：cloudflared 主動向 Cloudflare 連出，
-  # kolecion.cc 經 Tunnel 進到 nginx，不再需要 port forward 與網站 DDNS。
-  # token 只走 .env 的 CLOUDFLARE_TUNNEL_TOKEN；路由在 Cloudflare 後台設定
-  # （kolecion.cc -> http://nginx:80）。注意：只能跑這一個 replica，
-  # Windows 原生 cloudflared 服務不要再裝，兩個 replica 會分流量造成間歇 502。
-  cloudflared:
-    mem_limit: 256m
-    stop_grace_period: 10s
-    logging: *default-logging
-    image: cloudflare/cloudflared:2026.12.2
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
-    depends_on:
-      - nginx
-    restart: unless-stopped
-
   # 通話的 TURN 中繼伺服器（coturn，選配：docker-compose --profile turn up -d）。
   # 兩邊的網路無法直連時（例如手機行動網路），聲音與影像會經過這裡轉送。
   # 需要：1) 路由器把 3478（TCP 與 UDP）和 49160-49260（UDP）轉到這台電腦、防火牆放行；
@@ -300,12 +285,13 @@ services:
   # 驗證穩定後再拿掉 profile 並加入 deploy 的 up 清單（見 docs/CLOUDFLARE_TUNNEL.md）。
   # token 只走 .env 的 CLOUDFLARE_TUNNEL_TOKEN，不要寫進 git。
   # 注意：Tunnel 只取代 HTTP 入口；coturn / LiveKit 的 UDP 直連仍走固定 IP 與 turn DDNS。
+  # 正式服務（無 profile）：只能跑這一個 replica，Windows 原生 cloudflared 不要再裝，
+  # 兩個 replica 會分流量造成間歇 502。路由在 Cloudflare 後台（kolecion.cc -> http://nginx:80）。
   cloudflared:
     mem_limit: 128m
     stop_grace_period: 10s
     logging: *default-logging
     image: cloudflare/cloudflared:2026.12.2
-    profiles: ["tunnel"]
     command: tunnel --no-autoupdate run
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}

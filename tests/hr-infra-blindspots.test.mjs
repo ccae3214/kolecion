@@ -47,10 +47,9 @@ test('盲點 8:每個 compose 服務都有 log 輪替、mem 上限與 stop_grace
   }
 });
 
-test('第 19 項:網站 DDNS 已刪、TURN DDNS 保留交給 pppoe-ddns.ps1', () => {
+test('盲點 6:cloudflare-ddns restart 為 "no",交給 pppoe-ddns.ps1 撥上後啟動', () => {
   const services = composeServices();
-  assert.equal(services['cloudflare-ddns'], undefined);
-  assert.ok(services['cloudflare-ddns-turn']);
+  assert.match(services['cloudflare-ddns'], /restart: "no"/);
 });
 
 test('盲點 8:app healthcheck 打 /api/health,nginx 等 app service_healthy', () => {

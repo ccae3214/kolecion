@@ -47,13 +47,13 @@ log 出現 `Registered tunnel connection`（通常 4 條）代表連上了。
 - `docker compose stop cloudflare-ddns` 後網站仍正常
 - 模擬 PPPoE 斷線，網站仍開（TURN 通話除外）
 
-## 6. 收尾（第 19 項定案，已做進 patch）
+## 6. 穩定一週後收尾
 
-- compose：cloudflared 拿掉 profile 成正式服務、nginx 只綁 `127.0.0.1:80`、
-  刪網站 `cloudflare-ddns` 服務；`cloudflare-ddns-turn` 與 PPPoE 撥號保留（TURN UDP 直連）。
-- deploy 的 up 清單加入 `cloudflared`（workflow patch）。
-- 本機：關路由器 80 port forward；更新排程指向的 pppoe-ddns.ps1（改拉 turn DDNS）；
-  刪舊 cloudflare-ddns 容器。
+- 關路由器 80 port forward，nginx 改只綁 `127.0.0.1:80`
+- 停用 PPPoE 排程的 DDNS 部分（runner 拉起部分保留）
+- 移除 `cloudflare-ddns` 服務（`cloudflare-ddns-turn` 視 TURN 使用情況保留）
+- compose 拿掉 cloudflared 的 `profiles: ["tunnel"]`，
+  deploy 的 up 清單加入 `cloudflared`
 
 ## 回退
 

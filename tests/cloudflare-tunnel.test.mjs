@@ -13,10 +13,10 @@ function serviceBlock(name) {
   return next === -1 ? rest : rest.slice(0, next + 1);
 }
 
-test("cloudflared 為正式入口（無 profile）、token 只走 env、restart 與 log 輪替齊全", () => {
+test("cloudflared 走 tunnel profile、token 只走 env、restart 與 log 輪替齊全", () => {
   const block = serviceBlock("cloudflared");
   assert.match(block, /image: cloudflare\/cloudflared:/);
-  assert.doesNotMatch(block, /profiles:/);
+  assert.match(block, /profiles: \["tunnel"\]/);
   assert.match(block, /command: tunnel --no-autoupdate run/);
   assert.match(block, /TUNNEL_TOKEN=\$\{CLOUDFLARE_TUNNEL_TOKEN/);
   assert.match(block, /restart: unless-stopped/);
@@ -28,8 +28,7 @@ test(".env.example 有 tunnel token 佔位且為空值", () => {
   assert.match(envExample, /^CLOUDFLARE_TUNNEL_TOKEN=$/m);
 });
 
-test("網站 DDNS 已刪、TURN DDNS 保留（第 19 項定案）", () => {
-  assert.doesNotMatch(compose, /\n  cloudflare-ddns:\n/);
+test("切換期 DDNS 服務保留（回退路徑）", () => {
+  assert.match(compose, /\n  cloudflare-ddns:\n/);
   assert.match(compose, /\n  cloudflare-ddns-turn:\n/);
-  assert.match(compose, /127\.0\.0\.1:80:80/, "nginx 只綁本機，入口只剩 Tunnel");
 });

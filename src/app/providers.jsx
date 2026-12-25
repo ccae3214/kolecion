@@ -5,6 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import LineLanguageSync from "@/components/LineLanguageSync";
 import HrLaunchHandler from "@/components/HrLaunchHandler";
 import HrSessionGuard from "@/components/HrSessionGuard";
+import HrPresenceHeartbeat from "@/components/HrPresenceHeartbeat";
 
 export default function Providers({ children }) {
   return (
@@ -14,6 +15,7 @@ export default function Providers({ children }) {
           <LineLanguageSync />
           <HrLaunchHandler />
           <HrSessionGuard />
+          <HrPresenceHeartbeat />
           {children}
         </LanguageProvider>
       </SessionProvider>

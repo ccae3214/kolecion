@@ -101,12 +101,13 @@ test('舊 schema 升級模擬：baseline 只標記不跑 DDL，新編號在交�
   assert.equal(db.state.executedSql.length, 1, '已套用的不重跑');
 });
 
-test('全新資料庫首次啟動：只建紀錄表＋baseline 標記，不執行任何 DDL', async () => {
+test('全新資料庫首次啟動：紀錄表＋baseline 標記＋0002 presence 全新表', async () => {
   const db = fakeDb();
   const result = await runSchemaMigrations({ db, migrations: SCHEMA_MIGRATIONS, log: quiet });
   assert.equal(result.preExisting, false);
-  assert.deepEqual(result.applied, [1]);
-  assert.deepEqual(db.state.executedSql, []);
+  assert.deepEqual(result.applied, [1, 2]);
+  assert.equal(db.state.executedSql.length, 1, '只有 0002 的全新表 DDL，baseline 不跑 SQL');
+  assert.match(db.state.executedSql[0], /CREATE TABLE IF NOT EXISTS hr_member_presence/);
   assert.ok(db.state.tables.has('schema_migrations'));
 });
 

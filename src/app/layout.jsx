@@ -22,8 +22,11 @@ const siteDescription = "克雷迅人力仲介管理與工作者服務平台 / K
 
 export const metadata = {
   ...(siteOrigin ? { metadataBase: siteOrigin } : {}),
-  title: "克雷迅人力仲介管理系統",
-  description: "克雷迅人力仲介管理與工作者服務平台",
+  title: siteTitle,
+  description: siteDescription,
+  applicationName: "克雷迅 Kolecion",
+  alternates: { canonical: "https://kolecion.cc/" },
+  robots: { index: true, follow: true },
   manifest: "/manifest.json",
   openGraph: {
     type: "website",
@@ -57,6 +60,19 @@ export default async function RootLayout({ children }) {
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <meta name="theme-color" content="#176f5b" />
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "克雷迅人力仲介管理系統",
+              alternateName: "Kolecion HR",
+              url: "https://kolecion.cc/",
+            }),
+          }}
+        />
         <script nonce={nonce}>
           {`
             window.addEventListener('error', (event) => {

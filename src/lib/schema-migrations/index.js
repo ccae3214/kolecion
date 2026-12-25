@@ -9,9 +9,11 @@
 //   - backfill 跟 DDL 分開想：用 watermark 只跑一次、savepoint 隔離失敗。
 import baseline from './0001_baseline_ensure_schema.js';
 import hrMemberPresence from './0002_hr_member_presence.js';
+import hrMemberPresenceDaily from './0003_hr_member_presence_daily.js';
 
 export const SCHEMA_MIGRATIONS = [
   baseline,
   hrMemberPresence,
-  // 0003 起的新 DDL 依序加在這裡。
+  hrMemberPresenceDaily,
+  // 0004 起的新 DDL 依序加在這裡。
 ];

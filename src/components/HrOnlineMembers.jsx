@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyFor, localeFor } from '@/lib/language';
 import { roleName } from '@/lib/hr-roles';
+import { formatOnlineDuration } from '@/lib/hr-presence-core';
 import styles from './HrActivityLog.module.css';
 
 // 線上會員（系統管理員專用，後端 /api/hr/presence GET 驗 role='admin'）：
@@ -17,6 +18,14 @@ const COPY = {
     count: n => `目前線上 ${n} 人`,
     emptyTitle: '目前沒有線上會員', emptyBody: '會員登入並停留在頁面上時，會出現在這裡。',
     lastSeen: '最後活動',
+    statsTitle: '上線時數',
+    statsLead: '依 heartbeat 間隔估計（單次間隔最多計 90 秒），以台北時間切分日／週（週一至週日）／月。功能上線後才開始累計，之前沒有資料。',
+    statsSince: day => `統計自 ${day} 起累計`,
+    memberSearch: '搜尋會員', memberSelect: '選擇會員',
+    today: '今日', thisWeek: '本週', thisMonth: '本月',
+    last30: '近 30 天每日上線時數',
+    statsEmpty: '尚無上線時數紀錄，會員登入停留後會開始累計。',
+    statsFail: '無法讀取上線時數，請稍後再試。',
     roles: { worker: '工作者', employer: '雇主', agency: '仲介機構員工', training_center: '訓練中心', system_admin: '系統管理者', admin: '系統管理者' },
     pending: '待指派會員',
   },
@@ -27,6 +36,14 @@ const COPY = {
     count: n => `${n} online now`,
     emptyTitle: 'No members online', emptyBody: 'Members appear here while signed in and viewing a page.',
     lastSeen: 'Last active',
+    statsTitle: 'Online time',
+    statsLead: 'Estimated from heartbeat intervals (each interval counts at most 90 seconds), split by day / week (Mon–Sun) / month in Taipei time. Accumulation starts when this feature launched; earlier time is not recorded.',
+    statsSince: day => `Accumulating since ${day}`,
+    memberSearch: 'Search members', memberSelect: 'Select member',
+    today: 'Today', thisWeek: 'This week', thisMonth: 'This month',
+    last30: 'Daily online time, last 30 days',
+    statsEmpty: 'No online-time records yet. Time starts accumulating while members stay signed in.',
+    statsFail: 'Unable to load online time. Please try again later.',
     roles: { worker: 'Worker', employer: 'Employer', agency: 'Agency staff', training_center: 'Training center', system_admin: 'System admin', admin: 'System admin' },
     pending: 'Pending member',
   },
@@ -37,6 +54,10 @@ export default function HrOnlineMembers() {
   const t = copyFor(COPY, lang);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
+  const [memberKey, setMemberKey] = useState('');
+  const [memberSearch, setMemberSearch] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -49,11 +70,33 @@ export default function HrOnlineMembers() {
     }
   }, []);
 
+  const loadStats = useCallback(async key => {
+    try {
+      const suffix = key ? `?memberKey=${encodeURIComponent(key)}` : '';
+      const response = await fetch(`/api/hr/presence/stats${suffix}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('presence stats read failed');
+      const payload = await response.json();
+      setStats(payload);
+      setStatsError(false);
+      if (!key && payload.selected) setMemberKey(payload.selected.memberKey);
+    } catch {
+      setStatsError(true);
+    }
+  }, []);
+
   useEffect(() => {
     load();
     const timer = setInterval(load, 15000);
     return () => clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    loadStats(memberKey);
+    const timer = setInterval(() => loadStats(memberKey), 60000);
+    return () => clearInterval(timer);
+  }, [loadStats, memberKey]);
+
+  const refreshAll = useCallback(() => { load(); loadStats(memberKey); }, [load, loadStats, memberKey]);
 
   const members = data?.members || [];
   return (
@@ -65,7 +108,7 @@ export default function HrOnlineMembers() {
         </div>
         <div className={styles.headerActions}>
           {data && <span className={styles.count}>{t.count(data.count)}</span>}
-          <button type="button" className={styles.refresh} onClick={load}>{t.refresh}</button>
+          <button type="button" className={styles.refresh} onClick={refreshAll}>{t.refresh}</button>
         </div>
       </div>
       <div className={styles.body}>
@@ -95,6 +138,68 @@ export default function HrOnlineMembers() {
             ))}
           </ul>
         )}
+
+        <div className={styles.stats}>
+          <h3>{t.statsTitle}</h3>
+          <p className={styles.lead}>{t.statsLead}{stats?.statsSince ? ` ${t.statsSince(stats.statsSince)}` : ''}</p>
+          {statsError && <p className={styles.error}>{t.statsFail}</p>}
+          {!stats && !statsError && <p className={styles.empty}>{t.loading}</p>}
+          {stats && stats.members.length === 0 && <p className={styles.empty}>{t.statsEmpty}</p>}
+          {stats && stats.members.length > 0 && (
+            <>
+              <div className={styles.filters}>
+                <label className={`${styles.field} ${styles.search}`}>
+                  {t.memberSearch}
+                  <input type="search" value={memberSearch}
+                    onChange={event => setMemberSearch(event.target.value)} />
+                </label>
+                <label className={styles.field}>
+                  {t.memberSelect}
+                  <select value={memberKey} onChange={event => setMemberKey(event.target.value)}>
+                    {stats.members
+                      .filter(member => !memberSearch
+                        || member.name.toLowerCase().includes(memberSearch.toLowerCase()))
+                      .map(member => (
+                        <option key={member.memberKey} value={member.memberKey}>
+                          {member.name}（{t.today} {formatOnlineDuration(member.todaySeconds, lang)}）
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+              {stats.selected && (
+                <>
+                  <div className={styles.statCards}>
+                    {[[t.today, stats.selected.todaySeconds],
+                      [t.thisWeek, stats.selected.weekSeconds],
+                      [t.thisMonth, stats.selected.monthSeconds]].map(([label, seconds]) => (
+                      <div key={label} className={styles.statCard}>
+                        <span>{label}</span>
+                        <strong>{formatOnlineDuration(seconds, lang)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  <h4>{t.last30}</h4>
+                  <ul className={styles.dailyList}>
+                    {[...stats.selected.daily].reverse().map(entry => {
+                      const max = Math.max(...stats.selected.daily.map(item => item.seconds), 1);
+                      return (
+                        <li key={entry.day} className={styles.dailyItem}>
+                          <time dateTime={entry.day}>{entry.day}</time>
+                          <span className={styles.dailyBarTrack}>
+                            <span className={styles.dailyBar}
+                              style={{ width: `${Math.round((entry.seconds / max) * 100)}%` }} />
+                          </span>
+                          <span>{formatOnlineDuration(entry.seconds, lang)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

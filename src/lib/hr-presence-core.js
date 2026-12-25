@@ -68,3 +68,130 @@ export function dedupeOnlinePresence(rows, now = Date.now(), windowSeconds = PRE
 export function canViewOnlinePresence(principal) {
   return principal?.role === 'admin';
 }
+
+// ── 每日上線時數彙總（估計值）────────────────────────────────────────────
+// 只保存「每天總秒數」，不保存逐次上線時間軸或頁面歷史。日期一律以
+// Asia/Taipei（UTC+8、無日光節約）切分。Heartbeat 間隔封頂 90 秒：
+// 關頁／斷線很久後回來的第一下 heartbeat 最多只補 90 秒，不灌水；
+// 第一次 heartbeat（沒有上次紀錄）不計。同一會員多分頁共用一列
+// presence，間隔以最後一次 heartbeat 為準，不會重複累計。
+export const PRESENCE_CREDIT_CAP_SECONDS = 90;
+export const PRESENCE_STATS_RETENTION_DAYS = 400;
+
+const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// 某個時刻在台北的日期 key（YYYY-MM-DD）。
+export function taipeiDayKey(at = Date.now()) {
+  const ms = new Date(at).getTime();
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms + TAIPEI_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// 台北某日 00:00 的 UTC epoch ms。
+export function taipeiDayStartMs(dayKey) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey || ''));
+  if (!match) return NaN;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) - TAIPEI_OFFSET_MS;
+}
+
+export function addDaysToDayKey(dayKey, days) {
+  const start = taipeiDayStartMs(dayKey);
+  if (!Number.isFinite(start)) return null;
+  return taipeiDayKey(start + days * DAY_MS);
+}
+
+// 把 [previousSeenAt, now] 的 heartbeat 間隔換算成每日 credit：
+// 總量封頂 90 秒、從上次 heartbeat 起算，跨台北午夜正確拆到兩天。
+// 回傳 [{ day, seconds }]，seconds 為整數；無上次紀錄或間隔異常回 []。
+export function creditPresenceInterval(previousSeenAt, now = Date.now(),
+  capSeconds = PRESENCE_CREDIT_CAP_SECONDS) {
+  if (previousSeenAt == null || previousSeenAt === '') return [];
+  const previous = new Date(previousSeenAt).getTime();
+  const current = new Date(now).getTime();
+  if (!Number.isFinite(previous) || !Number.isFinite(current)) return [];
+  const deltaSeconds = Math.floor((current - previous) / 1000);
+  if (deltaSeconds <= 0) return [];
+  let remaining = Math.min(deltaSeconds, capSeconds);
+  let cursor = previous;
+  const credits = [];
+  while (remaining > 0) {
+    const day = taipeiDayKey(cursor);
+    const nextMidnight = taipeiDayStartMs(day) + DAY_MS;
+    const untilMidnight = Math.floor((nextMidnight - cursor) / 1000);
+    const seconds = Math.min(remaining, Math.max(untilMidnight, 0));
+    if (seconds > 0) credits.push({ day, seconds });
+    remaining -= seconds;
+    cursor = nextMidnight;
+    if (seconds === 0 && untilMidnight <= 0) break; // 防呆，避免無窮迴圈
+  }
+  return credits;
+}
+
+// 今日／本週（週一至週日）／本月／近 30 天的台北日期範圍。
+export function presenceStatsRanges(now = Date.now()) {
+  const today = taipeiDayKey(now);
+  const todayStart = taipeiDayStartMs(today);
+  // 台北日期的星期：把台北午夜換回 UTC 日期欄位讀 getUTCDay。
+  const weekday = new Date(todayStart + TAIPEI_OFFSET_MS).getUTCDay(); // 0=日
+  const sinceMonday = (weekday + 6) % 7;
+  const weekStart = addDaysToDayKey(today, -sinceMonday);
+  const weekEnd = addDaysToDayKey(weekStart, 6);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const [year, month] = today.split('-').map(Number);
+  const monthEnd = taipeiDayKey(Date.UTC(year, month, 0) - TAIPEI_OFFSET_MS);
+  return {
+    today,
+    weekStart,
+    weekEnd,
+    monthStart,
+    monthEnd,
+    last30Start: addDaysToDayKey(today, -29),
+  };
+}
+
+// 把每日彙總列（{day, online_seconds|seconds}）彙總成今日／週／月秒數。
+export function summarizePresenceStats(rows, now = Date.now()) {
+  const ranges = presenceStatsRanges(now);
+  let todaySeconds = 0;
+  let weekSeconds = 0;
+  let monthSeconds = 0;
+  for (const row of rows || []) {
+    const day = String(row?.day || '').slice(0, 10);
+    const seconds = Number(row?.online_seconds ?? row?.seconds ?? 0);
+    if (!day || !Number.isFinite(seconds) || seconds <= 0) continue;
+    if (day === ranges.today) todaySeconds += seconds;
+    if (day >= ranges.weekStart && day <= ranges.weekEnd) weekSeconds += seconds;
+    if (day >= ranges.monthStart && day <= ranges.monthEnd) monthSeconds += seconds;
+  }
+  return { ...ranges, todaySeconds, weekSeconds, monthSeconds };
+}
+
+// 近 N 天每日明細，缺資料的日子補 0，由舊到新。
+export function buildDailyPresenceSeries(rows, now = Date.now(), days = 30) {
+  const today = taipeiDayKey(now);
+  const byDay = new Map();
+  for (const row of rows || []) {
+    const day = String(row?.day || '').slice(0, 10);
+    const seconds = Number(row?.online_seconds ?? row?.seconds ?? 0);
+    if (day && Number.isFinite(seconds)) byDay.set(day, (byDay.get(day) || 0) + seconds);
+  }
+  return Array.from({ length: days }, (_, index) => {
+    const day = addDaysToDayKey(today, index - (days - 1));
+    return { day, seconds: byDay.get(day) || 0 };
+  });
+}
+
+export function formatOnlineDuration(totalSeconds, lang = 'zh') {
+  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (lang === 'zh') {
+    if (hours > 0) return `${hours} 小時 ${minutes} 分鐘`;
+    if (minutes > 0) return `${minutes} 分鐘`;
+    return seconds > 0 ? '不到 1 分鐘' : '0 分鐘';
+  }
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m`;
+  return seconds > 0 ? '<1m' : '0m';
+}

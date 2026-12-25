@@ -8,8 +8,10 @@
 //   - 新欄位先加後用、分兩次部署；DDL 本身寫冪等（IF NOT EXISTS 等）。
 //   - backfill 跟 DDL 分開想：用 watermark 只跑一次、savepoint 隔離失敗。
 import baseline from './0001_baseline_ensure_schema.js';
+import hrMemberPresence from './0002_hr_member_presence.js';
 
 export const SCHEMA_MIGRATIONS = [
   baseline,
-  // 0002 起的新 DDL 依序加在這裡。
+  hrMemberPresence,
+  // 0003 起的新 DDL 依序加在這裡。
 ];

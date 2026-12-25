@@ -12,6 +12,7 @@ import {
 import HrActivityLog from './HrActivityLog';
 import HrEmployerActivityLog from './HrEmployerActivityLog';
 import HrSystemStatus from './HrSystemStatus';
+import HrOnlineMembers from './HrOnlineMembers';
 import styles from './HrActivityLog.module.css';
 
 // 管理員操作紀錄頁（第二輪第 14 項）：原四面板（系統管理員／仲介與訓練中心／雇主／
@@ -23,7 +24,7 @@ import styles from './HrActivityLog.module.css';
 const COPY = {
   zh: {
     sourceLabel: '紀錄來源',
-    chips: { admin: '系統管理員', agency: '仲介機構', training: '訓練中心', employer: '雇主', case: '案件歷程', system: '系統狀態' },
+    chips: { admin: '系統管理員', agency: '仲介機構', training: '訓練中心', employer: '雇主', case: '案件歷程', online: '線上會員', system: '系統狀態' },
     adminTitle: '系統管理員操作紀錄',
     adminLead: '記錄是哪一位系統管理員對雇主、工作者、仲介、會員與案件做了什麼操作。',
     adminSearchPlaceholder: '人員、對象或操作內容',
@@ -39,7 +40,7 @@ const COPY = {
   },
   en: {
     sourceLabel: 'Log source',
-    chips: { admin: 'System admin', agency: 'Agencies', training: 'Training centers', employer: 'Employer', case: 'Case activity', system: 'System status' },
+    chips: { admin: 'System admin', agency: 'Agencies', training: 'Training centers', employer: 'Employer', case: 'Case activity', online: 'Online members', system: 'System status' },
     adminTitle: 'System administrator activity',
     adminLead: 'Which system administrator did what to employers, workers, agencies, members and cases.',
     adminSearchPlaceholder: 'Person, target or activity',
@@ -85,6 +86,8 @@ export default function HrAdminActivityLog({ isAdmin = false, caseRows = [] }) {
           normalize={(row, language) => normalizeOrganizationAuditRow(row, language, 'training')} />;
       case 'employer':
         return <HrEmployerActivityLog variant="panel" />;
+      case 'online':
+        return <HrOnlineMembers />;
       case 'system':
         return <HrSystemStatus />;
       default:

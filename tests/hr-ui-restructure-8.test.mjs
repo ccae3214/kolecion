@@ -62,3 +62,4 @@ test('「今天」以落後學員與快到期的班為主；學習明細搬到�
 });
 
 // CI trigger: verify checks run against main base.
+// 學習與成績獨立分頁後，明細只在 progress 分頁渲染。

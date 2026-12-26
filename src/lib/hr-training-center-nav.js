@@ -1,8 +1,9 @@
 // 訓練中心導航（第一性原則第二輪第 13 項）：成員端原本 9 項平鋪
 // （今天／訓練安排／老師與證照／課程／開班與日期／證照批次／學員報名／聊天室／操作紀錄），
 // 手機底部列前 5 項是低頻的老師／課程，高頻的學員報名／聊天被擠進「更多」。
-// 重排成 5 組＋更多，順序按使用頻率（今天、學員、聊天在前，手機底部列就是這個順序）：
-//   今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／操作紀錄
+// 重排成 6 組＋更多，順序按使用頻率（今天、學習與成績、學員、聊天在前，手機底部列就是這個順序）：
+//   今天／學習與成績／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／操作紀錄
+// 「學習與成績」原本埋在「今天」下半部，管理員代入時找不到，改為獨立分頁（id 沿用舊 progress）。
 // 內容分頁的 id 全部保留舊值當次層 id，渲染分支、權限與功能不動；
 // 舊跳轉（提醒事件、書籤式 tab 值）經 resolveTcTab 對應到新分組的次層。
 // 管理員代入訓練中心工作區共用同一元件：沒有訓練安排／聊天（extraTabs 未傳），
@@ -12,6 +13,7 @@
 // requiresExtra：該次層／分組只有外層有傳 extraTabs 對應 id 時才存在（訓練安排、聊天）。
 export const TC_NAV_GROUPS = Object.freeze([
   { id: 'today', label: '今天', labelEn: 'Today', labelTl: 'Ngayon', subs: [{ id: 'today', label: '今天' }] },
+  { id: 'progress', label: '學習與成績', labelEn: 'Learning & Scores', labelTl: 'Pag-aaral at Marka', subs: [{ id: 'progress', label: '學習與成績' }] },
   { id: 'learners', label: '學員', labelEn: 'Students', labelTl: 'Mga estudyante', subs: [{ id: 'students', label: '學員報名' }, { id: 'arrangement', label: '訓練安排', requiresExtra: 'arrangement' }] },
   { id: 'chat', label: '聊天', labelEn: 'Chat', labelTl: 'Chat', requiresExtra: 'chat', subs: [{ id: 'chat', label: '聊天' }] },
   { id: 'classGroups', label: '班別', labelEn: 'Classes', labelTl: 'Mga klase', subs: [{ id: 'classes', label: '開班與日期' }, { id: 'batches', label: '證照批次' }, { id: 'courses', label: '課程' }] },
@@ -20,10 +22,10 @@ export const TC_NAV_GROUPS = Object.freeze([
 ]);
 
 // 舊分頁值 → 現在承載該內容的次層 id：
-//   overview（舊總覽）／progress（舊學習與成績）→ 今天（第一輪第 8 項既有映射）
+//   overview（舊總覽）→ 今天；progress 現在是「學習與成績」獨立分頁的次層 id，原值直達
 //   其餘舊 id（teachers／courses／classes／batches／students／arrangement／chat／audit）
 //   本身就是次層 id，原值直達，落點不變。
-const LEGACY_TAB_ALIASES = Object.freeze({ overview: 'today', progress: 'today', more: 'audit' });
+const LEGACY_TAB_ALIASES = Object.freeze({ overview: 'today', more: 'audit' });
 
 // 依外層實際提供的 extraTabs id 過濾出這個人看得到的導航分組與次層。
 export function tcNavGroups(extraTabIds = []) {

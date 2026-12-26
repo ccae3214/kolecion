@@ -11,7 +11,7 @@ import HrDegradedBanner from '@/components/HrDegradedBanner';
 import HrWorkerLearning from '@/components/HrWorkerLearning';
 import { parseVocabularyEntries } from '@/lib/hr-vocabulary';
 import HrTrainingCenterAuditLog from '@/components/HrTrainingCenterAuditLog';
-import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
+import { CalendarDays, ChevronRight, CircleHelp, ClipboardCheck, ClipboardList, GraduationCap, MessagesSquare, ScrollText, Search, UserRound, Wallet, X } from 'lucide-react';
 import { HR_TOUR_START_EVENT } from '@/lib/hr-help-events';
 import { buildStudentProgress, completionExceptions, strugglingStudents } from '@/lib/hr-tc-student-progress';
 import { buildTodayTodos, nudgeEffect, classCertifiedProgress } from '@/lib/hr-tc-followup';
@@ -31,11 +31,11 @@ import { downloadCompletionCertificatePdf } from '@/lib/hr-tc-certificate-pdf-cl
 import { certificationRecordsWithoutBatchEntry, obtainedSupporters } from '@/lib/hr-certification-record';
 import { deadlineChainSummary, deadlineChainTrail } from '@/lib/hr-tc-deadline-chain';
 
-// 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 5 組＋更多，
-// 今天／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
-// 順序按使用頻率，手機底部列就是這個順序（6 項平分，不再有高頻項被擠進更多）。
+// 訓練中心工作區（訓練中心會員頁與系統管理者代入共用）：導航重排成 6 組＋更多，
+// 今天／學習與成績／學員（學員報名＋訓練安排）／聊天／班別（開班與日期＋證照批次＋課程）／老師／更多（操作紀錄），
+// 順序按使用頻率，手機底部列就是這個順序（前 5 項高頻入口直接顯示，其餘收進更多）。
 // 分組與舊分頁值映射在 hr-training-center-nav；tab state 存的是內容分頁（次層）id，舊 id 全部保留。
-const GROUP_ICONS = { today: ClipboardCheck, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, audit: ScrollText };
+const GROUP_ICONS = { today: ClipboardCheck, progress: ClipboardList, learners: GraduationCap, chat: MessagesSquare, classGroups: CalendarDays, teachers: UserRound, audit: ScrollText };
 const BATCH_STATUSES = [['preparing', '準備中'], ['submitted', '已送件'], ['issued', '已發證']];
 const CURRENCY_OPTIONS = [['PHP', '菲律賓披索 (PHP)'], ['TWD', '新台幣 (TWD)'], ['USD', '美元 (USD)']];
 // 課程費用顯示：全站統一金額格式（₱35,000／NT$35,000）；沒填費用顯示「—」。
@@ -196,7 +196,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [unitCourseId, setUnitCourseId] = useState(null);
-  // 「今天」的學習與成績明細：目前篩選的班別（空字串＝全部）與展開明細的學員。
+  // 「學習與成績」分頁明細：目前篩選的班別（空字串＝全部）與展開明細的學員。
   const [progressClassId, setProgressClassId] = useState('');
   // 學員報名分頁的未繳費篩選；催促送出中的報名（enrollmentId:kind 或 'bulk-tuition'）。
   const [onlyUnpaid, setOnlyUnpaid] = useState(false);
@@ -932,7 +932,7 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       {activeGroup.subs.map(sub => <button key={sub.id} type="button" role="tab" data-tour={`tc-sub-${sub.id}`} aria-selected={tab === sub.id} className={tab === sub.id ? styles.viewTabActive : styles.viewTab} onClick={() => setTab(sub.id)}><span>{sub.label}</span></button>)}
     </div>}
 
-    {/* 「今天」上半部：落後學員、快到期的班與老師證照到期；學習與成績明細在下方同分頁的第二段。 */}
+    {/* 「今天」：落後學員、快到期的班與老師證照到期等去重待辦；學習與成績明細在獨立分頁。 */}
     {tab === 'today' && (() => {
       const phases = classes.map(item => classPhase(item)[0]);
       const upcoming = classes.flatMap(item => [['開訓', item.training_start_date], ['考證', item.exam_date], ['取證', item.certificate_issue_date]]
@@ -1445,8 +1445,8 @@ export default function HrTrainingCenterWorkspace({ self = false, extraTabs = []
       </section>;
     })()}
 
-    {/* 「今天」下半部：舊「學習與成績」的完整明細（篩選、進度條、字卡、連續天數、單元明細）。 */}
-    {tab === 'today' && (() => {
+    {/* 「學習與成績」獨立分頁：完整明細（篩選、進度條、字卡、連續天數、單元明細）。 */}
+    {tab === 'progress' && (() => {
       const shown = classes.filter(item => !progressClassId || String(item.id) === String(progressClassId));
       const groups = buildStudentProgress({ classes: shown, enrollments, units, progress: data.progress || [], quizzes: data.quizzes || [], flashcards: data.flashcards || [], activity: data.activity || [], attendance })
         .map(group => ({ ...group, students: [...group.students].sort((a, b) => String(a.lastActivity || '').localeCompare(String(b.lastActivity || ''))) }));

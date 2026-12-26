@@ -72,11 +72,12 @@ test('API：工作者送出測驗成績會記錄（同源、僅工作者），�
   assert.match(center, /students, progress, quizzes,/);
 });
 
-test('畫面：「今天」分頁含學習與成績明細，工作者才記錄成績，預覽（唯讀）不記錄', async () => {
+test('畫面：「學習與成績」獨立分頁含明細，工作者才記錄成績，預覽（唯讀）不記錄', async () => {
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
   const nav = await read('../src/lib/hr-training-center-nav.js');
-  assert.match(nav, /\{ id: 'today', label: '今天'/);
-  assert.match(ui, /tab === 'today'/);
+  assert.match(nav, /\{ id: 'progress', label: '學習與成績'/);
+  assert.match(ui, /tab === 'progress'/);
+  assert.equal((ui.match(/學員學習狀況與測驗成績/g) || []).length, 1, '明細只在學習與成績分頁出現一次');
   assert.match(ui, /buildStudentProgress\(\{ classes: shown, enrollments, units, progress: data\.progress \|\| \[\], quizzes: data\.quizzes \|\| \[\], flashcards: data\.flashcards \|\| \[\], activity: data\.activity \|\| \[\], attendance \}\)/);
   const learning = await read('../src/components/HrWorkerLearning.jsx');
   assert.match(learning, /onResult=\{data\.readOnly \? undefined : result => recordQuiz\(unit, result\)\}/);
@@ -97,7 +98,7 @@ test('學習與成績的畫面文字與句型都有英文翻譯', async () => {
   assert.equal(translateTrainingCenterPattern('及格標準為答對 60% 以上。'), 'Pass mark: 60% or more correct.');
   // 新分頁裡寫死的中文字串都要在翻譯表（或既有的主翻譯表）裡
   const ui = await read('../src/components/HrTrainingCenterWorkspace.jsx');
-  const block = ui.slice(ui.lastIndexOf("{tab === 'today'"), ui.indexOf("{tab === 'audit'"));
+  const block = ui.slice(ui.lastIndexOf("{tab === 'progress'"), ui.indexOf("{tab === 'audit'"));
   const main = await read('../src/lib/hr-translations.jsx');
   const quoted = [...block.matchAll(/(?:'|>|")([^'<>{}`"]*[一-鿿][^'<>{}`"]*)(?:'|<|")/g)].map(match => match[1].trim()).filter(Boolean);
   assert.ok(quoted.length >= 20);

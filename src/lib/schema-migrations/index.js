@@ -10,10 +10,12 @@
 import baseline from './0001_baseline_ensure_schema.js';
 import hrMemberPresence from './0002_hr_member_presence.js';
 import hrMemberPresenceDaily from './0003_hr_member_presence_daily.js';
+import idempotency from './0004_idempotency.js';
 
 export const SCHEMA_MIGRATIONS = [
   baseline,
   hrMemberPresence,
   hrMemberPresenceDaily,
-  // 0004 起的新 DDL 依序加在這裡。
+  idempotency,
+  // 0005 起的新 DDL 依序加在這裡。
 ];

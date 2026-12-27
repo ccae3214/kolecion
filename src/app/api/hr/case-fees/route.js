@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 import { recordAdminAction } from '@/lib/hr-audit';
 import { requestIsSameOrigin } from '@/lib/request-origin';
+import { withIdempotency } from '@/lib/hr-idempotency';
 import { CASE_FEE_ERRORS, CASE_FEE_LABELS, formatFeeAmount, isAdminPrincipal } from '@/lib/hr-case-fees';
 import { batchUpdateCaseFees, caseAccountReconciliation, createCaseFees, listCaseFees, listHiredCaseFeesCases, listMyCaseFees, monthlyCaseFeeReport, updateCaseFee, voidCaseFee } from '@/lib/hr-case-fees-store';
 
@@ -66,8 +67,15 @@ export async function POST(request) {
   try {
     const ctx = await context();
     if (ctx.error) return ctx.error;
-    const result = await createCaseFees(pool, ctx.principal, body, actorName(ctx.session, ctx.principal));
-    if (result.status < 300) {
+    // 手動新增費用冪等：同 Idempotency-Key 重送回第一次結果、不重複建費用，
+    // replay 時也不重複寫操作紀錄。費用仍只給系統管理員（context 已擋）。
+    const result = await withIdempotency(pool, {
+      key: request.headers.get('idempotency-key'),
+      actor: ctx.principal.id ? `member:${ctx.principal.id}` : 'admin:env',
+      route: 'POST /api/hr/case-fees',
+      body,
+    }, () => createCaseFees(pool, ctx.principal, body, actorName(ctx.session, ctx.principal)));
+    if (result.status < 300 && !result.replayed) {
       const phrase = body.plan === true ? `依職類建立 ${result.body.created} 筆案件費用` : `新增案件費用「${zhLabel(result.body.feeType)}」${formatFeeAmount(result.body.amount, result.body.feeType)}`;
       await audit(ctx, '新增', result, phrase).catch(() => console.error('hr_case_fees_audit_failed'));
     }

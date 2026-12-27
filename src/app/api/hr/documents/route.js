@@ -67,6 +67,17 @@ export async function POST(request) {
       await client.query('ROLLBACK');
       return NextResponse.json({ error: '此帳號無權為這位工作者上傳文件。' }, { status: 403 });
     }
+    // 冪等：最新一版就是同一個檔案（sha256 相同）且文件不在「退回補件」狀態時，
+    // 重送視為同一版本、回既有版號，不多建一版。被退回後重傳同檔是真的要重新
+    // 送審（狀態要回到 submitted），所以 returned 時照常建新版。
+    const latest = await client.query(`SELECT s.id,s.version_number,f.sha256,r.status
+      FROM hr_document_submissions s JOIN hr_document_files f ON f.submission_id=s.id
+      JOIN hr_worker_documents r ON r.id=s.requirement_id
+      WHERE s.requirement_id=$1 ORDER BY s.version_number DESC LIMIT 1`, [requirementId]);
+    if (latest.rows[0]?.sha256 === sha256 && latest.rows[0].status !== 'returned') {
+      await client.query('COMMIT');
+      return NextResponse.json({ ok: true, submissionId: latest.rows[0].id, version: latest.rows[0].version_number, duplicate: true, precheck: null }, { status: 200 });
+    }
     const inserted = await client.query(`INSERT INTO hr_document_submissions(requirement_id,version_number,filename,note,submitted_by)
       SELECT $1,COALESCE(MAX(version_number),0)+1,$2,$3,$4 FROM hr_document_submissions WHERE requirement_id=$1 RETURNING id,version_number`,
       [requirementId, originalFilename, note, actor]);

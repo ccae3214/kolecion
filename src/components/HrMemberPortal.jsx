@@ -38,6 +38,7 @@ import HrDocumentReviewList from '@/components/HrDocumentReviewList';
 import PersonNameFields from '@/components/PersonNameFields';
 import HrNationalitySelect from '@/components/HrNationalitySelect';
 import { OrderJourney } from '@/components/HrJourney';
+import { postJsonIdempotent } from '@/lib/hr-idempotency-client';
 import HrNextSteps from '@/components/HrNextSteps';
 import { MATCH_STEPS, orderJourney, orderTitle, workspaceTasks, orderAllowsPicking, ORDER_PICK_CLOSED_MESSAGE, ORDER_PROGRESS_FILTERS, orderProgressCounts, filterOrdersByProgress } from '@/lib/hr-workflow';
 import HrEmployerOverview from '@/components/HrEmployerOverview';
@@ -678,7 +679,8 @@ export default function HrMemberPortal({ actor }) {
   async function saveWorker(event) {
     event.preventDefault(); setWorkerSaving(true); setError('');
     try {
-      const response = await fetch('/api/hr', { method: editingWorker ? 'PATCH' : 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ type:'worker', ...(editingWorker ? {id:editingWorker.id} : {}), ...workerForm }) });
+      const workerPayload = { type:'worker', ...(editingWorker ? {id:editingWorker.id} : {}), ...workerForm };
+      const response = editingWorker ? await fetch('/api/hr', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(workerPayload) }) : await postJsonIdempotent('/api/hr', workerPayload);
       const body = await response.json(); if (!response.ok) throw new Error(body.error || '儲存工作者資料失敗');
       setResumeViewPhoto(workerForm.resumeProfile.photoDataUrl||'');
       setOperationMessage(editingWorker?'工作者資料已更新。':'已新增工作者。');
@@ -810,7 +812,7 @@ export default function HrMemberPortal({ actor }) {
     const body=await response.json(); if(!response.ok){setError(body.error||'更新案件狀態失敗');return;} setOperationMessage('案件狀態已更新。'); await refresh();
   }
   async function submitWorkflow(payload, successMessage='', method='POST', options={}) {
-    setError('');setOperationMessage('');try{const response=await fetch('/api/hr',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const body=await response.json();if(!response.ok)throw new Error(body.error||'送出失敗');if(successMessage)setOperationMessage(successMessage);else if(payload.type==='job-order')setOperationMessage('需求單已建立並送交所屬仲介。');else if(payload.type==='job-order-update')setOperationMessage('需求單已更新。');else if(payload.type==='job-order-employer-candidate')setOperationMessage('已挑選人選，接著可安排面試。');else if(payload.type==='job-order-candidate')setOperationMessage('已送出指定人選。');
+    setError('');setOperationMessage('');try{const response=method==='POST'?await postJsonIdempotent('/api/hr',payload):await fetch('/api/hr',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const body=await response.json();if(!response.ok)throw new Error(body.error||'送出失敗');if(successMessage)setOperationMessage(successMessage);else if(payload.type==='job-order')setOperationMessage('需求單已建立並送交所屬仲介。');else if(payload.type==='job-order-update')setOperationMessage('需求單已更新。');else if(payload.type==='job-order-employer-candidate')setOperationMessage('已挑選人選，接著可安排面試。');else if(payload.type==='job-order-candidate')setOperationMessage('已送出指定人選。');
       else if(Array.isArray(body.results))setOperationMessage(`批次處理完成：成功 ${body.succeeded} 位${body.failed?`，失敗 ${body.failed} 位（原因見下方）`:''}。`);await refresh();return body;}catch(err){setError(err.message);options.onError?.(err.message);return null;}
   }
   function editOrder(order){const dispatch=data.orderAgencies.find(item=>Number(item.job_order_id)===Number(order.id));setOrderEditForm({jobType:order.job_type,headcount:order.headcount,monthlySalary:order.monthly_salary?String(order.monthly_salary):'',workMonths:order.work_months!=null?String(order.work_months):'',workDays:order.work_days!=null?String(order.work_days):'',issueDate:order.issue_date?String(order.issue_date).slice(0,10):'',careRecipient:{...EMPTY_CARE_RECIPIENT,...(order.care_recipient||{})},description:order.description||'',expectedStartDate:order.expected_start_date?String(order.expected_start_date).slice(0,10):'',brokerMemberId:dispatch?.broker_member_id?String(dispatch.broker_member_id):''});setEditingOrderId(Number(order.id));}

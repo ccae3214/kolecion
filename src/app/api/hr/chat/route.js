@@ -11,6 +11,7 @@ import { requestIsSameOrigin } from '@/lib/request-origin';
 import { notifyChat } from '@/lib/hr-call-notify-store';
 import { caseContextActions, presentCaseContext } from '@/lib/hr-chat-case-context';
 import { parseChatHistoryParams, escapeLike } from '@/lib/hr-chat-history';
+import { insertChatMessage, validClientMsgId } from '@/lib/hr-chat-send';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -228,13 +229,11 @@ export async function POST(request) {
     if(!Number.isSafeInteger(roomId)||roomId<1||!message||message.length>3000)return NextResponse.json({error:'訊息不可空白，且最多 3000 字。'},{status:400});
     const room=await accessibleRoom(query, roomId,principal,session);
     if(!room)return NextResponse.json({error:'你沒有權限在此聊天室發言。'},{status:404});
-    const inserted=await query(`INSERT INTO hr_chat_messages(room_id,member_id,sender_key,sender_name,sender_role,body)
-      VALUES($1,$2,$3,$4,$5,$6) RETURNING id,room_id,member_id,sender_name,sender_role,body,created_at`,
-    [roomId,principal.id||null,getReaderKey(principal,session),principal.name||session.user.name||'管理者',principal.role,message]);
+    const {message:inserted,replayed}=await insertChatMessage(query,{roomId,memberId:principal.id,senderKey:getReaderKey(principal,session),senderName:principal.name||session.user.name||'管理者',senderRole:principal.role,body:message,clientMsgId:validClientMsgId(body.clientMsgId)});
     await query(`INSERT INTO hr_chat_reads(reader_key,room_id,last_read_message_id) VALUES($1,$2,$3)
-      ON CONFLICT(reader_key,room_id) DO UPDATE SET last_read_message_id=GREATEST(hr_chat_reads.last_read_message_id,EXCLUDED.last_read_message_id),updated_at=NOW()`,[getReaderKey(principal,session),roomId,inserted[0].id]);
-    notifyNewMessage(room,principal,session,inserted[0]);
-    return NextResponse.json(inserted[0],{status:201});
+      ON CONFLICT(reader_key,room_id) DO UPDATE SET last_read_message_id=GREATEST(hr_chat_reads.last_read_message_id,EXCLUDED.last_read_message_id),updated_at=NOW()`,[getReaderKey(principal,session),roomId,inserted.id]);
+    if(!replayed)notifyNewMessage(room,principal,session,inserted);
+    return NextResponse.json(inserted,{status:replayed?200:201});
   } catch(error) {
     if(error instanceof SyntaxError)return NextResponse.json({error:'訊息格式不正確。'},{status:400});
     console.error('hr_chat_send_failed',error?.code||error?.name||'Error');

@@ -605,7 +605,7 @@ async function handlePost(request) {
     const body = await request.json();
     if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });
     const actor = clean(session.user?.email || session.user?.lineUserId || 'LINE 登入', 254);
-    return await dispatchPost({ principal, session, body, actor }); // 必須 await，handler 丟出的資料庫錯誤才會被下面的 catch 轉成對應回應
+    return await dispatchPost({ principal, session, body, actor, idempotencyKey: request.headers.get('idempotency-key') }); // 必須 await，handler 丟出的資料庫錯誤才會被下面的 catch 轉成對應回應
   } catch (error) {
     if (error instanceof LinkedRecordError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof SyntaxError) return NextResponse.json({ error: '表單資料格式不正確。' }, { status: 400 });

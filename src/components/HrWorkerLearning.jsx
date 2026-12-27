@@ -18,6 +18,7 @@ import { pickLang, copyFor } from '@/lib/language';
 import { tlText } from '@/lib/language';
 import { useLessonTl } from '@/lib/use-lesson-tl';
 import { getTutorCardByWord, normalizeFlashcardId } from '@/lib/mandarin-tutor';
+import { postJsonIdempotent } from '@/lib/hr-idempotency-client';
 
 // 工作者的學習頁：單元清單（含進度）→ 單元內容（學習重點、詞彙、例句、對話）→ 標記讀完。
 // 系統管理者與訓練中心預覽時為唯讀（不能標記進度）。
@@ -102,9 +103,7 @@ export default function HrWorkerLearning({ courseId, onClose, initialUnitId = nu
 
   // 工作者送出小測驗後，把成績記錄下來給訓練中心查看；失敗時丟出錯誤，由測驗元件顯示。
   async function recordQuiz(target, result) {
-    const response = await fetch('/api/hr/learning', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'quiz', unitId: target.id, correct: result.correct, total: result.total }),
-    });
+    const response = await postJsonIdempotent('/api/hr/learning', { action: 'quiz', unitId: target.id, correct: result.correct, total: result.total });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error || '無法記錄測驗成績，請稍後再試。');
     // 小測驗通過就自動標記單元完成，不必再手動按「標記為已讀完」。

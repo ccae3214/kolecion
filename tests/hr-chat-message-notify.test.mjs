@@ -62,8 +62,8 @@ test('聊天室 API：送出訊息後通知其他成員（不含自己），通�
   const start = chat.indexOf('async function recipientKeys('); assert.ok(start > 0);
   const recipients = chat.slice(start, chat.indexOf('\n}\n', start));
   assert.ok(recipients.includes('key!==senderKey'), '不通知傳訊息的人自己');
-  assert.ok(chat.includes('hr_chat_notify_failed') && chat.includes('notifyNewMessage(room,principal,session,inserted[0]);'));
-  assert.ok(chat.indexOf('notifyNewMessage(room,principal,session,inserted[0]);') < chat.indexOf('status:201'));
+  assert.ok(chat.includes('hr_chat_notify_failed') && chat.includes('notifyNewMessage(room,principal,session,inserted);'));
+  assert.ok(chat.indexOf('notifyNewMessage(room,principal,session,inserted);') < chat.indexOf('replayed?200:201'));
   // 對象與來電響鈴對象一致（群組成員／私訊對方）
   const call = await read('../src/app/api/hr/call/route.js');
   const members = text => text.match(/FROM hr_members m[^`']*/g).map(item => item.replace(/\s+/g, ' ')).sort();

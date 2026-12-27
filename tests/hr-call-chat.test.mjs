@@ -40,7 +40,7 @@ test('通話視窗有聊天按鈕與面板，訊息寫進同一個聊天室', as
   assert.ok(provider.indexOf('const [chatOpen, setChatOpen] = useState(false);') < provider.indexOf('if (!state) return null;'), 'hook 要在 return 之前');
   assert.ok(provider.includes('<HrCallChat roomId={call.roomId} open={chatOpen}'));
   assert.ok(provider.includes('hr-call-chat-badge'), '沒打開時顯示未讀數');
-  assert.ok(chat.includes('`/api/hr/chat?roomId=${roomId}`') && chat.includes("JSON.stringify({ roomId, message })"), '用聊天室本身的 API');
+  assert.ok(chat.includes('`/api/hr/chat?roomId=${roomId}`') && chat.includes("JSON.stringify({ roomId, message, clientMsgId:"), '用聊天室本身的 API');
   assert.ok(chat.includes("type: 'read'"), '打開面板時同步聊天室已讀');
   assert.ok(css.includes('.hr-call-overlay.has-chat {') && css.includes('grid-template-columns: minmax(0, 1fr) 300px'));
   const mobile = css.slice(css.indexOf('@media (max-width: 720px)'));

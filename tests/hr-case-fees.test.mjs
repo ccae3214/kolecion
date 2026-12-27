@@ -131,6 +131,7 @@ test('非系統管理員一律被擋，連資料庫都不會碰', async () => {
 test('管理員依職類一鍵建立，已存在的項目不重複', async () => {
   const inserts = [];
   const db = { query: async (sql, params) => {
+    if (/pg_advisory_xact_lock/.test(sql)) return { rows: [] };
     if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 7, case_number: 'C-7', job_type: '工廠技術工' }] };
     if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [{ fee_type: 'medical_first' }] };
     if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); return { rows: [{ id: inserts.length }] }; }
@@ -162,6 +163,7 @@ test('listCaseFees 只讀取，不再自動補建（舊案件用依職類按鈕�
 test('ensureDefaultCaseFeesForCase 可在建案時自動建立預設費用', async () => {
   const inserts = [];
   const db = { query: async (sql, params) => {
+    if (/pg_advisory_xact_lock/.test(sql)) return { rows: [] };
     if (/FROM hr_cases/.test(sql)) return { rows: [{ id: 9, case_number: 'C-9', job_type: '工廠技術工' }] };
     if (/SELECT fee_type FROM hr_case_fees/.test(sql)) return { rows: [] };
     if (/INSERT INTO hr_case_fees/.test(sql)) { inserts.push(params); return { rows: [{ id: inserts.length }] }; }

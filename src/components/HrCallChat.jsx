@@ -8,6 +8,7 @@ import { translateChatSystemMessage } from '@/lib/hr-translations-chat';
 import { localeFor } from '@/lib/language';
 import HrEmojiPicker, { pickInto } from '@/components/HrEmojiPicker';
 import { CALL_CHAT_POLL_MS, countUnread, latestMessageId, mergeMessages, shouldSendOnKey } from '@/lib/hr-call-chat';
+import { pendingClientMsgId, clearPendingClientMsgId } from '@/lib/hr-idempotency-client';
 
 // 通話視窗裡的文字聊天。用的是這個聊天室本身的訊息，所以：
 // - 通話中打的字，聊天室裡也看得到（掛斷後還在）
@@ -87,10 +88,11 @@ export default function HrCallChat({ roomId, open, lang, copy, onClose, onUnread
     if (!message || sending) return;
     setSending(true); setError('');
     try {
-      const response = await fetch('/api/hr/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId, message }) });
+      const response = await fetch('/api/hr/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId, message, clientMsgId: pendingClientMsgId(`chat:${roomId}:${message}`) }) });
       const body = await readJson(response);
       if (!response.ok) { const err = new Error(body.error || copy.chatSendFailed); err.en = body.en || (body.error ? undefined : copy.chatSendFailed); throw err; }
       if (body?.id) { mineRef.current.add(Number(body.id)); setMessages(current => mergeMessages(current, [body])); }
+      clearPendingClientMsgId(`chat:${roomId}:${message}`);
       followRef.current = true;
       setDraft('');
     } catch (err) {

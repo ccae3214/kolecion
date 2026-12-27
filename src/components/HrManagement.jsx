@@ -37,6 +37,7 @@ import { OrderJourney } from '@/components/HrJourney';
 import { orderJourney, orderTitle, isActiveMatchingOrder } from '@/lib/hr-workflow';
 import { recommendationStatus } from '@/lib/hr-candidate-withdrawal';
 import HrCandidateDeposit from '@/components/HrCandidateDeposit';
+import { postJsonIdempotent } from '@/lib/hr-idempotency-client';
 const HrCaseFeesAdmin = dynamic(() => import('@/components/HrCaseFeesAdmin'), { loading: () => <p>載入中…</p> });
 import { workerMissingFields } from '@/lib/hr-resume-completeness';
 import { HrStudentConsentViewer } from '@/components/HrStudentConsent';
@@ -269,7 +270,7 @@ export default function HrManagement({ actor }) {
   const [orderModal, setOrderModal] = useState(null);
   async function saveOrder(payload) {
     try {
-      const response = await fetch('/api/hr', { method: payload.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const response = payload.id ? await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) : await postJsonIdempotent('/api/hr', payload);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) return body.error || '儲存失敗';
       setOrderModal(null);
@@ -351,7 +352,7 @@ export default function HrManagement({ actor }) {
       const method = editingRecord && modal !== 'submission' ? 'PATCH' : 'POST';
       const bodyPayload = method === 'PATCH' ? { ...payload, id: editingRecord.id } : payload;
       const isFormData = bodyPayload instanceof FormData;
-      const response = await fetch(isFormData ? '/api/hr/documents' : '/api/hr', { method, headers: isFormData ? undefined : { 'Content-Type': 'application/json' }, body: isFormData ? bodyPayload : JSON.stringify(bodyPayload) });
+      const response = isFormData ? await fetch('/api/hr/documents', { method, body: bodyPayload }) : method === 'POST' ? await postJsonIdempotent('/api/hr', bodyPayload) : await fetch('/api/hr', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyPayload) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || '儲存失敗');
       setModal('');

@@ -65,7 +65,7 @@ test('風險：剩餘完成率÷剩餘天數排序，已過結訓日最前面', 
     quizzes: [{ worker_id: 7, unit_id: 100, attempts: 1, best_percent: 80, passed: true, last_percent: 80, last_correct: 4, last_total: 5, last_at: '2026-12-20T00:00:00Z' }],
     now: new Date('2026-12-22T02:00:00Z'),
   });
-  const exceptions = completionExceptions(groups, { overrides: [2] });
+  const exceptions = completionExceptions(groups, { overrides: [2], today });
   assert.equal(exceptions.length, 2);
   assert.equal(exceptions[0].name, 'Ben', '完成率較低、每天要推進較多者排前面');
   assert.equal(exceptions[0].overridden, true);

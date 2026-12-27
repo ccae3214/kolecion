@@ -7,6 +7,7 @@ import { getHrPrincipal } from '@/lib/hr-access';
 import { accessibleRoom, getReaderKey } from '@/lib/hr-chat-room-access';
 import { requestIsSameOrigin } from '@/lib/request-origin';
 import { notifyChat } from '@/lib/hr-call-notify-store';
+import { insertChatMessage, validClientMsgId } from '@/lib/hr-chat-send';
 import { MAX_UPLOAD_SIZE, cleanFilename, decryptFile, detectContentType, documentKey, encryptFile } from '@/lib/hr-file-crypto';
 
 export const runtime = 'nodejs';
@@ -55,12 +56,20 @@ export async function POST(request) {
     let message;
     try {
       await client.query('BEGIN');
-      const inserted = await client.query(
-        `INSERT INTO hr_chat_messages(room_id,member_id,sender_key,sender_name,sender_role,body)
-         VALUES($1,$2,$3,$4,$5,$6) RETURNING id,room_id,member_id,sender_name,sender_role,body,created_at`,
-        [roomId, principal.id || null, getReaderKey(principal, session),
-          principal.name || session.user.name || '管理者', principal.role, body]);
-      message = inserted.rows[0];
+      const sent = await insertChatMessage(
+        async (sql, params) => (await client.query(sql, params)).rows,
+        { roomId, memberId: principal.id, senderKey: getReaderKey(principal, session),
+          senderName: principal.name || session.user.name || '管理者', senderRole: principal.role,
+          body, clientMsgId: validClientMsgId(form.get('clientMsgId')) });
+      message = sent.message;
+      if (sent.replayed) {
+        // 同一 clientMsgId 重送：附件已存過，回既有訊息，不重複存檔/通知。
+        const existing = await client.query(
+          'SELECT id,original_filename,content_type,size_bytes FROM hr_chat_attachments WHERE message_id=$1', [message.id]);
+        if (existing.rows[0]) message.attachment = { id: Number(existing.rows[0].id), filename: existing.rows[0].original_filename, contentType: existing.rows[0].content_type, sizeBytes: existing.rows[0].size_bytes };
+        await client.query('COMMIT');
+        return NextResponse.json(message, { status: 200 });
+      }
       const attachment = await client.query(
         `INSERT INTO hr_chat_attachments(message_id,room_id,original_filename,content_type,size_bytes,sha256,iv,auth_tag,encrypted_data)
          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,

@@ -105,7 +105,31 @@ async function caseRow(db, caseId) {
   return (await db.query('SELECT id,case_number,job_type,medical_status FROM hr_cases WHERE id=$1', [id])).rows?.[0] || null;
 }
 
+// 預設費用先查再插的競態：兩個請求同時跑會各查到「還沒有」而重複建。
+// 不能加 (case_id, fee_type) UNIQUE——手動新增同案同費目多筆是允許的
+// （createCaseFees 不擋）。改在這條路徑上鎖：同案件的 ensure 序列化，
+// 第二個進來時查得到第一個建的（含 voided，不復活作廢費目）。
+const DEFAULT_FEES_LOCK_CLASS = 727005; // 與其他 advisory lock 727001-727004 錯開
+
 async function ensureDefaultCaseFees(db, found, actor) {
+  // db 是 pool 時開自己的交易讓 xact lock 生效；db 是 client 時呼叫端已在交易內。
+  if (db && typeof db.connect === 'function' && db.totalCount !== undefined) {
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await ensureDefaultCaseFeesLocked(client, found, actor);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally { client.release(); }
+  }
+  return ensureDefaultCaseFeesLocked(db, found, actor);
+}
+
+async function ensureDefaultCaseFeesLocked(db, found, actor) {
+  await db.query('SELECT pg_advisory_xact_lock($1, $2)', [DEFAULT_FEES_LOCK_CLASS, Number(found.id)]);
   const label = found.case_number || `#${found.id}`;
   // Include voided rows too: a voided fee type was intentionally removed and must not be auto-resurrected.
   const existing = new Set(((await db.query('SELECT fee_type FROM hr_case_fees WHERE case_id=$1', [found.id])).rows || []).map(row => row.fee_type));

@@ -159,7 +159,9 @@ try {
     await page.getByRole('button',{name:'送出',exact:true}).tap();
     await expect(page.getByText('Fixture reply',{exact:true})).toBeVisible();
     await expect(input).toHaveValue('');
-    assert.deepEqual(chatWrites.filter(item=>item.message),[{roomId:2,message:'Fixture reply'}]);
+    const sent=chatWrites.filter(item=>item.message);
+    assert.deepEqual(sent.map(({roomId,message})=>({roomId,message})),[{roomId:2,message:'Fixture reply'}]);
+    assert.match(sent[0].clientMsgId,/^[A-Za-z0-9_-]{8,64}$/,'send carries a clientMsgId for idempotent retry');
     assert.equal(threadReads.at(-1),2);
   });
 } finally { await browser.close(); }

@@ -13,6 +13,7 @@ import { downloadWorkerResumePdf } from '@/lib/hr-resume-pdf-client';
 import { clearFormDraft, formChanged, readFormDraft, writeFormDraft } from '@/lib/hr-form-draft';
 import { adminAgencyCases } from '@/lib/hr-admin-agency-scope';
 import styles from './HrAdminAgencyWorkspace.module.css';
+import { postJsonIdempotent } from '@/lib/hr-idempotency-client';
 
 const COPY = {
   zh: {
@@ -202,7 +203,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
       const body = editingWorker
         ? { type: 'worker', id: editingWorker.id, agencyId: agency.id, name: workerForm.name, nationality: workerForm.nationality, phone: workerForm.phone, email: workerForm.email, jobPreference: workerForm.jobPreference, notes: workerForm.notes, resumeProfile: workerForm.resumeProfile }
         : { type: 'worker', agencyId: agency.id, name: workerForm.name, nationality: workerForm.nationality, phone: workerForm.phone, email: workerForm.email, password: workerForm.password, jobPreference: workerForm.jobPreference, notes: workerForm.notes, resumeProfile: { gender: workerForm.gender } };
-      const response = await fetch('/api/hr', { method: editingWorker ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const response = editingWorker ? await fetch('/api/hr', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) : await postJsonIdempotent('/api/hr', body);
       const resBody = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(resBody.error || '儲存工作者資料失敗');
       if (!editingWorker) clearFormDraft(workerDraftKey); // 送出成功清除草稿
@@ -233,7 +234,7 @@ export default function HrAdminAgencyWorkspace({ data, type = 'taiwan' }) {
     if (orderError) { setOrderFormError({ message: orderError, fields: [] }); return; }
     setOrderFormError(null); setOrderSubmitting(true); setError('');
     try {
-      const response = await fetch('/api/hr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'job-order-admin-create', employerId: Number(employer.id), jobType: orderForm.jobType, headcount: Number(orderForm.headcount), monthlySalary: orderForm.monthlySalary, workMonths: orderForm.workMonths, workDays: orderForm.workDays, issueDate: orderForm.issueDate, careRecipient: needsCareRecipient(orderForm.jobType) ? orderForm.careRecipient : {}, description: orderForm.description, expectedStartDate: orderForm.expectedStartDate, brokerMemberId: orderForm.brokerMemberId || null }) });
+      const response = await postJsonIdempotent('/api/hr', { type: 'job-order-admin-create', employerId: Number(employer.id), jobType: orderForm.jobType, headcount: Number(orderForm.headcount), monthlySalary: orderForm.monthlySalary, workMonths: orderForm.workMonths, workDays: orderForm.workDays, issueDate: orderForm.issueDate, careRecipient: needsCareRecipient(orderForm.jobType) ? orderForm.careRecipient : {}, description: orderForm.description, expectedStartDate: orderForm.expectedStartDate, brokerMemberId: orderForm.brokerMemberId || null });
       const resBody = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(resBody.error || '建立需求單失敗');
       setOperationMessage(`已幫雇主「${employer.name}」建立需求單。`);

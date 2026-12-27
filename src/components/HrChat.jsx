@@ -15,6 +15,7 @@ import { chatRoomFromUrl, stripChatLinkParams } from '@/lib/hr-chat-link';
 import { caseStageLabel } from '@/lib/hr-case-stage-labels';
 import { isCoarsePointer, readChatDrafts, shouldSendChatOnEnter, sortChatRooms, writeChatDrafts } from '@/lib/hr-chat-ui';
 import { mergeChatMessages } from '@/lib/hr-chat-history';
+import { postJsonIdempotent, pendingClientMsgId, clearPendingClientMsgId } from '@/lib/hr-idempotency-client';
 
 const EMPTY_THREAD={messages:[],members:[]};
 
@@ -177,7 +178,7 @@ export default function HrChat() {
   async function send(event){
     event.preventDefault();const message=draft.trim();if(!message||!selectedRoomId||sending)return;
     setSending(true);setError('');
-    try{const response=await fetch('/api/hr/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:selectedRoomId,message})});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');setDraft('');const loader=threadLoaderRef.current;if(loader?.roomId===selectedRoomId)await loader.refresh();}
+    try{const response=await postJsonIdempotent('/api/hr/chat',{roomId:selectedRoomId,message,clientMsgId:pendingClientMsgId(`chat:${selectedRoomId}:${message}`)});const body=await readJson(response);if(!response.ok)throw new Error(body.error||'訊息送出失敗');clearPendingClientMsgId(`chat:${selectedRoomId}:${message}`);setDraft('');const loader=threadLoaderRef.current;if(loader?.roomId===selectedRoomId)await loader.refresh();}
     catch(err){setError(localizeError(err));}finally{setSending(false);}
   }
 
@@ -187,11 +188,13 @@ export default function HrChat() {
     try{
       const form=new FormData();
       form.append('roomId',String(selectedRoomId));
+      form.append('clientMsgId',pendingClientMsgId(`chat-attachment:${selectedRoomId}:${file.name}:${file.size}:${file.lastModified}`));
       form.append('file',file);
       if(draft.trim())form.append('message',draft.trim());
       const response=await fetch('/api/hr/chat/attachment',{method:'POST',body:form});
       const body=await readJson(response);
       if(!response.ok){const failure=new Error(body.error||'附件送出失敗');failure.en=body.en;throw failure;}
+      clearPendingClientMsgId(`chat-attachment:${selectedRoomId}:${file.name}:${file.size}:${file.lastModified}`);
       setDraft('');
       const loader=threadLoaderRef.current;
       if(loader?.roomId===selectedRoomId)await loader.refresh();

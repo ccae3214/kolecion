@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { getHrPrincipal } from '@/lib/hr-access';
 
 import { requestIsSameOrigin } from '@/lib/request-origin';
+import { withIdempotency } from '@/lib/hr-idempotency';
 import { quizResultOf } from '@/lib/hr-learning';
 import { nextFlashcardSchedule } from '@/lib/hr-flashcard-srs';
 // 字卡以詞為主鍵：舊 id 帶 level 前綴（N1-zh-...），寫入前正規化，同一詞一份進度。
@@ -348,6 +349,14 @@ export async function POST(request) {
     }
     if (!unit || !(await fullAccessCourse(ctx, unit.course_id))) return fail('找不到這個單元，或您沒有報名這門課程。', 404);
     if (isQuiz) {
+      // 測驗成績冪等：同 Idempotency-Key 重送只記一筆、回第一次結果
+      // （含派複習/通知等副作用不重跑）。沒帶 key 照常記錄（重考是合法的）。
+      const idemResult = await withIdempotency(pool, {
+        key: request.headers.get('idempotency-key'),
+        actor: `worker:${ctx.workerId}`,
+        route: 'POST /api/hr/learning:quiz',
+        body,
+      }, async () => {
       await pool.query('INSERT INTO hr_tc_quiz_results(worker_id, unit_id, correct, total, percent, passed) VALUES($1,$2,$3,$4,$5,$6)',
         [ctx.workerId, unit.id, quiz.correct, quiz.total, quiz.percent, quiz.passed]);
       await recordWorkerLog({ workerId: ctx.workerId, principal: ctx.principal, session: ctx.session, targetType: 'quiz', targetName: unit.name,
@@ -371,7 +380,9 @@ export async function POST(request) {
           }
         } catch (error) { logError('hr_tc_quiz_review_failed', error); }
       }
-      return NextResponse.json({ ok: true, quiz, reviewAssigned });
+      return { status: 200, body: { ok: true, quiz, reviewAssigned } };
+      });
+      return NextResponse.json(idemResult.body, { status: idemResult.status });
     }
     // 只有真的改變了進度才記一筆（重複按「已讀」不會重複記錄）。
     const changed = body.completed

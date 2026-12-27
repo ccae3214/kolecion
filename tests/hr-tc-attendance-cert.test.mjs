@@ -70,7 +70,7 @@ test('buildStudentProgress：出席彙總帶入學員與證據；例外清單含
   assert.equal(ana.attendance.days, 10, '點名覆蓋天數帶入');
   assert.equal(ben.attendance.percent, 100);
   assert.equal(ben.evidence.met, true);
-  const exceptions = completionExceptions(groups);
+  const exceptions = completionExceptions(groups, { today: '2026-12-22' });
   assert.deepEqual(exceptions.map(student => student.name), ['Ana']);
 });
 

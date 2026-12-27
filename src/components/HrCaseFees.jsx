@@ -6,6 +6,7 @@ import { copyFor } from '@/lib/language';
 import { CASE_FEE_LABELS, CASE_FEE_TYPES, currencyForFeeType, defaultAmountFor, defaultFeePlan, formatFeeAmount, formatMoney, summarizeFees } from '@/lib/hr-case-fees';
 import { hrConfirm } from '@/components/HrConfirmDialog';
 import styles from './HrCaseFees.module.css';
+import { postJsonIdempotent } from '@/lib/hr-idempotency-client';
 
 // 案件費用（僅系統管理員；只處理已錄用案件）。工作者與雇主頁面不會載入這個元件，API 也只回應管理員。
 const COPY = {
@@ -96,7 +97,7 @@ export default function HrCaseFees({ caseId }) {
   async function send(method, payload, url = '/api/hr/case-fees') {
     setBusy(true); setMessage(null);
     try {
-      const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: payload ? JSON.stringify(payload) : undefined });
+      const response = method === 'POST' && payload ? await postJsonIdempotent(url, payload) : await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: payload ? JSON.stringify(payload) : undefined });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { setMessage({ type: 'error', text: body.error || t.failSave }); return null; }
       await load();

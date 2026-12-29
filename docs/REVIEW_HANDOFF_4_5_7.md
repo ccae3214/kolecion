@@ -1,5 +1,12 @@
 # 專案審查交接｜4、5、7
 
+> **狀態更新（2026-12-29，核對基準 main `0f0eea1`）：4、5、7 三項已完成**，以下原交辦內容保留為歷史脈絡。
+> - 第 4 項：通知 outbox 已掛進 app 每分鐘重試（`src/instrumentation-node.js`、`src/lib/hr-outbox-job-store.js`），有積壓指標、超門檻（預設 900 秒）告警管理員、系統狀態頁健康指標。LINE 通道已停用取消（`src/lib/hr-notifications.js` channel_removed），現行 web＋email，備援是 email。
+> - 第 5 項：HR 角色範圍已寫進 SQL（`src/lib/hr-read-scope.js`），活動／文件歷史分頁限縮後才截斷，排序有穩定第二鍵（`src/app/api/hr/route.js` view=activity/submissions）；tests/hr-read-scope.test.mjs、tests/hr-payload-split.test.mjs 本機 22 項通過。
+> - 第 7 項：正式 docker-compose.yml 與 nginx 已無 notebook；deploy.yml 驗 /api/health（DB SELECT 1＋migration 狀態，`src/lib/hr-readiness.js`）與公開入口 https://kolecion.cc/api/health，失敗自動 rollback。
+> - 第 3 項訓練中心資料來源部分完成：hr_training_centers 主表已建、外鍵已指向它，但仍有讀取與聊天室關聯使用 hr_members 舊 ID（見 docs/DATABASE_SCHEMA.md），尚未完全統一。
+> - 仍未完成：聊天通知真機驗證（實機登入、原生授權對話框、手機鎖屏接收無驗證紀錄）；Filipino LANG-02 獨立校對、LANG-05 實體手機、LANG-08 新手任務仍受阻，驗收證據停在舊 main 37 通過／0 失敗／3 受阻，現行 main 無重跑紀錄。
+
 基準：本輪開工時的 main `e4773cb`。審查原始證據出自 `956f6bf`；開工前請比對最新 main。此文件是交辦與驗收清單，不代表三項已實作或通過。請分開交付，避免把排程、查詢權限與部署放進同一張 PR。
 
 ## 4｜LINE 送審通知重試

@@ -1,6 +1,6 @@
 # 克雷迅人力仲介管理系統
 
-審查修復項與運維注意：[備份與還原](docs/BACKUP.md)、[現行資料來源](docs/DATABASE_SCHEMA.md)；另案交接：[4、5、7](docs/REVIEW_HANDOFF_4_5_7.md)。
+審查修復項與運維注意：[備份與還原](docs/BACKUP.md)、[現行資料來源](docs/DATABASE_SCHEMA.md)；交接紀錄：[4、5、7 已完成](docs/REVIEW_HANDOFF_4_5_7.md)。
 
 
 聊天室通知改為直接點「通知」開關；手機提示燈與操作步驟見[聊天室通知設定](docs/call-notifications.md)。本輪本機驗證看[驗證報告](docs/VERIFICATION_REPORT.md#本輪聊天室通知與訊息切換)。

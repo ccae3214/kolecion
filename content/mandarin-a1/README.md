@@ -25,7 +25,7 @@ The 20 source units provide 995 vocabulary entries and 135 example sentences. Fi
 
 Current totals (regenerated): 1,000 vocabulary entries, 1,000 example sentences, 1,000 word utterances + 1,000 sentence utterances = 2,000 TTS jobs (4,000 output clips at two speeds). Every term links to at least one example.
 
-Review status (all 2,000 entries are `native-reviewed`, see the `review` block in `vocabulary-master.json`):
+Review status (1,999 of 2,000 entries are `native-reviewed`; the 時薪 example sentence is `curated-draft-needs-native-review` since 2026-12-30, when its amount changed from 180 to 205 for the 2027 minimum hourly wage and the English/Tagalog wording still needs a fresh native-speaker review — see the `review` block in `vocabulary-master.json`):
 - **2026-12-12 Filipino (tl) review.** Claude (AI), acting as a Filipino native-speaker reviewer, read all 1,386 English → Filipino course entries (unit names, learning notes, vocabulary, example sentences and dialogue lines) in full. 42 entries were rewritten and 4 learning-note paragraphs were corrected (for example the ordinal prefix, NT dollars no longer shown as `piso`, `hindi makadumi` → `hirap dumumi`, `tumutulong sipon` → `tumutulo ang sipon`, "turn over in bed" wording, and the unnatural "salamat sa pagod mo" calque). The fixes live in `scripts/mandarin-a1/units-*.mjs`; regenerate with the two build scripts.
 - The 5 Taiwan-context terms and their 5 examples were reviewed and rewritten where needed.
 - The 860 vocabulary example sentences (see below) were written in Filipino at the same time as the Chinese and English, in natural everyday Filipino, and checked in the same pass.

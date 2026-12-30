@@ -19,7 +19,7 @@
       "humanSignOff": false
     }
   },
-  "generatedAt": "2026-12-14T04:44:47.184Z",
+  "generatedAt": "2026-12-30T04:10:10.731Z",
   "counts": {
     "vocabulary": 1000,
     "sourceVocabulary": 995,
@@ -29,9 +29,9 @@
     "vocabularyEntriesMissingExample": 0,
     "generatedExamples": 860,
     "vocabularyNativeReviewed": 1000,
-    "examplesNativeReviewed": 1000,
+    "examplesNativeReviewed": 999,
     "examplesDraftGeneratedNeedsNativeReview": 0,
-    "curatedExamplesDraftNeedsNativeReview": 0,
+    "curatedExamplesDraftNeedsNativeReview": 1,
     "ttsUtterances": 2000,
     "expectedAudioFilesAtTwoSpeeds": 4000
   },
@@ -23243,14 +23243,14 @@
     },
     {
       "id": "ex-5b2b6a75f714",
-      "zh": "這份工作的時薪是一百八十塊。",
-      "pinyin": "Zhè fèn gōngzuò de shíxīn shì yìbǎi bāshí kuài.",
-      "en": "The hourly wage for this job is 180 dollars.",
-      "tl": "Isang daan at walumpung dolyar ang sahod kada oras sa trabahong ito.",
+      "zh": "這份工作的時薪是兩百零五塊。",
+      "pinyin": "Zhè fèn gōngzuò de shíxīn shì liǎngbǎi língwǔ kuài.",
+      "en": "The hourly wage for this job is 205 dollars.",
+      "tl": "Dalawang daan at limang dolyar ang sahod kada oras sa trabahong ito.",
       "source": "vocabulary-example",
       "sourceUnit": 11,
       "targetTermId": "zh-c46aa85c2556",
-      "reviewStatus": "native-reviewed",
+      "reviewStatus": "curated-draft-needs-native-review",
       "noteEn": "",
       "noteTl": ""
     },

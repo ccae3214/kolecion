@@ -130,6 +130,9 @@ const splitBilingualNote = (en, tl) => {
 // 詞彙例句：每個詞一句貼近情境的真實句子（不是「請跟我唸」這類句框）。
 // 中文、English、Filipino 由 scripts/mandarin-a1/sentences/*.txt 手寫，拼音由
 // scripts/mandarin-a1/make-sentence-pinyin.py 產生並逐句驗證，結果放在 practice-sentences.json。
+// 2026-12-30：時薪例句金額由一百八十改為兩百零五（2027 基本工資時薪 205），
+// English／Tagalog 譯文同步改數字後尚未重新母語審核，先標待審，不要假裝已審。
+const PENDING_NATIVE_REREVIEW_WORDS = new Set(['時薪']);
 const PRACTICE_SENTENCES = new Map(JSON.parse(readFileSync(path.join(SOURCE_DIR, 'practice-sentences.json'), 'utf8')).map(row => [row.word, row]));
 const practiceSentence = (entry, _index, suffix = '') => {
   const row = PRACTICE_SENTENCES.get(entry.zh);
@@ -138,7 +141,8 @@ const practiceSentence = (entry, _index, suffix = '') => {
     id: `ex-${createHash('sha1').update(`practice|${entry.id}|${suffix}`).digest('hex').slice(0, 12)}`,
     zh: row.zh, pinyin: row.pinyin, en: row.en, tl: row.tl,
     source: 'vocabulary-example', sourceUnit: entry.sourceUnit,
-    targetTermId: entry.id, reviewStatus: NATIVE_REVIEWED,
+    targetTermId: entry.id,
+    reviewStatus: PENDING_NATIVE_REREVIEW_WORDS.has(entry.zh) ? 'curated-draft-needs-native-review' : NATIVE_REVIEWED,
     noteEn: '', noteTl: '',
   };
 };

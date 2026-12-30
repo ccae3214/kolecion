@@ -5,14 +5,19 @@ import { MANDARIN_A1_TL } from '../src/data/tl-mandarin-a1.js';
 
 const master = JSON.parse(await readFile(new URL('../content/mandarin-a1/vocabulary-master.json', import.meta.url), 'utf8'));
 
-test('中文 A1 詞彙與例句（共 2,000 筆）的菲律賓語審閱狀態都是 native-reviewed', () => {
+test('中文 A1 詞彙與例句（共 2,000 筆）的菲律賓語審閱狀態：除時薪例句待重新審核外都是 native-reviewed', () => {
   assert.equal(master.vocabulary.length, 1000);
   assert.equal(master.examples.length, 1000);
-  for (const row of [...master.vocabulary, ...master.examples]) assert.equal(row.reviewStatus, 'native-reviewed', row.id);
+  // 2026-12-30 時薪例句 180→205（2027 基本工資），譯文改數字後待重新母語審核。
+  const pending = master.examples.filter(row => row.reviewStatus !== 'native-reviewed');
+  assert.deepEqual(pending.map(row => row.id), ['ex-5b2b6a75f714']);
+  assert.equal(pending[0].reviewStatus, 'curated-draft-needs-native-review');
+  assert.match(pending[0].zh, /兩百零五/);
+  for (const row of master.vocabulary) assert.equal(row.reviewStatus, 'native-reviewed', row.id);
   assert.equal(master.counts.vocabularyNativeReviewed, 1000);
-  assert.equal(master.counts.examplesNativeReviewed, 1000);
+  assert.equal(master.counts.examplesNativeReviewed, 999);
   assert.equal(master.counts.examplesDraftGeneratedNeedsNativeReview, 0);
-  assert.equal(master.counts.curatedExamplesDraftNeedsNativeReview, 0);
+  assert.equal(master.counts.curatedExamplesDraftNeedsNativeReview, 1);
 });
 
 test('審閱紀錄誠實標示：這是 AI 的審閱，不是真人簽核', () => {

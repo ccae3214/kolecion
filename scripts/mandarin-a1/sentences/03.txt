@@ -9,7 +9,7 @@
 發薪日 | 明天是發薪日。 | Tomorrow is payday. | Bukas ang sahod.
 薪資單 | 我看不懂薪資單。 | I cannot understand the payslip. | Hindi ko maintindihan ang payslip.
 月薪 | 他的月薪是兩萬八。 | His monthly salary is twenty-eight thousand. | Dalawampu't walong libo ang buwanang sahod niya.
-時薪 | 這份工作的時薪是一百八十塊。 | The hourly wage for this job is 180 dollars. | Isang daan at walumpung dolyar ang sahod kada oras sa trabahong ito.
+時薪 | 這份工作的時薪是兩百零五塊。 | The hourly wage for this job is 205 dollars. | Dalawang daan at limang dolyar ang sahod kada oras sa trabahong ito.
 基本工資 | 薪水不能低於基本工資。 | The salary cannot be lower than the basic wage. | Hindi puwedeng mas mababa sa batayang sahod ang suweldo.
 雙倍 | 國定假日加班有雙倍薪水。 | Working on a national holiday pays double. | Doble ang bayad kapag nagtrabaho sa pambansang holiday.
 扣 | 這個月扣了兩千塊。 | Two thousand dollars was deducted this month. | Kinaltasan ng dalawang libong dolyar ngayong buwan.

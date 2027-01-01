@@ -34,7 +34,7 @@ test('CSP 禁用 plugin 物件並鎖定 base 與 frame-ancestors', async () => {
     assert.ok(source.includes(`"${directive}"`), directive);
   }
   assert.match(source, /script-src 'self' 'nonce-\$\{nonce\}' 'strict-dynamic'/);
-  assert.ok(source.includes('x-forwarded-host'), 'CSP connect-src 要用公開網域，不能洩漏內部 Host');
+  assert.ok(source.includes('host.includes(".")'), 'CSP connect-src 不能洩漏內部 Host（nginx）');
 });
 
 test('會員密碼最短長度至少 10 字元', () => {

@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // 不送 X-Powered-By，避免洩漏框架資訊。
+  poweredByHeader: false,
   // CI 只檢查 build 會不會壞，不需要 Docker 用的 standalone 打包（省約 15 秒）。
   ...(process.env.SKIP_STANDALONE ? {} : { output: 'standalone' }),
   // hr-tc-quiz-review 以 createRequire 載 JSON 而被留待 runtime 載入，

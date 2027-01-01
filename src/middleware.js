@@ -3,8 +3,10 @@ import { NextResponse } from "next/server";
 export function middleware(request) {
   const nonce = btoa(crypto.randomUUID());
   // 通話的 WebSocket（/api/hr/call/ws）。多數瀏覽器的 'self' 已包含同源 ws/wss，這裡明確寫出來相容較舊的 Safari。
-  const host = request.headers.get("host") || "";
-  const callSocket = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? ` wss://${host} ws://${host}` : "";
+  // Cloudflare Tunnel 進來的 Host 是內部名稱（nginx），要用 x-forwarded-host 才是公開網域；
+  // 沒有公開網域時不寫 explicit ws，'self' 已涵蓋同源 WebSocket。
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "").split(",")[0].trim();
+  const callSocket = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i.test(host) ? ` wss://${host} ws://${host}` : "";
   const contentSecurityPolicy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,

@@ -21,7 +21,7 @@ test('next.config 的安全標頭：同源可嵌入（文件預覽 iframe 需要
 
 test('nginx 送出 HSTS，並丟掉 app 重複送的安全標頭', async () => {
   const nginx = await read('nginx.conf');
-  assert.match(nginx, /add_header Strict-Transport-Security "max-age=\d{7,}" always;/);
+  assert.match(nginx, /add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;/);
   for (const name of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) {
     assert.ok(nginx.includes(`proxy_hide_header ${name};`), name);
   }
@@ -34,6 +34,7 @@ test('CSP 禁用 plugin 物件並鎖定 base 與 frame-ancestors', async () => {
     assert.ok(source.includes(`"${directive}"`), directive);
   }
   assert.match(source, /script-src 'self' 'nonce-\$\{nonce\}' 'strict-dynamic'/);
+  assert.ok(source.includes('x-forwarded-host'), 'CSP connect-src 要用公開網域，不能洩漏內部 Host');
 });
 
 test('會員密碼最短長度至少 10 字元', () => {

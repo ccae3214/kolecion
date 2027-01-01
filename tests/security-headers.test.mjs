@@ -21,6 +21,7 @@ test('next.config 的安全標頭：同源可嵌入（文件預覽 iframe 需要
 
 test('nginx 送出 HSTS，並丟掉 app 重複送的安全標頭', async () => {
   const nginx = await read('nginx.conf');
+  assert.match(nginx, /proxy_hide_header X-Powered-By;/);
   assert.match(nginx, /add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;/);
   for (const name of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) {
     assert.ok(nginx.includes(`proxy_hide_header ${name};`), name);
